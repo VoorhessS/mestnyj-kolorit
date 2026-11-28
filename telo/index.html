@@ -40,6 +40,8 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #gTitle{flex:1;font-weight:900;font-size:17px;padding:6px 12px;background:#fff8ea}
 #gScore{font-weight:900;font-size:17px;padding:6px 12px;background:#ffd36b;min-width:44px;text-align:center}
 #gX{font:inherit;font-weight:900;font-size:16px;padding:6px 12px;background:#fff8ea;color:var(--ink)}
+#gStart{margin-top:6px;font-size:24px;padding:14px 38px;background:#ffd36b;animation:startp 1.2s ease-in-out infinite}
+@keyframes startp{50%{transform:scale(1.07)}}
 #gHint{font-size:15px;font-weight:700;padding:6px 12px;max-width:400px;text-align:center;line-height:1.3}
 #res{top:0;bottom:0;justify-content:center;background:rgba(60,40,20,.45);z-index:5}
 #rCard{display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px 22px;max-width:360px;text-align:center;animation:pop .7s cubic-bezier(.3,1.55,.5,1) both}
@@ -93,6 +95,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <div id="game" class="hide">
   <div id="gTop"><button class="paper" id="gX">←</button><div class="paper" id="gTitle"></div><div class="paper" id="gScore"></div></div>
   <div class="paper say" id="gHint"></div>
+  <button class="btn big paper hide" id="gStart">▶ Старт</button>
 </div>
 
 <div id="res" class="hide"><div class="paper" id="rCard">
@@ -112,7 +115,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bToc">← Оглавление</button>
 <button class="btn sec paper hide" id="bFull">⛶ Во весь экран</button>
 <div id="fsHelp" class="hide"><div class="paper"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
-<div id="ver">пробник 0.5</div>
+<div id="ver">пробник 0.5.1</div>
 
 <script>
 'use strict';
@@ -226,7 +229,7 @@ function speak(textOrEl, el) {
   if (voAudio) { voAudio.pause(); voAudio = null; } if (voEl) voEl.classList.remove('speaking'); try { speechSynthesis.cancel(); } catch (e) {}
   if (!t) return; voEl = el; if (el) el.classList.add('speaking');
   const done = () => { if (voEl === el && el) el.classList.remove('speaking'); };
-  const a = new Audio('vo/' + save.voice + '/' + vhash(t) + '.mp3?v=4'); voAudio = a; a.onended = done;
+  const a = new Audio('vo/' + save.voice + '/' + vhash(t) + '.mp3?v=5'); voAudio = a; a.onended = done;
   a.onerror = () => { if (voAudio !== a) return; try { const u = new SpeechSynthesisUtterance(sayText(t)); u.lang = 'ru-RU'; u.rate = .95; u.onend = done; speechSynthesis.speak(u); } catch (e) { done(); } };
   a.play().catch(() => {});
 }
@@ -448,11 +451,11 @@ const FACTS = {
   stomach: ['Еда идёт так: <b>рот → пищевод → желудок → тонкая кишка → толстая кишка</b>.', 'Желудочный сок <b>кислый</b>: он помогает расщеплять еду.', 'Тонкая кишка у взрослого длиной около <b>6 метров</b> — она сложена петлями.'],
   muscles: ['В теле больше <b>600 мышц</b>.', 'Мышца умеет только <b>тянуть</b>, толкать она не может. Поэтому мышцы работают парами: <b>бицепс</b> сгибает руку, а <b>трицепс</b> разгибает.', 'Самая большая мышца — <b>ягодичная</b>, а одна из самых сильных — <b>жевательная</b>: она сжимает зубы.'],
   eye: ['Глаз похож на фотоаппарат: свет проходит через <b>зрачок</b>, а <b>хрусталик</b> собирает его на <b>сетчатке</b> — задней стенке глаза.', 'На сетчатке картинка получается <b>перевёрнутой</b>, а мозг переворачивает её обратно.', 'В темноте зрачок <b>расширяется</b>, чтобы впустить больше света, а на ярком свету — <b>сужается</b>.'],
-  ear: ['Звук — это <b>колебания воздуха</b>. Они попадают в ухо и раскачивают <b>барабанную перепонку</b>.', 'За перепонкой три крошечные косточки: <b>молоточек, наковальня и стремечко</b>. Они передают колебания в <b>улитку</b>, а она — в мозг.', 'Внутри уха есть ещё <b>орган равновесия</b>: он помогает не падать и чувствовать, где верх, а где низ.'],
-  tongue: ['Язык различает пять вкусов: <b>сладкий, солёный, кислый, горький</b> и <b>умами</b> — вкус бульона и сыра.', 'На языке тысячи <b>вкусовых почек</b>. Они прячутся в маленьких бугорках.', 'Большую часть вкуса нам подсказывает <b>нос</b>: при насморке еда кажется почти безвкусной.'],
+  ear: ['Звук — это <b>колебания воздуха</b>. Колебания попадают в ухо и раскачивают <b>барабанную перепонку</b>.', 'За перепонкой три крошечные косточки: <b>молоточек, наковальня и стремечко</b>. Косточки передают колебания в <b>улитку</b>, а улитка шлёт сигнал в мозг.', 'Внутри уха есть ещё <b>орган равновесия</b>: он помогает держаться на ногах и чувствовать, где верх, а где низ.'],
+  tongue: ['Язык различает пять вкусов: <b>сладкий, солёный, кислый, горький</b> и <b>умами</b> — так японцы назвали вкус бульона, сыра и грибов.', 'На языке тысячи <b>вкусовых почек</b>, спрятанных в маленьких бугорках.', 'Большую часть вкуса нам подсказывает <b>нос</b>: при насморке еда кажется почти безвкусной.'],
   skin: ['Кожа — самый большой орган тела: у взрослого она весит около <b>4 кг</b>.', 'Кожа чувствует <b>касание, тепло, холод и боль</b>. Больше всего чувствительных точек на <b>кончиках пальцев</b> и губах.', 'Кожа всё время обновляется: старые клетки отшелушиваются, а на их место приходят новые. Верхний слой меняется примерно за <b>месяц</b>.'],
   blood: ['У взрослого около <b>5 литров</b> крови.', '<b>Эритроциты</b> разносят кислород, <b>лейкоциты</b> ловят микробов, а <b>тромбоциты</b> закрывают ранку.', 'Кровь обегает всё тело примерно за <b>минуту</b>.'],
-  germs: ['Кожа и слизь в носу — первая стена: они не пускают микробов внутрь.', 'Если микроб всё-таки пробрался, на него нападают <b>лейкоциты</b> — белые клетки крови. Некоторые из них просто съедают микробов.', 'После болезни тело <b>запоминает</b> микроба и в следующий раз справляется быстрее. <b>Прививка</b> учит тело этому заранее.'],
+  germs: ['Кожа и слизь в носу — первая стена, которая не пускает микробов внутрь.', 'Если микроб всё-таки пробрался, на него нападают <b>лейкоциты</b> — белые клетки крови. Некоторые из них просто съедают микробов.', 'После болезни тело <b>запоминает</b> микроба и в следующий раз справляется быстрее. <b>Прививка</b> учит тело этому заранее.'],
   bones: ['У взрослого <b>206 костей</b>.', 'У младенца костей <b>больше — около 300</b>: часть из них потом срастается.', 'Самая длинная кость — <b>бедренная</b>, а самая маленькая — <b>стремечко</b> в ухе, размером с рисовое зёрнышко.'],
 };
 function openPage(id) {
@@ -477,6 +480,7 @@ $('bMus').onclick = () => { audio(); save.music = save.music === false; store();
 $('bVoice').onclick = () => { audio(); const i = VOICES.findIndex(x => x[0] === save.voice); save.voice = VOICES[(i + 1) % VOICES.length][0]; store(); voiceBtn(); speak(FACTS.heart[0], $('bVoice')); };
 $('bToc').onclick = () => { audio(); swish(.4, .3); go('toc'); };
 $('pBack').onclick = () => { audio(); swish(.4, .3); go('body'); };
+$('gStart').onclick = () => { if (!game || game.ready) return; audio(); hush(); game.ready = true; game.t = 0; $('gStart').classList.add('hide'); sfx.pop(); };
 $('pPlay').onclick = () => { audio(); startGame(cur); };
 $('gX').onclick = () => { audio(); game = null; go('page'); openPage(cur); };
 $('rAgain').onclick = () => { audio(); if (resMode === 'quiz') startQuiz(quiz.Q); else startGame(cur); };
@@ -656,8 +660,9 @@ function drawPage(t) {
 // ═════════ Мини-игры ═════════
 const GAMES = {};
 function startGame(id) {
-  audio(); sfx.pop(); game = GAMES[id].init(); game.id = id; game.t = 0; go('game');
-  $('gTitle').textContent = ORG[id].game; setHint(game.hint || ''); setScore('');
+  audio(); sfx.pop(); game = GAMES[id].init(); game.id = id; game.t = 0; game.ready = false; go('game');
+  $('gTitle').textContent = ORG[id].game; setHint(game.hint || ''); setScore(''); $('gStart').classList.remove('hide');
+  const g0 = game; setTimeout(() => { if (game === g0 && !g0.ready) speak($('gHint')); }, 350); // диктор читает правила
 }
 const setHint = s => { $('gHint').textContent = s; $('gHint').classList.toggle('hide', !s); };
 const setScore = s => { $('gScore').textContent = s; $('gScore').classList.toggle('hide', s === ''); };
@@ -1139,7 +1144,7 @@ cv.addEventListener('pointerdown', e => {
   if (scene === 'cover') { swish(.6, .35, 1400); go('open'); return; }
   if (scene === 'toc' && sceneT() > .5) { const i = tocRects().findIndex(R => x > R.x && x < R.x + R.w && y > R.y && y < R.y + R.h); if (i === CHAPTERS.length) { const Q = QUIZZES.find(q => quizOpen(q) && !save.quiz[q.name]) || QUIZZES.find(quizOpen); if (Q) startQuiz(Q); else { float('Пройди три страницы — и тест откроется', VW / 2, VH * .5, '#a3341f'); sfx.bad(); } return; } if (i >= 0) { chap = CHAPTERS[i]; sfx.pop(); swish(.4, .3); go('body'); } return; }
   if (scene === 'body' && sceneT() > 1.1) { const id = hitOrgan(x, y); if (id) { if (ready(id)) openPage(id); else { float('«' + ORG[id].name + '» — скоро!', VW / 2, VH * .5, '#a3341f'); sfx.bad(); } } return; }
-  if (scene === 'game' && game && !game.over) { const G = GAMES[game.id]; if (G.tap) G.tap(game); if (G.tapAt) G.tapAt(game, x, y); if (G.down) G.down(game, x, y); if (game.id === 'lungs') game.hold = true; }
+  if (scene === 'game' && game && !game.over && game.ready) { const G = GAMES[game.id]; if (G.tap) G.tap(game); if (G.tapAt) G.tapAt(game, x, y); if (G.down) G.down(game, x, y); if (game.id === 'lungs') game.hold = true; }
 });
 addEventListener('pointermove', e => { if (scene === 'game' && game && GAMES[game.id].move) { const [x, y] = toWorld(e); GAMES[game.id].move(game, x, y); } });
 addEventListener('pointerup', () => { if (game) { if (GAMES[game.id].up) GAMES[game.id].up(game); game.hold = false; } });
@@ -1172,7 +1177,7 @@ function frame() {
   else if (scene === 'quiz' || (scene === 'res' && resMode === 'quiz')) drawSpread();
   else if (scene === 'game' || scene === 'res') {
     drawSpread();
-    if (game) { if (scene === 'game' && !game.over) { game.t += dt; GAMES[game.id].step(game, dt); } GAMES[game.id].draw(game); }
+    if (game) { if (scene === 'game' && !game.over && game.ready) { game.t += dt; GAMES[game.id].step(game, dt); } GAMES[game.id].draw(game); }
   }
   drawFloats(dt);
 }
