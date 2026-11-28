@@ -121,7 +121,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bToc">← Оглавление</button>
 <button class="btn sec paper hide" id="bFull">⛶ Во весь экран</button>
 <div id="fsHelp" class="hide"><div class="paper"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
-<div id="ver">пробник 0.8</div>
+<div id="ver">пробник 0.8.1</div>
 
 <script>
 'use strict';
@@ -866,8 +866,8 @@ function startGame(id) {
 const setHint = s => { $('gHint').textContent = s; $('gHint').classList.toggle('hide', !s); };
 const setScore = s => { $('gScore').textContent = s; $('gScore').classList.toggle('hide', s === ''); };
 function endGame(stars, msg) {
-  const id = game.id, best = save.stars[id] || 0, was = QUIZZES.filter(quizOpen).length; if (stars > best) { save.stars[id] = stars; store(); }
-  const newQ = QUIZZES.filter(quizOpen).length > was ? QUIZZES.filter(quizOpen)[was] : null; resMode = 'game';
+  const id = game.id, best = save.stars[id] || 0, was = QUIZZES.filter(quizOpen); if (stars > best) { save.stars[id] = stars; store(); }
+  const newQ = QUIZZES.find(q => quizOpen(q) && !was.includes(q)) || null; resMode = 'game';
   const oq = !newQ && !save.sup[id]; $('rQuiz').textContent = newQ ? 'Пройти тест' : 'Тест: ' + ORG[id].name;
   $('rQuiz').classList.toggle('hide', !newQ && !oq); $('rQuiz').onclick = () => { audio(); startQuiz(newQ || organQuiz(id)); }; $('rBack').textContent = 'К странице';
   $('rT').textContent = stars >= 3 ? 'Отлично!' : stars === 2 ? 'Хорошо!' : stars === 1 ? 'Неплохо!' : 'Попробуй ещё';
