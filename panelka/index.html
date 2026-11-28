@@ -126,7 +126,7 @@ h2{margin:0;font-size:30px;font-weight:900;line-height:1.05;text-shadow:0 3px 0 
   <button class="btn sec hide" id="bInst">На экран «Домой»</button>
   <div class="sub small hide" id="instHint"></div>
   <div class="opts"><button class="opt" id="oMus"></button><button class="opt" id="oSfx"></button><button class="opt" id="oVib"></button></div>
-</div><div id="ver">версия 0.13</div></div>
+</div><div id="ver">версия 0.14</div></div>
 
 <div id="intro" class="ov hide"><div class="card">
   <span class="tag">Особая стройка</span>
@@ -711,6 +711,7 @@ function newGame() {
   };
   st.hold = makeFloor(1);
   st.snow = makeSnow();
+  st.ph = st.phase; st.pt = 0; hzReset();
   district = null;
   hud();
 }
@@ -979,13 +980,171 @@ function physics() {
 function topX() { return st.floors.length ? floorX(st.floors.length - 1) : CX; }
 function topW() { return st.floors.length ? st.floors[st.floors.length - 1].w : FW + 44; }
 function pivot() { // тележка ездит, но панель на крюке не уходит за край экрана
-  const reach = Math.max(0, CX - 34 - L * Math.sin(CFG.amp)), fo = clamp(st.follow || 0, -reach, reach), dr = Math.min(CFG.drift, Math.max(0, reach - Math.abs(fo)));
-  return { x: CX + fo + dr * Math.sin(st.t * .55), y: st.crane };
+  const reach = Math.max(0, CX - 34 - 22 - L * Math.sin(ampEff())), fo = clamp(st.follow || 0, -reach, reach), dr = Math.min(CFG.drift, Math.max(0, reach - Math.abs(fo)));
+  return { x: CX + fo + dr * Math.sin(st.pt * .55) + (st.jx || 0), y: st.crane };
 }
 function hook() {
-  const amp = CFG.amp * (st.calm ? .55 : 1), w = 2 * Math.PI / (CFG.per * (st.calm ? 1.3 : 1)), a = amp * Math.sin(w * st.t + st.phase), da = amp * w * Math.cos(w * st.t + st.phase);
+  const amp = ampEff(), w = st.frozen ? 0 : wEff(), a = amp * Math.sin(st.ph), da = amp * w * Math.cos(st.ph);
   const p = pivot(), enter = Math.max(0, 1 - st.enter) * 160;
   return { x: p.x + L * Math.sin(a), y: p.y - L * Math.cos(a) + enter, vx: L * Math.cos(a) * da, vy: L * Math.sin(a) * da, a };
+}
+
+// ═════════ Помехи: случайно, по одной, каждую видно заранее ═════════
+const HZ = ['birds', 'gust', 'lunch', 'drill', 'fog', 'cat'];
+const HZOK = { birds: s => s.hold && s.enter >= 1 && !s.drop, gust: () => true, lunch: s => !!s.hold, drill: s => s.floors.length >= 2, fog: s => s.floors.length >= 1, cat: () => true };
+const HZWARN = { birds: 1.3, gust: 2, lunch: 1.3, drill: 1.4, fog: 1.4, cat: 1.6 }, HZDUR = { birds: 99, gust: 2.6, lunch: 3, drill: 9, fog: 3.2, cat: 5.6 };
+const hzOn = () => ENDLESS ? st.floors.length >= 5 : LVL >= 2; // с третьей стройки
+function hzReset() { Object.assign(st, { hz: null, hzNext: 6 + Math.random() * 6, birds: [], ampK: 1, perK: 1, jx: 0, jv: 0, frozen: false, fogA: 0 }); }
+function ampEff() { return CFG.amp * (st.calm ? .55 : 1) * (st.ampK || 1); }
+function wEff() { return 2 * Math.PI / (CFG.per * (st.calm ? 1.3 : 1) * (st.perK || 1)); }
+function advHook(dt) { if (st.frozen) return; st.ph += wEff() * dt; st.pt += dt; }
+function hzStart(k) {
+  const s = st, dir = Math.random() < .5 ? -1 : 1;
+  s.hz = { k, t: 0, dir, warn: HZWARN[k], dur: HZDUR[k], nj: 0, nd: 0 };
+  if (k === 'birds') {
+    const n = Math.random() < .5 ? 1 : 2; s.birds = [];
+    for (let i = 0; i < n; i++) s.birds.push({ st: 'in', t: -i * .35, dx: n === 1 ? (Math.random() - .5) * .4 : (i ? .27 : -.27), sx: dir < 0 ? -30 : W + 30, sy: 90 + Math.random() * 90, x: -99, y: -99, vx: 0, vy: 0, dir: -dir });
+    float('Голуби!', CX, topY() + 210, '#e6ecf4', 1.1); tone(520, .1, 'triangle', .05); tone(470, .14, 'triangle', .05, 0, .12);
+  }
+  if (k === 'gust') { float('Порыв ветра!', CX, topY() + 210, '#bfe8ff', 1.1); tone(300, .3, 'sine', .05, 200); }
+  if (k === 'lunch') { tone(660, .12, 'square', .04); tone(660, .12, 'square', .04, 0, .18); }
+  if (k === 'drill') tone(220, .1, 'square', .03);
+  if (k === 'fog') float('Туман!', CX, topY() + 210, '#e6ecf4', 1.1);
+  if (k === 'cat') { float('Кот на кране!', CX, topY() + 210, '#ffd9a8', 1.1); tone(760, .18, 'triangle', .05, -260); }
+}
+function hzEnd() { const s = st; s.frozen = false; s.hz = null; s.hzNext = 6 + Math.random() * 7; }
+function hzStep() {
+  const s = st;
+  s.jv += (-60 * s.jx - 9 * s.jv) * DT; s.jx = clamp(s.jx + s.jv * DT, -22, 22); // тележка после рывка возвращается
+  stepBirds();
+  const h = s.hz, on = h && h.t >= h.warn, T = h ? h.t - h.warn : 0;
+  s.fogA += ((h && h.k === 'fog' ? (on ? (T < h.dur ? .93 : 0) : h.t / h.warn * .55) : 0) - s.fogA) * Math.min(1, DT * 2.5);
+  if (s.done || !hzOn()) { if (h) { for (const b of s.birds) if (b.st !== 'out') birdAway(b); hzEnd(); } s.frozen = false; return; }
+  if (!h) {
+    s.hzNext -= DT;
+    if (s.hzNext <= 0) { const ks = HZ.filter(k => HZOK[k](s)); if (ks.length) hzStart(ks[Math.random() * ks.length | 0]); else s.hzNext = 1; }
+    return;
+  }
+  h.t += DT;
+  if (h.k === 'birds' && !s.birds.length) { hzEnd(); return; }
+  if (h.k === 'gust' && on) { if (s.drop) s.drop.vx += h.dir * 330 * DT; s.v += h.dir * 14 * DT; }
+  if (h.k === 'lunch') s.frozen = on && T < h.dur;
+  if (h.k === 'drill' && on) {
+    s.v += (Math.random() - .5) * 520 * DT;
+    if ((h.nd -= DT) <= 0) { h.nd = .16; tone(105 + Math.random() * 30, .12, 'sawtooth', .025); if (Math.random() < .5) s.parts.push({ x: topX() + (Math.random() - .5) * topW() * .7, y: topY() - FH * .45, vx: (Math.random() - .5) * 90, vy: 30 + Math.random() * 50, t: 0, life: .7, k: 'dust' }); }
+  }
+  if (h.k === 'cat' && on && T < 4) {
+    if ((h.nj -= DT) <= 0) { h.nj = .45 + Math.random() * .45; s.jv += (Math.random() < .5 ? -1 : 1) * (170 + Math.random() * 90); tone(150, .07, 'square', .035); }
+  }
+  if (on && T >= h.dur) { if (h.k === 'drill') float('Сосед закончил', CX, topY() + 175, '#9effa8'); hzEnd(); }
+}
+// голуби: садятся на панель на крюке — она тяжелеет и качается шире и медленнее
+function seat(b) {
+  if (!st.hold) return null;
+  const h = hook(), a = -h.a, ox = b.dx * st.hold.w, oy = -FH / 2 - 3, cx = h.x, cy = sy(h.y);
+  return { x: cx + ox * Math.cos(a) - oy * Math.sin(a), y: cy + ox * Math.sin(a) + oy * Math.cos(a), a };
+}
+function birdAway(b) { if (b.st === 'out') return; b.st = 'out'; b.dir = b.x < CX ? -1 : 1; b.vx = b.dir * (170 + Math.random() * 70); b.vy = -230; b.t = 0; }
+function stepBirds() {
+  const s = st;
+  for (const b of s.birds) {
+    b.t += DT;
+    if (b.st === 'in') {
+      if (b.t < 0) { b.x = b.sx; b.y = b.sy; continue; }
+      const p = seat(b); if (!p || s.drop) { birdAway(b); continue; }
+      const k = Math.min(1, b.t / 1.1), e = 1 - Math.pow(1 - k, 2);
+      b.x = b.sx + (p.x - b.sx) * e; b.y = b.sy + (p.y - b.sy) * e - Math.sin(k * Math.PI) * 40; b.a = p.a * k;
+      if (k >= 1) { b.st = 'sit'; tone(480, .12, 'triangle', .05); tone(430, .16, 'triangle', .04, 0, .14); }
+    } else if (b.st === 'sit') {
+      const p = seat(b); if (!p || s.drop) { birdAway(b); continue; } b.x = p.x; b.y = p.y; b.a = p.a;
+    } else { b.vy += 70 * DT; b.x += b.vx * DT; b.y += b.vy * DT; if (b.y < -50 || b.x < -50 || b.x > W + 50) b.st = 'gone'; }
+  }
+  s.birds = s.birds.filter(b => b.st !== 'gone');
+  const n = s.birds.filter(b => b.st === 'sit').length;
+  s.ampK += (1 + .12 * n - s.ampK) * Math.min(1, DT * 2); s.perK += (1 + .1 * n - s.perK) * Math.min(1, DT * 2);
+}
+function birdTap(e) { // тап по голубю — улетает, панель не падает
+  if (!st || mode !== 'play' || !st.birds.length) return false;
+  const r = cv.getBoundingClientRect(), k = W / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
+  let hit = false;
+  for (const b of st.birds) if (b.st !== 'out' && Math.hypot(b.x - x, b.y - 14 - y) < 40) { birdAway(b); hit = true; }
+  if (hit) { audio(); tone(950, .06, 'triangle', .06); tone(1250, .08, 'triangle', .05, 0, .06); float('Кыш!', x, st.cam + GY - y + 30, '#fff', .9); }
+  return hit;
+}
+function drawBird(x, y, a, dir, fly, t) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a || 0); ctx.scale(dir * 1.6, 1.6);
+  ctx.fillStyle = '#6f7782'; ctx.beginPath(); ctx.moveTo(-9, -5); ctx.lineTo(-15, -8); ctx.lineTo(-14, -3); ctx.fill(); // хвост
+  ctx.fillStyle = '#9aa3ae'; ctx.beginPath(); ctx.ellipse(-2, -6, 9, 6, -.15, 0, 7); ctx.fill();
+  ctx.fillStyle = '#5e8f7e'; ctx.beginPath(); ctx.ellipse(5, -10, 3.6, 4, 0, 0, 7); ctx.fill(); // шея
+  ctx.fillStyle = '#8d96a1'; ctx.beginPath(); ctx.arc(7, -14, 3.8, 0, 7); ctx.fill();
+  ctx.fillStyle = '#f0a33a'; ctx.beginPath(); ctx.moveTo(10.5, -14.5); ctx.lineTo(14, -13.2); ctx.lineTo(10.5, -12.4); ctx.fill();
+  ctx.fillStyle = '#ff7a1a'; ctx.beginPath(); ctx.arc(8.2, -15, 1.3, 0, 7); ctx.fill(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(8.4, -15, .6, 0, 7); ctx.fill();
+  if (fly) { const w = Math.sin(t * 22) * 10; ctx.fillStyle = '#7d8691'; ctx.beginPath(); ctx.moveTo(-6, -8); ctx.lineTo(-2, -8 - w - 6); ctx.lineTo(4, -8); ctx.fill(); }
+  else { ctx.fillStyle = '#7d8691'; ctx.beginPath(); ctx.ellipse(-3, -6, 6, 3.4, -.2, 0, 7); ctx.fill(); ctx.strokeStyle = '#d9663a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-3, -1); ctx.lineTo(-3, 2); ctx.moveTo(1, -1); ctx.lineTo(1, 2); ctx.stroke(); }
+  ctx.restore();
+}
+function drawCat(x, y, dir, walk, t) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * 1.5, 1.5);
+  const st2 = walk ? Math.sin(t * 12) * 2.5 : 0;
+  ctx.strokeStyle = '#2e2f38'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-10, -2); ctx.lineTo(-10 + st2, 2); ctx.moveTo(-5, -2); ctx.lineTo(-5 - st2, 2); ctx.moveTo(5, -2); ctx.lineTo(5 + st2, 2); ctx.moveTo(9, -2); ctx.lineTo(9 - st2, 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-12, -6); ctx.quadraticCurveTo(-22, -10, -19, -22 + Math.sin(t * 3) * 3); ctx.stroke(); // хвост
+  ctx.fillStyle = '#3a3b46'; ctx.beginPath(); ctx.ellipse(0, -6, 13, 6.5, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(13, -12, 6, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(9, -16); ctx.lineTo(10, -22); ctx.lineTo(13.5, -17); ctx.moveTo(13, -17.5); ctx.lineTo(17, -21.5); ctx.lineTo(18, -15); ctx.fill();
+  ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(15.5, -13, 1.4, 0, 7); ctx.arc(11.6, -13, 1.4, 0, 7); ctx.fill();
+  ctx.restore(); ctx.lineCap = 'butt';
+}
+function bubble(x, y, txt, col = '#2b2f35') {
+  ctx.font = '800 14px Rubik, system-ui'; const w = ctx.measureText(txt).width + 18, bx = clamp(x - w / 2, 6, W - w - 6);
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.roundRect(bx + 2, y - 26, w, 28, 10); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(bx, y - 28, w, 28, 10); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(clamp(x - 6, bx + 8, bx + w - 20), y - 1); ctx.lineTo(clamp(x, bx + 12, bx + w - 12), y + 9); ctx.lineTo(clamp(x + 6, bx + 20, bx + w - 8), y - 1); ctx.fill();
+  ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(txt, bx + w / 2, y - 9);
+}
+function drawFog() {
+  const A = st.fogA || 0; if (A < .01) return;
+  const yT = sy(topY()), y0 = yT - 150, y1 = yT + 210, g = ctx.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, 'rgba(228,234,242,0)'); g.addColorStop(.25, `rgba(228,234,242,${A})`); g.addColorStop(.78, `rgba(228,234,242,${A})`); g.addColorStop(1, 'rgba(228,234,242,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, y0, W, y1 - y0);
+  ctx.fillStyle = `rgba(246,249,252,${A * .55})`;
+  for (let i = 0; i < 8; i++) { const sp = (i % 2 ? 16 : -12), x = (((st.t * sp + i * 83) % (W + 100)) + W + 100) % (W + 100) - 50; ctx.beginPath(); ctx.arc(x, yT - 70 + (i % 3) * 70, 50, 0, 7); ctx.fill(); }
+  const n = st.floors.length; if (!n) return;
+  const f = st.floors[n - 1], x = topX(), y = sy(topY() - FH / 2), m = f.n || 3; // видна только подсветка окон
+  ctx.fillStyle = `rgba(255,214,107,${.9 * A})`; ctx.shadowColor = 'rgba(255,200,80,.9)'; ctx.shadowBlur = 12;
+  for (let k = 0; k < m; k++) { const wx = x - f.w / 2 + (k + .5) * f.w / m; ctx.fillRect(wx - 5, y - 5, 10, 10); }
+  ctx.shadowBlur = 0; ctx.strokeStyle = `rgba(255,214,107,${.45 * A})`; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.strokeRect(x - f.w / 2, y - FH / 2, f.w, FH); ctx.setLineDash([]);
+}
+function drawHazards() {
+  const s = st;
+  for (const b of s.birds) drawBird(b.x, b.y, b.st === 'sit' ? b.a : 0, b.st === 'out' ? b.dir : b.st === 'in' ? (b.sx < CX ? 1 : -1) : (b.dx < 0 ? 1 : -1), b.st !== 'sit', s.t);
+  const h = s.hz; if (!h) return;
+  const on = h.t >= h.warn, T = h.t - h.warn, blink = Math.sin(s.t * 10) > 0;
+  if (h.k === 'gust') {
+    const sx = h.dir > 0 ? 34 : W - 34, sy0 = clamp(sy(topY()) - 70, 190, H - 120), inf = on ? 1 : clamp(h.t / h.warn, .25, 1);
+    ctx.strokeStyle = '#555'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(sx, sy0 - 6); ctx.lineTo(sx, sy0 + 44); ctx.stroke();
+    ctx.save(); ctx.translate(sx, sy0); ctx.scale(h.dir, 1); ctx.rotate((1 - inf) * 1.1 + Math.sin(s.t * 18) * .05 * inf);
+    for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? '#fff' : '#ff4a3a'; const x0 = i * 8 * inf, x1 = (i + 1) * 8 * inf, h0 = 8 - i * 1.4, h1 = 8 - (i + 1) * 1.4; ctx.beginPath(); ctx.moveTo(x0, -h0); ctx.lineTo(x1, -h1); ctx.lineTo(x1, h1); ctx.lineTo(x0, h0); ctx.fill(); }
+    ctx.restore();
+    if (!on && blink) { const ax = CX, ay = clamp(sy(topY()) - 70, 190, H - 120); ctx.save(); ctx.translate(ax, ay); ctx.scale(h.dir, 1); ctx.fillStyle = 'rgba(191,232,255,.92)'; ctx.strokeStyle = 'rgba(20,40,70,.5)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-46, -9); ctx.lineTo(18, -9); ctx.lineTo(18, -22); ctx.lineTo(48, 0); ctx.lineTo(18, 22); ctx.lineTo(18, 9); ctx.lineTo(-46, 9); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore(); }
+    if (on) { ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 16; i++) { const yy = 130 + ((i * 137) % (H - 220)), x = ((((T * 720 + i * 211) % (W + 160)) + W + 160) % (W + 160)) - 80, xx = h.dir > 0 ? x : W - x; ctx.moveTo(xx, yy); ctx.lineTo(xx - h.dir * 46, yy); } ctx.stroke(); }
+  }
+  if (h.k === 'lunch') {
+    const fx = clamp(topX() - topW() / 2 + 16, 20, W - 20), fy = sy(topY()); ctx.save(); ctx.translate(fx, fy); ctx.scale(1.5, 1.5); paintWorker(ctx, 0, 0, s.t); ctx.fillStyle = '#e8433a'; ctx.beginPath(); ctx.moveTo(6, -27); ctx.lineTo(16, -32); ctx.lineTo(16, -20); ctx.closePath(); ctx.fill(); ctx.restore();
+    bubble(fx + 40, fy - 64, on ? (T < h.dur ? `Обед! Кран стоит ${Math.max(1, Math.ceil(h.dur - T))}` : 'Работаем!') : 'Внимание! Обед!', on ? '#c0392b' : '#2b2f35');
+  }
+  if (h.k === 'drill') {
+    const x = topX() + 30, y = sy(topY()) - 16;
+    bubble(x, y, on ? (blink ? 'Дррр-дррр!' : 'Дррррррр!') : 'Щас полочку повешу!');
+  }
+  if (h.k === 'cat') {
+    const py = sy(pivot().y) - 18, sx = h.dir < 0 ? -24 : W + 24, tx = pivot().x + h.dir * 20;
+    let x, dir, walk;
+    if (!on) { const k = h.t / h.warn; x = sx + (tx - sx) * k; dir = -h.dir; walk = true; }
+    else if (T < 4) { x = tx; dir = -h.dir; walk = false; if (Math.sin(s.t * 2.2) > .7) bubble(x, py - 22, 'Мяу!'); }
+    else { const k = clamp((T - 4) / (h.dur - 4), 0, 1); x = tx + (sx - tx) * k; dir = h.dir; walk = true; }
+    drawCat(x, py, dir, walk, s.t);
+  }
 }
 
 // ═════════ Ввод ═════════
@@ -994,11 +1153,12 @@ function tap() {
   audio();
   if (st && st.t < tapBlock) return;
   if (mode !== 'play' || st.done || st.drop || !st.hold || st.enter < 1) return;
+  if (st.frozen) { if (!(st.t - (st.fzMsg || -9) < 1)) { st.fzMsg = st.t; float('Обед — кран стоит!', CX, topY() + 175, '#ffd23f'); sfx.miss(); } return; }
   const h = hook();
   st.drop = { f: st.hold, x: h.x, y: h.y, vx: h.vx * .9, vy: Math.max(0, h.vy) * .5, rot: h.a };
   st.hold = null; sfx.drop();
 }
-cv.addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
+cv.addEventListener('pointerdown', e => { e.preventDefault(); if (birdTap(e)) return; tap(); });
 addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); tap(); } });
 
 // ═════════ Шаг игры ═════════
@@ -1008,7 +1168,7 @@ function dust(x, y, w = FW, n = 16) { for (let i = 0; i < n; i++) st.parts.push(
 function confetti() { const cols = ['#ff5a5a', '#ffd23f', '#5be38a', '#4aa3f0', '#c77dff', '#fff']; for (let i = 0; i < 90; i++) st.parts.push({ x: CX + (Math.random() - .5) * 60, y: topY() + 40, vx: (Math.random() - .5) * 520, vy: 300 + Math.random() * 520, t: 0, life: 2 + Math.random(), k: 'conf', c: cols[i % cols.length], r: Math.random() * 6, vr: (Math.random() - .5) * 14 }); }
 
 function step() {
-  const s = st; s.t += DT;
+  const s = st; s.t += DT; advHook(DT); hzStep();
   if (!s.done || s.roof) physics();
   if (s.enter < 1) s.enter = Math.min(1, s.enter + DT * 2.5);
   s.crane += (topY() + 430 - s.crane) * Math.min(1, DT * 2.5);
@@ -1078,6 +1238,7 @@ function land(off) {
   float(`+${gain}`, CX + f.off + f.w / 2 - 14, y - 10, '#d9f0ff', .8, 'people');
   if (s.cement > 0) { f.cement = true; f.img = null; s.cement--; helpersUI(); }
   f.gain = gain; s.floors.push(f); s.drop = null;
+  if (s.hz && s.hz.k === 'drill') { float('Сосед притих', CX, topY() + 175, '#9effa8'); hzEnd(); }
   if (ENDLESS) {
     const n = s.floors.length, rec = save.sky || 0; s.peak = Math.max(s.peak || 0, n); Object.assign(CFG, skyCfg(n));
     if (n % 10 === 0) float(`${n} этажей!`, CX, topY() + 150, '#ffd23f', 1.3);
@@ -1607,8 +1768,8 @@ function useHelper(k) {
   save.inv[k]--; store(); audio(); tone(700, .12, 'triangle', .08); tone(1050, .15, 'triangle', .06, 0, .08);
   if (k === 'plumb') st.plumb = true;
   if (k === 'calm') { // сохранить текущий угол и направление
-    const h0 = hook(), amp = CFG.amp * .55, w = 2 * Math.PI / (CFG.per * 1.3), q = Math.asin(clamp(h0.a / amp, -1, 1));
-    st.calm = true; st.phase = (h0.vx >= 0 ? q : Math.PI - q) - w * st.t;
+    const h0 = hook(); st.calm = true; const q = Math.asin(clamp(h0.a / ampEff(), -1, 1));
+    st.ph = h0.vx >= 0 ? q : Math.PI - q;
   } if (k === 'cement') st.cement = (st.cement || 0) + 3;
   float(HELP[k].name + '!', CX, topY() + 150, '#9effa8', 1.1); helpersUI();
 }
@@ -1657,7 +1818,8 @@ function render() {
   drawDecor();
   drawCleaner();
   const n = s.floors.length;
-  for (let i = 0; i < n; i++) { const y = sy(i * FH + FH / 2); if (y < -FH * 2 || y > H + FH) continue; drawFloor(s.floors[i], floorX(i), y, floorRot(i), i === n - 1 && !s.roof); }
+  const drl = s.hz && s.hz.k === 'drill' && s.hz.t >= s.hz.warn;
+  for (let i = 0; i < n; i++) { const y = sy(i * FH + FH / 2); if (y < -FH * 2 || y > H + FH) continue; drawFloor(s.floors[i], floorX(i) + (drl && i === n - 1 ? (Math.random() - .5) * 3 : 0), y + (drl && i === n - 1 ? (Math.random() - .5) * 1.5 : 0), floorRot(i), i === n - 1 && !s.roof); }
   drawSnowCaps();
   if (s.roof) drawRoof(topX(), sy(s.roof.y), topW());
   for (const r of s.rings) { const k = r.t / .6; ctx.strokeStyle = `rgba(255,225,74,${1 - k})`; ctx.lineWidth = 4 * (1 - k) + 1; ctx.beginPath(); ctx.ellipse(r.x, sy(r.y), r.w / 2 + k * 60, 8 + k * 20, 0, 0, 7); ctx.stroke(); }
@@ -1670,8 +1832,10 @@ function render() {
     else if (p.k === 'snow') { ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.beginPath(); ctx.arc(p.x, sy(p.y), 2 + p.t * 3, 0, 7); ctx.fill(); }
     else { ctx.fillStyle = `rgba(214,200,176,${a * .8})`; ctx.beginPath(); ctx.arc(p.x, sy(p.y), 4 + p.t * 12, 0, 7); ctx.fill(); }
   }
+  drawFog();
   const tr = drawJib();
   if (!s.done) { drawPlumb(); drawHeld(tr); }
+  drawHazards();
   ctx.restore();
   drawSnowfall();
   ctx.textAlign = 'center';
@@ -1692,7 +1856,7 @@ let last = performance.now(), acc = 0, running = true;
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (running && st && mode === 'play') { acc += dt; while (acc >= DT) { step(); acc -= DT; if (mode !== 'play') break; } }
-  else if (st) { acc = 0; if (mode !== 'end') st.t += dt; }
+  else if (st) { acc = 0; if (mode !== 'end') { st.t += dt; advHook(dt); } }
   snowTick(dt); musicTick(); windTick();
   render();
   requestAnimationFrame(frame);
@@ -1711,7 +1875,7 @@ if (document.fonts) document.fonts.load('900 20px Rubik').then(() => { for (cons
 requestAnimationFrame(frame);
 
 // для автотестов
-window.__p = { get st() { return st; }, get mode() { return mode; }, get cfg() { return CFG; }, hook, topX, topY, tap, step, play, go: () => $('iGo').click(), setRunning: v => { running = v; }, get save() { return save; }, get ch() { return CH; }, chestTap, chestRoll };
+window.__p = { hzStart, get st() { return st; }, get mode() { return mode; }, get cfg() { return CFG; }, hook, topX, topY, tap, step, play, go: () => $('iGo').click(), setRunning: v => { running = v; }, get save() { return save; }, get ch() { return CH; }, chestTap, chestRoll };
 </script>
 </body>
 </html>
