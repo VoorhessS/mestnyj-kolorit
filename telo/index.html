@@ -121,7 +121,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bToc">← Оглавление</button>
 <button class="btn sec paper hide" id="bFull">⛶ Во весь экран</button>
 <div id="fsHelp" class="hide"><div class="paper"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
-<div id="ver">пробник 0.7</div>
+<div id="ver">пробник 0.8</div>
 
 <script>
 'use strict';
@@ -254,7 +254,7 @@ const ORG = {
   muscles: { name: 'Мышцы', col: '#d9534f', game: 'Мышцы-напарники' }, eye: { name: 'Глаз', col: '#5aa0d8', game: 'Свет и зрачок' }, ear: { name: 'Ухо', col: SKIN, game: 'Выше или ниже' }, tongue: { name: 'Нос и язык', col: '#ef7f8d', game: 'Угадай вкус' },
   skin: { name: 'Кожа', col: SKIN, game: 'Береги руку' }, blood: { name: 'Кровь', col: '#d8343f', game: 'Закрой ранку' }, germs: { name: 'Иммунитет', col: '#9ed39a', game: 'Лейкоцит в деле' },
   gut: { name: 'Кишечник', col: '#f2a7a0', game: 'Полезное — в кровь' }, teeth: { name: 'Зубы', col: '#fffaf0', game: 'Почисти зубы' }, nerves: { name: 'Нервы', col: '#f5c84a', game: 'Скорость реакции' },
-  liver: { name: 'Печень', col: '#a0463c', game: 'Фильтр', soon: 1 }, kidneys: { name: 'Почки', col: '#b5523f', game: 'Сортировка', soon: 1 }, joints: { name: 'Суставы', col: BONE, game: 'Как гнётся?', soon: 1 }, sleep: { name: 'Сон', col: '#7d8fd8', game: 'Спокойной ночи', soon: 1 },
+  liver: { name: 'Печень', col: '#a0463c', game: 'Фильтр' }, kidneys: { name: 'Почки', col: '#b5523f', game: 'Сортировка' }, joints: { name: 'Суставы', col: BONE, game: 'Как гнётся?' }, sleep: { name: 'Сон', col: '#7d8fd8', game: 'Спокойной ночи' },
 };
 const CHAPTERS = [
   { id: 'inside', name: 'Внутри', sub: 'Органы, которые работают без остановки', pages: ['heart', 'lungs', 'stomach', 'brain', 'gut', 'liver', 'kidneys'], tab: '#e2585b' },
@@ -305,6 +305,14 @@ const QUIZZES = [
     { q: 'Кто отдёргивает руку от горячего ещё до того, как ты подумал?', o: ['Желудок', 'Сердце', 'Спинной мозг'], a: 2, why: 'Это рефлекс: команду даёт спинной мозг.' },
     { q: 'Как быстро бегут сигналы по нервам?', o: ['Как пешеход', 'До четырёхсот километров в час', 'Быстрее света'], a: 1, why: 'Сигналы бегут по нервам со скоростью до четырёхсот километров в час.' },
   ] },
+  { name: 'Проверь себя 6', pages: ['liver', 'kidneys', 'joints', 'sleep'], qs: [
+    { q: 'Сколько весит печень взрослого?', o: ['Около ста граммов', 'Около полутора килограммов', 'Около десяти килограммов'], a: 1, why: 'Печень взрослого весит около полутора килограммов.' },
+    { q: 'Что умеет печень?', o: ['Отрастать заново', 'Видеть в темноте', 'Слышать звуки'], a: 0, why: 'Печень может снова вырасти, даже если от неё осталась небольшая часть.' },
+    { q: 'Что делают почки?', o: ['Качают кровь', 'Промывают кровь', 'Переваривают еду'], a: 1, why: 'Почки промывают кровь и забирают из неё лишнюю воду.' },
+    { q: 'Почему моча бывает темнее?', o: ['Ты мало пьёшь', 'Ты много спишь', 'Ты ешь сладкое'], a: 0, why: 'Когда ты мало пьёшь, почки берегут воду, и моча становится темнее.' },
+    { q: 'Что держит кости в суставе?', o: ['Волосы', 'Ногти', 'Связки'], a: 2, why: 'Кости в суставе держат крепкие связки.' },
+    { q: 'Сколько нужно спать школьнику?', o: ['Четыре-пять часов', 'От девяти до одиннадцати часов', 'Пятнадцать часов'], a: 1, why: 'Школьникам нужно спать от девяти до одиннадцати часов.' },
+  ] },
 ];
 // супер-факт открывается за тест по органу без ошибок
 const SUPER = {
@@ -323,6 +331,10 @@ const SUPER = {
   gut: 'Если расправить все складки и ворсинки тонкой кишки, её поверхность будет размером с половину площадки для бадминтона!',
   teeth: 'Зубы у каждого человека свои, как отпечатки пальцев: по ним можно узнать человека!',
   nerves: 'Самые длинные нервные клетки тянутся от поясницы до пальцев ног — у высокого человека они длиной больше метра!',
+  liver: 'Печень умеет отрастать заново: даже если от неё осталась небольшая часть, она может снова вырасти почти до прежнего размера!',
+  kidneys: 'За сутки почки пропускают через себя около ста восьмидесяти литров жидкости — это почти целая ванна!',
+  joints: 'В одной кисти руки двадцать семь костей и десятки суставов — поэтому пальцы умеют так много!',
+  sleep: 'Дельфины спят половинкой мозга: одна половина отдыхает, а другая следит, чтобы вовремя всплыть за воздухом!',
 };
 const ORGQ = {
   heart: [
@@ -385,6 +397,22 @@ const ORGQ = {
     { q: 'Где спрятан спинной мозг?', o: ['В черепе', 'В позвоночнике', 'В животе'], a: 1, why: 'Спинной мозг спрятан внутри позвоночника.' },
     { q: 'Как называются нервные клетки?', o: ['Нейроны', 'Эритроциты', 'Альвеолы'], a: 0, why: 'Нервные клетки называются нейроны.' },
     { q: 'Что такое рефлекс?', o: ['Медленная мысль', 'Сон без снов', 'Быстрый ответ тела без раздумий'], a: 2, why: 'Рефлекс — быстрый ответ тела: команду даёт спинной мозг ещё до того, как ты подумаешь.' } ],
+  liver: [
+    { q: 'Что печень делает с кровью?', o: ['Делает её синей', 'Очищает от вредных веществ', 'Охлаждает'], a: 1, why: 'Печень работает как фильтр: очищает кровь от вредных веществ.' },
+    { q: 'Что помогает переваривать жирную еду?', o: ['Слёзы', 'Слюна', 'Желчь'], a: 2, why: 'Жирную еду помогает переваривать желчь, её делает печень.' },
+    { q: 'Где лежит печень?', o: ['Справа, под рёбрами', 'Слева, рядом с сердцем', 'В голове'], a: 0, why: 'Печень лежит справа, под рёбрами.' } ],
+  kidneys: [
+    { q: 'Сколько у человека почек?', o: ['Одна', 'Две', 'Четыре'], a: 1, why: 'У человека две почки.' },
+    { q: 'На что похожи почки?', o: ['На фасолины', 'На звёздочки', 'На трубочки'], a: 0, why: 'Почки похожи на фасолины.' },
+    { q: 'Куда стекает моча из почек?', o: ['В желудок', 'В лёгкие', 'В мочевой пузырь'], a: 2, why: 'Моча стекает в мочевой пузырь.' } ],
+  joints: [
+    { q: 'Как работает колено?', o: ['Как дверная петля', 'Как шарик', 'Никак, оно не двигается'], a: 0, why: 'Колено работает как дверная петля: сгибается в одну сторону.' },
+    { q: 'Какой сустав двигается почти во все стороны?', o: ['Локоть', 'Плечо', 'Колено'], a: 1, why: 'Плечо — шаровой сустав, рука в нём двигается почти во все стороны.' },
+    { q: 'Что покрывает концы костей в суставе?', o: ['Кожа', 'Ногти', 'Гладкий хрящ'], a: 2, why: 'Концы костей в суставе покрыты гладким хрящом.' } ],
+  sleep: [
+    { q: 'Когда чаще всего снятся сны?', o: ['Когда только лёг', 'В быстром сне', 'Сны не снятся никогда'], a: 1, why: 'Сны чаще всего снятся в быстром сне.' },
+    { q: 'Почему телефон перед сном мешает уснуть?', o: ['Свет говорит мозгу, что ещё день', 'Телефон тяжёлый', 'Глаза устают моргать'], a: 0, why: 'Яркий свет говорит мозгу, что ещё день, и уснуть труднее.' },
+    { q: 'Когда тело растёт сильнее всего?', o: ['Во время обеда', 'Когда смотришь мультики', 'Ночью во сне'], a: 2, why: 'Тело растёт ночью во сне: тогда выделяется больше всего гормона роста.' } ],
 };
 const organQuiz = id => ({ name: 'Тест: ' + ORG[id].name, organ: id, qs: ORGQ[id] });
 save.sup = save.sup || {};
@@ -524,6 +552,26 @@ function drawNerves(g, t = 0) { // нейрон: тело, дендриты, д�
   const k = (t * .7) % 1, px = lerp(sx, ex, k), py = lerp(sy, ey, k); g.fillStyle = 'rgba(255,240,120,.55)'; g.beginPath(); g.arc(px, py, 7, 0, 7); g.fill(); g.fillStyle = '#fff6b0'; g.beginPath(); g.arc(px, py, 3.2, 0, 7); g.fill();
 }
 
+const liverPath = gg => { gg.moveTo(-42, -12); gg.bezierCurveTo(-30, -32, 22, -32, 42, -20); gg.bezierCurveTo(47, -12, 32, 4, 12, 14); gg.bezierCurveTo(-10, 25, -36, 20, -42, 4); gg.closePath(); };
+function drawLiver(g) { piece(g, liverPath, '#a0463c'); g.strokeStyle = 'rgba(60,20,10,.45)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-2, -27); g.quadraticCurveTo(2, -4, -4, 18); g.stroke(); piece(g, gg => gg.ellipse(-14, 18, 7, 10, .4, 0, 7), '#7fb24f', { lw: 1.2 }); }
+function drawKidneys(g) { // две «фасолины», мочеточники и мочевой пузырь
+  g.lineCap = 'round';
+  for (const s of [-1, 1]) { g.strokeStyle = INK; g.lineWidth = 4.5; g.beginPath(); g.moveTo(s * 13, -4); g.quadraticCurveTo(s * 8, 14, s * 5, 28); g.stroke(); g.strokeStyle = '#f3d37a'; g.lineWidth = 2.4; g.stroke(); }
+  for (const s of [-1, 1]) { piece(g, gg => gg.ellipse(s * 24, -10, 14, 21, s * .15, 0, 7), '#b5523f'); g.fillStyle = '#e9a08a'; g.beginPath(); g.ellipse(s * 12, -6, 4.5, 7, 0, 0, 7); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke(); }
+  piece(g, gg => gg.ellipse(0, 33, 13, 10, 0, 0, 7), '#f3d37a');
+}
+function drawJoints(g) { // колено: две кости, хрящ и сумка сустава
+  g.save(); g.scale(.74, .74); g.save(); g.translate(0, -54); drawBone(g, 47, 16); g.restore(); g.save(); g.translate(0, 7); drawBone(g, 47, 14); g.restore();
+  for (const y of [-6, 6]) piece(g, gg => gg.ellipse(0, y, 15, 3.4, 0, 0, 7), '#bfe0f0', { shadow: false, lw: 1 });
+  g.strokeStyle = 'rgba(90,160,216,.8)'; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.ellipse(0, 0, 22, 17, 0, 0, 7); g.stroke(); g.setLineDash([]); g.restore();
+}
+const moonPath = gg => { gg.arc(0, 0, 28, -1.2, 1.2, true); gg.arc(14, 0, 26.4, 1.719, 4.564, false); gg.closePath(); };
+function drawSleep(g, t = 0) { // месяц с закрытыми глазами и «Zzz»
+  piece(g, moonPath, '#ffd86b'); g.strokeStyle = INK; g.lineWidth = 1.8; g.lineCap = 'round';
+  g.beginPath(); g.arc(-15, -6, 4, .2, PI - .2); g.stroke(); g.beginPath(); g.arc(-12, 9, 5, .3, PI - .3); g.stroke();
+  for (let i = 0; i < 3; i++) { const k = (t * .5 + i / 3) % 1; g.globalAlpha = Math.sin(k * PI); text(g, 'z', 16 + i * 8 + k * 6, -14 - i * 9 - k * 10, 10 + i * 4, '#7d8fd8'); } g.globalAlpha = 1;
+}
+
 const bonePath = (len, w) => g => { const k = w * .62; g.rect(-w / 2, k * .6, w, len - k * 1.2); for (const y of [0, len]) for (const s of [-1, 1]) { g.moveTo(s * w * .42 + k, y); g.arc(s * w * .42, y, k, 0, PI * 2); } };
 const drawBone = (g, len, w) => piece(g, bonePath(len, w), BONE, { hl: false, lw: 1.3 });
 
@@ -595,6 +643,10 @@ const FACTS = {
   gut: ['Кишечник — это длинная трубка: сначала <b>тонкая кишка</b>, потом <b>толстая</b>. Вместе у взрослого они длиной больше <b>семи метров</b>.', 'Стенки тонкой кишки покрыты крошечными выростами — <b>ворсинками</b>. Через них полезные вещества из еды всасываются в кровь.', 'В толстой кишке из остатков еды забирается <b>вода</b>, а то, что телу не нужно, выходит наружу.', 'Кишечник двигает еду волнами: его стенки по очереди <b>сжимаются</b>, как будто выдавливают пасту из тюбика.', 'Весь путь от рта до конца кишечника еда проходит обычно <b>за день-два</b>, а иногда и дольше.'],
   teeth: ['У детей <b>двадцать молочных зубов</b>, а у взрослых — до <b>тридцати двух</b> постоянных.', 'Молочные зубы начинают выпадать примерно в <b>шесть лет</b>, а на их месте вырастают постоянные.', 'Зубы разные: <b>резцы</b> откусывают, <b>клыки</b> рвут, а <b>коренные</b> зубы перетирают еду.', '<b>Эмаль</b> — верхний слой зуба — самое твёрдое вещество в теле, твёрже кости.', 'Микробы во рту едят сахар и выделяют кислоту, которая портит эмаль. Поэтому зубы чистят <b>два раза в день</b>.'],
   nerves: ['Нервы — это <b>провода тела</b>. По ним сигналы бегут от мозга к мышцам и обратно.', 'Главный «кабель» — <b>спинной мозг</b>. Он спрятан внутри позвоночника.', 'Нервы состоят из клеток — <b>нейронов</b>. У нейрона есть длинный отросток, по которому бежит сигнал.', 'Если дотронуться до горячего, рука отдёргивается раньше, чем ты успеешь подумать. Это <b>рефлекс</b>: команду даёт спинной мозг.', 'Когда нога «затекла» и колет иголками, это нерв <b>пережали</b>, и сигналы по нему идут с перебоями.'],
+  liver: ['Печень — самый большой <b>внутренний</b> орган. У взрослого она весит около <b>полутора килограммов</b>.', 'Печень работает как <b>фильтр</b>: очищает кровь от вредных веществ.', 'Печень делает <b>желчь</b> — она помогает переваривать жирную еду.', 'Печень хранит <b>запас энергии</b> на случай, если ты долго не ел.', 'Печень лежит справа, под рёбрами, сразу под <b>диафрагмой</b>.'],
+  kidneys: ['Почек две. Они похожи на <b>фасолины</b> размером с кулак и лежат по бокам от позвоночника, ближе к спине.', 'Почки <b>промывают кровь</b>: забирают из неё лишнюю воду и ненужные вещества.', 'Из лишней воды и ненужных веществ получается <b>моча</b>. Она стекает в <b>мочевой пузырь</b>.', 'Вся кровь тела проходит через почки примерно <b>раз в пять минут</b>.', 'Когда ты мало пьёшь, почки <b>берегут воду</b>, и моча становится темнее.'],
+  joints: ['<b>Сустав</b> — это место, где соединяются две кости и могут двигаться.', 'Колено и локоть работают как <b>дверная петля</b>: сгибаются только в одну сторону.', 'Плечо и бедро — <b>шаровые</b> суставы: рука и нога в них двигаются почти во все стороны.', 'Концы костей в суставе покрыты гладким <b>хрящом</b>, а внутри есть <b>смазка</b>, поэтому кости не трутся.', 'Кости в суставе держат крепкие <b>связки</b>. Они как резинки: не дают суставу разболтаться.'],
+  sleep: ['Школьникам нужно спать <b>от девяти до одиннадцати часов</b>, а взрослым — от семи до девяти.', 'Сон идёт <b>кругами</b>: глубокий сон сменяется быстрым, и за ночь таких кругов бывает четыре-шесть.', 'Сны чаще всего снятся в <b>быстром сне</b>: в это время глаза под веками быстро двигаются.', 'Во сне тело <b>растёт</b>: ночью выделяется больше всего гормона роста.', 'Яркий экран перед сном мешает уснуть: свет говорит мозгу, что ещё <b>день</b>.'],
 };
 function openPage(id) {
   cur = id; sfx.pop(); swish(.4, .3);
@@ -800,7 +852,7 @@ function drawPage(t) {
   const k = rise(t / .85);
   ctx.save(); ctx.translate(cx, cy + 55 * s * .5); ctx.scale(s, s * k); ctx.translate(0, -55 * .5);
   if (cur === 'bones') { drawSkull(ctx, 0, -6, .9); }
-  else ({ lungs: drawLungs, heart: g => drawHeart(g, Math.max(0, Math.sin(now() / 1000 * 7.5)) ** 8), stomach: drawStomach, brain: drawBrain, muscles: drawMuscle, eye: g => drawEyeBig(g, .45 + Math.sin(now() / 1000 * 1.3) * .25), ear: drawEarBig, tongue: drawTongue, skin: drawSkin, blood: drawBlood, germs: g => drawGerms(g, now() / 1000), gut: drawGut, teeth: drawTeeth, nerves: g => drawNerves(g, now() / 1000) })[cur](ctx);
+  else ({ lungs: drawLungs, heart: g => drawHeart(g, Math.max(0, Math.sin(now() / 1000 * 7.5)) ** 8), stomach: drawStomach, brain: drawBrain, muscles: drawMuscle, eye: g => drawEyeBig(g, .45 + Math.sin(now() / 1000 * 1.3) * .25), ear: drawEarBig, tongue: drawTongue, skin: drawSkin, blood: drawBlood, germs: g => drawGerms(g, now() / 1000), gut: drawGut, teeth: drawTeeth, nerves: g => drawNerves(g, now() / 1000), liver: drawLiver, kidneys: drawKidneys, joints: drawJoints, sleep: g => drawSleep(g, now() / 1000) })[cur](ctx);
   ctx.restore();
 }
 
@@ -1403,6 +1455,153 @@ GAMES.nerves = {
     text(ctx, g.rt.map(r => r >= 2.5 ? '—' : Math.round(r * 1000)).join(' · ') || 'Попыток: ' + g.R, VW / 2, ty + 42, 14, '#6b4a30', 'center', 800);
   },
   bot(g) { return g.st === 'go' && g.t - g.tGo > .18 ? [VW / 2, this.lay().cy] : null; },
+};
+
+// две кнопки внизу для игр «выбери одно из двух»: левая половина экрана — левая кнопка
+function choiceBtns(l, r, lc = '#cfe8c4', rc = '#f6c7bd') {
+  const A = gArea(), w = Math.min(170, VW / 2 - 24), h = 54, y = A.bot - h - 6;
+  [[l, VW / 2 - 10 - w, lc], [r, VW / 2 + 10, rc]].forEach(([s, x, c], i) => { piece(ctx, gg => tornRect(gg, x, y, w, h, 31 + i * 7, 1.6), c, { lw: 1.3 }); text(ctx, s, x + w / 2, y + h / 2, 17, INK, 'center', 900, w - 16); });
+  return y;
+}
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// ── Печень: лови яд, пропускай клетки крови ──
+GAMES.liver = {
+  init() { return { x: VW / 2, items: [], sp: .5, got: 0, need: 15, bad: 0, hold: false, hint: 'Двигай печень пальцем и лови зелёные капли яда. Красные клетки крови не лови — им нужно дальше!' }; },
+  lay() { const A = gArea(); return { y: A.bot - 80, top: A.top + 6 }; },
+  step(g, dt) {
+    const L = this.lay();
+    for (const o of g.items) { o.y += o.v * dt; o.ph += dt; }
+    for (let i = g.items.length - 1; i >= 0; i--) { const o = g.items[i];
+      if (Math.abs(o.y - L.y) < 22 && Math.abs(o.x - g.x) < 54) { g.items.splice(i, 1); if (o.tox) { g.got++; sfx.ok(); vib(15); } else { g.bad++; sfx.bad(); vib([40, 30, 40]); float('Это эритроцит — пропусти его', VW / 2, L.y - 70, '#a3341f'); } continue; }
+      if (o.y > VH + 20) g.items.splice(i, 1); }
+    setScore(`${g.got}/${g.need}`); if (g.over || g.done) return;
+    g.sp -= dt; if (g.sp <= 0) { g.sp = Math.max(.42, .85 - g.t * .01); g.items.push({ tox: Math.random() < .45, x: 30 + Math.random() * (VW - 60), y: L.top, v: 120 + g.t * 3 + Math.random() * 40, ph: Math.random() * 6 }); }
+    if (g.got >= g.need) { g.done = true; const sc = g.t + g.bad * 3; endGame(sc < 34 ? 3 : sc < 46 ? 2 : 1, `Яд пойман за <b>${Math.round(g.t)} с</b>, ошибок: ${g.bad}.<br>Печень — фильтр тела: она задерживает вредные вещества и обезвреживает их, а нужное отправляет дальше с кровью.`); }
+    else if (g.t > 50) { g.done = true; endGame(g.got >= 8 ? 1 : 0, `Поймано капель яда: <b>${g.got}</b> из ${g.need}.<br>Лови зелёные капли — так печень очищает кровь.`); }
+  },
+  tapAt(g, x) { if (g.over || g.done) return; g.hold = true; g.x = clamp(x, 60, VW - 60); },
+  move(g, x) { if (g.hold && !g.over && !g.done) g.x = clamp(x, 60, VW - 60); },
+  up(g) { g.hold = false; },
+  draw(g) {
+    const L = this.lay();
+    for (const o of g.items) { if (o.tox) { ctx.save(); ctx.translate(o.x, o.y); ctx.scale(.36, .36); piece(ctx, dropPath, '#7fc96a', { shadow: false, lw: 3.5 }); ctx.restore(); text(ctx, '✕', o.x, o.y + 3, 13, '#2d5a22'); } else redCell(ctx, o.x, o.y + Math.sin(o.ph * 3) * 2, 13); }
+    ctx.save(); ctx.translate(g.x, L.y); ctx.scale(1.45, 1.1); drawLiver(ctx); ctx.restore();
+    text(ctx, 'печень', g.x, L.y + 40, 13, '#6b4a30', 'center', 800);
+  },
+  bot(g) { const L = this.lay(), safe = x => !g.items.some(o => !o.tox && Math.abs(o.x - x) < 64 && o.y > L.y - 90 && o.y < L.y + 20); let best = null; for (const o of g.items) if (o.tox && o.y < L.y - 10 && o.y > L.y - 260 && safe(clamp(o.x, 60, VW - 60)) && (!best || o.y > best.y)) best = o; return best ? [best.x, L.y] : (safe(g.x) ? null : [g.x < VW / 2 ? VW - 80 : 80, L.y]); },
+};
+
+// ── Почки: что вернуть в кровь, а что — в мочевой пузырь ──
+const KID = [
+  { name: 'Эритроцит', keep: 1, draw: g => redCell(g, 0, 0, 22) },
+  { name: 'Белок', keep: 1, draw: g => { for (let i = -1; i <= 1; i++) blob(g, gg => gg.arc(i * 15, i * i * 6 - 4, 10, 0, 7), '#f3a3c0', 1.4); } },
+  { name: 'Сахар', keep: 1, draw: g => blob(g, gg => rr(gg, -17, -17, 34, 34, 5), '#fffdf6') },
+  { name: 'Лишняя вода', keep: 0, draw: g => { g.save(); g.scale(.55, .55); piece(g, dropPath, '#8fc6e8', { shadow: false, lw: 2.6 }); g.restore(); } },
+  { name: 'Лишняя соль', keep: 0, draw: g => { for (const [x, y] of [[-12, 6], [10, 8], [0, -10]]) blob(g, gg => rr(gg, x - 8, y - 8, 16, 16, 2), '#eef2f6', 1.3); } },
+  { name: 'Отходы', keep: 0, draw: g => blob(g, gg => { for (let i = 0; i <= 14; i++) { const a = i / 14 * PI * 2, k = .7 + .3 * Math.abs(Math.sin(i * 2.3)); i ? gg.lineTo(Math.cos(a) * 20 * k, Math.sin(a) * 20 * k) : gg.moveTo(Math.cos(a) * 20 * k, Math.sin(a) * 20 * k); } gg.closePath(); }, '#c9b04a') },
+];
+GAMES.kidneys = {
+  init() { return { n: 0, N: 16, ok: 0, cur: null, wait: .8, fly: null, last: -1, hint: 'Что вернуть в кровь, а что отправить в мочевой пузырь? Жми на нужную сторону!' }; },
+  lay() { const A = gArea(); return { cx: VW / 2, cy: A.top + A.h * .34, by: A.top + A.h * .34 }; },
+  T(g) { return Math.max(1.8, 3.6 - g.n * .12); },
+  step(g, dt) {
+    if (g.fly) { g.fly.t += dt * 2.4; if (g.fly.t >= 1) g.fly = null; }
+    setScore(`${g.ok}/${g.N}`); if (g.over || g.done) return; const L = this.lay();
+    if (!g.cur) { g.wait -= dt; if (g.wait <= 0) { if (g.n >= g.N) { g.done = true; const p = g.ok / g.N; endGame(p >= .9 ? 3 : p >= .7 ? 2 : p >= .4 ? 1 : 0, `Верно: <b>${g.ok}</b> из ${g.N}.<br>Почки возвращают в кровь клетки, белки и сахар, а лишнюю воду, соль и отходы отправляют в мочевой пузырь.`); return; } let k; do k = Math.random() * KID.length | 0; while (k === g.last); g.last = k; g.cur = { k, t: 0 }; } return; }
+    g.cur.t += dt; if (g.cur.t > this.T(g)) { g.n++; sfx.bad(); float('Не успел!', VW / 2, L.cy - 90, '#a3341f'); g.cur = null; g.wait = .5; }
+  },
+  tapAt(g, x) {
+    if (g.over || g.done || !g.cur) return; const K = KID[g.cur.k], keep = x < VW / 2, L = this.lay(); g.n++;
+    if (keep === !!K.keep) { g.ok++; sfx.ok(); vib(15); } else { sfx.bad(); vib([40, 30, 40]); float(K.keep ? `${K.name} нужен крови!` : `${K.name} — в пузырь`, VW / 2, L.cy - 90, '#a3341f'); }
+    g.fly = { k: g.cur.k, keep, t: 0 }; g.cur = null; g.wait = .55;
+  },
+  draw(g) {
+    const L = this.lay(), A = gArea(), by = A.bot - 66;
+    piece(ctx, gg => rr(gg, 8, A.top + 52, 40, by - A.top - 82, 18), '#f6c2bd', { lw: 1.6 }); for (let y = A.top + 82; y < by - 40; y += 46) redCell(ctx, 28, y + (g.t * 40) % 46, 9);
+    text(ctx, 'кровь', 28, A.top + 36, 13, '#a3341f', 'center', 900);
+    piece(ctx, gg => gg.ellipse(VW - 42, L.cy + 40, 34, 42, 0, 0, 7), '#f3d37a'); text(ctx, 'мочевой', VW - 42, L.cy + 32, 10.5, '#6b4a30', 'center', 900); text(ctx, 'пузырь', VW - 42, L.cy + 46, 10.5, '#6b4a30', 'center', 900);
+    ctx.save(); ctx.translate(L.cx, L.cy); ctx.scale(2.6, 2.6); piece(ctx, gg => gg.ellipse(0, 0, 34, 42, 0, 0, 7), '#b5523f'); ctx.fillStyle = '#e9a08a'; ctx.beginPath(); ctx.ellipse(-24, 0, 8, 14, 0, 0, 7); ctx.fill(); ctx.restore();
+    if (g.cur) { const K = KID[g.cur.k], k = 1 - g.cur.t / this.T(g); piece(ctx, gg => gg.arc(L.cx, L.cy, 50, 0, 7), '#fff8ea', { lw: 1.4 }); ctx.save(); ctx.translate(L.cx, L.cy - 4); K.draw(ctx); ctx.restore(); text(ctx, K.name, L.cx, L.cy + 74, 18, '#fff8ea'); ctx.strokeStyle = '#ffc93b'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(L.cx, L.cy, 56, -PI / 2, -PI / 2 + k * PI * 2); ctx.stroke(); }
+    if (g.fly) { const k = rise(g.fly.t), tx = g.fly.keep ? 28 : VW - 42, ty = g.fly.keep ? L.cy : L.cy + 40; ctx.save(); ctx.globalAlpha = 1 - g.fly.t * .6; ctx.translate(lerp(L.cx, tx, k), lerp(L.cy, ty, k)); ctx.scale(1 - k * .5, 1 - k * .5); KID[g.fly.k].draw(ctx); ctx.restore(); }
+    choiceBtns('← В кровь', 'В пузырь →', '#f6c2bd', '#f8e3a0');
+  },
+  bot(g) { return g.cur && g.cur.t > .3 ? [KID[g.cur.k].keep ? VW * .25 : VW * .75, gArea().bot - 40] : null; },
+};
+
+// ── Суставы: может ли сустав так согнуться? ──
+const JCASE = [
+  { j: 'Колено', rig: 'leg', mv: 'bend', dir: 1, ok: 1, why: 'Колено сгибается назад, как дверная петля' },
+  { j: 'Колено', rig: 'leg', mv: 'bend', dir: -1, ok: 0, why: 'Вперёд колено не гнётся — это петля' },
+  { j: 'Колено', rig: 'leg', mv: 'rot', ok: 0, why: 'Колено — петля, по кругу оно не крутится' },
+  { j: 'Локоть', rig: 'arm', mv: 'bend', dir: -1, ok: 1, why: 'Локоть сгибается вперёд, как петля' },
+  { j: 'Локоть', rig: 'arm', mv: 'bend', dir: 1, ok: 0, why: 'Назад локоть не гнётся' },
+  { j: 'Локоть', rig: 'arm', mv: 'rot', ok: 0, why: 'Локоть — петля, по кругу он не крутится' },
+  { j: 'Плечо', rig: 'shoulder', mv: 'rot', ok: 1, why: 'Плечо — шаровой сустав: рукой можно крутить по кругу' },
+  { j: 'Бедро', rig: 'hip', mv: 'swing', ok: 1, why: 'Тазобедренный сустав — шаровой, нога ходит вперёд и назад' },
+  { j: 'Палец', rig: 'finger', mv: 'bend', dir: 1, ok: 1, why: 'Палец сгибается к ладони' },
+  { j: 'Палец', rig: 'finger', mv: 'bend', dir: -1, ok: 0, why: 'Так сильно назад палец не гнётся' },
+];
+GAMES.joints = {
+  init() { return { order: shuffle(JCASE), i: 0, ok: 0, st: 'ask', w: 0, at: 0, res: 0, hint: 'Посмотри, как двигается сустав. Может он так на самом деле? Жми «Да» или «Нет».' }; },
+  lay() { const A = gArea(), s = clamp(Math.min(VW / 300, A.h / 520), 1, 1.8); return { s, cx: VW / 2, cy: A.top + A.h * .42 }; },
+  step(g, dt) {
+    g.at += dt; setScore(`${g.ok}/${g.order.length}`); if (g.over || g.done) return;
+    if (g.st === 'show') { g.w -= dt; if (g.w <= 0) { g.i++; g.at = 0; if (g.i >= g.order.length) { g.done = true; const n = g.order.length; endGame(g.ok >= n - 1 ? 3 : g.ok >= n - 3 ? 2 : g.ok >= n / 2 ? 1 : 0, `Верно: <b>${g.ok}</b> из ${n}.<br>Колено, локоть и пальцы — суставы-петли: гнутся в одну сторону. Плечо и бедро — шаровые: двигаются почти во все стороны.`); } else g.st = 'ask'; } }
+  },
+  tapAt(g, x) {
+    if (g.over || g.done || g.st !== 'ask' || g.at < .4) return; const C = g.order[g.i], yes = x < VW / 2;
+    g.res = yes === !!C.ok; if (g.res) { g.ok++; sfx.ok(); vib(15); } else { sfx.bad(); vib([40, 30, 40]); } g.st = 'show'; g.w = 1.9;
+  },
+  ang(C, t) { const b = (.5 - .5 * Math.cos(t * 2.6)) * 1.5;
+    if (C.mv === 'rot') return { leg: PI / 2, arm: PI / 2, shoulder: PI / 2 }[C.rig] + t * 3;
+    if (C.mv === 'swing') return PI / 2 + Math.sin(t * 2.4) * .9;
+    return (C.rig === 'finger' ? 0 : PI / 2) + C.dir * b; },
+  draw(g) {
+    const L = this.lay(), C = g.order[Math.min(g.i, g.order.length - 1)], a = this.ang(C, g.at);
+    text(ctx, C.j, VW / 2, gArea().top + 14, 26);
+    if (C.rig !== 'finger') text(ctx, 'вид сбоку, лицом вправо →', VW / 2, gArea().top + 42, 13, '#6b4a30', 'center', 800);
+    ctx.save(); ctx.translate(L.cx, L.cy); ctx.scale(L.s, L.s);
+    const bone = (an, len, w) => { ctx.save(); ctx.rotate(an - PI / 2); ctx.translate(0, 6); drawBone(ctx, len, w); ctx.restore(); };
+    if (C.rig === 'leg') { bone(-PI / 2, 92, 15); bone(a, 86, 13); ctx.save(); ctx.rotate(a - PI / 2); piece(ctx, gg => rr(gg, -8, 92, 42, 14, 7), SKIN, { lw: 1.3 }); ctx.restore(); }
+    else if (C.rig === 'arm') { bone(-PI / 2, 80, 12); bone(a, 72, 10); ctx.save(); ctx.rotate(a - PI / 2); piece(ctx, gg => gg.ellipse(0, 86, 9, 12, 0, 0, 7), SKIN, { lw: 1.3 }); ctx.restore(); }
+    else if (C.rig === 'shoulder') { piece(ctx, gg => rr(gg, -120, -20, 110, 150, 26), SKIN, { hl: false }); bone(PI, 60, 9); bone(a, 120, 12); }
+    else if (C.rig === 'hip') { piece(ctx, gg => rr(gg, -70, -110, 90, 120, 24), '#4a7bd0', { hl: false }); bone(a, 130, 15); ctx.save(); ctx.rotate(a - PI / 2); piece(ctx, gg => rr(gg, -8, 136, 42, 14, 7), SKIN, { lw: 1.3 }); ctx.restore(); }
+    else { piece(ctx, gg => rr(gg, -150, -30, 140, 60, 24), SKIN, { hl: false }); bone(PI, 50, 12); bone(a, 50, 11); }
+    piece(ctx, gg => gg.arc(0, 0, 11, 0, 7), '#bfe0f0', { lw: 1.4 });
+    ctx.restore();
+    const by = choiceBtns('Да, может', 'Нет, не может');
+    if (g.st === 'show') text(ctx, (g.res ? '✓ Верно! ' : '✕ Нет. ') + C.why, VW / 2, by - 30, 15, g.res ? '#2d8a4a' : '#a3341f', 'center', 900, VW - 30);
+  },
+  bot(g) { if (g.st !== 'ask' || g.at < .5) return null; return [g.order[g.i].ok ? VW * .25 : VW * .75, gArea().bot - 30]; },
+};
+
+// ── Сон: что помогает уснуть, а что мешает ──
+const NIGHT = [['🚿', 'Тёплый душ', 1], ['🪟', 'Проветрить комнату', 1], ['📖', 'Почитать книжку', 1], ['💡', 'Выключить свет', 1], ['⏰', 'Ложиться в одно время', 1], ['🎵', 'Тихая музыка', 1],
+  ['📱', 'Телефон в кровати', 0], ['🥤', 'Кола на ночь', 0], ['👻', 'Страшный фильм', 0], ['🍔', 'Плотный ужин перед сном', 0], ['🎮', 'Шумная игра', 0], ['🔆', 'Яркая лампа', 0]];
+GAMES.sleep = {
+  init() { return { order: shuffle(NIGHT), i: 0, ok: 0, cur: 0, t1: 0, fly: null, wait: .6, hint: 'Помоги уснуть: что помогает, а что мешает? Жми на нужную кнопку!' }; },
+  T(g) { return Math.max(2.6, 4.5 - g.i * .15); },
+  step(g, dt) {
+    if (g.fly) { g.fly.t += dt * 2.2; if (g.fly.t >= 1) g.fly = null; }
+    setScore(`${g.ok}/${g.order.length}`); if (g.over || g.done) return;
+    if (!g.cur) { g.wait -= dt; if (g.wait <= 0) { if (g.i >= g.order.length) { g.done = true; const n = g.order.length; endGame(g.ok >= n - 1 ? 3 : g.ok >= n - 3 ? 2 : g.ok >= n / 2 ? 1 : 0, `Верно: <b>${g.ok}</b> из ${n}.<br>Уснуть помогают тишина, темнота, прохлада и привычный час. Яркий экран, кола и страшилки говорят мозгу: «Ещё не ночь!»`); return; } g.cur = 1; g.t1 = 0; } return; }
+    g.t1 += dt; if (g.t1 > this.T(g)) { g.i++; g.cur = 0; g.wait = .5; sfx.bad(); float('Не успел!', VW / 2, gArea().top + 40, '#a3341f'); }
+  },
+  tapAt(g, x) {
+    if (g.over || g.done || !g.cur) return; const N = g.order[g.i], help = x < VW / 2;
+    if (help === !!N[2]) { g.ok++; sfx.ok(); vib(15); } else { sfx.bad(); vib([40, 30, 40]); float(N[2] ? 'Это помогает уснуть' : 'Это мешает уснуть', VW / 2, gArea().top + 40, '#a3341f'); }
+    g.fly = { n: N, help, t: 0 }; g.i++; g.cur = 0; g.wait = .5;
+  },
+  draw(g) {
+    const A = gArea(), cy = A.top + A.h * .36, dark = g.ok / g.order.length;
+    ctx.fillStyle = `rgba(40,50,110,${dark * .35})`; ctx.fillRect(0, A.top - 10, VW, A.h);
+    ctx.save(); ctx.translate(VW / 2, A.top + 60); ctx.scale(1.3, 1.3); drawSleep(ctx, g.t); ctx.restore();
+    if (g.cur) { const N = g.order[g.i], k = 1 - g.t1 / this.T(g); piece(ctx, gg => tornRect(gg, VW / 2 - 130, cy - 10, 260, 150, 50 + g.i, 1.6), '#fff8ea', { lw: 1.3 }); text(ctx, N[0], VW / 2, cy + 46, 54, INK, 'center', 400); text(ctx, N[1], VW / 2, cy + 110, 18, INK, 'center', 900, 240); ctx.fillStyle = '#ffc93b'; ctx.fillRect(VW / 2 - 120, cy + 128, 240 * k, 6); }
+    if (g.fly) { const k = rise(g.fly.t); ctx.globalAlpha = 1 - g.fly.t; text(ctx, g.fly.n[0], lerp(VW / 2, g.fly.help ? VW * .25 : VW * .75, k), lerp(cy + 46, A.bot - 40, k), 54 * (1 - k * .4), INK, 'center', 400); ctx.globalAlpha = 1; }
+    choiceBtns('🌙 Помогает', '☀️ Мешает', '#c9d3f5', '#ffe7a3');
+  },
+  bot(g) { return g.cur && g.t1 > .3 ? [g.order[g.i][2] ? VW * .25 : VW * .75, gArea().bot - 30] : null; },
 };
 
 // ═════════ Ввод ═════════
