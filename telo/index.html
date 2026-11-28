@@ -112,7 +112,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bToc">← Оглавление</button>
 <button class="btn sec paper hide" id="bFull">⛶ Во весь экран</button>
 <div id="fsHelp" class="hide"><div class="paper"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
-<div id="ver">пробник 0.3</div>
+<div id="ver">пробник 0.4</div>
 
 <script>
 'use strict';
@@ -178,7 +178,7 @@ const STAR_SVG = on => `<svg width="38" height="38" viewBox="-20 -20 40 40" xmln
 
 // ═════════ Звук ═════════
 let ac = null, bus = null;
-function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); bus = ac.createGain(); bus.gain.value = .7; bus.connect(ac.destination); } catch (e) {} } if (ac && ac.state !== 'running') ac.resume().catch(() => {}); }
+function audio() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); bus = ac.createGain(); bus.gain.value = .7; bus.connect(ac.destination); } catch (e) {} } if (ac && ac.state !== 'running') ac.resume().catch(() => {}); }
 function tone(f, d, type = 'triangle', v = .12, slide = 0, delay = 0) {
   if (!ac) return; const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
@@ -211,6 +211,8 @@ const SAY = {
   'Тонкая кишка у взрослого длиной около 6 метров — она сложена петлями.': 'Тонкая кишка у взрослого длиной около шести метров — она сложена петлями.',
   'У взрослого 206 костей.': 'У взрослого двести шесть костей.',
   'У младенца костей больше — около 300: часть из них потом срастается.': 'У младенца костей больше — около трёхсот. Часть из них потом срастается.',
+  'В теле больше 600 мышц.': 'В теле больше шестисот мышц.', '106': 'Сто шесть.', '206': 'Двести шесть.', '306': 'Триста шесть.',
+  'Около 100 граммов': 'Около ста граммов.', 'Около 1,4 кг': 'Около килограмма и четырёхсот граммов.', 'Около 5 кг': 'Около пяти килограммов.',
   '1 000': 'Тысяча.', '10 000': 'Десять тысяч.', '100 000': 'Сто тысяч.', '1 000 000': 'Миллион.',
 };
 const sayText = k => SAY[k] || k.replace(/→/g, ',').replace(/[«»]/g, '');
@@ -222,7 +224,7 @@ function speak(textOrEl, el) {
   if (voAudio) { voAudio.pause(); voAudio = null; } if (voEl) voEl.classList.remove('speaking'); try { speechSynthesis.cancel(); } catch (e) {}
   if (!t) return; voEl = el; if (el) el.classList.add('speaking');
   const done = () => { if (voEl === el && el) el.classList.remove('speaking'); };
-  const a = new Audio('vo/' + save.voice + '/' + vhash(t) + '.mp3?v=3'); voAudio = a; a.onended = done;
+  const a = new Audio('vo/' + save.voice + '/' + vhash(t) + '.mp3?v=4'); voAudio = a; a.onended = done;
   a.onerror = () => { if (voAudio !== a) return; try { const u = new SpeechSynthesisUtterance(sayText(t)); u.lang = 'ru-RU'; u.rate = .95; u.onend = done; speechSynthesis.speak(u); } catch (e) { done(); } };
   a.play().catch(() => {});
 }
@@ -236,7 +238,7 @@ const ORG = {
   heart: { name: 'Сердце', col: '#d8343f', game: 'Качай кровь' },
   stomach: { name: 'Желудок', col: '#f3a960', game: 'Путь бутерброда' },
   bones: { name: 'Скелет', col: BONE, game: 'Собери скелет' },
-  muscles: { name: 'Мышцы', soon: true }, eye: { name: 'Глаз', soon: true }, ear: { name: 'Ухо', soon: true }, tongue: { name: 'Нос и язык', soon: true },
+  muscles: { name: 'Мышцы', col: '#d9534f', game: 'Мышцы-напарники' }, eye: { name: 'Глаз', col: '#5aa0d8', game: 'Свет и зрачок' }, ear: { name: 'Ухо', col: SKIN, game: 'Выше или ниже' }, tongue: { name: 'Нос и язык', soon: true },
   skin: { name: 'Кожа', soon: true }, blood: { name: 'Кровь', soon: true }, germs: { name: 'Иммунитет', soon: true },
 };
 const CHAPTERS = [
@@ -255,7 +257,14 @@ const QUIZZES = [
     { q: 'Куда еда попадает сразу после пищевода?', o: ['В желудок', 'В тонкую кишку', 'В лёгкие'], a: 0, why: 'После пищевода еда попадает в желудок.' },
     { q: 'Какой на вкус желудочный сок?', o: ['Сладкий', 'Кислый', 'Солёный'], a: 1, why: 'Желудочный сок кислый — он помогает расщеплять еду.' },
   ] },
-  { name: 'Проверь себя 2', pages: ['brain', 'bones', 'muscles'], qs: [] },
+  { name: 'Проверь себя 2', pages: ['brain', 'bones', 'muscles'], qs: [
+    { q: 'Сколько весит мозг взрослого?', o: ['Около 100 граммов', 'Около 1,4 кг', 'Около 5 кг'], a: 1, why: 'Мозг взрослого весит около килограмма и четырёхсот граммов — как большой пакет сахара.' },
+    { q: 'Какая доля мозга отвечает за зрение?', o: ['Лобная', 'Затылочная', 'Височная'], a: 1, why: 'За зрение отвечает затылочная доля — она сзади, у затылка.' },
+    { q: 'Сколько костей у взрослого?', o: ['106', '206', '306'], a: 1, why: 'У взрослого двести шесть костей, а у младенца — около трёхсот.' },
+    { q: 'Где самая маленькая кость?', o: ['В пальце', 'В ухе', 'В носу'], a: 1, why: 'Самая маленькая кость — стремечко, она в ухе.' },
+    { q: 'Что умеют мышцы?', o: ['Только тянуть', 'Только толкать', 'И тянуть, и толкать'], a: 0, why: 'Мышцы умеют только тянуть, поэтому работают парами.' },
+    { q: 'Какая мышца сгибает руку в локте?', o: ['Бицепс', 'Трицепс'], a: 0, why: 'Руку сгибает бицепс, а разгибает трицепс.' },
+  ] },
 ];
 const quizOpen = Q => Q.qs.length && Q.pages.every(id => ready(id) && (save.stars[id] || 0) > 0);
 save.quiz = save.quiz || {};
@@ -297,6 +306,40 @@ function drawStomach(g) {
   piece(g, stomachPath, ORG.stomach.col);
   g.save(); g.beginPath(); stomachPath(g); g.clip(); g.strokeStyle = '#c9783a'; g.lineWidth = 1.5; g.lineCap = 'round';
   for (const [x, y] of [[4, -14], [14, -4], [12, 10], [0, 18]]) { g.beginPath(); g.moveTo(x - 6, y - 3); g.quadraticCurveTo(x, y + 3, x + 6, y - 2); g.stroke(); } g.restore();
+}
+// мышца-веретено: брюшко с волокнами (hl — полудлина, hw — полуширина, fl — вспышка при сокращении)
+function spindle(g, x, y, hl, hw, rot, col = '#d9534f', fl = 0) {
+  g.save(); g.translate(x, y); g.rotate(rot);
+  const p = gg => { gg.moveTo(-hl, 0); gg.bezierCurveTo(-hl * .4, -hw * 1.35, hl * .4, -hw * 1.35, hl, 0); gg.bezierCurveTo(hl * .4, hw * 1.35, -hl * .4, hw * 1.35, -hl, 0); gg.closePath(); };
+  piece(g, p, col, { lw: 1.4, sx: 1.5, sy: 2 });
+  g.save(); g.beginPath(); p(g); g.clip(); g.strokeStyle = 'rgba(110,20,20,.3)'; g.lineWidth = 1.2;
+  for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(-hl, 0); g.quadraticCurveTo(0, i * hw * .5, hl, 0); g.stroke(); }
+  if (fl > 0) { g.fillStyle = `rgba(255,255,255,${fl * .55})`; g.beginPath(); p(g); g.fill(); }
+  g.restore(); g.restore();
+}
+function drawMuscle(g) { // мышца с сухожилиями
+  piece(g, gg => { rr(gg, -5, -50, 10, 22, 4); rr(gg, -5, 28, 10, 22, 4); }, '#f3ead8', { sx: 1.5, sy: 2, hl: false });
+  spindle(g, 0, 0, 40, 18, PI / 2);
+}
+const bez = (t, a, b, c, d) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d;
+function drawEyeBig(g, pu = .45) { // глаз спереди: белок, радужка, зрачок нужного размера
+  const al = gg => { gg.moveTo(-44, 0); gg.bezierCurveTo(-24, -30, 24, -30, 44, 0); gg.bezierCurveTo(24, 30, -24, 30, -44, 0); gg.closePath(); };
+  piece(g, al, '#fffaf0', { hl: false });
+  g.save(); g.beginPath(); al(g); g.clip();
+  piece(g, gg => gg.arc(0, 0, 20, 0, 7), '#5aa0d8', { shadow: false, lw: 1.4, hl: false });
+  g.strokeStyle = 'rgba(30,70,120,.45)'; g.lineWidth = 1.2; const pr = 4 + 12 * pu;
+  for (let i = 0; i < 18; i++) { const a = i / 18 * PI * 2; g.beginPath(); g.moveTo(Math.cos(a) * (pr + 1), Math.sin(a) * (pr + 1)); g.lineTo(Math.cos(a) * 19, Math.sin(a) * 19); g.stroke(); }
+  g.fillStyle = INK; g.beginPath(); g.arc(0, 0, pr, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(-6, -7, 3.6, 0, 7); g.fill();
+  g.restore();
+  g.strokeStyle = INK; g.lineWidth = 2.8; g.lineCap = 'round'; g.beginPath(); g.moveTo(-44, 0); g.bezierCurveTo(-24, -30, 24, -30, 44, 0); g.stroke();
+  g.lineWidth = 2.2; for (let i = 1; i <= 5; i++) { const t = i / 6, x = bez(t, -44, -24, 24, 44), y = bez(t, 0, -30, -30, 0); g.beginPath(); g.moveTo(x, y); g.lineTo(x + (t - .5) * 14, y - 9); g.stroke(); }
+}
+const earPath = gg => { gg.moveTo(-6, 40); gg.bezierCurveTo(-30, 30, -34, -10, -22, -30); gg.bezierCurveTo(-10, -48, 26, -48, 30, -20); gg.bezierCurveTo(33, 0, 14, 8, 12, 22); gg.bezierCurveTo(10, 36, 4, 44, -6, 40); gg.closePath(); };
+function drawEarBig(g, wob = 0) { // ушная раковина и проход; wob — дрожание перепонки
+  piece(g, earPath, SKIN);
+  g.strokeStyle = 'rgba(74,46,28,.6)'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(-14, 26); g.bezierCurveTo(-24, 8, -20, -24, 0, -30); g.bezierCurveTo(18, -32, 22, -12, 12, -4); g.stroke();
+  g.fillStyle = 'rgba(74,46,28,.75)'; g.beginPath(); g.ellipse(-2, 6, 6 + wob, 8 + wob, .2, 0, 7); g.fill();
 }
 // кость: два набалдашника и стержень (рисуется объединением — контур только снаружи)
 const bonePath = (len, w) => g => { const k = w * .62; g.rect(-w / 2, k * .6, w, len - k * 1.2); for (const y of [0, len]) for (const s of [-1, 1]) { g.moveTo(s * w * .42 + k, y); g.arc(s * w * .42, y, k, 0, PI * 2); } };
@@ -347,6 +390,7 @@ function ui() {
   $('bToc').classList.toggle('hide', scene !== 'body');
   $('bVoice').classList.toggle('hide', scene !== 'toc'); voiceBtn();
   $('bFull').classList.toggle('hide', isFull() || !['cover', 'toc', 'body'].includes(scene));
+  $('bFull').textContent = scene === 'cover' ? '⛶ Во весь экран' : '⛶';
   $('bMus').classList.toggle('hide', scene !== 'toc'); $('bMus').textContent = save.music === false ? 'Музыка: выкл' : 'Музыка: вкл';
   $('quiz').classList.toggle('hide', scene !== 'quiz' && !(scene === 'res' && resMode === 'quiz'));
   if (scene === 'res' && resMode === 'quiz') $('game').classList.add('hide');
@@ -356,6 +400,9 @@ const FACTS = {
   lungs: ['Лёгких два. Левое чуть <b>меньше</b> правого: рядом с ним лежит сердце.', 'Вдыхаем <b>кислород</b> — он нужен каждой клетке. Выдыхаем <b>углекислый газ</b>.', 'Взрослый в покое делает <b>12–20 вдохов</b> в минуту, а после бега — гораздо больше.'],
   brain: ['Мозг взрослого весит около <b>1,4 кг</b> — как большой пакет сахара.', 'У каждой части своя работа: <b>лобная</b> — думать и решать, <b>затылочная</b> — видеть, <b>височная</b> — слышать, <b>теменная</b> — чувствовать касания.', 'Мозг тратит примерно <b>пятую часть</b> всей энергии тела.'],
   stomach: ['Еда идёт так: <b>рот → пищевод → желудок → тонкая кишка → толстая кишка</b>.', 'Желудочный сок <b>кислый</b>: он помогает расщеплять еду.', 'Тонкая кишка у взрослого длиной около <b>6 метров</b> — она сложена петлями.'],
+  muscles: ['В теле больше <b>600 мышц</b>.', 'Мышца умеет только <b>тянуть</b>, толкать она не может. Поэтому мышцы работают парами: <b>бицепс</b> сгибает руку, а <b>трицепс</b> разгибает.', 'Самая большая мышца — <b>ягодичная</b>, а одна из самых сильных — <b>жевательная</b>: она сжимает зубы.'],
+  eye: ['Глаз похож на фотоаппарат: свет проходит через <b>зрачок</b>, а <b>хрусталик</b> собирает его на <b>сетчатке</b> — задней стенке глаза.', 'На сетчатке картинка получается <b>перевёрнутой</b>, а мозг переворачивает её обратно.', 'В темноте зрачок <b>расширяется</b>, чтобы впустить больше света, а на ярком свету — <b>сужается</b>.'],
+  ear: ['Звук — это <b>колебания воздуха</b>. Они попадают в ухо и раскачивают <b>барабанную перепонку</b>.', 'За перепонкой три крошечные косточки: <b>молоточек, наковальня и стремечко</b>. Они передают колебания в <b>улитку</b>, а она — в мозг.', 'Внутри уха есть ещё <b>орган равновесия</b>: он помогает не падать и чувствовать, где верх, а где низ.'],
   bones: ['У взрослого <b>206 костей</b>.', 'У младенца костей <b>больше — около 300</b>: часть из них потом срастается.', 'Самая длинная кость — <b>бедренная</b>, а самая маленькая — <b>стремечко</b> в ухе, размером с рисовое зёрнышко.'],
 };
 function openPage(id) {
@@ -552,7 +599,7 @@ function drawPage(t) {
   const k = rise(t / .85);
   ctx.save(); ctx.translate(cx, cy + 55 * s * .5); ctx.scale(s, s * k); ctx.translate(0, -55 * .5);
   if (cur === 'bones') { drawSkull(ctx, 0, -6, .9); }
-  else ({ lungs: drawLungs, heart: g => drawHeart(g, Math.max(0, Math.sin(now() / 1000 * 7.5)) ** 8), stomach: drawStomach, brain: drawBrain })[cur](ctx);
+  else ({ lungs: drawLungs, heart: g => drawHeart(g, Math.max(0, Math.sin(now() / 1000 * 7.5)) ** 8), stomach: drawStomach, brain: drawBrain, muscles: drawMuscle, eye: g => drawEyeBig(g, .45 + Math.sin(now() / 1000 * 1.3) * .25), ear: drawEarBig })[cur](ctx);
   ctx.restore();
 }
 
@@ -771,6 +818,127 @@ GAMES.bones = {
     for (const p of ord) { const inTray = !p.done && (!g.drag || g.drag.p !== p), s = p.done || !inTray ? L.fs : Math.min(L.fs, .62); ctx.save(); ctx.translate(p.x, p.y); ctx.scale(s, s); PARTS[p.i].draw(ctx); ctx.restore(); if (inTray) text(ctx, PARTS[p.i].name, p.x, p.y + L.th / 2 - 12, 12, '#6b4a30', 'center', 800); }
   },
   bot(g) { const p = g.parts.find(q => !q.done); if (!p) return null; const j = PARTS.findIndex((P2, k) => P2.id === p.id && !g.parts.some(q => q.done && q.slot === k)); return { from: [p.x, p.y], to: this.slotPos(j) }; },
+};
+
+// ── Мышцы: нажми мышцу, которая сделает движение (мышцы только тянут — работают парами) ──
+const MUSC = [ // limb: 0 рука, 1 нога; act: 1 сгибает, 0 разгибает
+  { limb: 0, act: 1, name: 'Бицепс' }, { limb: 0, act: 0, name: 'Трицепс' },
+  { limb: 1, act: 1, name: 'Мышца бедра сзади' }, { limb: 1, act: 0, name: 'Мышца бедра спереди' },
+];
+GAMES.muscles = {
+  init() { return { bent: [0, 0], ang: [0, 0], cmd: null, n: 0, N: 12, ok: 0, wait: 1, flex: [0, 0, 0, 0], hint: 'Нажми мышцу, которая сделает движение' }; },
+  lay() { const A = gArea(), s = clamp(Math.min((VW - 24) / 320, (A.h - 96) / 440), .7, 1.5); return { s, cmdY: A.top + 30, ax: A.cx - 95 * s, ay: A.top + 96 + 112 * s, lx: A.cx + 18 * s, ly: A.top + 96 + 200 * s }; },
+  // зоны касания мышц и их ярлыков, в экранных координатах
+  zones() { const L = this.lay(), s = L.s, a = (x, y, w, h) => [L.ax + x * s, L.ay + y * s, w * s, h * s], l = (x, y, w, h) => [L.lx + x * s, L.ly + y * s, w * s, h * s];
+    return [[a(-20, -42, 160, 42), a(-30, -76, 92, 30)], [a(-20, 0, 160, 40), a(-20, 34, 92, 30)], [l(-34, -10, 34, 140), l(-138, -6, 100, 40)], [l(0, -10, 34, 140), l(40, 26, 100, 40)]]; },
+  center(i) { const L = this.lay(), s = L.s, P = [[60, -16, 0], [60, 16, 0], [-14, 60, 1], [14, 60, 1]][i]; return P[2] ? [L.lx + P[0] * s, L.ly + P[1] * s] : [L.ax + P[0] * s, L.ay + P[1] * s]; },
+  newCmd(g) { const limb = Math.random() < .5 ? 0 : 1; g.cmd = { limb, act: g.bent[limb] ? 0 : 1 }; g.lim = g.tl = Math.max(2.4, 4.4 - g.n * .16); },
+  cmdText(c) { return (c.act ? 'Согни ' : 'Разогни ') + (c.limb ? 'ногу!' : 'руку!'); },
+  step(g, dt) {
+    for (let l = 0; l < 2; l++) g.ang[l] += ((g.bent[l] ? 1 : 0) - g.ang[l]) * Math.min(1, dt * 7);
+    for (let i = 0; i < 4; i++) g.flex[i] = Math.max(0, g.flex[i] - dt * 1.4);
+    setScore(`${g.ok}/${g.N}`); if (g.over || g.done) return;
+    if (!g.cmd) { g.wait -= dt; if (g.wait <= 0) { if (g.n >= g.N) { g.done = true; const p = g.ok / g.N; endGame(p >= .9 ? 3 : p >= .7 ? 2 : p >= .4 ? 1 : 0, `Верных движений: <b>${g.ok}</b> из ${g.N}.<br>Мышца умеет только тянуть. Руку сгибает бицепс, разгибает трицепс, а ногу в колене — мышцы бедра сзади и спереди.`); return; } this.newCmd(g); } }
+    else { g.tl -= dt; if (g.tl <= 0) { g.n++; g.cmd = null; g.wait = .8; sfx.bad(); float('Не успел!', VW / 2, this.lay().cmdY + 76, '#a3341f'); } }
+  },
+  tapAt(g, x, y) {
+    if (!g.cmd || g.over) return; const Z = this.zones(); let hit = -1;
+    Z.forEach((zz, i) => zz.forEach(([zx, zy, zw, zh]) => { if (x > zx && x < zx + zw && y > zy && y < zy + zh) hit = i; })); if (hit < 0) return;
+    const m = MUSC[hit], c = g.cmd, L = this.lay(); g.n++; g.cmd = null;
+    if (m.limb === c.limb && m.act === c.act) { g.ok++; g.bent[c.limb] = c.act; g.flex[hit] = 1; sfx.ok(); vib(20); float('Верно!', VW / 2, L.cmdY + 76, '#2d8a4a'); g.wait = .65; }
+    else { sfx.bad(); vib([40, 30, 40]); float(m.limb === c.limb ? `${m.name} ${m.act ? 'сгибает' : 'разгибает'}` : 'Это другая часть тела', VW / 2, L.cmdY + 76, '#a3341f'); g.wait = 1.1; }
+  },
+  draw(g) {
+    const L = this.lay(), s = L.s, fl = g.flex, ka = g.ang[0], kl = g.ang[1];
+    // команда и таймер
+    ctx.save(); ctx.translate(VW / 2, L.cmdY); piece(ctx, gg => tornRect(gg, -120, -22, 240, 44, 5), g.cmd ? '#ffd36b' : '#fff8ea', { lw: 1.3 });
+    text(ctx, g.cmd ? this.cmdText(g.cmd) : g.n >= g.N ? 'Готово!' : 'Приготовься…', 0, 1, 22); if (g.cmd) { ctx.fillStyle = '#a3341f'; ctx.fillRect(-110, 16, 220 * Math.max(0, g.tl / g.lim), 4); } ctx.restore();
+    // рука: плечо слева, локоть справа, предплечье поднимается
+    ctx.save(); ctx.translate(L.ax, L.ay); ctx.scale(s, s);
+    ctx.save(); ctx.translate(120, 0); ctx.rotate(-ka * 1.9); piece(ctx, gg => { rr(gg, -16, -15, 112, 30, 15); gg.moveTo(122, 0); gg.arc(104, 0, 18, 0, PI * 2); }, SKIN, { hl: false });
+    piece(ctx, gg => { rr(gg, 100, -34, 8, 68, 3); rr(gg, 94, -42, 20, 14, 4); rr(gg, 94, 28, 20, 14, 4); }, '#7d8590', { lw: 1.2 }); ctx.restore();
+    piece(ctx, gg => rr(gg, -24, -18, 162, 36, 18), SKIN, { hl: false });
+    spindle(ctx, 60, -12 - ka * 6, 42 - ka * 8, 9 + ka * 8, 0, '#d9534f', fl[0]);
+    spindle(ctx, 58, 12, 42 - (1 - ka) * 4, 9 + (1 - ka) * 4, 0, '#c9474a', fl[1]);
+    for (const [i, x, y] of [[0, 16, -61], [1, 26, 49]]) { ctx.save(); ctx.translate(x, y); piece(ctx, gg => tornRect(gg, -44, -13, 88, 26, 50 + i, 1.4), '#fff8ea', { lw: 1.1 }); text(ctx, MUSC[i].name, 0, 1, 13); ctx.restore(); }
+    ctx.restore();
+    // нога: бедро сверху вниз, голень отходит назад при сгибании
+    ctx.save(); ctx.translate(L.lx, L.ly); ctx.scale(s, s);
+    ctx.save(); ctx.translate(0, 120); ctx.rotate(kl * 1.9); piece(ctx, gg => { rr(gg, -15, -12, 30, 124, 15); rr(gg, -13, 100, 50, 20, 10); }, SKIN, { hl: false }); ctx.restore();
+    piece(ctx, gg => rr(gg, -21, -14, 42, 150, 21), SKIN, { hl: false });
+    piece(ctx, gg => { gg.moveTo(-24, -16); gg.lineTo(24, -16); gg.lineTo(24, 14); gg.lineTo(-24, 14); gg.closePath(); }, '#4a7bd0', { hl: false });
+    spindle(ctx, -12, 66, 46 - kl * 8, 8 + kl * 7, PI / 2, '#c9474a', fl[2]);
+    spindle(ctx, 12, 64, 48 - (1 - kl) * 6, 8 + (1 - kl) * 6, PI / 2, '#d9534f', fl[3]);
+    for (const [i, x, y] of [[2, -88, 14], [3, 90, 46]]) { ctx.save(); ctx.translate(x, y); piece(ctx, gg => tornRect(gg, -50, -20, 100, 40, 60 + i, 1.4), '#fff8ea', { lw: 1.1 }); text(ctx, 'Мышца бедра', 0, -7, 12.5); text(ctx, i === 2 ? 'сзади' : 'спереди', 0, 9, 12.5, '#a3341f'); ctx.restore(); }
+    ctx.restore();
+  },
+  bot(g) { if (!g.cmd || g.tl > g.lim - .35) return null; return this.center(MUSC.findIndex(m => m.limb === g.cmd.limb && m.act === g.cmd.act)); },
+};
+
+// ── Глаз: светло или темно — какой зрачок подходит ──
+GAMES.eye = {
+  init() { return { n: 0, N: 10, ok: 0, q: null, wait: 1, flash: 0, hint: 'Светло или темно? Нажми глаз с подходящим зрачком' }; },
+  lay() { const A = gArea(), s = clamp(Math.min((VW - 30) / 220, A.h / 330), .9, 2.1); return { s, cx: A.cx, ey: A.top + A.h * .5, dx: 54 * s, cmdY: A.top + 30 }; },
+  newQ(g) { g.q = { light: Math.random() < .5, wideLeft: Math.random() < .5 }; g.lim = g.tl = Math.max(2.2, 4.2 - g.n * .2); },
+  step(g, dt) {
+    g.flash = Math.max(0, g.flash - dt * 2); setScore(`${g.ok}/${g.N}`); if (g.over || g.done) return;
+    if (!g.q) { g.wait -= dt; if (g.wait <= 0) { if (g.n >= g.N) { g.done = true; const p = g.ok / g.N; endGame(p >= .9 ? 3 : p >= .7 ? 2 : p >= .4 ? 1 : 0, `Правильно: <b>${g.ok}</b> из ${g.N}.<br>На свету зрачок сужается, чтобы не слепило, а в темноте расширяется, чтобы впустить больше света.`); return; } this.newQ(g); } }
+    else { g.tl -= dt; if (g.tl <= 0) { g.n++; g.last = g.q; g.q = null; g.wait = .8; sfx.bad(); float('Не успел!', VW / 2, this.lay().cmdY + 76, '#a3341f'); } }
+  },
+  tapAt(g, x, y) {
+    if (!g.q || g.over) return; const L = this.lay(); if (Math.abs(y - L.ey) > 60 * L.s || Math.abs(x - L.cx) > 120 * L.s) return;
+    const left = x < L.cx, wide = left === g.q.wideLeft, good = wide !== g.q.light; g.n++; g.last = g.q; g.q = null;
+    if (good) { g.ok++; g.flash = 1; sfx.ok(); vib(20); float(g.last.light ? 'Да, на свету — узкий!' : 'Да, в темноте — широкий!', VW / 2, L.cmdY + 76, '#2d8a4a'); g.wait = .7; }
+    else { sfx.bad(); vib([40, 30, 40]); float(g.last.light ? 'На свету зрачок узкий' : 'В темноте зрачок широкий', VW / 2, L.cmdY + 76, '#a3341f'); g.wait = 1.2; }
+  },
+  draw(g) {
+    const L = this.lay(), q = g.q || g.last, A = gArea(), light = q ? q.light : true;
+    // свет или ночь
+    ctx.save(); ctx.fillStyle = light ? 'rgba(255,226,120,.35)' : 'rgba(20,30,70,.62)'; ctx.fillRect(0, A.top - 10, VW, A.h + 20);
+    const sy = A.top + A.h * .25; if (light) { ctx.save(); ctx.translate(L.cx, sy); ctx.rotate(now() / 3000); piece(ctx, gg => { for (let i = 0; i < 24; i++) { const a = i / 24 * PI * 2, r = i % 2 ? 30 : 42; gg.lineTo(Math.cos(a) * r, Math.sin(a) * r); } gg.closePath(); }, '#ffcf3e'); ctx.restore(); }
+    else { piece(ctx, gg => gg.arc(L.cx, sy, 26, 0, 7), '#f3ecc8', { hl: false }); ctx.fillStyle = 'rgba(160,150,110,.45)'; for (const [mx, my, mr] of [[-8, -6, 6], [9, 7, 4], [6, -10, 3]]) { ctx.beginPath(); ctx.arc(L.cx + mx, sy + my, mr, 0, 7); ctx.fill(); } ctx.fillStyle = '#fff8ea'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc((i * 97) % VW, A.top + 20 + (i * 53) % (A.h * .35), 2, 0, 7); ctx.fill(); } }
+    ctx.restore();
+    ctx.save(); ctx.translate(VW / 2, L.cmdY); piece(ctx, gg => tornRect(gg, -110, -22, 220, 44, 7), '#fff8ea', { lw: 1.3 }); text(ctx, !g.q ? (g.n >= g.N ? 'Готово!' : 'Приготовься…') : light ? 'Светло!' : 'Темно!', 0, 1, 24, light ? '#a3341f' : '#2d4f8a'); if (g.q) { ctx.fillStyle = '#a3341f'; ctx.fillRect(-100, 16, 200 * Math.max(0, g.tl / g.lim), 4); } ctx.restore();
+    // два глаза: один с узким зрачком, другой с широким
+    const wl = q ? q.wideLeft : true;
+    for (const sd of [-1, 1]) { ctx.save(); ctx.translate(L.cx + sd * L.dx, L.ey); ctx.scale(L.s * .95, L.s * .95); drawEyeBig(ctx, (sd < 0) === wl ? .95 : .08); ctx.restore(); }
+  },
+  bot(g) { if (!g.q || g.tl > g.lim - .35) return null; const L = this.lay(), wantWide = !g.q.light, left = wantWide === g.q.wideLeft; return [L.cx + (left ? -1 : 1) * L.dx, L.ey]; },
+};
+
+// ── Ухо: второй звук выше или ниже первого ──
+GAMES.ear = {
+  init() { return { n: 0, N: 8, ok: 0, ph: 'wait', pt: 1, hint: 'Послушай два звука: второй выше или ниже?' }; },
+  lay() { const A = gArea(), s = clamp(Math.min((VW - 30) / 300, A.h / 420), .8, 1.7), bw = Math.min(150, (VW - 40) / 2); return { s, cx: A.cx, earY: A.top + 70 * s, w1: A.top + 165 * s, w2: A.top + 225 * s, by: A.bot - 70, bw }; },
+  newQ(g) { const semi = [12, 9, 7, 5, 4, 3, 2, 2][g.n] || 2, base = 300 * 2 ** (Math.random() - .5), up = Math.random() < .5; g.f1 = base; g.f2 = base * 2 ** ((up ? semi : -semi) / 12); g.up = up; g.ph = 'p1'; g.pt = .75; g.heard = [false, false]; tone(g.f1, .65, 'triangle', .16); g.heard[0] = true; },
+  step(g, dt) {
+    setScore(`${g.ok}/${g.N}`); if (g.over || g.done) return; g.pt -= dt;
+    if (g.ph === 'wait' && g.pt <= 0) { if (g.n >= g.N) { g.done = true; const p = g.ok / g.N; endGame(p >= .87 ? 3 : p >= .62 ? 2 : p >= .37 ? 1 : 0, `Угадано: <b>${g.ok}</b> из ${g.N}.<br>Высокий звук — это частые колебания, низкий — редкие. Их ловит барабанная перепонка, а косточки передают дальше, в улитку.`); return; } this.newQ(g); }
+    else if (g.ph === 'p1' && g.pt <= 0) { g.ph = 'gap'; g.pt = .35; }
+    else if (g.ph === 'gap' && g.pt <= 0) { g.ph = 'p2'; g.pt = .75; g.heard[1] = true; tone(g.f2, .65, 'triangle', .16); }
+    else if (g.ph === 'p2' && g.pt <= 0) { g.ph = 'ask'; }
+  },
+  btn(i) { const L = this.lay(); return { x: L.cx + (i ? 8 : -8 - L.bw), y: L.by - 30, w: L.bw, h: 60 }; },
+  tapAt(g, x, y) {
+    if (g.over) return; const L = this.lay();
+    if (Math.abs(x - L.cx) < 60 * L.s && Math.abs(y - L.earY) < 60 * L.s && g.ph === 'ask') { g.ph = 'p1'; g.pt = .75; tone(g.f1, .65, 'triangle', .16); return; } // тап по уху — повторить
+    if (g.ph !== 'ask') return; let hit = -1; for (const i of [0, 1]) { const B = this.btn(i); if (x > B.x && x < B.x + B.w && y > B.y && y < B.y + B.h) hit = i; } if (hit < 0) return;
+    const good = (hit === 0) === g.up; g.n++; g.ph = 'wait'; g.pt = good ? .8 : 1.3;
+    if (good) { g.ok++; sfx.ok(); vib(20); float('Верно!', VW / 2, L.by - 60, '#2d8a4a'); } else { sfx.bad(); vib([40, 30, 40]); float(g.up ? 'Второй был выше' : 'Второй был ниже', VW / 2, L.by - 60, '#a3341f'); }
+  },
+  draw(g) {
+    const L = this.lay(), s = L.s, playing = g.ph === 'p1' || g.ph === 'p2', f = g.ph === 'p1' ? g.f1 : g.f2;
+    ctx.save(); ctx.translate(L.cx, L.earY); ctx.scale(s * 1.3, s * 1.3); drawEarBig(ctx, playing ? Math.sin(now() / 1000 * f / 6) * 1.2 : 0); ctx.restore();
+    text(ctx, g.ph === 'ask' ? 'Тапни ухо — послушать ещё раз' : playing ? (g.ph === 'p1' ? 'Звук 1…' : 'Звук 2…') : ' ', L.cx, L.earY + 66 * s, 13, '#6b4a30', 'center', 800);
+    // колебания: чем выше звук, тем чаще волны
+    for (const [i, wy, fr] of [[0, L.w1, g.f1], [1, L.w2, g.f2]]) {
+      const x0 = 40, x1 = VW - 20; piece(ctx, gg => tornRect(gg, 14, wy - 24, VW - 28, 48, 70 + i, 1.4), '#fff8ea', { lw: 1.1 }); text(ctx, String(i + 1), 28, wy, 16, '#a3341f');
+      if (!g.heard || !g.heard[i] || !fr) continue; const live = playing && (g.ph === 'p1') === (i === 0), amp = live ? 15 : 11, ph = live ? now() / 1000 * 8 : 0, k = fr / 300 * .09;
+      ctx.strokeStyle = live ? '#a3341f' : 'rgba(74,46,28,.7)'; ctx.lineWidth = 2.4; ctx.beginPath(); for (let x = x0; x <= x1; x += 2) { const v = Math.sin((x - x0) * k - ph) * amp; x === x0 ? ctx.moveTo(x, wy + v) : ctx.lineTo(x, wy + v); } ctx.stroke();
+    }
+    for (const i of [0, 1]) { const B = this.btn(i), on = g.ph === 'ask'; ctx.save(); ctx.globalAlpha = on ? 1 : .45; piece(ctx, gg => tornRect(gg, B.x, B.y, B.w, B.h, 80 + i, 1.6), i ? '#cbe9fb' : '#ffe39a', { lw: 1.3 }); text(ctx, i ? 'Ниже ↓' : 'Выше ↑', B.x + B.w / 2, B.y + B.h / 2, 21); ctx.restore(); }
+  },
+  bot(g) { if (g.ph !== 'ask') return null; const B = this.btn(g.up ? 0 : 1); return [B.x + B.w / 2, B.y + B.h / 2]; },
 };
 
 // ═════════ Ввод ═════════
