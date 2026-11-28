@@ -1001,7 +1001,7 @@ const FOODS = [
   { name: 'Лимон', t: 2, draw: g => { piece(g, gg => { gg.moveTo(-36, 0); gg.bezierCurveTo(-30, -26, 30, -26, 36, 0); gg.bezierCurveTo(30, 26, -30, 26, -36, 0); gg.closePath(); }, '#f7d64a'); piece(g, gg => gg.ellipse(10, -16, 8, 4, -.4, 0, 7), '#8cc46b', { shadow: false, lw: 1 }); } },
   { name: 'Клюква', t: 2, draw: g => { for (const [x, y] of [[-14, 8], [6, 12], [-4, -8], [16, -6], [24, 12]]) piece(g, gg => gg.arc(x, y, 11, 0, 7), '#c9303f', { lw: 1.2 }); } },
   { name: 'Кофе', t: 3, draw: g => { piece(g, gg => { gg.moveTo(-24, -14); gg.lineTo(24, -14); gg.lineTo(18, 24); gg.lineTo(-18, 24); gg.closePath(); gg.moveTo(30, 0); gg.arc(24, 2, 9, 0, PI * 2); }, '#fff8ea'); piece(g, gg => gg.ellipse(0, -14, 23, 5, 0, 0, 7), '#6b3f24', { shadow: false, lw: 1 }); } },
-  { name: 'Таблетка', t: 3, draw: g => { g.save(); g.rotate(-.5); piece(g, gg => rr(gg, -32, -13, 64, 26, 13), '#fff8ea'); g.beginPath(); rr(g, 0, -13, 32, 26, 13); g.fillStyle = '#e2585b'; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke(); g.restore(); } },
+  { name: 'Таблетка', t: 3, draw: g => { g.save(); g.rotate(-.5); piece(g, gg => rr(gg, -32, -13, 64, 26, 13), '#fff8ea'); g.save(); g.beginPath(); rr(g, -32, -13, 64, 26, 13); g.clip(); g.fillStyle = '#e2585b'; g.fillRect(0, -14, 34, 28); g.restore(); g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); rr(g, -32, -13, 64, 26, 13); g.moveTo(0, -13); g.lineTo(0, 13); g.stroke(); g.restore(); } },
 ];
 GAMES.tongue = {
   init() { return { n: 0, N: 10, ok: 0, q: null, wait: 1, last: -1, hint: 'Какой это вкус? Нажми нужную кнопку' }; },
