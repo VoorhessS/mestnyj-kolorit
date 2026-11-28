@@ -126,7 +126,7 @@ h2{margin:0;font-size:30px;font-weight:900;line-height:1.05;text-shadow:0 3px 0 
   <button class="btn sec hide" id="bInst">На экран «Домой»</button>
   <div class="sub small hide" id="instHint"></div>
   <div class="opts"><button class="opt" id="oMus"></button><button class="opt" id="oSfx"></button><button class="opt" id="oVib"></button></div>
-</div><div id="ver">версия 0.11</div></div>
+</div><div id="ver">версия 0.12</div></div>
 
 <div id="intro" class="ov hide"><div class="card">
   <span class="tag">Особая стройка</span>
@@ -195,6 +195,7 @@ const HOUSES = [ // стены и полоска у каждого дома
   ['#dde3d2', '#e8902a'], ['#ead7cd', '#c23c64'], ['#d5dde9', '#e9b61e'], ['#dedede', '#22a89c'],
 ];
 const SPECIALS = ['widths', '', 'timer', '', 'precise', ''];
+const MIN_FLOORS = 7; // меньше — дом не засчитывается
 const SPINFO = {
   widths: ['Разные этажи', 'Этажи бывают узкие и широкие. На узкий трудно попасть, широкий держит лучше.'],
   timer: ['На время', 'Дом надо сдать до срока! Не тяни — таймер вверху.'],
@@ -209,10 +210,10 @@ function level(i) {
     goal, sp,
     fw: [150, 146, 136, 126][dd],                                 // дальше — уже этажи
     lives: (sp === 'precise' ? 4 : 5) - (dd >= 2 ? 1 : 0),        // в дальних районах на каску меньше
-    amp: Math.min(.38 + i * .045, .95),               // размах качания, рад
+    amp: Math.min(.38 + i * .045, .7),               // размах качания, рад
     per: Math.max(2.5 - i * .06, 1.55),               // период качания, с
     wind: i >= 3 ? Math.min(.25 + (i - 3) * .08, 1) : 0, // ветер раскачивает дом
-    drift: i >= 5 ? Math.min(30 + (i - 5) * 8, i >= 15 ? 110 : 80) : 0,  // тележка крана ездит
+    drift: i >= 5 ? Math.min(30 + (i - 5) * 8, 60) : 0,  // тележка крана ездит
     time: sp === 'timer' ? Math.round(goal * (3.8 - dd * .15) + 6) : 0,
   };
 }
@@ -977,7 +978,10 @@ function physics() {
 }
 function topX() { return st.floors.length ? floorX(st.floors.length - 1) : CX; }
 function topW() { return st.floors.length ? st.floors[st.floors.length - 1].w : FW + 44; }
-function pivot() { return { x: CX + (st.follow || 0) + CFG.drift * Math.sin(st.t * .55), y: st.crane }; }
+function pivot() { // тележка ездит, но панель на крюке не уходит за край экрана
+  const reach = Math.max(0, CX - 34 - L * Math.sin(CFG.amp)), fo = clamp(st.follow || 0, -reach, reach), dr = Math.min(CFG.drift, Math.max(0, reach - Math.abs(fo)));
+  return { x: CX + fo + dr * Math.sin(st.t * .55), y: st.crane };
+}
 function hook() {
   const amp = CFG.amp * (st.calm ? .55 : 1), w = 2 * Math.PI / (CFG.per * (st.calm ? 1.3 : 1)), a = amp * Math.sin(w * st.t + st.phase), da = amp * w * Math.cos(w * st.t + st.phase);
   const p = pivot(), enter = Math.max(0, 1 - st.enter) * 160;
@@ -1024,7 +1028,8 @@ function step() {
     const ty = topY(), tx = topX(), half = (topW() + d.f.w) / 2;
     if (d.y - FH / 2 <= ty && d.vy < 0 && !d.past) {
       const off = d.x - tx;
-      if (Math.abs(off) < topW() / 2 * 1.45) land(off);
+      if (!s.floors.length) { if (Math.abs(d.x - CX) < W / 2) land(clamp(off, -50, 50)); else d.past = true; } // первая панель: на экране — встаёт всегда
+      else if (Math.abs(off) < topW() / 2 * 1.45) land(off);
       else if (Math.abs(off) < half + 4) { // зацепился краем — кувыркается вниз
         s.debris.push({ f: d.f, x: d.x, y: ty + FH / 2, vx: Math.sign(off) * 140, vy: 60, rot: 0, vr: Math.sign(off) * 3 }); miss();
       } else d.past = true;
@@ -1064,7 +1069,7 @@ function land(off) {
     if (s.combo % 3 === 0) { for (const g of s.floors) g.off *= .5; f.off *= .5; s.x = 0; s.v = 0; float('Дом выпрямился!', CX, y + 62, '#9effa8'); }
   } else {
     s.combo = 0; f.off = prev + off; gain = Math.max(2, Math.round(10 - Math.abs(off) / 7));
-    bad = CFG.sp === 'precise' && Math.abs(off) > 20;
+    bad = CFG.sp === 'precise' && Math.abs(off) > 20 && n > 0; // первую панель не штрафуем
     float(bad ? 'Криво! −1' : Math.abs(off) < 30 ? 'Хорошо' : 'Криво…', topX() + off, y + 30, bad ? '#ff8a7a' : Math.abs(off) < 30 ? '#fff' : '#ffb39a', bad ? 1.15 : 1, bad ? 'helmet' : '');
     sfx.land(); s.shake = .18;
     s.v += clamp(off, -60, 60) * 1.2; // удар со смещением раскачивает дом
@@ -1139,13 +1144,15 @@ function finish(won) {
       + (dEnd ? `<br><br><b>«${D1.name}» готов!</b> Дальше — «${D2.name}».` + (fresh.length ? `<br>Новые жильцы: ${fresh.map(r => r.name).join(', ')}.` : '') : `<br><span class="small">${D1.name}: дом ${D1.house} из 5</span>`);
     $('eNext').textContent = `▶ Стройка №${LVL + 2}`; $('eNext').dataset.act = 'next'; $('eAgain').classList.toggle('hide', k === 3);
   } else {
-    const pct = Math.round(st.floors.length / CFG.goal * 100), h0 = hInfo(LVL);
-    save.h[LVL] = { pct: Math.max(h0.pct, pct), stars: h0.stars };
-    if (save.lvl <= LVL) save.lvl = LVL + 1; store();
+    const pct = Math.round(st.floors.length / CFG.goal * 100), h0 = hInfo(LVL), counts = st.floors.length >= MIN_FLOORS;
+    if (counts) { save.h[LVL] = { pct: Math.max(h0.pct, pct), stars: h0.stars }; if (save.lvl <= LVL) save.lvl = LVL + 1; } store();
     sfx.lose();
     $('eT').textContent = st.why === 'time' ? 'Не успели к сроку' : 'Прораб недоволен'; $('eStars').innerHTML = '';
-    $('eS').innerHTML = `${st.why === 'time' ? 'Время вышло.' : 'Каски кончились.'}<br>Построено <b>${st.floors.length}</b> из ${CFG.goal} этажей — готовность <b>${pct}%</b>.<br><span class="small">Дом останется недостроенным. Вернуться и построить заново можно в «Районах».</span>`;
-    $('eNext').textContent = `▶ Следующий дом`; $('eNext').dataset.act = 'next'; $('eAgain').classList.remove('hide');
+    $('eS').innerHTML = `${st.why === 'time' ? 'Время вышло.' : 'Каски кончились.'}<br>Построено <b>${st.floors.length}</b> из ${CFG.goal} этажей — готовность <b>${pct}%</b>.<br>` + (counts
+      ? `<span class="small">Дом останется недостроенным. Вернуться и построить заново можно в «Районах».</span>`
+      : `<b>Дом не засчитан:</b> нужно хотя бы ${MIN_FLOORS} этажей.` + (save.lvl > LVL ? '' : `<br><span class="small">Следующий дом откроется, когда поставишь ${MIN_FLOORS}+.</span>`));
+    const go2 = counts || save.lvl > LVL;
+    $('eNext').textContent = go2 ? `▶ Следующий дом` : '↻ Ещё раз'; $('eNext').dataset.act = go2 ? 'next' : 'again'; $('eAgain').classList.toggle('hide', !go2);
   }
   $('end').classList.remove('hide'); endAt = performance.now(); chestBtns();
 }
