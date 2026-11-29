@@ -19,6 +19,7 @@ export const C = {
   nerve: '#f5c84a', nerveD: '#d9a52a', nerveL: '#fbe08c',
   germ: '#8cc56f', germD: '#5f9a48', white: '#f4f1ea', whiteD: '#d9d2c4', imm: '#9ed39a',
   moon: '#f5d36a', moonD: '#d9ac3a', night: '#6f80cc', nightD: '#4f5ea8', star: '#fbe9a6',
+  air: '#cfe6f5', airD: '#9cc6e2', pollen: '#f5c84a',
   lymph: '#f0dc8c', lymphD: '#cdb35a', node: '#b7d996', nodeD: '#86b468', nodeL: '#d6ecbd',
   tooth: '#fffaf0', toothD: '#e6dcc6', gum: '#ec8f98', gumD: '#c96c78',
 };
@@ -450,7 +451,28 @@ function lymph() {
   return { layers: [L(back, 0, -1.0), L(node, 0, 0)], h: 15.5 };
 }
 
-const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph };
+// ---------- чих: нос анфас выдувает облачко с пыльцой и микробом ----------
+function sneeze() {
+  const puff = piece((g, ink) => {
+    stalk(g, ink, C.airD, 0.8, 8, -1.2);
+    g.fillStyle = ink(C.air); fillPoly(g, blob(0, 10.0, 5.2, 3.6, 0.16, 6, 0.6));
+    g.fillStyle = ink(C.airD, 'print'); for (const [x, y, r] of [[-2.8, 11.6, 0.35], [3.0, 12.0, 0.3], [2.2, 8.2, 0.28], [-2.0, 8.4, 0.25], [4.0, 9.8, 0.22]]) circ(g, x, y, r);   // капельки
+    g.fillStyle = ink(C.pollen); fillPoly(g, Array.from({ length: 16 }, (_, i) => { const a = i / 16 * Math.PI * 2, r = i % 2 ? 0.55 : 1.0; return [1.4 + Math.cos(a) * r, 10.6 + Math.sin(a) * r]; }));
+    g.fillStyle = ink(C.germ); fillPoly(g, blob(-1.2, 9.6, 0.8, 0.7, 0.14, 6));
+  }, 13.4, 14.4, 'puff', (P) => P.marks('dot', { color: P2.shade(C.airD, -0.3), alpha: 0.14, size: 0.04, density: 0.5 }));
+  const nose = piece((g, ink) => {
+    stalk(g, ink, C.skinD, 2.0, 4);
+    g.fillStyle = ink(C.skin);
+    fillPoly(g, [...bez([-0.9, 12.4], [-1.2, 9.6], [-2.0, 7.6], [-2.4, 6.0], 10), ...bez([2.4, 6.0], [2.0, 7.6], [1.2, 9.6], [0.9, 12.4], 10)]);   // спинка
+    circ(g, -2.5, 4.6, 1.7); circ(g, 2.5, 4.6, 1.7); circ(g, 0, 5.0, 2.3);                                                                     // крылья и кончик
+    g.fillStyle = ink(C.skinL); ell(g, -0.6, 6.0, 0.8, 0.6, 0.3); fillPoly(g, tubePoly(quad([-0.3, 11.6], [-0.6, 9.4], [-0.8, 7.2], 8), 0.45, 0.35));
+    g.fillStyle = ink(C.mouth, 'print'); ell(g, -1.3, 3.6, 0.75, 0.4, 0.25); ell(g, 1.3, 3.6, 0.75, 0.4, -0.25);                               // ноздри
+    g.fillStyle = ink(C.skinD, 'print'); fillPoly(g, tubePoly(quad([-3.6, 5.6], [-3.9, 4.4], [-3.2, 3.4], 8), 0.14, 0.1)); fillPoly(g, tubePoly(quad([3.6, 5.6], [3.9, 4.4], [3.2, 3.4], 8), 0.14, 0.1));
+  }, 9.0, 13.0, 'nose', (P) => P.marks('dab', { color: P2.shade(C.skinD, -0.3), alpha: 0.12, size: 0.05 }));
+  return { layers: [L(puff, 3.6, -1.0), L(nose, -1.6, 0)], h: 14.6 };
+}
+
+const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze };
 export const buildOrgan = (id) => BUILD[id]();
 // для плоских органов на фигуре: те же вырезки без ножек
 export const buildMini = (id) => { NOSTALK = true; try { return BUILD[id](); } finally { NOSTALK = false; } };

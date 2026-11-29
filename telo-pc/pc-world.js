@@ -6,9 +6,9 @@ import * as THREE from 'three';
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard, paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
-import { createHarness, MOODS } from './harness.js?v=2.0.6';
-import { buildOrgan, buildMini, C as OC } from './organs-pc.js?v=2.0.6';
-import { buildProp } from './props.js?v=2.0.6';
+import { createHarness, MOODS } from './harness.js?v=2.0.7';
+import { buildOrgan, buildMini, C as OC } from './organs-pc.js?v=2.0.7';
+import { buildProp } from './props.js?v=2.0.7';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
 const Q = new URLSearchParams(location.search);
@@ -27,7 +27,7 @@ const cv = H.renderer.domElement; cv.style.touchAction = 'none';
 document.getElementById('cv3').replaceWith(cv); cv.id = 'cv3'; cv.classList.add('hide');
 cv3 = cv;                       // основной скрипт показывает/прячет cv3 по сцене (use3D)
 H.paused = true;
-let activeUntil = 0, sharp = true, finalUntil = 0;
+let activeUntil = 0, sharp = true, finalUntil = 0, settleT = 0;
 const LOW_PR = 1.25;
 const wake = (sec = 3) => { activeUntil = Math.max(activeUntil, performance.now() + sec * 1000); };
 addEventListener('resize', () => wake(1));
@@ -233,7 +233,7 @@ function buildToc() {
     tocItems.push({ i, z, hs });
   }
 }
-function showToc(on) { tocItems.forEach((it, i) => it.hs.forEach((h, j) => H.fold(h, on, on ? 0.15 + i * 0.1 + j * 0.06 : 0))); }
+function showToc(on) { tocItems.forEach((it, i) => it.hs.forEach((h, j) => H.fold(h, on, on ? 0.04 + i * 0.07 + j * 0.04 : 0))); }
 H.onStep(() => { for (const it of tocItems) for (const h of it.hs) h.group.visible = h.p > 0.03 || h.open > 0; });
 
 // ---------- органы и штуки к фактам ----------
@@ -310,10 +310,24 @@ document.addEventListener('click', (e) => {
 
 // ---------- смена сцен основного скрипта ----------
 let last = { scene: null, chap: null, cur: null }, openT = 0;
+function settled() {
+  if (clock < cam.t0 + cam.dur) return false;
+  if (Math.abs(book3.target - book3.th) > 0.02) return false;
+  for (const id in tabCards) { const p = tabCards[id]; if (Math.abs(p.target - p.k) > 0.04 || Math.abs(p.v) > 0.3) return false; }
+  const busy = (h) => h.pending || Math.abs(h.p - h.open) > 0.04;
+  for (const it of tocItems) if (it.hs.some(busy)) return false;
+  for (const id in organs) if (organs[id].hs.some(busy)) return false;
+  for (const k in props) if (props[k].h && busy(props[k].h)) return false;
+  return true;
+}
 function sync() {
   const s = scene, chg = s !== last.scene || chap.id !== last.chap || cur !== last.cur;
   const want = typeof use3D === 'function' && !!use3D();
   if (want && !H.paused && (scene === 'open' || tocItems.some((it) => it.hs.some((h) => h.p > 0.03 && h.p < 0.97)))) wake(0.5);
+  if (want && performance.now() <= activeUntil && !H.paused) {
+    if (settled()) { if (!settleT) settleT = performance.now(); else if (performance.now() - settleT > 150) activeUntil = performance.now() - 1; }
+    else settleT = 0;
+  }
   const active = want && performance.now() <= activeUntil;
   if (MOBILE) {
     if (active && sharp) { sharp = false; H.setPixelRatio(LOW_PR); }
@@ -326,7 +340,7 @@ function sync() {
   if (!want) return;          // игра, тест, итог — их рисует основной скрипт; мир ждёт на паузе
   if (s === 'cover') { book3.target = 0; showToc(false); FIG.visible = false; showTabs(false); setOrgan(null); shot('cover', prev ? 1.4 : 0.01); }
   else if (s === 'open') { book3.target = 1.75; openT = clock; shot('toc', 1.6); setFloor('toc'); buildToc(); }
-  else if (s === 'toc') { book3.target = 1.75; setFloor('toc'); FIG.visible = false; showTabs(false); setOrgan(null); buildToc(); showToc(true); shot('toc', prev === 'open' ? 0.8 : 1.4); }
+  else if (s === 'toc') { book3.target = 1.75; setFloor('toc'); FIG.visible = false; showTabs(false); setOrgan(null); buildToc(); showToc(true); shot('toc', prev === 'open' ? 0.8 : 1.1); }
   else if (s === 'body' || s === 'page') {
     book3.target = 1.75; showToc(false);
     layoutTabs(); setFloor('body'); FIG.visible = true; MINIS.visible = chap.id === 'inside';

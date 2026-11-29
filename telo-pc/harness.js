@@ -502,6 +502,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
     const post = new PaperPost(renderer, scene, camera, { haze: '#d8bf8e', hazeStart: 34, hazeEnd: 95, hazeAmount: 0.3, focusBand: 0.3, ramp: 0.3, maxBlur: 18,
       tint: [1.03, 0.985, 0.98], saturation: 0.96, greenDesat: 0.3, exposure: 0.82, contrast: 1.18, vignette: 0.03, ...lens });
     if (lite) post.rtScene.samples = 0;   // FriendLab: phones skip 4x MSAA of the scene target
+    if (lite) { const ss0 = post.setSize.bind(post); post.setSize = (w, h) => { const tp = post.dof.defines.TAPS; ss0(w, h); if (tp !== undefined) post.dof.defines.TAPS = tp; }; }   // FriendLab: a pixel-ratio switch must not recompile the blur shader
     // Moods, and light that changes over time. H.mixMood(a, b = a, k = 0) applies mood a blended k (0..1) of the way to
     // mood b: names in `moods`, 'day' (the light this world was built with) or mood objects { key, ki, dir, fill, fi,
     // sky, skyG, si, leak, wrap, glow, lamp, post: { ...lens and grade keys } }; a key a mood leaves out takes the day
