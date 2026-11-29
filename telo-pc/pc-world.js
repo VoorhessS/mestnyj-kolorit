@@ -7,8 +7,8 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard, paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, buildMini, C as OC } from './organs-pc.js?v=2.1.0';
-import { buildProp } from './props.js?v=2.1.0';
+import { buildOrgan, buildMini, C as OC } from './organs-pc.js?v=2.2.0';
+import { buildProp } from './props.js?v=2.2.0';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
 const Q = new URLSearchParams(location.search);
@@ -66,11 +66,11 @@ function floorCanvas(mode) {
   const grd = g.createLinearGradient(0, 0, 0, 3 * u); grd.addColorStop(0, 'rgba(120,80,40,.3)'); grd.addColorStop(1, 'rgba(120,80,40,0)'); g.fillStyle = grd; g.fillRect(0, 0, c.width, 3 * u);   // тень у корешка
   if (mode === 'toc') {
     const [s, m] = totalStars();
-    ctext(g, 'Оглавление', c.width / 2, 2.6 * u, 2.4 * u);
-    ctext(g, `Звёзд: ${s} из ${m}`, c.width / 2, 4.9 * u, 1.1 * u, '#a3341f', 800);
+    ctext(g, ln('Оглавление', 'Contents'), c.width / 2, 2.6 * u, 2.4 * u);
+    ctext(g, ln(`Звёзд: ${s} из ${m}`, `Stars: ${s} of ${m}`), c.width / 2, 4.9 * u, 1.1 * u, '#a3341f', 800);
   } else if (mode === 'body') {
     ctext(g, chap.name, c.width / 2, 2.4 * u, 2.1 * u, C.ink, 900, 'center', (PW - 4) * u);
-    ctext(g, `Звёзд: ${chapStars(chap)} из ${chapMax(chap)}`, c.width / 2, 4.4 * u, 1.05 * u, '#a3341f', 800);
+    ctext(g, ln(`Звёзд: ${chapStars(chap)} из ${chapMax(chap)}`, `Stars: ${chapStars(chap)} of ${chapMax(chap)}`), c.width / 2, 4.4 * u, 1.05 * u, '#a3341f', 800);
     g.save(); g.setTransform(u * FS, 0, 0, u * FS, X(0), Z(FEET)); g.fillStyle = 'rgba(150,110,70,.2)'; g.beginPath(); bodyPath(g); g.fill(); g.restore();
     for (const id of chap.pages) { const t = TABS[id]; if (!t) continue;
       g.strokeStyle = 'rgba(74,46,28,.6)'; g.lineWidth = 0.07 * u; g.setLineDash([0.35 * u, 0.25 * u]);
@@ -83,7 +83,7 @@ function wallCanvas() {   // внутренняя сторона верхней 
   const y0 = c.height - 9 * u;   // низ стенки (у сгиба) — в canvas снизу
   g.save(); g.translate(c.width / 2, y0); g.rotate(-0.03);
   g.fillStyle = '#fff8ea'; g.strokeStyle = 'rgba(74,46,28,.7)'; g.lineWidth = 0.08 * u; g.beginPath(); g.roundRect(-11 * u, -2.6 * u, 22 * u, 5.2 * u, 0.6 * u); g.fill(); g.stroke();
-  ctext(g, 'Бумажное тело', 0, -0.4 * u, 2.6 * u); ctext(g, 'книжка-раскладушка', 0, 1.6 * u, 0.95 * u, '#6b4a30', 700); g.restore();
+  ctext(g, ln('Бумажное тело', 'Paper Body'), 0, -0.4 * u, 2.6 * u); ctext(g, ln('книжка-раскладушка', 'a pop-up book'), 0, 1.6 * u, 0.95 * u, '#6b4a30', 700); g.restore();
   const r = P2.rng(11); for (let i = 0; i < 26; i++) { const x = r() * c.width, y = r() * (y0 - 4 * u); g.fillStyle = ['#f3a960', '#8fc6e8', '#9ed39a', '#c9a7e8', '#e2585b'][i % 5]; g.globalAlpha = 0.35; g.beginPath(); g.arc(x, y, (0.3 + r() * 0.5) * u, 0, 7); g.fill(); }
   g.globalAlpha = 1; paperMul(g, c); return c;
 }
@@ -93,9 +93,9 @@ function coverCanvas() {
   const r = P2.rng(9); for (let i = 0; i < 40; i++) { const x = r() * c.width, y = r() * c.height, rr0 = (3 + r() * 6) * u, gr = g.createRadialGradient(x, y, 0, x, y, rr0); gr.addColorStop(0, 'rgba(255,220,200,.12)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rr0, y - rr0, 2 * rr0, 2 * rr0); }
   g.strokeStyle = 'rgba(255,240,220,.8)'; g.lineWidth = 0.12 * u; g.strokeRect(1 * u, 1 * u, c.width - 2 * u, c.height - 2 * u);
   g.save(); g.translate(c.width / 2, 7.4 * u); g.rotate(-0.04); g.fillStyle = '#fff8ea'; g.beginPath(); g.roundRect(-12 * u, -4.2 * u, 24 * u, 8.4 * u, 0.5 * u); g.fill();
-  ctext(g, 'Бумажное', 0, -1.6 * u, 3.0 * u); ctext(g, 'тело', 0, 1.9 * u, 3.0 * u, '#a3341f'); g.restore();
+  ctext(g, ln('Бумажное', 'Paper'), 0, -1.6 * u, 3.0 * u); ctext(g, ln('тело', 'Body'), 0, 1.9 * u, 3.0 * u, '#a3341f'); g.restore();
   g.save(); g.setTransform(u * FS * 0.62, 0, 0, u * FS * 0.62, c.width / 2, 36 * u); drawBodyFigure(g); g.restore();
-  g.save(); g.translate(c.width / 2, 39.6 * u); g.rotate(0.02); g.fillStyle = '#ffd36b'; g.beginPath(); g.roundRect(-10 * u, -1.6 * u, 20 * u, 3.2 * u, 0.4 * u); g.fill(); ctext(g, 'Книжка-раскладушка', 0, 0, 1.3 * u); g.restore();
+  g.save(); g.translate(c.width / 2, 39.6 * u); g.rotate(0.02); g.fillStyle = '#ffd36b'; g.beginPath(); g.roundRect(-10 * u, -1.6 * u, 20 * u, 3.2 * u, 0.4 * u); g.fill(); ctext(g, ln('Книжка-раскладушка', 'A pop-up book'), 0, 0, 1.3 * u); g.restore();
   paperMul(g, c); return c;
 }
 const book = new THREE.Group(); book.position.y = 0; H.scene.add(book);
@@ -214,8 +214,8 @@ function tocCardPaint(i) {
   const isQuiz = i === CHAPTERS.length, c = CHAPTERS[i], W = 25, Hh = 6.4;
   let l1, l2, l3, bg = '#fff8ea', tab = isQuiz ? '#ffc93b' : c.tab;
   if (isQuiz) { const Qz = QUIZZES.find((q) => quizOpen(q) && !save.quiz[q.name]) || QUIZZES.find(quizOpen), done = QUIZZES.filter((q) => save.quiz[q.name]).length;
-    l1 = 'Проверь себя'; l2 = Qz ? (save.quiz[Qz.name] ? 'Можно пройти ещё раз' : 'Новый тест открыт — жми!') : 'Тест откроется после трёх страниц'; l3 = `Тесты: ${done} из ${QUIZZES.length}`; bg = Qz ? '#ffe7a3' : '#ece2cc'; }
-  else { l1 = c.name; l2 = c.sub; l3 = `${c.pages.length} стр. · звёзд ${chapStars(c)}/${chapMax(c)}`; }
+    l1 = ln('Проверь себя', 'Quiz yourself'); l2 = Qz ? (save.quiz[Qz.name] ? ln('Можно пройти ещё раз', 'You can take it again') : ln('Новый тест открыт — жми!', 'New test unlocked — tap!')) : ln('Тест откроется после трёх страниц', 'Unlocks after three pages'); l3 = ln(`Тесты: ${done} из ${QUIZZES.length}`, `Tests: ${done} of ${QUIZZES.length}`); bg = Qz ? '#ffe7a3' : '#ece2cc'; }
+  else { l1 = c.name; l2 = c.sub; l3 = ln(`${c.pages.length} стр. · звёзд ${chapStars(c)}/${chapMax(c)}`, `${c.pages.length} pages · stars ${chapStars(c)}/${chapMax(c)}`); }
   return { W, Hh, paint: (P) => { const { g } = P;
     P.fill(bg);
     P.layer((gg) => { gg.fillRect(W / 2 - 1.6, -0.1, 1.7, Hh + 0.2); }, tab, {});
@@ -386,7 +386,7 @@ function tap(cx, cy) {
     const meshes = []; for (const it of tocItems) for (const h of it.hs) h.group.traverse((o) => { if (o.isMesh) { o.userData.toc = it.i; meshes.push(o); } });
     const hits = ray.intersectObjects(meshes, false); if (!hits.length) return;
     const i = hits[0].object.userData.toc;
-    if (i === CHAPTERS.length) { const Qz = QUIZZES.find((q) => quizOpen(q) && !save.quiz[q.name]) || QUIZZES.find(quizOpen); if (Qz) startQuiz(Qz); else { toast3('Пройди три страницы — и тест откроется'); sfx.bad(); } return; }
+    if (i === CHAPTERS.length) { const Qz = QUIZZES.find((q) => quizOpen(q) && !save.quiz[q.name]) || QUIZZES.find(quizOpen); if (Qz) startQuiz(Qz); else { toast3(ln('Пройди три страницы — и тест откроется', 'Finish three pages to unlock the test')); sfx.bad(); } return; }
     chap = CHAPTERS[i]; sfx.pop(); swish(0.4, 0.3); go('body'); return;
   }
   if ((scene === 'body' && sceneT() > 0.8) || scene === 'page') {
@@ -395,7 +395,7 @@ function tap(cx, cy) {
     for (const k of chap.pages) { const t = TABS[k]; if (t && Math.abs(hit.x - t.x) < TABW / 2 + 0.6 && Math.abs(hit.z - t.z) < TABH / 2 + 0.5) id = k; }
     if (!id) { let bd = 2.8; for (const k of chap.pages) { const d = Math.hypot(hit.x - figX(SPOT[k][0]), hit.z - figZ(SPOT[k][1])); if (d < bd) { bd = d; id = k; } } }
     if (!id || id === cur && scene === 'page') return;
-    if (ready(id)) openPage(id); else { toast3('«' + ORG[id].name + '» — скоро!'); sfx.bad(); }
+    if (ready(id)) openPage(id); else { toast3(ln('«' + ORG[id].name + '» — скоро!', '“' + ORG[id].name + '” — coming soon!')); sfx.bad(); }
   }
 }
 
@@ -417,7 +417,7 @@ async function prebuild(onProgress) {
 shot('cover', 0.01);
 H.start();
 const lb = document.getElementById('load'), t0 = performance.now();
-await prebuild((n, N) => { lb.querySelector('i').style.width = (n / N * 100).toFixed(1) + '%'; lb.querySelector('p').textContent = `Вырезаем органы… ${Math.round(n / N * 100)}%`; });
+await prebuild((n, N) => { lb.querySelector('i').style.width = (n / N * 100).toFixed(1) + '%'; lb.querySelector('p').textContent = ln(`Вырезаем органы… ${Math.round(n / N * 100)}%`, `Cutting out organs… ${Math.round(n / N * 100)}%`); });
 window.__loadMs = Math.round(performance.now() - t0);
 wake(3); R3 = { frame() {} };            // теперь основной скрипт отдаёт сцены книжки этому миру
 lb.classList.add('gone'); setTimeout(() => lb.remove(), 700);

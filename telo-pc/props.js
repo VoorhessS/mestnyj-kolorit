@@ -3,7 +3,7 @@
 // buildProp(id, i, fact, col) → { pts, paint, size }: координаты в своих единицах (y вверх от сгиба),
 // size — высота на плакате.
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
-import { C, fillPoly, tube, tubePoly, quad, bez } from './organs-pc.js?v=2.1.0';
+import { C, fillPoly, tube, tubePoly, quad, bez } from './organs-pc.js?v=2.2.0';
 
 const FONT = 'Rubik, Arial, sans-serif';
 const text = (g, str, x, y, size, col, weight = 700) => { g.save(); g.translate(x, y); g.scale(1, -1); g.font = `${weight} ${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(str, 0, 0); g.restore(); };
@@ -56,7 +56,7 @@ function flags() {     // артерия и вена: два флажка на �
   const paint = (P) => { const { g } = P; P.fill('#8a5a36');
     P.layer((gg) => fillPoly(gg, [[0.22, 7.0], [5.6, 7.0], [4.8, 8.0], [5.6, 9.0], [0.22, 9.0]]), C.art, { rim: 0.5 });
     P.layer((gg) => fillPoly(gg, [[0.22, 4.2], [5.6, 4.2], [4.8, 5.2], [5.6, 6.2], [0.22, 6.2]]), C.vein, { rim: 0.5 });
-    P.draw(() => { text(g, 'Артерия', 2.6, 8.0, 0.95, C.cream, 700); text(g, 'Вена', 2.6, 5.2, 0.95, C.cream, 700); }); P.rim(); };
+    P.draw(() => { text(g, ln('Артерия', 'Artery'), 2.6, 8.0, 0.95, C.cream, 700); text(g, ln('Вена', 'Vein'), 2.6, 5.2, 0.95, C.cream, 700); }); P.rim(); };
   return { pts, paint, size: 7.2 };
 }
 function kid() {       // бумажный человечек с сердцем чуть левее середины
@@ -81,8 +81,8 @@ function sugar() {     // пакет сахара 1,4 кг
     g.fillStyle = ink('#f4efe4'); g.beginPath(); g.roundRect(-3.2, 0, 6.4, 9.0, 0.4); g.fill();
     g.fillStyle = ink('#e6ddcb'); fillPoly(g, [[-3.2, 9.0], [3.2, 9.0], [2.4, 10.2], [-2.4, 10.2]]);
     g.fillStyle = ink('#4f8fcf'); g.fillRect(-3.2, 5.2, 6.4, 2.8);
-    text(g, 'САХАР', 0, 6.6, 1.25, ink('#ffffff', 'print'), 800);
-    text(g, '1,4 кг', 0, 3.2, 1.5, ink(C.heartD, 'print'), 800);
+    text(g, ln('САХАР', 'SUGAR'), 0, 6.6, 1.25, ink('#ffffff', 'print'), 800);
+    text(g, ln('1,4 кг', '1.4 kg'), 0, 3.2, 1.5, ink(C.heartD, 'print'), 800);
     g.fillStyle = ink('#ffffff', 'print'); for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(-2.4 + (i % 5) * 1.2, 1.0 + Math.floor(i / 5) * 0.7, 0.16, 0, 7); g.fill(); }
   }, 7.4, 10.8, 'sugar'), size: 7.4 };
 }
@@ -98,7 +98,7 @@ function bottles() {   // пять бутылок по литру
     for (let i = 0; i < 5; i++) { const x = -5.0 + i * 2.5;
       g.fillStyle = ink('#e9e2d4'); g.beginPath(); g.roundRect(x - 1.0, 0.6, 2.0, 4.4, 0.5); g.fill(); g.fillRect(x - 0.4, 4.8, 0.8, 1.2);
       g.fillStyle = ink(C.heart); g.beginPath(); g.roundRect(x - 0.82, 0.8, 1.64, 3.4, 0.4); g.fill();
-      text(g, '1 л', x, 2.4, 0.62, ink(C.cream, 'print'), 800); }
+      text(g, ln('1 л', '1 L'), x, 2.4, 0.62, ink(C.cream, 'print'), 800); }
   }, 13.2, 6.4, 'bottles'), size: 4.4 };
 }
 function weight(label) { // гиря с подписью
@@ -122,17 +122,30 @@ function clock(label) {   // будильник с подписью
 }
 
 const CUSTOM = {
-  heart: [fist, () => sign('100 000', 'ударов в день', C.heart), flags, kid, () => bubble('ТУК-ТУК')],
+  heart: [fist, () => sign(ln('100 000', '100,000'), ln('ударов в день', 'beats a day'), C.heart), flags, kid, () => bubble(ln('ТУК-ТУК', 'THUMP-THUMP'))],
   brain: [sugar],
   stomach: [null, null, null, fist],
   kidneys: [beans],
-  blood: [bottles, null, () => clock('1 минута')],
-  skin: [() => weight('4 кг')],
-  liver: [() => weight('1,5 кг')],
-  sleep: [() => clock('9–11 часов')],
+  blood: [bottles, null, () => clock(ln('1 минута', '1 minute'))],
+  skin: [() => weight(ln('4 кг', '4 kg'))],
+  liver: [() => weight(ln('1,5 кг', '1.5 kg'))],
+  sleep: [() => clock(ln('9–11 часов', '9–11 hours'))],
 };
 // короткие надписи для фактов, где выделенных слов слишком много для таблички
-const SIGN = {
+const SIGN = EN ? {
+  lungs: { 1: ['O₂ → CO₂', 'in and out'] },
+  brain: { 1: ['4 lobes', 'each has a job'], 4: ['sorting it out', 'the brain asleep'] },
+  stomach: { 0: ['mouth → esophagus → stomach → gut'] },
+  muscles: { 1: ['they only pull', 'biceps and triceps'], 2: ['gluteus', 'the biggest'] },
+  eye: { 0: ['pupil · lens · retina'] },
+  ear: { 0: ['air vibrations'], 1: ['3 tiny bones', 'and the cochlea'] },
+  tongue: { 0: ['5 tastes', 'the fifth is umami'] },
+  skin: { 1: ['fingertips', 'the most sensitive'] },
+  blood: { 1: ['3 kinds of cells'] },
+  germs: { 0: ['the first wall', 'skin and mucus'], 2: ['the body remembers', 'vaccines teach'] },
+  gut: { 0: ['over 7 meters', 'small and large'] },
+  teeth: { 0: ['20 → 32', 'baby and adult'] },
+} : {
   lungs: { 1: ['O₂ → CO₂', 'вдох и выдох'] },
   brain: { 1: ['4 доли', 'у каждой своя работа'], 4: ['по полочкам', 'мозг во сне'] },
   stomach: { 0: ['рот → пищевод → желудок → кишки'] },
