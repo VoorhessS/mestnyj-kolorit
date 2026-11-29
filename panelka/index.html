@@ -105,34 +105,34 @@ h2{margin:0;font-size:30px;font-weight:900;line-height:1.05;text-shadow:0 3px 0 
 <body>
 <canvas id="cv"></canvas>
 <div id="hud" class="hide">
-  <div class="row"><span class="pill" id="hFloors"></span><span class="pill" id="hLives"></span><span class="row"><span class="pill" id="hPeople"></span><button id="bMenu" aria-label="Меню"><svg viewBox="0 0 16 14" width="16" height="14" style="display:block"><rect y="1" width="16" height="2.6" rx="1.3" fill="#1f3550"/><rect y="5.7" width="16" height="2.6" rx="1.3" fill="#1f3550"/><rect y="10.4" width="16" height="2.6" rx="1.3" fill="#1f3550"/></svg></button></span></div>
+  <div class="row"><span class="pill" id="hFloors"></span><span class="pill" id="hLives"></span><span class="row"><span class="pill" id="hPeople"></span><button id="bMenu" aria-label="Меню" data-en-label="Menu"><svg viewBox="0 0 16 14" width="16" height="14" style="display:block"><rect y="1" width="16" height="2.6" rx="1.3" fill="#1f3550"/><rect y="5.7" width="16" height="2.6" rx="1.3" fill="#1f3550"/><rect y="10.4" width="16" height="2.6" rx="1.3" fill="#1f3550"/></svg></button></span></div>
   <div id="tbar" class="hide"><div id="tfill"></div><div id="ttxt"></div></div>
   <div id="helpers" class="hide"></div>
 </div>
 
 <div id="menu" class="ov"><div class="card">
-  <h1>Панелька<br>до неба</h1>
-  <div class="sub">Кран качает этаж. <b>Тапни</b> — и он упадёт.<br>Ставь ровно — будет «Идеально!» и больше жильцов.</div>
-  <button class="btn" id="bPlay">▶ Играть</button>
-  <button class="btn sec" id="bSky">Небоскрёб</button>
+  <h1 data-en="Panelka<br>Tower">Панелька<br>до неба</h1>
+  <div class="sub" data-en="The crane swings the floor. <b>Tap</b> and it drops.<br>Land it straight for “Perfect!” and more tenants.">Кран качает этаж. <b>Тапни</b> — и он упадёт.<br>Ставь ровно — будет «Идеально!» и больше жильцов.</div>
+  <button class="btn" id="bPlay" data-en="▶ Play">▶ Играть</button>
+  <button class="btn sec" id="bSky" data-en="Skyscraper">Небоскрёб</button>
   <button class="btn sec cbtn hide" id="bChest"></button>
   <div class="sub small" id="mInfo"></div>
-  <button class="btn sec hide" id="bCont">Продолжить</button>
-  <button class="btn sec" id="bTasks">Задания</button>
-  <button class="btn sec" id="bDist">Районы</button>
-  <button class="btn sec" id="bColl">Жильцы</button>
-  <button class="btn sec" id="bStyle">Стиль</button>
+  <button class="btn sec hide" id="bCont" data-en="Continue">Продолжить</button>
+  <button class="btn sec" id="bTasks" data-en="Tasks">Задания</button>
+  <button class="btn sec" id="bDist" data-en="Districts">Районы</button>
+  <button class="btn sec" id="bColl" data-en="Tenants">Жильцы</button>
+  <button class="btn sec" id="bStyle" data-en="Style">Стиль</button>
   <div class="rank" id="mRank"></div>
-  <button class="btn sec hide" id="bInst">На экран «Домой»</button>
+  <button class="btn sec hide" id="bInst" data-en="Add to Home Screen">На экран «Домой»</button>
   <div class="sub small hide" id="instHint"></div>
-  <div class="opts"><button class="opt" id="oMus"></button><button class="opt" id="oSfx"></button><button class="opt" id="oVib"></button></div>
-</div><div id="ver">версия 0.14</div></div>
+  <div class="opts"><button class="opt" id="oMus"></button><button class="opt" id="oSfx"></button><button class="opt" id="oVib"></button><button class="opt" id="oLang"></button></div>
+</div><div id="ver" data-en="version 0.15">версия 0.15</div></div>
 
 <div id="intro" class="ov hide"><div class="card">
-  <span class="tag">Особая стройка</span>
+  <span class="tag" data-en="Special build">Особая стройка</span>
   <h2 id="iT"></h2>
   <div class="sub" id="iS"></div>
-  <button class="btn" id="iGo">Поехали!</button>
+  <button class="btn" id="iGo" data-en="Let's go!">Поехали!</button>
 </div></div>
 
 <div id="end" class="ov hide"><div class="card">
@@ -141,52 +141,67 @@ h2{margin:0;font-size:30px;font-weight:900;line-height:1.05;text-shadow:0 3px 0 
   <div class="sub" id="eS"></div>
   <button class="btn" id="eNext"></button>
   <button class="btn sec cbtn hide" id="eChest"></button>
-  <button class="btn sec" id="eAgain">↻ Заново</button>
-  <button class="btn sec" id="eMenu">Меню</button>
+  <button class="btn sec" id="eAgain" data-en="↻ Restart">↻ Заново</button>
+  <button class="btn sec" id="eMenu" data-en="Menu">Меню</button>
 </div></div>
 
 <div id="toast" class="hide"><canvas id="tC" width="96" height="96"></canvas><div class="tx"><b id="tN"></b><div id="tS"></div></div></div>
 
 <div id="tasks" class="ov hide"><div class="card wide">
-  <h2>Задания на сегодня</h2>
+  <h2 data-en="Today's tasks">Задания на сегодня</h2>
   <div class="sub small" id="tkInfo"></div>
   <div id="tkList" class="list"></div>
-  <button class="btn sec" id="tkBack">Назад</button>
+  <button class="btn sec" id="tkBack" data-en="Back">Назад</button>
 </div></div>
 
 <div id="chest" class="ov hide"><div class="card">
   <span class="tag" id="chWhy"></span>
-  <h2 id="chT">Сундук!</h2>
+  <h2 id="chT" data-en="Chest!">Сундук!</h2>
   <canvas id="chCv" width="440" height="300"></canvas>
-  <div class="sub" id="chHint">Тапни по сундуку!</div>
+  <div class="sub" id="chHint" data-en="Tap the chest!">Тапни по сундуку!</div>
   <div id="chList" class="list"></div>
-  <button class="btn hide" id="chOk">Забрать</button>
-  <button class="btn sec" id="chLater">Потом</button>
+  <button class="btn hide" id="chOk" data-en="Collect">Забрать</button>
+  <button class="btn sec" id="chLater" data-en="Later">Потом</button>
 </div></div>
 
 <div id="style" class="ov hide"><div class="card wide">
-  <h2>Стиль</h2>
-  <div class="sub small">Красоту дают сундуки: за новое звание прораба и за дни подряд.</div>
+  <h2 data-en="Style">Стиль</h2>
+  <div class="sub small" data-en="Chests give you new looks: for every new foreman rank and for days in a row.">Красоту дают сундуки: за новое звание прораба и за дни подряд.</div>
   <div id="stList" class="list"></div>
-  <button class="btn sec" id="stBack">Назад</button>
+  <button class="btn sec" id="stBack" data-en="Back">Назад</button>
 </div></div>
 
 <div id="dist" class="ov hide"><div class="card wide">
-  <h2 id="dT">Районы</h2>
+  <h2 id="dT" data-en="Districts">Районы</h2>
   <div class="sub small" id="dInfo"></div>
   <div id="dList" class="list"></div>
-  <button class="btn sec" id="dBack">Назад</button>
+  <button class="btn sec" id="dBack" data-en="Back">Назад</button>
 </div></div>
 
 <div id="coll" class="ov hide"><div class="card wide">
-  <h2>Жильцы</h2>
+  <h2 data-en="Tenants">Жильцы</h2>
   <div class="sub small" id="cInfo"></div>
   <div id="cGrid"></div>
-  <button class="btn sec" id="cClose">Назад</button>
+  <button class="btn sec" id="cClose" data-en="Back">Назад</button>
 </div></div>
 
 <script>
 'use strict';
+// ═════════ Язык (друг, msg 3293): русский или английский ═════════
+// ?lang=en|ru в адресе, потом выбор кнопкой в меню, иначе язык телефона (ru/uk/be/kk → русский, остальные → английский)
+const LANG = (() => {
+  const q = location.search.match(/[?&]lang=(ru|en)/); if (q) return q[1];
+  try { const v = localStorage.getItem('panelka-lang'); if (v === 'ru' || v === 'en') return v; } catch (e) {}
+  const l = ((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase();
+  return /^(ru|uk|be|kk)/.test(l) ? 'ru' : 'en';
+})(), EN = LANG === 'en';
+const ln = (ru, en) => EN ? en : ru;
+const qt = x => EN ? '“' + x + '”' : '«' + x + '»';
+if (EN) {
+  document.documentElement.lang = 'en'; document.title = 'Panelka Tower';
+  document.querySelectorAll('[data-en]').forEach(e => { e.innerHTML = e.dataset.en; });
+  document.querySelectorAll('[data-en-label]').forEach(e => e.setAttribute('aria-label', e.dataset.enLabel));
+}
 // ═════════ Настройки ═════════
 const FW = 150, FH = 56, G = 1500, L = 170, D = 11, PERF = 8; // этаж; гравитация; трос; глубина; «идеально», px
 const SAVE = 'panelka-v1';
@@ -197,9 +212,9 @@ const HOUSES = [ // стены и полоска у каждого дома
 const SPECIALS = ['widths', '', 'timer', '', 'precise', ''];
 const MIN_FLOORS = 7, PREC = 30; // «Только ровно»: дальше 30 px от центра — минус каска; // меньше — дом не засчитывается
 const SPINFO = {
-  widths: ['Разные этажи', 'Этажи бывают узкие и широкие. На узкий трудно попасть, широкий держит лучше.'],
-  timer: ['На время', 'Дом надо сдать до срока! Не тяни — таймер вверху.'],
-  precise: ['Только ровно', 'Криво поставил — тоже минус каска. Целься в центр!'],
+  widths: [ln('Разные этажи', "Mixed floors"), ln('Этажи бывают узкие и широкие. На узкий трудно попасть, широкий держит лучше.', "Some floors are narrow, some are wide. Narrow ones are hard to land, wide ones hold better.")],
+  timer: [ln('На время', "Against the clock"), ln('Дом надо сдать до срока! Не тяни — таймер вверху.', "Finish the house before the deadline! Don't dawdle, the timer is at the top.")],
+  precise: [ln('Только ровно', "Straight only"), ln('Криво поставил — тоже минус каска. Целься в центр!', "A crooked landing costs a helmet too. Aim for the center!")],
 };
 function level(i) {
   const sp = i >= 2 ? SPECIALS[(i - 2) % 6] : '', dd = Math.min(3, Math.floor(i / 5));
@@ -230,30 +245,30 @@ const ICON = {
 
 // ═════════ Районы ═════════
 const DIST = [
-  { name: 'Спальный район', kind: 'bed' }, { name: 'Набережная', kind: 'river' },
-  { name: 'Промзона', kind: 'factory' }, { name: 'Центр', kind: 'center' },
+  { name: ln('Спальный район', "Suburbs"), kind: 'bed' }, { name: ln('Набережная', "Riverside"), kind: 'river' },
+  { name: ln('Промзона', "Industrial Zone"), kind: 'factory' }, { name: ln('Центр', "Downtown"), kind: 'center' },
 ];
 const distOf = i => Math.floor(i / 5);
 const distInfo = i => { const d = distOf(i), D2 = DIST[d % DIST.length]; return { d, kind: D2.kind, name: D2.name + (d >= DIST.length ? ' ' + (Math.floor(d / DIST.length) + 1) : ''), house: i % 5 + 1 }; };
 
 // ═════════ Жильцы ═════════
 const RES = [
-  { id: 'rocker', name: 'Рокер Вася', say: 'Соседи, сегодня репетиция!', d: 0, skin: '#f0c39a', shirt: '#2b2b2b' },
-  { id: 'jock', name: 'Качок Гена', say: 'Лифт? Я по лестнице. С холодильником.', d: 0, skin: '#e9b48a', shirt: '#e0453a' },
-  { id: 'student', name: 'Студент Петя', say: 'А вайфай тут общий?', d: 0, skin: '#f3cba4', shirt: '#3fa35a' },
-  { id: 'chef', name: 'Повар Арам', say: 'Чую, на третьем жарят котлеты!', d: 0, skin: '#e2a982', shirt: '#f7f7f2' },
-  { id: 'dj', name: 'Диджей Макс', say: 'Бас пробьёт до первого этажа!', d: 1, skin: '#c98d62', shirt: '#7b4fc9' },
-  { id: 'blogger', name: 'Блогерша Лиза', say: 'Подписывайтесь на наш подъезд!', d: 1, skin: '#f5cfb0', shirt: '#ff7aa8' },
-  { id: 'plumber', name: 'Сантехник Толя', say: 'Где течёт? Уже бегу!', d: 1, skin: '#eab792', shirt: '#2f6db5' },
-  { id: 'gardener', name: 'Дачник Михалыч', say: 'Рассада поедет на балкон.', d: 2, skin: '#e8b08a', shirt: '#5c9e4a' },
-  { id: 'artist', name: 'Художник Жорж', say: 'Можно я покрашу лифт?', d: 2, skin: '#f2c8a2', shirt: '#ffffff' },
-  { id: 'catman', name: 'Кошатник Игорь', say: 'Со мной всего восемь котов.', d: 2, skin: '#eebd96', shirt: '#8a6a4a' },
-  { id: 'astro', name: 'Космонавт Юра', say: 'А этаж повыше есть?', d: 3, skin: '#f0c39a', shirt: '#eef2f6' },
-  { id: 'ninja', name: 'Ниндзя Кэндзи', say: 'Я по стене. Лифт не нужен.', d: 3, skin: '#e9b48a', shirt: '#1f1f26' },
-  { id: 'santa', name: 'Дед Мороз', say: 'Подарки по этажам — на лифте!', d: 99, rare: true, skin: '#f3cba4', shirt: '#d63b3b' },
-  { id: 'hero', name: 'Супер-Сосед', say: 'Кто уронил этаж? Поймаю!', d: 99, rare: true, skin: '#e9b48a', shirt: '#2f6db5' },
-  { id: 'fireman', name: 'Пожарный Лёша', say: 'Шашлык на балконе? Я рядом.', d: 99, rare: true, skin: '#eab792', shirt: '#2b2b2b' },
-  { id: 'richcat', name: 'Кот-миллионер', say: 'Беру весь этаж. Мяу.', d: 99, rare: true, skin: '#f2a03d', shirt: '#1f1f26' },
+  { id: 'rocker', name: ln('Рокер Вася', "Vasya the Rocker"), say: ln('Соседи, сегодня репетиция!', "Hey neighbors, band practice tonight!"), d: 0, skin: '#f0c39a', shirt: '#2b2b2b' },
+  { id: 'jock', name: ln('Качок Гена', "Gena the Gym Rat"), say: ln('Лифт? Я по лестнице. С холодильником.', "Elevator? I take the stairs. With a fridge."), d: 0, skin: '#e9b48a', shirt: '#e0453a' },
+  { id: 'student', name: ln('Студент Петя', "Petya the Student"), say: ln('А вайфай тут общий?', "Is the Wi-Fi shared here?"), d: 0, skin: '#f3cba4', shirt: '#3fa35a' },
+  { id: 'chef', name: ln('Повар Арам', "Aram the Chef"), say: ln('Чую, на третьем жарят котлеты!', "I smell burgers frying on the third floor!"), d: 0, skin: '#e2a982', shirt: '#f7f7f2' },
+  { id: 'dj', name: ln('Диджей Макс', "DJ Max"), say: ln('Бас пробьёт до первого этажа!', "This bass will reach the ground floor!"), d: 1, skin: '#c98d62', shirt: '#7b4fc9' },
+  { id: 'blogger', name: ln('Блогерша Лиза', "Liza the Blogger"), say: ln('Подписывайтесь на наш подъезд!', "Like and follow our building!"), d: 1, skin: '#f5cfb0', shirt: '#ff7aa8' },
+  { id: 'plumber', name: ln('Сантехник Толя', "Tolya the Plumber"), say: ln('Где течёт? Уже бегу!', "Where's the leak? On my way!"), d: 1, skin: '#eab792', shirt: '#2f6db5' },
+  { id: 'gardener', name: ln('Дачник Михалыч', "Mikhalych the Gardener"), say: ln('Рассада поедет на балкон.', "My seedlings are moving to the balcony."), d: 2, skin: '#e8b08a', shirt: '#5c9e4a' },
+  { id: 'artist', name: ln('Художник Жорж', "Georges the Artist"), say: ln('Можно я покрашу лифт?', "Can I paint the elevator?"), d: 2, skin: '#f2c8a2', shirt: '#ffffff' },
+  { id: 'catman', name: ln('Кошатник Игорь', "Igor the Cat Guy"), say: ln('Со мной всего восемь котов.', "It's just me and my eight cats."), d: 2, skin: '#eebd96', shirt: '#8a6a4a' },
+  { id: 'astro', name: ln('Космонавт Юра', "Yura the Cosmonaut"), say: ln('А этаж повыше есть?', "Got a higher floor?"), d: 3, skin: '#f0c39a', shirt: '#eef2f6' },
+  { id: 'ninja', name: ln('Ниндзя Кэндзи', "Kenji the Ninja"), say: ln('Я по стене. Лифт не нужен.', "I'll take the wall. No elevator needed."), d: 3, skin: '#e9b48a', shirt: '#1f1f26' },
+  { id: 'santa', name: ln('Дед Мороз', "Grandfather Frost"), say: ln('Подарки по этажам — на лифте!', "Gifts for every floor, by elevator!"), d: 99, rare: true, skin: '#f3cba4', shirt: '#d63b3b' },
+  { id: 'hero', name: ln('Супер-Сосед', "Super Neighbor"), say: ln('Кто уронил этаж? Поймаю!', "Who dropped a floor? I'll catch it!"), d: 99, rare: true, skin: '#e9b48a', shirt: '#2f6db5' },
+  { id: 'fireman', name: ln('Пожарный Лёша', "Lyosha the Firefighter"), say: ln('Шашлык на балконе? Я рядом.', "Barbecue on the balcony? I'm nearby."), d: 99, rare: true, skin: '#eab792', shirt: '#2b2b2b' },
+  { id: 'richcat', name: ln('Кот-миллионер', "Millionaire Cat"), say: ln('Беру весь этаж. Мяу.', "I'll take the whole floor. Meow."), d: 99, rare: true, skin: '#f2a03d', shirt: '#1f1f26' },
 ];
 const RESD = Object.fromEntries(RES.map(r => [r.id, r]));
 function paintResident(g, id, x, y, sc = 1) {
@@ -319,10 +334,10 @@ function portrait(c, id, locked) {
 
 // ═════════ Награды: помощники, звания, сундуки, красота ═════════
 const HELP = {
-  plumb: { name: 'Отвес', about: 'пунктир показывает, куда упадёт этаж (на всю стройку)' },
-  calm: { name: 'Тихий кран', about: 'кран качается медленнее и меньше (на всю стройку)' },
-  cement: { name: 'Цемент', about: 'следующие 3 этажа не шатаются и не падают' },
-  spare: { name: 'Запасная каска', about: 'спасает стройку, когда каски кончились' },
+  plumb: { name: ln('Отвес', "Plumb line"), about: ln('пунктир показывает, куда упадёт этаж (на всю стройку)', "a dotted line shows where the floor will land (whole build)") },
+  calm: { name: ln('Тихий кран', "Calm crane"), about: ln('кран качается медленнее и меньше (на всю стройку)', "the crane swings slower and less (whole build)") },
+  cement: { name: ln('Цемент', "Cement"), about: ln('следующие 3 этажа не шатаются и не падают', "the next 3 floors won't wobble or fall") },
+  spare: { name: ln('Запасная каска', "Spare helmet"), about: ln('спасает стройку, когда каски кончились', "saves the build when you run out of helmets") },
 };
 const HICON = {
   plumb: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="28" height="28"><path d="M12 2v9" stroke="#fff" stroke-width="2"/><path d="M7 11h10l-5 10z" fill="#ffd23f" stroke="#b07800" stroke-width="1.2"/></svg>`,
@@ -330,10 +345,10 @@ const HICON = {
   cement: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="28" height="28"><path d="M5 8h14l-2 12H7z" fill="#9aa3ab" stroke="#fff" stroke-width="1.2"/><path d="M5 8q7-5 14 0" fill="#c9c3b5"/><path d="M14 3l6 6" stroke="#8a5a34" stroke-width="2.5"/></svg>`,
   spare: '',
 };
-const RANKS = [['Стажёр', 0], ['Разнорабочий', 150], ['Бригадир', 400], ['Прораб', 800], ['Главный инженер', 1400], ['Архитектор', 2200], ['Мэр стройки', 3200]];
-const FACADES = { panel: 'Панельный', brick: 'Кирпичный', stalin: 'Сталинка', glass: 'Стеклянный', color: 'Цветные панели' };
-const CRANES = { yellow: 'Жёлтый кран', red: 'Красный кран', striped: 'Полосатый кран', garland: 'Кран с гирляндой' };
-const DECOR = { bench: 'Скамейки', flowerbed: 'Клумба', swing: 'Качели', tree: 'Ёлка с огоньками', fountain: 'Фонтан', statue: 'Памятник прорабу' };
+const RANKS = [[ln('Стажёр', "Intern"), 0], [ln('Разнорабочий', "Laborer"), 150], [ln('Бригадир', "Crew Chief"), 400], [ln('Прораб', "Foreman"), 800], [ln('Главный инженер', "Chief Engineer"), 1400], [ln('Архитектор', "Architect"), 2200], [ln('Мэр стройки', "Mayor of the Site"), 3200]];
+const FACADES = { panel: ln('Панельный', "Panel"), brick: ln('Кирпичный', "Brick"), stalin: ln('Сталинка', "Stalin-era"), glass: ln('Стеклянный', "Glass"), color: ln('Цветные панели', "Colored panels") };
+const CRANES = { yellow: ln('Жёлтый кран', "Yellow crane"), red: ln('Красный кран', "Red crane"), striped: ln('Полосатый кран', "Striped crane"), garland: ln('Кран с гирляндой', "Crane with lights") };
+const DECOR = { bench: ln('Скамейки', "Benches"), flowerbed: ln('Клумба', "Flowerbed"), swing: ln('Качели', "Swings"), tree: ln('Ёлка с огоньками', "Christmas tree"), fountain: ln('Фонтан', "Fountain"), statue: ln('Памятник прорабу', "Foreman statue") };
 const COSMETICS = [...Object.keys(FACADES).filter(k => k !== 'panel').map(k => ['facade', k]), ...Object.keys(CRANES).filter(k => k !== 'yellow').map(k => ['crane', k]), ...Object.keys(DECOR).map(k => ['decor', k]), ...['santa', 'hero', 'fireman', 'richcat'].map(k => ['res', k])];
 
 // ═════════ Сохранение ═════════
@@ -557,7 +572,7 @@ function paintDoor(g, wx, h) {
   g.fillStyle = '#7d858d'; g.fillRect(wx - 22, y0 - 6, 44, 6); g.fillStyle = '#5c636a'; g.fillRect(wx - 22, y0, 44, 2);
   const lamp = g.createRadialGradient(wx, y0 + 4, 0, wx, y0 + 4, 18); lamp.addColorStop(0, 'rgba(255,230,150,.55)'); lamp.addColorStop(1, 'rgba(255,230,150,0)');
   g.fillStyle = lamp; g.fillRect(wx - 18, y0 - 6, 36, 26);
-  g.fillStyle = '#1f3550'; g.font = '900 6.5px Rubik, system-ui'; g.textAlign = 'center'; g.fillText('ПОДЪЕЗД 1', wx, y0 - 8);
+  g.fillStyle = '#1f3550'; g.font = '900 6.5px Rubik, system-ui'; g.textAlign = 'center'; g.fillText(ln('ПОДЪЕЗД 1', "ENTRANCE 1"), wx, y0 - 8);
 }
 function paintDecor(g, dec, wx, wy) {
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
@@ -700,7 +715,7 @@ function playSky() {
   ctr('pango:sky');
   clearTimeout(chestTimer); CH = null; $('chest').classList.add('hide'); ENDLESS = true; LVL = SKY_LVL; $('menu').classList.add('hide'); $('end').classList.add('hide');
   newGame(); CFG = skyCfg(0); st.lvlPlayed = LVL; st.sky = true; audio(); mode = 'play'; hudShow(true); hud();
-  float('Небоскрёб: строй, пока есть каски!', CX, st.crane - 250, '#fff', 1);
+  float(ln('Небоскрёб: строй, пока есть каски!', "Skyscraper: build while you have helmets!"), CX, st.crane - 250, '#fff', 1);
 }
 function newGame() {
   tapBlock = 0;
@@ -764,9 +779,9 @@ function collapse(j, why) {
   F.length = j; s.people = Math.max(0, s.people - lost); if (ENDLESS) Object.assign(CFG, skyCfg(j));
   s.stab = stability(); s.x *= .3; s.v *= .3; s.combo = 0; s.lives--; s.shake = .7;
   thud(.9); sfx.miss();
-  float(why || 'Обвал! −1', CX, topY() + 100, '#ff8a7a', 1.3, 'helmet');
+  float(why || ln('Обвал! −1', "Collapse! −1"), CX, topY() + 100, '#ff8a7a', 1.3, 'helmet');
   if (lost) float(`−${lost}`, CX + 40, topY() + 60, '#ffb39a', .85, 'people');
-  float('Жильцы спасаются!', CX, topY() + 140, '#d9f0ff', .95);
+  float(ln('Жильцы спасаются!', "Tenants are escaping!"), CX, topY() + 140, '#d9f0ff', .95);
   if (dead()) { s.done = true; s.why = 'lives'; s.endT = 1.5; s.hold = null; }
   hud();
 }
@@ -914,14 +929,14 @@ function drawSnowfall() {
 // три задания на день (одинаковые для всех в этот день), награда — запасная каска:
 // когда каски кончаются, запасная спасает стройку
 const TASKS = {
-  perf: { t: n => `Поставь ${n} «Идеально»`, ns: [10, 15, 20], sum: true },
-  combo: { t: n => `Серия «Идеально» ×${n}`, ns: [4, 5, 6] },
-  floors: { t: n => `Построй ${n} этажей`, ns: [30, 45, 60], sum: true },
-  house: { t: n => n > 1 ? `Сдай ${n} дома` : 'Сдай дом', ns: [1, 2, 2], sum: true },
-  stars3: { t: () => 'Сдай дом на три звезды', ns: [1] },
-  nomiss: { t: () => 'Сдай дом, не потеряв ни одной каски', ns: [1] },
-  snow: { t: () => 'Сдай дом в снегопад или метель', ns: [1] },
-  people: { t: n => `Засели ${n} жильцов`, ns: [300, 500, 800], sum: true },
+  perf: { t: n => ln(`Поставь ${n} «Идеально»`, `Land ${n} “Perfect”`), ns: [10, 15, 20], sum: true },
+  combo: { t: n => ln(`Серия «Идеально» ×${n}`, `“Perfect” streak ×${n}`), ns: [4, 5, 6] },
+  floors: { t: n => ln(`Построй ${n} этажей`, `Build ${n} floors`), ns: [30, 45, 60], sum: true },
+  house: { t: n => n > 1 ? ln(`Сдай ${n} дома`, `Finish ${n} houses`) : ln('Сдай дом', 'Finish a house'), ns: [1, 2, 2], sum: true },
+  stars3: { t: () => ln('Сдай дом на три звезды', "Finish a house with three stars"), ns: [1] },
+  nomiss: { t: () => ln('Сдай дом, не потеряв ни одной каски', "Finish a house without losing a helmet"), ns: [1] },
+  snow: { t: () => ln('Сдай дом в снегопад или метель', "Finish a house in snowfall or a blizzard"), ns: [1] },
+  people: { t: n => ln(`Засели ${n} жильцов`, `Move in ${n} tenants`), ns: [300, 500, 800], sum: true },
 };
 const MAX_SPARE = 5;
 function today() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
@@ -938,22 +953,22 @@ function daily(k, v) {
   const t = dailyTasks().find(x => x.k === k); if (!t || t.p >= t.n) return;
   t.p = TASKS[k].sum ? Math.min(t.n, t.p + v) : Math.max(t.p, Math.min(t.n, v));
   store();
-  if (t.p >= t.n && st && mode === 'play') { float('Задание выполнено!', CX, topY() + 160, '#5be38a', 1.1); tone(660, .12, 'triangle', .1); tone(990, .2, 'triangle', .08, 0, .1); }
+  if (t.p >= t.n && st && mode === 'play') { float(ln('Задание выполнено!', "Task complete!"), CX, topY() + 160, '#5be38a', 1.1); tone(660, .12, 'triangle', .1); tone(990, .2, 'triangle', .08, 0, .1); }
 }
 const tasksReady = () => dailyTasks().filter(t => t.p >= t.n && !t.claimed).length;
 function dead() { // каски кончились? запасная спасает
   if (st.lives > 0) return false;
   if (CFG.time && st.time <= 0) return true; // время вышло — запасную не тратим
-  if ((save.spare || 0) > 0) { save.spare--; store(); st.lives = 1; float('Запасная каска!', CX, topY() + 130, '#ffd23f', 1.2, 'helmet'); tone(784, .15, 'triangle', .1); hud(); return false; }
+  if ((save.spare || 0) > 0) { save.spare--; store(); st.lives = 1; float(ln('Запасная каска!', "Spare helmet!"), CX, topY() + 130, '#ffd23f', 1.2, 'helmet'); tone(784, .15, 'triangle', .1); hud(); return false; }
   return true;
 }
 function showTasks() {
   const list = dailyTasks();
-  $('tkInfo').innerHTML = `За задание — <b>помощник</b> (отвес, тихий кран, цемент или запасная каска) и 30 опыта.<br>Есть: отвес ${save.inv.plumb || 0}, тихий кран ${save.inv.calm || 0}, цемент ${save.inv.cement || 0}, каски ${save.spare || 0}.<br>Помощники включаются кнопками внизу во время стройки.`;
-  $('tkList').innerHTML = list.map((t, i) => { const ok = t.p >= t.n; return `<div class="tk${ok ? ' ok' : ''}"><div class="nm"><b>${TASKS[t.k].t(t.n)}</b><span>${Math.min(t.p, t.n)} / ${t.n} · ${TASKS[t.k].sum ? 'копится за день во всех домах' : 'в одной стройке'}</span><div class="bar"><i style="width:${Math.min(100, t.p / t.n * 100)}%"></i></div></div>${t.claimed ? '<button class="claim" disabled>Взято</button>' : `<button class="claim" data-i="${i}" ${ok ? '' : 'disabled'}>${ok ? 'Забрать' : 'Приз'}</button>`}</div>`; }).join('');
+  $('tkInfo').innerHTML = EN ? `Each task gives a <b>helper</b> (plumb line, calm crane, cement or spare helmet) and 30 XP.<br>You have: plumb line ${save.inv.plumb || 0}, calm crane ${save.inv.calm || 0}, cement ${save.inv.cement || 0}, helmets ${save.spare || 0}.<br>Turn helpers on with the buttons at the bottom while building.` : `За задание — <b>помощник</b> (отвес, тихий кран, цемент или запасная каска) и 30 опыта.<br>Есть: отвес ${save.inv.plumb || 0}, тихий кран ${save.inv.calm || 0}, цемент ${save.inv.cement || 0}, каски ${save.spare || 0}.<br>Помощники включаются кнопками внизу во время стройки.`;
+  $('tkList').innerHTML = list.map((t, i) => { const ok = t.p >= t.n; return `<div class="tk${ok ? ' ok' : ''}"><div class="nm"><b>${TASKS[t.k].t(t.n)}</b><span>${Math.min(t.p, t.n)} / ${t.n} · ${TASKS[t.k].sum ? ln('копится за день во всех домах', 'adds up across all houses today') : ln('в одной стройке', 'in a single build')}</span><div class="bar"><i style="width:${Math.min(100, t.p / t.n * 100)}%"></i></div></div>${t.claimed ? `<button class="claim" disabled>${ln('Взято', 'Claimed')}</button>` : `<button class="claim" data-i="${i}" ${ok ? '' : 'disabled'}>${ok ? ln('Забрать', 'Collect') : ln('Приз', 'Prize')}</button>`}</div>`; }).join('');
   $('tkList').querySelectorAll('.claim[data-i]').forEach(b => b.onclick = () => {
     const t = list[+b.dataset.i]; if (t.p < t.n || t.claimed) return;
-    t.claimed = true; const opts = ['plumb', 'calm', 'cement'].concat((save.spare || 0) < MAX_SPARE ? ['spare'] : []), pick = opts[Math.random() * opts.length | 0]; grant(['help', pick]); addXP(30); store(); audio(); sfx.win(); showTasks(); $('tkInfo').innerHTML = `Получено: <b>${HELP[pick].name}</b> — ${HELP[pick].about}. И +30 опыта.`;
+    t.claimed = true; const opts = ['plumb', 'calm', 'cement'].concat((save.spare || 0) < MAX_SPARE ? ['spare'] : []), pick = opts[Math.random() * opts.length | 0]; grant(['help', pick]); addXP(30); store(); audio(); sfx.win(); showTasks(); $('tkInfo').innerHTML = ln(`Получено: <b>${HELP[pick].name}</b> — ${HELP[pick].about}. И +30 опыта.`, `You got <b>${HELP[pick].name}</b>: ${HELP[pick].about}. Plus 30 XP.`);
   });
   $('menu').classList.add('hide'); $('tasks').classList.remove('hide');
 }
@@ -1005,13 +1020,13 @@ function hzStart(k) {
   if (k === 'birds') {
     const n = Math.random() < .5 ? 1 : 2; s.birds = [];
     for (let i = 0; i < n; i++) s.birds.push({ st: 'in', t: -i * .35, dx: n === 1 ? (Math.random() - .5) * .4 : (i ? .27 : -.27), sx: dir < 0 ? -30 : W + 30, sy: 90 + Math.random() * 90, x: -99, y: -99, vx: 0, vy: 0, dir: -dir });
-    float('Голуби!', CX, topY() + 210, '#e6ecf4', 1.1); tone(520, .1, 'triangle', .05); tone(470, .14, 'triangle', .05, 0, .12);
+    float(ln('Голуби!', "Pigeons!"), CX, topY() + 210, '#e6ecf4', 1.1); tone(520, .1, 'triangle', .05); tone(470, .14, 'triangle', .05, 0, .12);
   }
-  if (k === 'gust') { float('Порыв ветра!', CX, topY() + 210, '#bfe8ff', 1.1); tone(300, .3, 'sine', .05, 200); }
+  if (k === 'gust') { float(ln('Порыв ветра!', "Gust of wind!"), CX, topY() + 210, '#bfe8ff', 1.1); tone(300, .3, 'sine', .05, 200); }
   if (k === 'lunch') { tone(660, .12, 'square', .04); tone(660, .12, 'square', .04, 0, .18); }
   if (k === 'drill') tone(220, .1, 'square', .03);
-  if (k === 'fog') float('Туман!', CX, topY() + 210, '#e6ecf4', 1.1);
-  if (k === 'cat') { float('Кот на кране!', CX, topY() + 210, '#ffd9a8', 1.1); tone(760, .18, 'triangle', .05, -260); }
+  if (k === 'fog') float(ln('Туман!', "Fog!"), CX, topY() + 210, '#e6ecf4', 1.1);
+  if (k === 'cat') { float(ln('Кот на кране!', "Cat on the crane!"), CX, topY() + 210, '#ffd9a8', 1.1); tone(760, .18, 'triangle', .05, -260); }
 }
 function hzEnd() { const s = st; s.frozen = false; s.hz = null; s.hzNext = 6 + Math.random() * 7; }
 function hzStep() {
@@ -1037,7 +1052,7 @@ function hzStep() {
   if (h.k === 'cat' && on && T < 4) {
     if ((h.nj -= DT) <= 0) { h.nj = .45 + Math.random() * .45; s.jv += (Math.random() < .5 ? -1 : 1) * (170 + Math.random() * 90); tone(150, .07, 'square', .035); }
   }
-  if (on && T >= h.dur) { if (h.k === 'drill') float('Сосед закончил', CX, topY() + 175, '#9effa8'); hzEnd(); }
+  if (on && T >= h.dur) { if (h.k === 'drill') float(ln('Сосед закончил', "Neighbor is done"), CX, topY() + 175, '#9effa8'); hzEnd(); }
 }
 // голуби: садятся на панель на крюке — она тяжелеет и качается шире и медленнее
 function seat(b) {
@@ -1069,7 +1084,7 @@ function birdTap(e) { // тап по голубю — улетает, панел
   const r = cv.getBoundingClientRect(), k = W / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
   let hit = false;
   for (const b of st.birds) if (b.st !== 'out' && Math.hypot(b.x - x, b.y - 14 - y) < 40) { birdAway(b); hit = true; }
-  if (hit) { audio(); tone(950, .06, 'triangle', .06); tone(1250, .08, 'triangle', .05, 0, .06); float('Кыш!', x, st.cam + GY - y + 30, '#fff', .9); }
+  if (hit) { audio(); tone(950, .06, 'triangle', .06); tone(1250, .08, 'triangle', .05, 0, .06); float(ln('Кыш!', "Shoo!"), x, st.cam + GY - y + 30, '#fff', .9); }
   return hit;
 }
 function drawBird(x, y, a, dir, fly, t) {
@@ -1132,17 +1147,17 @@ function drawHazards() {
   }
   if (h.k === 'lunch') {
     const fx = clamp(topX() - topW() / 2 + 16, 20, W - 20), fy = sy(topY()); ctx.save(); ctx.translate(fx, fy); ctx.scale(1.5, 1.5); paintWorker(ctx, 0, 0, s.t); ctx.fillStyle = '#e8433a'; ctx.beginPath(); ctx.moveTo(6, -27); ctx.lineTo(16, -32); ctx.lineTo(16, -20); ctx.closePath(); ctx.fill(); ctx.restore();
-    bubble(fx + 40, fy - 64, on ? (T < h.dur ? `Обед! Кран стоит ${Math.max(1, Math.ceil(h.dur - T))}` : 'Работаем!') : 'Внимание! Обед!', on ? '#c0392b' : '#2b2f35');
+    bubble(fx + 40, fy - 64, on ? (T < h.dur ? ln(`Обед! Кран стоит ${Math.max(1, Math.ceil(h.dur - T))}`, `Lunch! Crane stopped ${Math.max(1, Math.ceil(h.dur - T))}`) : ln('Работаем!', 'Back to work!')) : ln('Внимание! Обед!', 'Heads up! Lunch!'), on ? '#c0392b' : '#2b2f35');
   }
   if (h.k === 'drill') {
     const x = topX() + 30, y = sy(topY()) - 16;
-    bubble(x, y, on ? (blink ? 'Дррр-дррр!' : 'Дррррррр!') : 'Щас полочку повешу!');
+    bubble(x, y, on ? (blink ? ln('Дррр-дррр!', "Brrr-brrr!") : ln('Дррррррр!', "Brrrrrrrr!")) : ln('Щас полочку повешу!', "Just hanging a shelf!"));
   }
   if (h.k === 'cat') {
     const py = sy(pivot().y) - 18, sx = h.dir < 0 ? -24 : W + 24, tx = pivot().x + h.dir * 20;
     let x, dir, walk;
     if (!on) { const k = h.t / h.warn; x = sx + (tx - sx) * k; dir = -h.dir; walk = true; }
-    else if (T < 4) { x = tx; dir = -h.dir; walk = false; if (Math.sin(s.t * 2.2) > .7) bubble(x, py - 22, 'Мяу!'); }
+    else if (T < 4) { x = tx; dir = -h.dir; walk = false; if (Math.sin(s.t * 2.2) > .7) bubble(x, py - 22, ln('Мяу!', "Meow!")); }
     else { const k = clamp((T - 4) / (h.dur - 4), 0, 1); x = tx + (sx - tx) * k; dir = h.dir; walk = true; }
     drawCat(x, py, dir, walk, s.t);
   }
@@ -1154,7 +1169,7 @@ function tap() {
   audio();
   if (st && st.t < tapBlock) return;
   if (mode !== 'play' || st.done || st.drop || !st.hold || st.enter < 1) return;
-  if (st.frozen) { if (!(st.t - (st.fzMsg || -9) < 1)) { st.fzMsg = st.t; float('Обед — кран стоит!', CX, topY() + 175, '#ffd23f'); sfx.miss(); } return; }
+  if (st.frozen) { if (!(st.t - (st.fzMsg || -9) < 1)) { st.fzMsg = st.t; float(ln('Обед — кран стоит!', "Lunch: the crane is stopped!"), CX, topY() + 175, '#ffd23f'); sfx.miss(); } return; }
   const h = hook();
   st.drop = { f: st.hold, x: h.x, y: h.y, vx: h.vx * .9, vy: Math.max(0, h.vy) * .5, rot: h.a };
   st.hold = null; sfx.drop();
@@ -1180,7 +1195,7 @@ function step() {
   if (CFG.time && !s.done) {
     s.time = Math.max(0, s.time - DT);
     if (s.time < 5.5 && Math.ceil(s.time) !== s.lastTick) { s.lastTick = Math.ceil(s.time); sfx.tick(); }
-    if (s.time <= 0 && !s.drop) { s.time = 0; s.done = true; s.why = 'time'; s.endT = 1.1; s.hold = null; float('Время вышло!', CX, topY() + 110, '#ff8a7a', 1.3); sfx.miss(); }
+    if (s.time <= 0 && !s.drop) { s.time = 0; s.done = true; s.why = 'time'; s.endT = 1.1; s.hold = null; float(ln('Время вышло!', "Time's up!"), CX, topY() + 110, '#ff8a7a', 1.3); sfx.miss(); }
   }
 
   const d = s.drop;
@@ -1221,17 +1236,17 @@ function land(off) {
   let gain, bad = false;
   if (Math.abs(off) < PERF) {
     s.combo++; s.perfects++; f.off = prev; gain = 10 + 5 * Math.min(s.combo, 6);
-    float(s.combo > 1 ? `Идеально! ×${s.combo}` : 'Идеально!', topX(), y + 30, '#ffe14a', 1.25);
+    float(s.combo > 1 ? ln(`Идеально! ×${s.combo}`, `Perfect! ×${s.combo}`) : ln('Идеально!', 'Perfect!'), topX(), y + 30, '#ffe14a', 1.25);
     s.rings.push({ x: topX(), y: topY(), t: 0, w: f.w });
     sfx.perfect(s.combo); s.shake = .25;
     s.v *= .35; s.x *= .7; // ровный этаж гасит раскачку
     moveIn(f); // на ровный этаж заселяется жилец
     daily('perf', 1); daily('combo', s.combo); addXP(2);
-    if (s.combo % 3 === 0) { for (const g of s.floors) g.off *= .5; f.off *= .5; s.x = 0; s.v = 0; float('Дом выпрямился!', CX, y + 62, '#9effa8'); }
+    if (s.combo % 3 === 0) { for (const g of s.floors) g.off *= .5; f.off *= .5; s.x = 0; s.v = 0; float(ln('Дом выпрямился!', "House straightened!"), CX, y + 62, '#9effa8'); }
   } else {
     s.combo = 0; f.off = prev + off; gain = Math.max(2, Math.round(10 - Math.abs(off) / 7));
     bad = CFG.sp === 'precise' && Math.abs(off) > PREC && n > 0; // первую панель не штрафуем
-    float(bad ? 'Криво! −1' : Math.abs(off) < 30 ? 'Хорошо' : 'Криво…', topX() + off, y + 30, bad ? '#ff8a7a' : Math.abs(off) < 30 ? '#fff' : '#ffb39a', bad ? 1.15 : 1, bad ? 'helmet' : '');
+    float(bad ? ln('Криво! −1', "Crooked! −1") : Math.abs(off) < 30 ? ln('Хорошо', "Good") : ln('Криво…', "Crooked…"), topX() + off, y + 30, bad ? '#ff8a7a' : Math.abs(off) < 30 ? '#fff' : '#ffb39a', bad ? 1.15 : 1, bad ? 'helmet' : '');
     sfx.land(); s.shake = .18;
     s.v += clamp(off, -60, 60) * 1.2; // удар со смещением раскачивает дом
   }
@@ -1239,19 +1254,19 @@ function land(off) {
   float(`+${gain}`, CX + f.off + f.w / 2 - 14, y - 10, '#d9f0ff', .8, 'people');
   if (s.cement > 0) { f.cement = true; f.img = null; s.cement--; helpersUI(); }
   f.gain = gain; s.floors.push(f); s.drop = null;
-  if (s.hz && s.hz.k === 'drill') { float('Сосед притих', CX, topY() + 175, '#9effa8'); hzEnd(); }
+  if (s.hz && s.hz.k === 'drill') { float(ln('Сосед притих', "Neighbor went quiet"), CX, topY() + 175, '#9effa8'); hzEnd(); }
   if (ENDLESS) {
     const n = s.floors.length, rec = save.sky || 0; s.peak = Math.max(s.peak || 0, n); Object.assign(CFG, skyCfg(n));
-    if (n % 10 === 0) float(`${n} этажей!`, CX, topY() + 150, '#ffd23f', 1.3);
-    if (rec && n === rec + 1) { float('Новый рекорд!', CX, topY() + 190, '#5be38a', 1.3); sfx.win(); }
+    if (n % 10 === 0) float(ln(`${n} этажей!`, `${n} floors!`), CX, topY() + 150, '#ffd23f', 1.3);
+    if (rec && n === rec + 1) { float(ln('Новый рекорд!', "New record!"), CX, topY() + 190, '#5be38a', 1.3); sfx.win(); }
   } daily('floors', 1); daily('people', gain); addXP(1);
   dust(CX + f.off, topY() - FH, f.w);
   s.stab = stability();
   const worst = s.stab.reduce((a, b, j) => b.s < a.s ? { s: b.s, j } : a, { s: 9, j: -1 });
-  if (worst.s < TIP) { s.wait = .7; collapse(worst.j, worst.j === s.floors.length - 1 ? 'Сорвался! −1' : 'Перевес! −1'); return; }
-  if (s.stab[s.floors.length - 1].s < SHAKY || worst.s < SHAKY) float('Шатается!', CX + f.off, y + 64, '#ffb347', 1.05);
+  if (worst.s < TIP) { s.wait = .7; collapse(worst.j, worst.j === s.floors.length - 1 ? ln('Сорвался! −1', "Slipped off! −1") : ln('Перевес! −1', "Tipped over! −1")); return; }
+  if (s.stab[s.floors.length - 1].s < SHAKY || worst.s < SHAKY) float(ln('Шатается!', "Wobbly!"), CX + f.off, y + 64, '#ffb347', 1.05);
   if (bad) { s.lives--; s.shake = .4; sfx.miss(); if (s.floors.length < CFG.goal && dead()) { s.done = true; s.why = 'lives'; s.endT = 1.3; hud(); return; } }
-  if (s.floors.length >= CFG.goal) { s.done = true; s.roof = { y: topY() + 260, vy: 0 }; float('Дом готов!', CX, topY() + 120, '#ffe14a', 1.4); }
+  if (s.floors.length >= CFG.goal) { s.done = true; s.roof = { y: topY() + 260, vy: 0 }; float(ln('Дом готов!', "House done!"), CX, topY() + 120, '#ffe14a', 1.4); }
   else s.wait = CFG.time ? .2 : .35;
   hud();
 }
@@ -1261,7 +1276,7 @@ function toast(id, isNew) {
   const r = RESD[id], el = $('toast'), now = performance.now();
   if (!isNew && toastUntil > now) return;
   portrait($('tC'), id, false);
-  $('tN').textContent = (isNew ? 'Новый жилец! ' : '') + r.name; $('tS').textContent = '«' + r.say + '»';
+  $('tN').textContent = (isNew ? ln('Новый жилец! ', 'New tenant! ') : '') + r.name; $('tS').textContent = qt(r.say);
   el.classList.remove('hide', 'show'); void el.offsetWidth; el.classList.add('show');
   toastUntil = now + (isNew ? 3000 : 2200);
   clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.add('hide'), isNew ? 3000 : 2200);
@@ -1279,7 +1294,7 @@ function moveIn(f) {
 function miss() {
   const s = st;
   if (s.lives <= 0) { s.drop = null; return; } s.drop = null; s.combo = 0; s.lives--; s.shake = .4; sfx.miss();
-  float('Мимо! −1', CX, topY() + 90, '#ff8a7a', 1.2, 'helmet');
+  float(ln('Мимо! −1', "Missed! −1"), CX, topY() + 90, '#ff8a7a', 1.2, 'helmet');
   if (dead()) { s.done = true; s.why = 'lives'; s.endT = 1.3; } else s.wait = .7;
   hud();
 }
@@ -1291,9 +1306,9 @@ function finish(won) {
   if (st.cement >= 3) { save.inv.cement = (save.inv.cement || 0) + 1; st.cement = 0; store(); }
   if (ENDLESS) {
     const n = Math.max(st.peak || 0, st.floors.length), rec = save.sky || 0, nr = n > rec; if (nr) { save.sky = n; save.skyPeople = st.people; } store(); if (nr) sfx.win(); else sfx.lose();
-    $('eT').textContent = nr ? 'Новый рекорд!' : 'Небоскрёб'; $('eStars').innerHTML = '';
-    $('eS').innerHTML = `Высота: <b>${n}</b> этажей (лучшая за игру) · Жильцов: <b>${st.people}</b><br>Рекорд: <b>${Math.max(rec, n)}</b> этажей<br><span class="small">Чем выше, тем сильнее качает и дует ветер.</span>`;
-    $('eNext').textContent = '↻ Ещё раз'; $('eNext').dataset.act = 'sky'; $('eAgain').classList.add('hide');
+    $('eT').textContent = nr ? ln('Новый рекорд!', "New record!") : ln('Небоскрёб', "Skyscraper"); $('eStars').innerHTML = '';
+    $('eS').innerHTML = ln(`Высота: <b>${n}</b> этажей (лучшая за игру) · Жильцов: <b>${st.people}</b><br>Рекорд: <b>${Math.max(rec, n)}</b> этажей<br><span class="small">Чем выше, тем сильнее качает и дует ветер.</span>`, `Height: <b>${n}</b> floors (best this run) · Tenants: <b>${st.people}</b><br>Record: <b>${Math.max(rec, n)}</b> floors<br><span class="small">The higher you go, the more it sways and the wind blows.</span>`);
+    $('eNext').textContent = ln('↻ Ещё раз', "↻ Again"); $('eNext').dataset.act = 'sky'; $('eAgain').classList.add('hide');
     $('end').classList.remove('hide'); endAt = performance.now(); chestBtns(); return;
   }
   if (won) {
@@ -1302,20 +1317,20 @@ function finish(won) {
     if (save.lvl <= LVL) save.lvl = LVL + 1;
     const D1 = distInfo(LVL), dEnd = D1.house === 5, D2 = distInfo(LVL + 1), fresh = RES.filter(r => r.d === D2.d);
     distChests(); store();
-    $('eT').textContent = dEnd ? 'Район сдан!' : 'Дом сдан!'; $('eStars').innerHTML = [0, 1, 2].map(i => ICON.star(i < k)).join('');
-    $('eS').innerHTML = `Этажей: <b>${CFG.goal}</b> · Жильцов: <b>${st.people}</b><br>Идеальных: ${st.perfects} · Лучшая серия: ${st.best}` + (k < 3 ? `<br><span class="small">Для трёх звёзд нужно ${CFG.goal * 22} жильцов — ставь ровнее!</span>` : '')
-      + (dEnd ? `<br><br><b>«${D1.name}» готов!</b> Дальше — «${D2.name}».` + (fresh.length ? `<br>Новые жильцы: ${fresh.map(r => r.name).join(', ')}.` : '') : `<br><span class="small">${D1.name}: дом ${D1.house} из 5</span>`);
-    $('eNext').textContent = `▶ Стройка №${LVL + 2}`; $('eNext').dataset.act = 'next'; $('eAgain').classList.toggle('hide', k === 3);
+    $('eT').textContent = dEnd ? ln('Район сдан!', "District complete!") : ln('Дом сдан!', "House complete!"); $('eStars').innerHTML = [0, 1, 2].map(i => ICON.star(i < k)).join('');
+    $('eS').innerHTML = ln(`Этажей: <b>${CFG.goal}</b> · Жильцов: <b>${st.people}</b><br>Идеальных: ${st.perfects} · Лучшая серия: ${st.best}`, `Floors: <b>${CFG.goal}</b> · Tenants: <b>${st.people}</b><br>Perfects: ${st.perfects} · Best streak: ${st.best}`) + (k < 3 ? ln(`<br><span class="small">Для трёх звёзд нужно ${CFG.goal * 22} жильцов — ставь ровнее!</span>`, `<br><span class="small">Three stars need ${CFG.goal * 22} tenants. Land straighter!</span>`) : '')
+      + (dEnd ? ln(`<br><br><b>«${D1.name}» готов!</b> Дальше — «${D2.name}».`, `<br><br><b>${D1.name} is complete!</b> Next up: ${D2.name}.`) + (fresh.length ? ln(`<br>Новые жильцы: ${fresh.map(r => r.name).join(', ')}.`, `<br>New tenants: ${fresh.map(r => r.name).join(', ')}.`) : '') : ln(`<br><span class="small">${D1.name}: дом ${D1.house} из 5</span>`, `<br><span class="small">${D1.name}: house ${D1.house} of 5</span>`));
+    $('eNext').textContent = ln(`▶ Стройка №${LVL + 2}`, `▶ Build #${LVL + 2}`); $('eNext').dataset.act = 'next'; $('eAgain').classList.toggle('hide', k === 3);
   } else {
     const pct = Math.round(st.floors.length / CFG.goal * 100), h0 = hInfo(LVL), counts = st.floors.length >= MIN_FLOORS;
     if (counts) { save.h[LVL] = { pct: Math.max(h0.pct, pct), stars: h0.stars }; if (save.lvl <= LVL) save.lvl = LVL + 1; } store();
     sfx.lose();
-    $('eT').textContent = st.why === 'time' ? 'Не успели к сроку' : 'Прораб недоволен'; $('eStars').innerHTML = '';
-    $('eS').innerHTML = `${st.why === 'time' ? 'Время вышло.' : 'Каски кончились.'}<br>Построено <b>${st.floors.length}</b> из ${CFG.goal} этажей — готовность <b>${pct}%</b>.<br>` + (counts
-      ? `<span class="small">Дом останется недостроенным. Вернуться и построить заново можно в «Районах».</span>`
-      : `<b>Дом не засчитан:</b> нужно хотя бы ${MIN_FLOORS} этажей.` + (save.lvl > LVL ? '' : `<br><span class="small">Следующий дом откроется, когда поставишь ${MIN_FLOORS}+.</span>`));
+    $('eT').textContent = st.why === 'time' ? ln('Не успели к сроку', "Missed the deadline") : ln('Прораб недоволен', "The foreman is not happy"); $('eStars').innerHTML = '';
+    $('eS').innerHTML = `${st.why === 'time' ? ln('Время вышло.', "Time ran out.") : ln('Каски кончились.', "Out of helmets.")}<br>` + ln(`Построено <b>${st.floors.length}</b> из ${CFG.goal} этажей — готовность <b>${pct}%</b>.<br>`, `Built <b>${st.floors.length}</b> of ${CFG.goal} floors: <b>${pct}%</b> done.<br>`) + (counts
+      ? ln(`<span class="small">Дом останется недостроенным. Вернуться и построить заново можно в «Районах».</span>`, `<span class="small">The house stays unfinished. You can come back and rebuild it in “Districts”.</span>`)
+      : ln(`<b>Дом не засчитан:</b> нужно хотя бы ${MIN_FLOORS} этажей.`, `<b>House doesn't count:</b> you need at least ${MIN_FLOORS} floors.`) + (save.lvl > LVL ? '' : ln(`<br><span class="small">Следующий дом откроется, когда поставишь ${MIN_FLOORS}+.</span>`, `<br><span class="small">The next house unlocks once you build ${MIN_FLOORS}+.</span>`)));
     const go2 = counts || save.lvl > LVL;
-    $('eNext').textContent = go2 ? `▶ Следующий дом` : '↻ Ещё раз'; $('eNext').dataset.act = go2 ? 'next' : 'again'; $('eAgain').classList.toggle('hide', !go2);
+    $('eNext').textContent = go2 ? ln(`▶ Следующий дом`, `▶ Next house`) : ln('↻ Ещё раз', "↻ Again"); $('eNext').dataset.act = go2 ? 'next' : 'again'; $('eAgain').classList.toggle('hide', !go2);
   }
   $('end').classList.remove('hide'); endAt = performance.now(); chestBtns();
 }
@@ -1325,7 +1340,7 @@ const $ = id => document.getElementById(id);
 function hudShow(v) { $('hud').classList.toggle('hide', !v); if (v) helpersUI(); else $('helpers').classList.add('hide'); }
 function hud() {
   if (!st) return;
-  $('hFloors').innerHTML = ENDLESS ? `${ICON.floors()} ${st.floors.length} <small style="font-size:11px;opacity:.8">рекорд ${Math.max(save.sky || 0, st.peak || 0, st.floors.length)}</small>` : `${ICON.floors()} ${st.floors.length}/${CFG.goal}`;
+  $('hFloors').innerHTML = ENDLESS ? `${ICON.floors()} ${st.floors.length} <small style="font-size:11px;opacity:.8">${ln('рекорд', 'record')} ${Math.max(save.sky || 0, st.peak || 0, st.floors.length)}</small>` : `${ICON.floors()} ${st.floors.length}/${CFG.goal}`;
   $('hLives').innerHTML = Array.from({ length: CFG.lives }, (_, i) => ICON.helmet(i < st.lives)).join('') + (save.spare ? `<b style="font-size:12px;margin-left:4px;color:#ffd23f">+${save.spare}</b>` : '');
   $('hPeople').innerHTML = `${ICON.people()} ${st.people}`;
   $('tbar').classList.toggle('hide', !CFG.time);
@@ -1336,21 +1351,21 @@ function hudTime() {
   const k = clamp(st.time / CFG.time, 0, 1);
   $('tfill').style.width = (k * 100).toFixed(1) + '%';
   $('tfill').style.background = k > .35 ? 'linear-gradient(90deg,#5be38a,#ffd23f)' : 'linear-gradient(90deg,#ff5a5a,#ff9a3d)';
-  const sec = Math.ceil(st.time); if (hudTime.sec !== sec) { hudTime.sec = sec; $('ttxt').innerHTML = `${ICON.clock()} ${sec} с`; }
+  const sec = Math.ceil(st.time); if (hudTime.sec !== sec) { hudTime.sec = sec; $('ttxt').innerHTML = ln(`${ICON.clock()} ${sec} с`, `${ICON.clock()} ${sec} s`); }
 }
 
 function rankOf(xp) { let i = 0; while (i + 1 < RANKS.length && xp >= RANKS[i + 1][1]) i++; return i; }
 function addXP(n) {
   const r0 = rankOf(save.xp); save.xp += n; const r1 = rankOf(save.xp);
-  if (r1 > r0) { addChest('Новое звание: ' + RANKS[r1][0], r1 >= 4); if (st && mode === 'play') float('Новое звание: ' + RANKS[r1][0] + '!', CX, topY() + 200, '#ffd23f', 1.1); }
+  if (r1 > r0) { addChest(ln('Новое звание: ', "New rank: ") + RANKS[r1][0], r1 >= 4); if (st && mode === 'play') float(ln('Новое звание: ', "New rank: ") + RANKS[r1][0] + '!', CX, topY() + 200, '#ffd23f', 1.1); }
   store();
 }
-function dayWord(n) { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дня' : 'дней'; }
+function dayWord(n) { if (EN) return n === 1 ? 'day' : 'days'; const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дня' : 'дней'; }
 function streakCheck() {
   const d = new Date(), key = today(), y = new Date(d.getTime() - 864e5), ykey = `${y.getFullYear()}-${y.getMonth() + 1}-${y.getDate()}`;
   const S2 = save.streak || { day: '', n: 0 }; if (S2.day === key) return;
   S2.n = S2.day === ykey ? S2.n + 1 : 1; S2.day = key; save.streak = S2;
-  if (S2.n === 3 || S2.n === 7 || S2.n === 14 || (S2.n > 14 && S2.n % 7 === 0)) addChest(`${S2.n} ${dayWord(S2.n)} подряд`, S2.n >= 7);
+  if (S2.n === 3 || S2.n === 7 || S2.n === 14 || (S2.n > 14 && S2.n % 7 === 0)) addChest(ln(`${S2.n} ${dayWord(S2.n)} подряд`, `${S2.n} ${dayWord(S2.n)} in a row`), S2.n >= 7);
   store();
 }
 function chestRoll(gold) {
@@ -1368,10 +1383,10 @@ function chestRoll(gold) {
 }
 // сданные районы без сундука (и за прошлые версии) — по золотому
 function distChests() {
-  for (let d = 0; d * 5 + 4 < save.lvl; d++) { if (save.dch[d]) continue; let ok = true; for (let i = d * 5; i < d * 5 + 5; i++) if (!(save.h[i] && save.h[i].pct >= 100)) ok = false; if (ok) { save.dch[d] = 1; addChest(`Район «${distInfo(d * 5).name}» сдан`, true); } }
+  for (let d = 0; d * 5 + 4 < save.lvl; d++) { if (save.dch[d]) continue; let ok = true; for (let i = d * 5; i < d * 5 + 5; i++) if (!(save.h[i] && save.h[i].pct >= 100)) ok = false; if (ok) { save.dch[d] = 1; addChest(ln(`Район «${distInfo(d * 5).name}» сдан`, `District “${distInfo(d * 5).name}” complete`), true); } }
 }
-function itemName([t, k]) { return t === 'facade' ? 'Фасад: ' + FACADES[k] : t === 'crane' ? CRANES[k] : t === 'decor' ? 'Украшение: ' + DECOR[k] : t === 'res' ? 'Редкий жилец: ' + RESD[k].name : HELP[k].name; }
-function itemAbout([t, k]) { return t === 'facade' ? 'Выбери в «Стиле» — так будут выглядеть твои дома' : t === 'crane' ? 'Выбери в «Стиле»' : t === 'decor' ? 'Встанет на газоне у стройки' : t === 'res' ? '«' + RESD[k].say + '»' : HELP[k].about; }
+function itemName([t, k]) { return t === 'facade' ? ln('Фасад: ', "Facade: ") + FACADES[k] : t === 'crane' ? CRANES[k] : t === 'decor' ? ln('Украшение: ', "Decoration: ") + DECOR[k] : t === 'res' ? ln('Редкий жилец: ', "Rare tenant: ") + RESD[k].name : HELP[k].name; }
+function itemAbout([t, k]) { return t === 'facade' ? ln('Выбери в «Стиле» — так будут выглядеть твои дома', "Pick it in “Style” to make your houses look like this") : t === 'crane' ? ln('Выбери в «Стиле»', "Pick it in “Style”") : t === 'decor' ? ln('Встанет на газоне у стройки', "It will stand on the lawn by the site") : t === 'res' ? qt(RESD[k].say) : HELP[k].about; }
 function grant([t, k]) {
   if (t === 'help') { if (k === 'spare') save.spare = Math.min(MAX_SPARE, (save.spare || 0) + 1); else save.inv[k] = (save.inv[k] || 0) + 1; }
   else if (t === 'res') save.res[k] = save.res[k] || 1;
@@ -1394,17 +1409,16 @@ let chestTimer = 0, chestBack = null, CH = null;
 const CHEST_ICO = (g = false) => `<svg width="26" height="22" viewBox="0 0 26 22" xmlns="http://www.w3.org/2000/svg"><path d="M2 9 Q13 -1 24 9 Z" fill="${g ? '#f0a90f' : '#8a4f1f'}"/><rect x="2" y="9" width="22" height="12" rx="2" fill="${g ? '#ffd23f' : '#b0692c'}"/><rect x="6" y="2" width="3" height="19" fill="${g ? '#fff1b0' : '#5b6672'}"/><rect x="17" y="2" width="3" height="19" fill="${g ? '#fff1b0' : '#5b6672'}"/><rect x="10.5" y="8" width="5" height="6" rx="1" fill="${g ? '#e8433a' : '#ffd23f'}"/></svg>`;
 function chestBtns() {
   const n = save.pend.length, g = save.pend.some(c => c.gold);
-  for (const id of ['bChest', 'eChest']) { const b = $(id); b.classList.toggle('hide', !n); b.classList.toggle('wig', !!n); b.innerHTML = `${CHEST_ICO(g)} ${id === 'eChest' ? 'Открыть сундук' : 'Сундуки'}<span class="badge">${n}</span>`; }
+  for (const id of ['bChest', 'eChest']) { const b = $(id); b.classList.toggle('hide', !n); b.classList.toggle('wig', !!n); b.innerHTML = `${CHEST_ICO(g)} ${id === 'eChest' ? ln('Открыть сундук', "Open chest") : ln('Сундуки', "Chests")}<span class="badge">${n}</span>`; }
 }
-function chestSoon() { chestBtns(); }
 function showChest() { // открыть окно с первым сундуком из копилки
   if (!save.pend.length || (mode !== 'menu' && mode !== 'end')) return false;
   if ($('chest').classList.contains('hide')) chestBack = !$('end').classList.contains('hide') ? 'end' : 'menu';
   const c = save.pend[0];
   CH = { c, gold: !!c.gold, phase: 'closed', t0: performance.now(), parts: [], shown: performance.now() };
   $('chWhy').textContent = c.why; $('chWhy').classList.toggle('gold', CH.gold);
-  $('chT').textContent = CH.gold ? 'Золотой сундук!' : 'Сундук!';
-  $('chList').innerHTML = ''; $('chHint').classList.remove('hide'); $('chHint').textContent = 'Тапни по сундуку!';
+  $('chT').textContent = CH.gold ? ln('Золотой сундук!', "Golden chest!") : ln('Сундук!', "Chest!");
+  $('chList').innerHTML = ''; $('chHint').classList.remove('hide'); $('chHint').textContent = ln('Тапни по сундуку!', "Tap the chest!");
   $('chOk').classList.add('hide'); $('chLater').classList.remove('hide'); $('chCv').classList.remove('hide');
   ['menu', 'end', 'tasks', 'dist', 'coll', 'style'].forEach(id => $(id).classList.add('hide')); $('chest').classList.remove('hide');
   if (!showChest.loop) { showChest.loop = true; requestAnimationFrame(chestFrame); }
@@ -1434,7 +1448,7 @@ function chestOpen() {
     const row = document.createElement('div'); row.className = 'rw pop' + (it[0] === 'res' || (CH.gold && i === 0) ? ' gold' : '');
     row.innerHTML = `<canvas width="112" height="112"></canvas><div><b>${itemName(it)}</b><span class="small">${itemAbout(it)}</span></div>`;
     $('chList').appendChild(row); itemPreview(row.querySelector('canvas'), it); tone(700 + i * 120, .14, 'triangle', .09);
-    if (i === items.length - 1) setTimeout(() => { if (CH !== shownC) return; const n = save.pend.length; $('chOk').textContent = n ? `Забрать · ещё ${n}` : 'Забрать'; $('chOk').classList.remove('hide'); CH.okAt = performance.now(); sfx.win(); row.scrollIntoView({ block: 'nearest' }); }, 250);
+    if (i === items.length - 1) setTimeout(() => { if (CH !== shownC) return; const n = save.pend.length; $('chOk').textContent = n ? ln(`Забрать · ещё ${n}`, `Collect · ${n} more`) : ln('Забрать', 'Collect'); $('chOk').classList.remove('hide'); CH.okAt = performance.now(); sfx.win(); row.scrollIntoView({ block: 'nearest' }); }, 250);
   }, 420 + i * 380));
 }
 $('chCv').addEventListener('pointerdown', e => { e.preventDefault(); chestTap(); });
@@ -1495,7 +1509,7 @@ function chestFrame(now) {
 }
 function showStyle() {
   const row = (title, map, type) => `<div class="tk"><div class="nm"><b>${title}</b><div class="chips">${Object.entries(map).map(([k, n]) => { const own = type === 'decor' ? save.own.decor.includes(k) : save.own[type].includes(k), sel = type !== 'decor' && save.skin[type] === k; return `<button class="chip${sel ? ' sel' : ''}${own ? '' : ' lock'}" data-t="${type}" data-k="${k}">${n}</button>`; }).join('')}</div></div></div>`;
-  $('stList').innerHTML = row('Фасад домов', FACADES, 'facade') + row('Кран', CRANES, 'crane') + row('Украшения у стройки', DECOR, 'decor');
+  $('stList').innerHTML = row(ln('Фасад домов', "House facade"), FACADES, 'facade') + row(ln('Кран', "Crane"), CRANES, 'crane') + row(ln('Украшения у стройки', "Site decorations"), DECOR, 'decor');
   $('stList').querySelectorAll('.chip').forEach(b => b.onclick = () => { const t = b.dataset.t, k = b.dataset.k; if (t === 'decor' || !save.own[t].includes(k)) return; save.skin[t] = k; store(); if (st) for (const f of st.floors) f.img = null; if (st && st.hold) st.hold.img = null; district = null; showStyle(); });
   ['menu'].forEach(id => $(id).classList.add('hide')); $('style').classList.remove('hide');
 }
@@ -1503,27 +1517,27 @@ function showStyle() {
 function showMenu() {
   mode = 'menu'; hudShow(false); $('end').classList.add('hide'); $('intro').classList.add('hide'); $('menu').classList.remove('hide');
   const hs = Object.values(save.h), built = hs.filter(h => h.stars).length, all = hs.reduce((a, h) => a + h.stars, 0), c = level(save.lvl);
-  $('bPlay').textContent = `▶ Стройка №${save.lvl + 1}`;
+  $('bPlay').textContent = ln(`▶ Стройка №${save.lvl + 1}`, `▶ Build #${save.lvl + 1}`);
   const Di = distInfo(save.lvl), got = RES.filter(r => save.res[r.id]).length;
-  $('mInfo').innerHTML = `<b>${Di.name}</b> · дом ${Di.house} из 5<br>${c.goal} этажей${c.sp ? ` · особая: <b>${SPINFO[c.sp][0]}</b>` : ''}` + (built ? `<br>Сдано домов: <b>${built}</b> · звёзд: ${all}` : '');
-  $('bColl').textContent = `Жильцы ${got}/${RES.length}`;
-  $('bSky').textContent = save.sky ? `Небоскрёб · рекорд ${save.sky}` : 'Небоскрёб';
+  $('mInfo').innerHTML = (EN ? `<b>${Di.name}</b> · house ${Di.house} of 5<br>${c.goal} floors${c.sp ? ` · special: <b>${SPINFO[c.sp][0]}</b>` : ''}` + (built ? `<br>Houses done: <b>${built}</b> · stars: ${all}` : '') : `<b>${Di.name}</b> · дом ${Di.house} из 5<br>${c.goal} этажей${c.sp ? ` · особая: <b>${SPINFO[c.sp][0]}</b>` : ''}` + (built ? `<br>Сдано домов: <b>${built}</b> · звёзд: ${all}` : ''));
+  $('bColl').textContent = ln(`Жильцы ${got}/${RES.length}`, `Tenants ${got}/${RES.length}`);
+  $('bSky').textContent = save.sky ? ln(`Небоскрёб · рекорд ${save.sky}`, `Skyscraper · record ${save.sky}`) : ln('Небоскрёб', "Skyscraper");
   const ri = rankOf(save.xp), nx = RANKS[ri + 1], st0 = save.streak ? save.streak.n : 1;
-  $('mRank').innerHTML = `<b>${RANKS[ri][0]}</b> · опыт ${save.xp}${nx ? '/' + nx[1] : ''} · ${st0} ${dayWord(st0)} подряд${nx ? `<div class="bar"><i style="width:${Math.min(100, (save.xp - RANKS[ri][1]) / (nx[1] - RANKS[ri][1]) * 100)}%"></i></div>` : ''}`;
+  $('mRank').innerHTML = `<b>${RANKS[ri][0]}</b> · ${ln('опыт', 'XP')} ${save.xp}${nx ? '/' + nx[1] : ''} · ${st0} ${dayWord(st0)} ${ln('подряд', 'in a row')}${nx ? `<div class="bar"><i style="width:${Math.min(100, (save.xp - RANKS[ri][1]) / (nx[1] - RANKS[ri][1]) * 100)}%"></i></div>` : ''}`;
   chestBtns();
-  const tr2 = tasksReady(), tl = dailyTasks(); $('bTasks').innerHTML = `Задания ${tl.filter(t => t.p >= t.n).length}/3` + (tr2 ? `<span class="badge">${tr2}</span>` : '');
+  const tr2 = tasksReady(), tl = dailyTasks(); $('bTasks').innerHTML = ln(`Задания ${tl.filter(t => t.p >= t.n).length}/3`, `Tasks ${tl.filter(t => t.p >= t.n).length}/3`) + (tr2 ? `<span class="badge">${tr2}</span>` : '');
   const canCont = !!(st && !st.done && (st.floors.length || st.plumb || st.calm || st.cement) && st.lvlPlayed === LVL);
   $('bCont').classList.toggle('hide', !canCont); $('bCont').className = 'btn' + (canCont ? '' : ' sec hide'); $('bPlay').className = 'btn' + (canCont ? ' sec' : '');
-  $('bCont').textContent = canCont ? (ENDLESS ? '▶ Продолжить Небоскрёб' : `▶ Продолжить №${LVL + 1}`) : 'Продолжить';
+  $('bCont').textContent = canCont ? (ENDLESS ? ln('▶ Продолжить Небоскрёб', "▶ Continue Skyscraper") : ln(`▶ Продолжить №${LVL + 1}`, `▶ Continue #${LVL + 1}`)) : ln('Продолжить', 'Continue');
 }
 
 const starRow = (k, size = 14) => [0, 1, 2].map(i => ICON.star(i < k).replace('width="46" height="46"', `width="${size}" height="${size}"`)).join('');
 function showDistricts() {
   const last = distOf(save.lvl) + 1;
-  $('dT').textContent = 'Районы'; $('dInfo').textContent = 'Выбери район, потом дом. Недостроенные дома можно перестроить.';
+  $('dT').textContent = ln('Районы', 'Districts'); $('dInfo').textContent = ln('Выбери район, потом дом. Недостроенные дома можно перестроить.', "Pick a district, then a house. Unfinished houses can be rebuilt.");
   $('dList').innerHTML = Array.from({ length: last + 1 }, (_, d) => {
     const D2 = distInfo(d * 5), op = distOpen(d), ds = distStats(d);
-    return `<button class="it${op ? '' : ' lock'}${d === distOf(save.lvl) ? ' cur' : ''}" data-d="${d}"><div class="nm"><b>${D2.name}</b><span>${op ? `Звёзды ${ds.stars}/15` : `Откроется после «${distInfo((d - 1) * 5).name}»`}</span>${op ? `<div class="bar"><i style="width:${ds.pct}%"></i></div>` : ''}</div><div class="pc">${op ? ds.pct + '%' : ''}</div></button>`;
+    return `<button class="it${op ? '' : ' lock'}${d === distOf(save.lvl) ? ' cur' : ''}" data-d="${d}"><div class="nm"><b>${D2.name}</b><span>${op ? ln(`Звёзды ${ds.stars}/15`, `Stars ${ds.stars}/15`) : ln(`Откроется после «${distInfo((d - 1) * 5).name}»`, `Unlocks after ${distInfo((d - 1) * 5).name}`)}</span>${op ? `<div class="bar"><i style="width:${ds.pct}%"></i></div>` : ''}</div><div class="pc">${op ? ds.pct + '%' : ''}</div></button>`;
   }).join('');
   $('dList').querySelectorAll('.it').forEach(b => b.onclick = () => { if (distOpen(+b.dataset.d)) showHouses(+b.dataset.d); });
   $('dBack').onclick = () => { $('dist').classList.add('hide'); showMenu(); };
@@ -1531,11 +1545,11 @@ function showDistricts() {
 }
 function showHouses(d) {
   $('dT').textContent = distInfo(d * 5).name; const ds = distStats(d);
-  $('dInfo').textContent = `Готовность района ${ds.pct}% · звёзды ${ds.stars}/15`;
+  $('dInfo').textContent = ln(`Готовность района ${ds.pct}% · звёзды ${ds.stars}/15`, `District ${ds.pct}% done · stars ${ds.stars}/15`);
   $('dList').innerHTML = Array.from({ length: 5 }, (_, h) => {
     const i = d * 5 + h, c = level(i), hi = hInfo(i), op = houseOpen(i);
-    const state = !op ? 'закрыт' : hi.stars ? 'сдан' : hi.pct ? 'недострой' : 'новый';
-    return `<button class="it${op ? '' : ' lock'}${i === save.lvl ? ' cur' : ''}" data-i="${i}"><div class="nm"><b>Дом ${h + 1} · ${c.goal} эт.</b><span>${c.sp ? SPINFO[c.sp][0] + ' · ' : ''}${state}</span>${op ? `<div class="bar"><i style="width:${hi.pct}%"></i></div>` : ''}</div><div class="st">${op ? starRow(hi.stars) : ''}</div><div class="pc">${op ? hi.pct + '%' : ''}</div></button>`;
+    const state = !op ? ln('закрыт', 'locked') : hi.stars ? ln('сдан', 'done') : hi.pct ? ln('недострой', 'unfinished') : ln('новый', 'new');
+    return `<button class="it${op ? '' : ' lock'}${i === save.lvl ? ' cur' : ''}" data-i="${i}"><div class="nm"><b>${ln('Дом', 'House')} ${h + 1} · ${c.goal} ${ln('эт.', 'fl.')}</b><span>${c.sp ? SPINFO[c.sp][0] + ' · ' : ''}${state}</span>${op ? `<div class="bar"><i style="width:${hi.pct}%"></i></div>` : ''}</div><div class="st">${op ? starRow(hi.stars) : ''}</div><div class="pc">${op ? hi.pct + '%' : ''}</div></button>`;
   }).join('');
   $('dList').querySelectorAll('.it').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (houseOpen(i)) { $('dist').classList.add('hide'); play(i); } });
   $('dBack').onclick = showDistricts;
@@ -1543,7 +1557,7 @@ function showHouses(d) {
 
 function play(l) {
   clearTimeout(chestTimer); CH = null; $('chest').classList.add('hide'); ENDLESS = false; LVL = l; $('menu').classList.add('hide'); $('end').classList.add('hide'); newGame(); st.lvlPlayed = l; audio(); ctr(['pango:lvl', 'panlvl:' + (l + 1)]);
-  if (st.snow.lvl) float(st.snow.lvl === 2 ? 'Метель!' : 'Снегопад', CX, st.crane - 260, '#e8f6ff', 1.1);
+  if (st.snow.lvl) float(st.snow.lvl === 2 ? ln('Метель!', 'Blizzard!') : ln('Снегопад', 'Snowfall'), CX, st.crane - 260, '#e8f6ff', 1.1);
   if (CFG.sp) { mode = 'intro'; $('iT').textContent = SPINFO[CFG.sp][0]; $('iS').textContent = SPINFO[CFG.sp][1]; $('intro').classList.remove('hide'); }
   else { mode = 'play'; hudShow(true); }
 }
@@ -1554,7 +1568,9 @@ $('bSky').onclick = playSky;
 $('bStyle').onclick = showStyle;
 $('stBack').onclick = () => { $('style').classList.add('hide'); showMenu(); };
 function optUI() {
-  for (const [id, k, t] of [['oMus', 'music', 'Музыка'], ['oSfx', 'sfx', 'Звуки'], ['oVib', 'vib', 'Вибрация']]) { $(id).textContent = t; $(id).classList.toggle('off', !OPT[k]); $(id).onclick = () => { OPT[k] = !OPT[k]; store(); audio(); applyOpt(); optUI(); if (k === 'vib' && OPT.vib) vib(30); }; }
+  for (const [id, k, t] of [['oMus', 'music', ln('Музыка', 'Music')], ['oSfx', 'sfx', ln('Звуки', 'Sound')], ['oVib', 'vib', ln('Вибрация', 'Vibration')]]) { $(id).textContent = t; $(id).classList.toggle('off', !OPT[k]); $(id).onclick = () => { OPT[k] = !OPT[k]; store(); audio(); applyOpt(); optUI(); if (k === 'vib' && OPT.vib) vib(30); }; }
+  $('oLang').innerHTML = EN ? 'RU · <u>EN</u>' : '<u>RU</u> · EN'; $('oLang').setAttribute('aria-label', ln('Язык', 'Language'));
+  $('oLang').onclick = () => { try { localStorage.setItem('panelka-lang', EN ? 'ru' : 'en'); } catch (e) {} location.replace(location.pathname + location.search.replace(/[?&]lang=(ru|en)/, '').replace(/^&/, '?') + location.hash); };
 }
 optUI();
 // На экран «Домой»
@@ -1567,7 +1583,7 @@ optUI();
   if (!standalone && (ios || matchMedia('(pointer: coarse)').matches)) btn.classList.remove('hide');
   btn.onclick = async () => {
     if (deferred) { deferred.prompt(); try { await deferred.userChoice; } catch (e) {} deferred = null; btn.classList.add('hide'); return; }
-    hint.innerHTML = ios ? 'В Safari нажми «Поделиться» внизу → «На экран „Домой“» → «Добавить».<br>Важно: на iPhone прогресс из Safari в иконку не переносится, лучше поставить пораньше.' : 'Меню браузера (три точки) → «Добавить на главный экран».';
+    hint.innerHTML = ios ? ln('В Safari нажми «Поделиться» внизу → «На экран „Домой“» → «Добавить».<br>Важно: на iPhone прогресс из Safari в иконку не переносится, лучше поставить пораньше.', "In Safari tap “Share” at the bottom → “Add to Home Screen” → “Add”.<br>Note: on iPhone your Safari progress does not carry over to the icon, so add it early.") : ln('Меню браузера (три точки) → «Добавить на главный экран».', "Browser menu (three dots) → “Add to Home screen”.");
     hint.classList.remove('hide');
   };
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -1575,9 +1591,9 @@ optUI();
 $('tkBack').onclick = () => { $('tasks').classList.add('hide'); showMenu(); };
 $('bColl').onclick = () => {
   const d = distOf(save.lvl);
-  $('cGrid').innerHTML = RES.map(r => `<div class="rc${save.res[r.id] ? '' : ' lock'}"><canvas width="128" height="128" data-id="${r.id}"></canvas><b>${save.res[r.id] ? r.name : '???'}</b><div class="say">${save.res[r.id] ? '«' + r.say + '»' : r.rare ? 'Только из сундука' : r.d > d ? 'Откроется в районе «' + DIST[r.d % DIST.length].name + '»' : 'Ставь этажи ровно — заселится'}</div></div>`).join('');
+  $('cGrid').innerHTML = RES.map(r => `<div class="rc${save.res[r.id] ? '' : ' lock'}"><canvas width="128" height="128" data-id="${r.id}"></canvas><b>${save.res[r.id] ? r.name : '???'}</b><div class="say">${save.res[r.id] ? qt(r.say) : r.rare ? ln('Только из сундука', 'Chests only') : r.d > d ? ln('Откроется в районе «' + DIST[r.d % DIST.length].name + '»', 'Unlocks in ' + DIST[r.d % DIST.length].name) : ln('Ставь этажи ровно — заселится', 'Land floors straight and they will move in')}</div></div>`).join('');
   $('cGrid').querySelectorAll('canvas').forEach(c => portrait(c, c.dataset.id, !save.res[c.dataset.id]));
-  $('cInfo').textContent = `Жилец заселяется на каждый «Идеально». Собрано ${RES.filter(r => save.res[r.id]).length} из ${RES.length}.`;
+  $('cInfo').textContent = ln(`Жилец заселяется на каждый «Идеально». Собрано ${RES.filter(r => save.res[r.id]).length} из ${RES.length}.`, `A tenant moves in with every “Perfect”. Collected ${RES.filter(r => save.res[r.id]).length} of ${RES.length}.`);
   $('menu').classList.add('hide'); $('coll').classList.remove('hide');
 };
 $('cClose').onclick = () => { $('coll').classList.add('hide'); showMenu(); };
@@ -1701,7 +1717,7 @@ function drawSite() {
   ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(12, g0 - 44, 118, 32);
   ctx.fillStyle = '#fff'; ctx.fillRect(10, g0 - 46, 118, 32); ctx.fillStyle = '#ff6b3d'; ctx.fillRect(10, g0 - 46, 118, 5);
   ctx.fillStyle = '#1f3550'; ctx.font = '900 11px Rubik, system-ui'; ctx.textAlign = 'left';
-  ctx.fillText(ENDLESS ? 'НЕБОСКРЁБ' : `СТРОЙКА №${LVL + 1}`, 16, g0 - 29); ctx.font = '600 9px Rubik, system-ui'; ctx.fillText(ENDLESS ? `рекорд: ${save.sky || 0} эт.` : `${distInfo(LVL).name} · ${CFG.goal} эт.`, 16, g0 - 19);
+  ctx.fillText(ENDLESS ? ln('НЕБОСКРЁБ', 'SKYSCRAPER') : ln(`СТРОЙКА №${LVL + 1}`, `BUILD #${LVL + 1}`), 16, g0 - 29); ctx.font = '600 9px Rubik, system-ui'; ctx.fillText(ENDLESS ? ln(`рекорд: ${save.sky || 0} эт.`, `record: ${save.sky || 0} fl.`) : ln(`${distInfo(LVL).name} · ${CFG.goal} эт.`, `${distInfo(LVL).name} · ${CFG.goal} fl.`), 16, g0 - 19);
   paintWorker(ctx, CX + FW / 2 + 54, g0 + 1, st ? st.t : 0);
 }
 const CRM = () => ({ red: '#e8433a', striped: '#f4f4f0', garland: '#f5b81c' })[save.skin.crane] || '#f5b81c';
@@ -1799,7 +1815,7 @@ function drawHeld(tr) {
     hookBlock(top.x, top.y, a);
     if (mode === 'play' && !s.floors.length && !s.drop && save.lvl === 0) {
       ctx.font = '800 17px Rubik, system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.4)';
-      ctx.strokeText('Тапни, когда этаж над домом!', CX, sy(topY()) - 28); ctx.fillStyle = '#fff'; ctx.fillText('Тапни, когда этаж над домом!', CX, sy(topY()) - 28);
+      ctx.strokeText(ln('Тапни, когда этаж над домом!', "Tap when the floor is over the house!"), CX, sy(topY()) - 28); ctx.fillStyle = '#fff'; ctx.fillText(ln('Тапни, когда этаж над домом!', "Tap when the floor is over the house!"), CX, sy(topY()) - 28);
     }
   } else {
     ctx.strokeStyle = '#2b2f35'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(tr.x - 2, tr.y); ctx.lineTo(tr.x - 2, tr.y + 54); ctx.moveTo(tr.x + 2, tr.y); ctx.lineTo(tr.x + 2, tr.y + 54); ctx.stroke();
