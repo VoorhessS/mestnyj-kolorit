@@ -472,7 +472,24 @@ function sneeze() {
   return { layers: [L(puff, 3.6, -1.0), L(nose, -1.6, 0)], h: 14.6 };
 }
 
-const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze };
+// ---------- спинной мозг: столбик позвонков, за ним жёлтый тяж с нервами в стороны ----------
+function spine() {
+  const cord = piece((g, ink) => {
+    g.fillStyle = ink(C.nerve); tube(g, [[0, 0], [0, 15.6]], 1.5, 1.2);
+    for (let i = 0; i < 5; i++) { const y = 3.6 + i * 2.3; for (const s of [-1, 1]) tube(g, quad([0, y], [s * 3.6, y - 0.2], [s * 6.2, y - 1.2], 8), 0.45, 0.3); }
+  }, 13.4, 16.4, 'cord', (P) => P.marks('hatch', { color: P2.shade(C.nerveD, -0.2), alpha: 0.18, size: 0.04, angle: 1.57 }));
+  const column = piece((g, ink) => {
+    stalk(g, ink, C.boneD, 2.2, 2);
+    for (let i = 0; i < 6; i++) { const y = 1.6 + i * 2.3;
+      if (i) { g.fillStyle = ink(C.cart); g.fillRect(-1.7, y - 0.7, 3.4, 0.8); }
+      g.fillStyle = ink(C.bone); g.beginPath(); g.roundRect(-2.3, y, 4.6, 1.7, 0.5); g.fill();
+      fillPoly(g, [[-2.2, y + 0.4], [-3.6, y + 0.9], [-3.5, y + 1.3], [-2.2, y + 1.3]]); fillPoly(g, [[2.2, y + 0.4], [3.6, y + 0.9], [3.5, y + 1.3], [2.2, y + 1.3]]);
+      g.fillStyle = ink(C.boneD, 'print'); g.fillRect(-1.4, y + 0.75, 2.8, 0.14); }
+  }, 8, 15.6, 'column', (P) => P.marks('hatch', { color: P2.shade(C.boneD, -0.3), alpha: 0.16, size: 0.05, angle: 0.2 }));
+  return { layers: [L(cord, 0, -0.8), L(column, 0, 0)], h: 16 };
+}
+
+const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine };
 export const buildOrgan = (id) => BUILD[id]();
 // для плоских органов на фигуре: те же вырезки без ножек
 export const buildMini = (id) => { NOSTALK = true; try { return BUILD[id](); } finally { NOSTALK = false; } };

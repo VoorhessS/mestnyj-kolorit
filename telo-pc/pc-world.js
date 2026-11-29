@@ -6,9 +6,9 @@ import * as THREE from 'three';
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard, paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
-import { createHarness, MOODS } from './harness.js?v=2.0.7';
-import { buildOrgan, buildMini, C as OC } from './organs-pc.js?v=2.0.7';
-import { buildProp } from './props.js?v=2.0.7';
+import { createHarness, MOODS } from './harness.js?v=2.0.8';
+import { buildOrgan, buildMini, C as OC } from './organs-pc.js?v=2.0.8';
+import { buildProp } from './props.js?v=2.0.8';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
 const Q = new URLSearchParams(location.search);
@@ -27,8 +27,14 @@ const cv = H.renderer.domElement; cv.style.touchAction = 'none';
 document.getElementById('cv3').replaceWith(cv); cv.id = 'cv3'; cv.classList.add('hide');
 cv3 = cv;                       // основной скрипт показывает/прячет cv3 по сцене (use3D)
 H.paused = true;
-let activeUntil = 0, sharp = true, finalUntil = 0, settleT = 0;
-const LOW_PR = 1.25;
+let activeUntil = 0, sharp = true, finalUntil = 0, settleT = 0, transT0 = 0, lastTrans = 0;
+if (Q.has('fps')) {   // ?fps: счётчик кадров для проверки на телефоне
+  const el = document.createElement('div'); el.style.cssText = 'position:fixed;left:6px;top:6px;z-index:99;background:rgba(0,0,0,.65);color:#fff;font:600 12px/1.35 monospace;padding:4px 7px;border-radius:6px;pointer-events:none;white-space:pre';
+  document.body.appendChild(el); let f0 = 0, t0 = performance.now(), fps = 0;
+  setInterval(() => { const n = performance.now(), f = H.frames || 0; fps = (f - f0) / ((n - t0) / 1000); f0 = f; t0 = n;
+    el.textContent = `кадров/с ${H.paused ? 'пауза' : fps.toFixed(0)}\nкачество ${H.renderer.getPixelRatio().toFixed(2)}\nпереход ${lastTrans ? (lastTrans / 1000).toFixed(1) + ' с' : '—'}\n${navigator.userAgent.match(/iPhone OS [\d_]+|Android [\d.]+/)?.[0] || ''} ${devicePixelRatio}x`; }, 500);
+}
+const LOW_PR = 1.0;
 const wake = (sec = 3) => { activeUntil = Math.max(activeUntil, performance.now() + sec * 1000); };
 addEventListener('resize', () => wake(1));
 if (MOBILE) H.maxFps = 40;      // телефон: не гоним 60 кадров, меньше греется
@@ -331,11 +337,11 @@ function sync() {
   const active = want && performance.now() <= activeUntil;
   if (MOBILE) {
     if (active && sharp) { sharp = false; H.setPixelRatio(LOW_PR); }
-    else if (want && !active && !sharp) { sharp = true; H.setPixelRatio(2); finalUntil = performance.now() + 120; }
+    else if (want && !active && !sharp) { sharp = true; H.setPixelRatio(2); finalUntil = performance.now() + 120; if (transT0) { lastTrans = performance.now() - transT0; transT0 = 0; } }
   }
   H.paused = !want || (!active && performance.now() > finalUntil);
   if (!chg) return;
-  wake(3.5);
+  wake(3.5); transT0 = performance.now();
   const prev = last.scene; last = { scene: s, chap: chap.id, cur };
   if (!want) return;          // игра, тест, итог — их рисует основной скрипт; мир ждёт на паузе
   if (s === 'cover') { book3.target = 0; showToc(false); FIG.visible = false; showTabs(false); setOrgan(null); shot('cover', prev ? 1.4 : 0.01); }
