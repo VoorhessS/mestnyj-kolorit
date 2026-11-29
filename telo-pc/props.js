@@ -3,7 +3,7 @@
 // buildProp(id, i, fact, col) → { pts, paint, size }: координаты в своих единицах (y вверх от сгиба),
 // size — высота на плакате.
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
-import { C, fillPoly, tube, tubePoly, quad, bez } from './organs-pc.js?v=0.9';
+import { C, fillPoly, tube, tubePoly, quad, bez } from './organs-pc.js?v=1.0';
 
 const FONT = 'Rubik, Arial, sans-serif';
 const text = (g, str, x, y, size, col, weight = 700) => { g.save(); g.translate(x, y); g.scale(1, -1); g.font = `${weight} ${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(str, 0, 0); g.restore(); };
@@ -131,9 +131,26 @@ const CUSTOM = {
   liver: [() => weight('1,5 кг')],
   sleep: [() => clock('9–11 часов')],
 };
+// короткие надписи для фактов, где выделенных слов слишком много для таблички
+const SIGN = {
+  lungs: { 1: ['O₂ → CO₂', 'вдох и выдох'] },
+  brain: { 1: ['4 доли', 'у каждой своя работа'], 4: ['по полочкам', 'мозг во сне'] },
+  stomach: { 0: ['рот → пищевод → желудок → кишки'] },
+  muscles: { 1: ['только тянут', 'бицепс и трицепс'], 2: ['ягодичная', 'самая большая'] },
+  eye: { 0: ['зрачок · хрусталик · сетчатка'] },
+  ear: { 0: ['колебания воздуха'], 1: ['3 косточки', 'и улитка'] },
+  tongue: { 0: ['5 вкусов', 'пятый — умами'] },
+  skin: { 1: ['кончики пальцев', 'самые чуткие'] },
+  blood: { 1: ['3 вида клеток'] },
+  germs: { 0: ['первая стена', 'кожа и слизь'], 2: ['тело запоминает', 'прививка учит'] },
+  gut: { 0: ['больше 7 метров', 'тонкая и толстая'] },
+  teeth: { 0: ['20 → 32', 'молочные и постоянные'] },
+};
 export function buildProp(id, i, fact, col) {
   const c = CUSTOM[id] && CUSTOM[id][i];
   if (c) return c();
+  const sg = SIGN[id] && SIGN[id][i];
+  if (sg) return sign(sg[0], sg[1] || null, col);
   const b = bold(fact);
   return sign(b.length ? b.join(' · ') : fact.replace(/<[^>]+>/g, '').split(/[.:—]/)[0], null, col);
 }

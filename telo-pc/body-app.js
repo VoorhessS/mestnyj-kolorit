@@ -1,11 +1,11 @@
 // «Твоё тело» на papercraft: интерфейс поверх плаката (body-scene.js). Обложка → разворот → хвостик органа →
-// факты с озвучкой → тест и супер-факт; игра пока есть у сердца (serdce.html), остальные добавим по одной.
+// факты с озвучкой → тест и супер-факт; игра пока есть у сердца («Качай кровь» прямо на плакате), остальные добавим по одной.
 const $ = (id) => document.getElementById(id);
-const VERSION = '0.9';
+const VERSION = '1.0';
 
 // ---------- сохранение ----------
 const KEY = 'paperbody-v1';
-const save = Object.assign({ voice: 'kseniya', seen: {}, quiz: {}, sup: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
+const save = Object.assign({ seen: {}, quiz: {}, sup: {}, game: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
 
 // ---------- звук ----------
@@ -27,6 +27,8 @@ const sfx = {
   ok: () => { tone(660, 0.1); tone(990, 0.14, 'triangle', 0.1, 0, 0.07); },
   bad: () => tone(200, 0.25, 'square', 0.05, -80),
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.1, 0, i * 0.1)),
+  lub: () => tone(70, 0.16, 'sine', 0.38, -25),
+  dub: () => tone(58, 0.13, 'sine', 0.26, -15),
 };
 const vib = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 
@@ -35,19 +37,17 @@ const norm = (t) => t.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 const vhash = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 const VO = new URLSearchParams(location.search).get('vo') || '../telo/vo';
 const LOCAL = new Set(['10mbfwj', '1e5jdq4', 'uo6w60']);   // фразы плаката, озвученные здесь (vo/)
-const VOICES = [['kseniya', 'Ксения'], ['xenia', 'Ксюша'], ['baya', 'Бая'], ['aidar', 'Айдар'], ['eugene', 'Евгений']];
-if (!VOICES.some((v) => v[0] === save.voice)) save.voice = 'kseniya';
+const VOICE = 'eugene';   // друг выбрал Евгения; выбора голоса нет
 let voAudio = null, voEl = null;
 function speak(text, el = null) {
   hush(); const t = norm(text); if (!t) return;
   voEl = el; if (el) el.classList.add('speaking');
-  const h = vhash(t), a = new Audio(LOCAL.has(h) ? `vo/${save.voice}/${h}.mp3` : `${VO}/${save.voice}/${h}.mp3?v=5`); voAudio = a;
+  const h = vhash(t), a = new Audio(LOCAL.has(h) ? `vo/${VOICE}/${h}.mp3` : `${VO}/${VOICE}/${h}.mp3?v=5`); voAudio = a;
   const done = () => { if (voEl === el && el) el.classList.remove('speaking'); };
   a.onended = done; a.onerror = () => { if (voAudio === a) { try { const u = new SpeechSynthesisUtterance(t); u.lang = 'ru-RU'; u.onend = done; speechSynthesis.speak(u); } catch (e) { done(); } } };
   a.play().catch(() => done());
 }
 function hush() { if (voAudio) { voAudio.pause(); voAudio = null; } if (voEl) voEl.classList.remove('speaking'); voEl = null; try { speechSynthesis.cancel(); } catch (e) {} }
-function voiceBtn() { $('vName').textContent = VOICES.find((v) => v[0] === save.voice)[1]; }
 
 // ---------- бумага для листов ----------
 function paperBg(col = '#fbf1dc', seed = 3) {
@@ -71,7 +71,7 @@ const STAR = (on, size = 34) => `<svg width="${size}" height="${size}" viewBox="
 
 // ---------- мир ----------
 await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 40)));
-const { World } = await import('./body-scene.js?v=0.9');
+const { World } = await import('./body-scene.js?v=1.0');
 const { D, IDS } = World;
 $('coverMsg').textContent = 'Вырезаем органы…';
 const t0load = performance.now();
@@ -120,9 +120,9 @@ function showMenu() {
   mode = 'menu'; hush(); view('menu'); World.setFact(org, -1);
   const id = org, q = save.quiz[id] || 0, sup = !!save.sup[id];
   $('mName').innerHTML = nameH(id);
-  $('mGameName').textContent = id === 'heart' ? `Играть: ${D.ORG[id].game}` : `Игра «${D.ORG[id].game}» — скоро`;
-  $('mGame').disabled = id !== 'heart'; $('mGame').style.opacity = id === 'heart' ? '' : '.55';
-  $('mGameStars').innerHTML = '';
+  const hasGame = !!GAMES[id];
+  $('mGame').classList.toggle('hide', !hasGame);
+  if (hasGame) { $('mGameName').textContent = `Играть: ${D.ORG[id].game}`; $('mGameStars').innerHTML = [0, 1, 2].map((i) => STAR(i < (save.game[id] || 0), 22)).join(''); }
   $('mQuizName').textContent = `Тест: ${D.ORG[id].name}`;
   $('mQuizStars').innerHTML = [0, 1, 2].map((i) => STAR(i < q, 22)).join('');
   $('mSuper').classList.toggle('locked', !sup);
@@ -141,12 +141,11 @@ $('fNext').onclick = () => { audio(); if (fact < D.FACTS[org].length - 1) showFa
 $('fSay').onclick = () => { audio(); speak(D.FACTS[org][fact], $('fText')); };
 $('fText').onclick = () => { audio(); speak(D.FACTS[org][fact], $('fText')); };
 $('mFacts').onclick = () => { audio(); showFact(0); };
-$('mBack').onclick = $('bBack').onclick = () => { audio(); swish(0.3, 0.14); showPoster(); };
-$('mGame').onclick = () => { if (org === 'heart') location.href = './serdce.html'; };
+$('mBack').onclick = $('bBack').onclick = () => { audio(); swish(0.3, 0.14); stopGame(); quiz = null; showPoster(); };
+function stopGame() { if (game) { game = null; $('tapZone').classList.remove('on'); } }
+$('mGame').onclick = () => { audio(); if (GAMES[org]) GAMES[org](); };
 $('mQuiz').onclick = () => { audio(); startQuiz(); };
 $('mSuper').onclick = () => { audio(); speak(save.sup[org] ? D.SUPER[org] : 'Пройди тест без ошибок — и откроется супер-факт!', save.sup[org] ? $('mSuperText') : null); };
-$('bVoice').onclick = () => { audio(); const i = VOICES.findIndex((v) => v[0] === save.voice); save.voice = VOICES[(i + 1) % VOICES.length][0]; store(); voiceBtn(); speak(org ? D.ORG[org].name : 'Твоё тело'); };
-voiceBtn();
 
 // ---------- пальцем по плакату ----------
 let down = null;
@@ -160,6 +159,66 @@ cv.addEventListener('pointerup', (e) => {
   if (hit === 'cover') unfold();
   else if (hit && hit !== org && World.phase === 'open' && mode !== 'quiz' && mode !== 'res') openOrgan(hit);
 });
+
+// ---------- игра «Качай кровь» (сердце): тапай, когда сердечко на ленте дошло до линии; бьётся само сердце на плакате ----------
+const GAMES = { heart: () => startGame() };
+const tape = $('tape'), tg = tape.getContext('2d');
+let game = null;
+function startGame() {
+  mode = 'game'; hush(); view('game'); World.setFact(org, -1);
+  const beats = []; let tt = 2.6; for (let i = 0; i < 18; i++) { beats.push({ t: tt, hit: 0 }); tt += i < 8 ? 0.82 : i < 13 ? 0.7 : 0.6; }
+  game = { beats, score: 0, max: beats.length * 2, t: -1, run: false, over: false };
+  $('gScore').textContent = '0'; $('gStart').classList.remove('hide'); $('tapZone').classList.add('on');
+  sfx.pop();
+}
+$('gStart').onclick = (e) => { e.stopPropagation(); audio(); hush(); if (!game) return; game.run = true; game.t = 0; game.last = performance.now(); $('gStart').classList.add('hide'); };
+function float(s, col) { const el = document.createElement('div'); el.className = 'float'; el.textContent = s; el.style.color = col; $('floats').appendChild(el); setTimeout(() => el.remove(), 900); }
+function gameTap() {
+  const g = game; if (!g || !g.run || g.over) return;
+  let best = null; for (const b of g.beats) if (!b.hit && Math.abs(b.t - g.t) < 0.26 && (!best || Math.abs(b.t - g.t) < Math.abs(best.t - g.t))) best = b;
+  if (!best) { float('Рано!', '#a3341f'); sfx.bad(); return; }
+  const d = Math.abs(best.t - g.t); best.hit = d < 0.09 ? 2 : d < 0.17 ? 1 : -1;
+  if (best.hit > 0) { g.score += best.hit; World.thump('heart', 1); sfx.lub(); setTimeout(() => { World.thump('heart', 0.55); sfx.dub(); }, 220); vib(25); float(best.hit === 2 ? 'Точно!' : 'Хорошо', best.hit === 2 ? '#2d7a44' : '#3d1a14'); }
+  else { sfx.bad(); float('Мимо', '#a3341f'); }
+}
+$('tapZone').addEventListener('pointerdown', (e) => { e.preventDefault(); audio(); gameTap(); });
+function gameStep(now) {
+  const g = game;
+  if (g && g.run && !g.over) {
+    const dt = Math.min(0.05, (now - g.last) / 1000); g.last = now; g.t += dt;
+    for (const b of g.beats) if (!b.hit && g.t - b.t > 0.26) { b.hit = -1; float('Пропуск', '#a3341f'); }
+    $('gScore').textContent = g.score;
+    if (g.t > g.beats[g.beats.length - 1].t + 0.8) endGame();
+  }
+  if (g) drawTape(g);
+  requestAnimationFrame(gameStep);
+}
+requestAnimationFrame(gameStep);
+const heartPath = new Path2D('M2 22 C-14 12 -24 -2 -18 -12 C-13 -21 -2 -20 1 -12 C5 -21 18 -21 20 -10 C23 2 14 13 2 22 Z');
+function drawTape(g) {
+  const dpr = Math.min(2, devicePixelRatio || 1), W = tape.clientWidth, Hh = tape.clientHeight;
+  if (!W) return;
+  if (tape.width !== Math.round(W * dpr)) { tape.width = Math.round(W * dpr); tape.height = Math.round(Hh * dpr); }
+  tg.setTransform(dpr, 0, 0, dpr, 0, 0); tg.clearRect(0, 0, W, Hh);
+  const y = Hh / 2, x0 = 6, x1 = W - 6, hx = x0 + (x1 - x0) * 0.25, sp = Math.min(170, W * 0.42), t = Math.max(0, g.t);
+  tg.strokeStyle = 'rgba(163,52,31,.16)'; tg.lineWidth = 1; for (let gx = x0; gx < x1; gx += 12) { tg.beginPath(); tg.moveTo(gx, 4); tg.lineTo(gx, Hh - 4); tg.stroke(); }
+  tg.strokeStyle = '#a3341f'; tg.lineWidth = 2; tg.beginPath();
+  for (let px = x0; px <= x1; px += 2) { const tt = t + (px - hx) / sp; let v = 0; for (const b of g.beats) { const d = tt - b.t; if (d > -0.06 && d < 0.1) v = d < 0 ? -d * 160 : d < 0.04 ? -18 + d * 300 : (d - 0.1) * 50; } px === x0 ? tg.moveTo(px, y + v) : tg.lineTo(px, y + v); }
+  tg.stroke();
+  for (const b of g.beats) { const bx = hx + (b.t - t) * sp; if (bx < x0 - 20 || bx > x1 + 20) continue; tg.save(); tg.translate(bx, y - 20); tg.scale(0.45, 0.45); tg.globalAlpha = b.hit ? 0.35 : 1; tg.fillStyle = b.hit > 0 ? '#5bbf6a' : b.hit < 0 ? '#9a8f84' : '#c8313d'; tg.fill(heartPath); tg.strokeStyle = '#4a2a1a'; tg.lineWidth = 2.4; tg.stroke(heartPath); tg.restore(); }
+  tg.strokeStyle = '#c8313d'; tg.lineWidth = 3; tg.beginPath(); tg.moveTo(hx, 2); tg.lineTo(hx, Hh - 2); tg.stroke();
+}
+function endGame() {
+  const g = game; g.over = true; $('tapZone').classList.remove('on');
+  const p = g.score / g.max, stars = p >= 0.8 ? 3 : p >= 0.55 ? 2 : p >= 0.3 ? 1 : 0, best = save.game.heart || 0;
+  if (stars > best) { save.game.heart = stars; store(); }
+  const hits = g.beats.filter((b) => b.hit > 0).length;
+  game = null;
+  result(stars >= 3 ? 'Отлично!' : stars === 2 ? 'Хорошо!' : stars === 1 ? 'Неплохо!' : 'Попробуй ещё', stars,
+    `Ты сделал <b>${hits}</b> ударов из ${g.beats.length}.<br>Сердце так работает всю жизнь — без перерывов!` + (stars > best && best ? '<br><b>Новый рекорд!</b>' : ''),
+    [['Ещё раз', startGame], ['К сердцу', showMenu], ['К плакату', showPoster]]);
+  if (stars) sfx.win(); else sfx.bad();
+}
 
 // ---------- тест ----------
 let quiz = null;
@@ -217,4 +276,4 @@ function result(title, stars, html, buttons) {
 })();
 
 $('ver').textContent = 'версия ' + VERSION;
-window.__app = { World, save, openOrgan, showFact, showPoster, showMenu, startQuiz, unfold, get mode() { return mode; }, get org() { return org; } };
+window.__app = { World, save, openOrgan, showFact, showPoster, showMenu, startQuiz, unfold, get mode() { return mode; }, startGame, get game() { return game; }, gameTap, get org() { return org; } };

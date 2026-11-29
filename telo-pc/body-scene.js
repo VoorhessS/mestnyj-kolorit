@@ -15,12 +15,12 @@ import * as THREE from 'three';
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard, paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
-import { createHarness, MOODS } from './harness.js?v=0.9';
-import { drawBodyFigure, bodyPath, rr } from './org2d.js?v=0.9';
-import { buildOrgan, buildMini, C as OC } from './organs-pc.js?v=0.9';
-import { buildProp } from './props.js?v=0.9';
+import { createHarness, MOODS } from './harness.js?v=1.0';
+import { drawBodyFigure, bodyPath, rr } from './org2d.js?v=1.0';
+import { buildOrgan, buildMini, C as OC } from './organs-pc.js?v=1.0';
+import { buildProp } from './props.js?v=1.0';
 try { await Promise.all([document.fonts.load('800 40px Rubik'), document.fonts.load('600 40px Rubik')]); } catch (e) {}
-const D = await (await fetch('body-texts.json?v=0.9')).json();
+const D = await (await fetch('body-texts.json?v=1.0')).json();
 
 const Q = new URLSearchParams(location.search);
 const MOBILE = Q.has('mobile') || (!Q.has('desktop') && matchMedia('(pointer: coarse)').matches);
@@ -239,6 +239,10 @@ function propOn(id, i) {
 }
 H.onStep(() => { for (const key in props) { const h = props[key].h; h.group.visible = h.p > 0.03 || h.open > 0; } });
 let curProp = null;
+// удар: передний слой органа на миг раздувается (игра «Качай кровь»)
+const pulses = {};
+function thump(id, k = 1) { const o = organs[id]; if (!o) return; const g = o.hs[o.hs.length - 1].group; if (!pulses[id]) pulses[id] = { g, base: g.scale.clone(), v: 0 }; pulses[id].v = Math.max(pulses[id].v, k); }
+H.onStep((t, dt) => { for (const id in pulses) { const p = pulses[id]; p.v = Math.max(0, p.v - dt * 5); const e = 1 + 0.1 * Math.sin(Math.min(1, p.v) * Math.PI / 2); p.g.scale.set(p.base.x * e, p.base.y * e, p.base.z * e); } });
 // загрузка: заранее вырезаем все органы и штуки к фактам и отдаём видеокарте текстуры и шейдеры,
 // чтобы потом всё переключалось без подтормаживаний
 async function prebuild(onProgress = () => {}) {
@@ -310,5 +314,5 @@ function showOrgan(id) {
 shot('cover', 0.01);
 H.start();
 
-export const World = { H, D, IDS, TABS, shot, unfold, pick, showOrgan, setFact, prebuild, get folded() { return fold.phase !== 'open'; }, get phase() { return fold.phase; }, get current() { return current; }, get time() { return clock; } };
+export const World = { H, D, IDS, TABS, shot, unfold, pick, showOrgan, setFact, prebuild, thump, get folded() { return fold.phase !== 'open'; }, get phase() { return fold.phase; }, get current() { return current; }, get time() { return clock; } };
 window.__world = World;
