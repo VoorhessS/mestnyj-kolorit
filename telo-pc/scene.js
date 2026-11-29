@@ -27,7 +27,7 @@ import * as THREE from 'three';
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
-import { createHarness, MOODS } from './harness.js';
+import { createHarness, MOODS } from './harness.js?v=0.2';
 try { await Promise.all([document.fonts.load('800 40px Rubik'), document.fonts.load('600 40px Rubik')]); } catch (e) { /* the print falls back to Arial */ }
 
 const C = {
@@ -39,13 +39,14 @@ const C = {
   oxy: '#cfe3f2',
 };
 const Q = new URLSearchParams(location.search);
+const MOBILE = Q.has('mobile') || (!Q.has('desktop') && matchMedia('(pointer: coarse)').matches);
 const H = createHarness({
   ground: C.ground, stock: '#f8efe4',
   bounds: { x0: -46, x1: 46, z0: -40, z1: 36 },
   view: { pitch: 46, dist: 60, fov: 26, target: [0, 5, 0], closer: 1.2 },
-  autoOpen: false, roam: true, crossTurn: 40,
-  light: { leak: '#8a3434', key: '#ffd9b8', fill: '#f4d6cc', ground: '#b88a80', mapSize: Q.has('hq') ? 4096 : 2048, shadowExtent: 40 },
-  lens: { haze: '#e2b4a6', hazeStart: 40, hazeEnd: 110, hazeAmount: 0.25, focusBand: 0.34, ramp: 0.32, maxBlur: 14, saturation: 1.0, greenDesat: 0, exposure: 0.84 },
+  autoOpen: false, roam: true, crossTurn: 40, pixelRatio: MOBILE ? 1.35 : 2,
+  light: { leak: '#8a3434', key: '#ffd9b8', fill: '#f4d6cc', ground: '#b88a80', mapSize: Q.has('hq') ? 4096 : MOBILE ? 1024 : 2048, shadowExtent: 40 },
+  lens: { taps: MOBILE ? 22 : 40, ao: MOBILE ? 0.9 : 1.2, haze: '#e2b4a6', hazeStart: 40, hazeEnd: 110, hazeAmount: 0.25, focusBand: 0.34, ramp: 0.32, maxBlur: 14, saturation: 1.0, greenDesat: 0, exposure: 0.84 },
   moods: MOODS,
 });
 const rnd0 = P2.rng(7);
@@ -211,13 +212,14 @@ const pieces = { heart: null, valves: [], lungs: [], ribs: [], fill: [], signs: 
 // the pump: a group the heart card sits in; it tilts toward the camera on each beat
 const heartCard = makeCard(heartPts, { paint: heartPrint, paper: H.paper, thickness: 0.1, edgeWidth: 0.08, pxPerUnit: 52, seed: 11, back: 'kraft' });
 const pump = new THREE.Group(); pump.add(heartCard);
-pieces.heart = H.popup(null, null, { node: pump, height: 12, x: 0.3, z: HEART_Z, yaw: 0, order: 3 });
-pieces.vessels = H.popup(vesPts, (P) => { vesPaint(P); P.rim(); }, { x: -0.2, z: HEART_Z - 1.2, yaw: 0, res: 1.2, order: 3.4 });
+pieces.heart = H.popup(null, null, { node: pump, height: 12, x: 0.3, z: HEART_Z, yaw: 0, order: 3, level: true });
+pieces.vessels = H.popup(vesPts, (P) => { vesPaint(P); P.rim(); }, { x: -0.2, z: HEART_Z - 1.6, yaw: 0, res: 1.2, order: 3.4, level: true });
 pieces.trachea = H.popup(trPts, (P) => { trPaint(P); P.rim(); }, { x: 0, z: -6.4, yaw: 0, order: 4.2 });
 const [lRp, lRpaint] = lungPiece(-1), [lLp, lLpaint] = lungPiece(1);
 pieces.lungs.push(H.popup(lRp, lungPrint(lRpaint), { x: -5.6, z: -4.4, yaw: 0.12, scale: 1.12, order: 3.8 }));
 pieces.lungs.push(H.popup(lLp, lungPrint(lLpaint), { x: 6.2, z: -4.2, yaw: -0.12, scale: 1.12, order: 3.8 }));
-pieces.dia = H.popup(diaPts, diaPrint, { x: 0.4, z: HEART_Z + 2.6, yaw: 0, order: 2.2 });
+const DIA_Z = HEART_Z + 3.4;
+pieces.dia = H.popup(diaPts, diaPrint, { x: 0.4, z: DIA_Z, yaw: 0, order: 2.2, level: true });
 // valves: two small leaflets on the heart's top edge (a deck on the card: they rise with it and snap on each beat)
 const valveDeck = new THREE.Group(); valveDeck.position.set(0, 0, 0.12); heartCard.add(valveDeck);
 const cusps = (n, w) => P2.drawnPiece((g, ink) => { for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * w / n; g.fillStyle = ink(i % 2 ? '#f6e6cf' : C.cream); fillPoly(g, [[x - w / n * 0.55, 0], [x + w / n * 0.55, 0], [x + w / n * 0.2, w * 0.42], [x, w * 0.55], [x - w / n * 0.2, w * 0.42]]); } }, { w: w * 1.2, h: w * 0.7, res: 80, name: 'cusps' });
@@ -227,8 +229,8 @@ pieces.valves.push(H.popup(cuspB[0], (P) => { cuspB[1](P); P.rim(); }, { x: -1.2
 pieces.valves[0].group.position.y = 11.0; pieces.valves[1].group.position.y = 10.4;
 // ribs: four on each side, standing in a curve
 for (const side of [-1, 1]) for (let k = 0; k < 4; k++) {
-  const [rp, rpaint] = ribPiece(k, side), z = -10 + k * 3.6, x = side * (11.6 + Math.sin(k * 0.9) * 0.6 + k * 0.35);
-  pieces.ribs.push(H.popup(rp, (P) => { rpaint(P); P.rim(); }, { x, z, yaw: side * -0.35, order: 4 + (3 - k) * 0.2 }));
+  const [rp, rpaint] = ribPiece(k, side), z = -13 + k * 3.4, x = side * (12.6 + Math.sin(k * 0.9) * 0.5 + k * 0.3);
+  pieces.ribs.push(H.popup(rp, (P) => { rpaint(P); P.rim(); }, { x, z, yaw: side * -0.1, order: 4 + (3 - k) * 0.2 }));
 }
 // fill: fat lumps and vessel sprouts in groups round the edges (kept off the loop and the organs)
 const nearLoop = (x, z) => Math.min(ART.dist(x, z), VEIN.dist(x, z)) < 2.6;
@@ -236,10 +238,12 @@ const clear = (x, z) => !nearLoop(x, z) && Math.hypot(x - 0.3, (z - HEART_Z) * 1
 const fatPrints = [3.6, 3.0, 2.5].map((w) => fatPiece(w));
 const sproutPrints = [[C.art, 3.4], [C.vein, 3.0], [C.art, 2.4], [C.veinL, 2.6]].map(([c, h]) => sproutPiece(c, h));
 const groups = [[-20, -14], [19, -15], [-23, 2], [22, 3], [-18, 13], [18, 14], [-10, 26], [11, 27], [-27, 20], [27, 22], [-6, -16], [7, -17], [-30, -6], [30, -5]];
+const placed = [];
 for (const [gx, gz] of groups) {
-  for (let i = 0; i < 6; i++) {
-    const x = gx + (rnd() - 0.5) * 7, z = gz + (rnd() - 0.5) * 5;
-    if (!clear(x, z)) continue;
+  for (let i = 0; i < 9; i++) {
+    const x = gx + (rnd() - 0.5) * 8, z = gz + (rnd() - 0.5) * 6;
+    if (!clear(x, z) || placed.some(([px, pz]) => Math.hypot(px - x, pz - z) < 4.6)) continue;
+    placed.push([x, z]);
     const fat = rnd() < 0.5, [pp, pnt] = fat ? fatPrints[Math.floor(rnd() * 3)] : sproutPrints[Math.floor(rnd() * 4)];
     pieces.fill.push(H.popup(pp, (P) => { pnt(P); P.rim(); }, { x, z, scale: between(0.85, 1.15), sway: fat ? 0 : 0.5, res: 0.8 }));
   }
@@ -292,8 +296,8 @@ const kidPrint = (P) => { kidPaint(P); P.draw((g) => { g.strokeStyle = 'rgba(61,
 const bubblePts = (w, h, tail) => { const p = []; for (let i = 0; i <= 28; i++) { const a = Math.PI * 2 * i / 28; p.push([Math.cos(a) * w / 2, h * 0.6 + Math.sin(a) * h * 0.4]); } return [[tail, 0], [tail * 0.2 + 0.5, h * 0.25], ...p.filter(([x, y]) => !(y < h * 0.3 && Math.abs(x - tail * 0.3) < 0.9)), [tail * 0.2 - 0.5, h * 0.25]]; };
 const bubPaint = (str) => (P) => { const { g } = P; P.fill(C.cream); P.layer((gg) => { gg.beginPath(); gg.ellipse(0, P.box.y0 + P.box.h * 0.6, P.box.w * 0.38, P.box.h * 0.28, 0, 0, 7); gg.fill(); }, '#fff7e6', { shadow: 0.5 }); P.draw(() => text(g, str, 0, P.box.y0 + P.box.h * 0.6, 1.25, C.heartD, 800)); P.rim(); };
 const props = { fist: null, count: null, flags: [], kid: null, tuk: [] };
-props.fist = H.popup(fistPts, (P) => { fistPaint(P); P.rim(); }, { x: 8.6, z: 3.2, yaw: -0.2, order: 1.5 });
-props.count = H.popup(countPts, countPaint, { x: -9.4, z: 3.6, yaw: 0.22, order: 1.5 });
+props.fist = H.popup(fistPts, (P) => { fistPaint(P); P.rim(); }, { x: 8.8, z: 2.2, yaw: -0.08, order: 1.5, level: true });
+props.count = H.popup(countPts, countPaint, { x: -9.4, z: 2.0, yaw: 0.1, order: 1.5, level: true });
 const flagL = flagPts.map(([x, y]) => [-x, y]).reverse();
 const flagPaintL = (str, col) => (P) => { const { g } = P; P.fill('#8a5a36'); P.layer((gg) => { fillPoly(gg, [[-0.22, 5.6], [-5.4, 5.6], [-4.6, 6.6], [-5.4, 7.6], [-0.22, 7.6]]); }, col, { rim: 0.5 }); P.draw(() => text(g, str, -2.55, 6.6, 0.95, C.cream, 700)); P.rim(); };
 props.flags.push(H.popup(flagL, flagPaintL('Артерия', C.art), { x: 9.6, z: 10.5, yaw: -0.15, order: 1.5 }));   // the cloth points inward: it stays in a tall frame
@@ -322,18 +326,18 @@ const LOOP = [...ART.pts, ...VEIN.pts], loopLen = (() => { let s = 0; for (let i
 const artLen = (() => { let s = 0; for (let i = 1; i < ART.pts.length; i++) s += Math.hypot(ART.pts[i][0] - ART.pts[i - 1][0], ART.pts[i][1] - ART.pts[i - 1][1]); return s; })();
 const loopAt = (d) => { d = ((d % loopLen) + loopLen) % loopLen; for (let i = 1; i < LOOP.length; i++) { const L = Math.hypot(LOOP[i][0] - LOOP[i - 1][0], LOOP[i][1] - LOOP[i - 1][1]); if (d <= L || i === LOOP.length - 1) { const t = L ? Math.min(1, d / L) : 0; return [LOOP[i - 1][0] + (LOOP[i][0] - LOOP[i - 1][0]) * t, LOOP[i - 1][1] + (LOOP[i][1] - LOOP[i - 1][1]) * t]; } d -= L; } return LOOP[0]; };
 const cells = [];
-const NCELL = 18;
+const NCELL = 15;
 for (let i = 0; i < NCELL; i++) {
   const o = cellMatO.clone(), v = cellMatV.clone();
-  const g = new THREE.Group(); g.add(o, v); g.scale.setScalar(1.45); life.add(g);
-  cells.push({ g, o, v, d: i / NCELL * loopLen + (i % 3) * 0.6, k: 0.9 + (i % 5) * 0.05, ph: i * 1.7 });
+  const g = new THREE.Group(); g.add(o, v); g.scale.setScalar(1.45); g.rotation.order = 'YXZ'; life.add(g);
+  cells.push({ g, o, v, d: i / NCELL * loopLen, ph: i * 1.7 });
 }
 // oxygen bubbles rising from the lungs
 const bub = [];
 const bubMat = new THREE.MeshBasicMaterial({ color: C.oxy, transparent: true, opacity: 0.85 });
 for (let i = 0; i < 10; i++) {
   const m = new THREE.Mesh(new THREE.CircleGeometry(0.28 + (i % 3) * 0.08, 18), bubMat); life.add(m);
-  bub.push({ m, x: (i % 2 ? 1 : -1) * (5 + (i % 4)), z: -4 + (i % 3) * 0.6, y0: 3 + i * 1.3, sp: 0.8 + (i % 4) * 0.15 });
+  bub.push({ m, x: (i % 2 ? 1 : -1) * (5 + (i % 4)), z: -2.2 + (i % 3) * 0.4, y0: 3 + i * 1.3, sp: 0.8 + (i % 4) * 0.15 });
 }
 
 // ---------- beating ---------------------------------------------------------------------------------------------------
@@ -355,17 +359,19 @@ H.onStep((t, dt) => {
   // spring: the pump tilts toward the camera and settles (rotation about the hinge only)
   beat.kickV += (-beat.kick * 160 - beat.kickV * 14) * dt; beat.kick += beat.kickV * dt;
   pump.rotation.x = -beat.kick * 0.05;
-  pieces.valves.forEach((h, i) => { h.group.rotation.x = -Math.max(0, beat.kick) * (i ? 0.5 : 0.6); });
+  pieces.valves.forEach((h, i) => { h.group.rotation.x = Math.max(0, beat.kick) * (i ? 0.5 : 0.6); });
   // lungs breathe: a slow lean
   const br = Math.sin(t * 2 * Math.PI / 4.2);
   pieces.lungs.forEach((h, i) => { h.group.rotation.z = (i ? -1 : 1) * br * 0.012; });
   // cells: along the loop, bobbing, facing the camera; oxygenated on the artery, dark on the vein
   const v = (3.2 + beat.flow * 2.4) * dt;
   for (const c of cells) {
-    c.d += v * c.k + Math.max(0, beat.kick) * dt * 6;
+    c.d += v + Math.max(0, beat.kick) * dt * 6;
     const [x, z] = loopAt(c.d), dd = ((c.d % loopLen) + loopLen) % loopLen, onArt = dd < artLen;
     c.g.position.set(x, 0.05 + Math.abs(Math.sin(t * 3 + c.ph)) * 0.12, z);
     c.g.rotation.y = Math.atan2(H.camera.position.x - x, H.camera.position.z - z);
+    const up = Math.min(1, Math.max(0, (z - DIA_Z - 1.4) / 1.6));     // near the diaphragm the cell folds flat toward us and goes under
+    c.g.rotation.x = (1 - up) * Math.PI / 2; c.g.visible = up > 0.02;
     c.o.visible = onArt; c.v.visible = !onArt;
   }
   for (const h of PROP_HINGES) h.group.visible = h.p > 0.03 || h.open > 0;

@@ -1,7 +1,7 @@
 // Бумажное сердце: интерфейс поверх бумажного мира (scene.js). Факты с озвучкой, игра «Качай кровь», тест, супер-факт.
 const $ = (id) => document.getElementById(id);
-const T = await (await fetch('texts.json')).json();
-const VERSION = '0.1';
+const T = await (await fetch('texts.json?v=0.2')).json();
+const VERSION = '0.2';
 
 // ---------- сохранение ----------
 const KEY = 'paperheart-v1';
@@ -82,7 +82,7 @@ const ICON = {
 
 // ---------- мир ----------
 await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 40)));
-const { World } = await import('./scene.js');
+const { World } = await import('./scene.js?v=0.2');
 const { beat } = World;
 $('cover').classList.add('gone'); setTimeout(() => $('cover').remove(), 700);
 beat.listeners.push((dub) => { if (beatSound) (dub ? sfx.dub : sfx.lub)(); });
@@ -233,6 +233,21 @@ function result(title, stars, html, buttons) {
   $('rS').innerHTML = html;
   $('rB').innerHTML = ''; buttons.filter((b) => !b[2]).forEach(([label, fn], i) => { const el = document.createElement('button'); el.className = 'btn' + (i ? ' alt' : ''); el.textContent = label; el.onclick = () => { audio(); fn(); }; $('rB').appendChild(el); });
 }
+
+// если кадры идут медленно (слабый телефон) — рисуем в меньшем разрешении
+(function watchFps() {
+  const H = World.H; let n = 0, t0 = 0, stage = 0;
+  const tick = (now) => {
+    if (!t0) t0 = now; n++;
+    if (now - t0 > 2500) {
+      const fps = n * 1000 / (now - t0);
+      if (fps < 34 && stage < 2) { stage++; H.setPixelRatio(stage === 1 ? 1 : 0.8); n = 0; t0 = 0; window.__fps = { fps, pr: H.getPixelRatio() }; requestAnimationFrame(tick); return; }
+      window.__fps = { fps, pr: H.getPixelRatio() }; return;
+    }
+    requestAnimationFrame(tick);
+  };
+  setTimeout(() => requestAnimationFrame(tick), 1500);
+})();
 
 // старт: книжка закрыта, камера издалека
 World.shot('intro', 0.01);
