@@ -128,7 +128,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bFull">⛶ Во весь экран</button>
 <div id="fsHelp" class="hide"><div class="paper"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b>Бумажное тело</b><div class="bar"><i></i></div><p>Вырезаем органы…</p></div>
-<div id="ver">papercraft 2.0</div>
+<div id="ver">papercraft 2.0.1</div>
 
 <script>
 'use strict';
@@ -238,13 +238,14 @@ const SAY = {
 const sayText = k => SAY[k] || k.replace(/→/g, ',').replace(/[«»]/g, '');
 const VOICES = [['kseniya', 'Ксения'], ['xenia', 'Ксюша'], ['baya', 'Бая'], ['aidar', 'Айдар'], ['eugene', 'Евгений']];
 save.voice = 'eugene'; // один голос — Евгений
+const LOCAL_VO = new Set(['j0ezd8']); // фразы, которых нет в озвучке старой энциклопедии: лежат в vo/ этой версии
 let voEl = null, voAudio = null;
 function speak(textOrEl, el) {
   const t = norm(typeof textOrEl === 'string' ? textOrEl : textOrEl.innerHTML); el = el || (typeof textOrEl === 'string' ? null : textOrEl);
   if (voAudio) { voAudio.pause(); voAudio = null; } if (voEl) voEl.classList.remove('speaking'); try { speechSynthesis.cancel(); } catch (e) {}
   if (!t) return; voEl = el; if (el) el.classList.add('speaking');
   const done = () => { if (voEl === el && el) el.classList.remove('speaking'); };
-  const a = new Audio('../telo/vo/' + save.voice + '/' + vhash(t) + '.mp3?v=5'); voAudio = a; a.onended = done;
+  const h = vhash(t), a = new Audio((LOCAL_VO.has(h) ? 'vo/' : '../telo/vo/') + save.voice + '/' + h + '.mp3?v=5'); voAudio = a; a.onended = done;
   a.onerror = () => { if (voAudio !== a) return; try { const u = new SpeechSynthesisUtterance(sayText(t)); u.lang = 'ru-RU'; u.rate = .95; u.onend = done; speechSynthesis.speak(u); } catch (e) { done(); } };
   a.play().catch(() => {});
 }
@@ -378,7 +379,7 @@ const ORGQ = {
     { q: 'Как называются косточки в ухе?', o: ['Молоточек, наковальня и стремечко', 'Ложка, вилка и нож', 'Плечо, локоть и кисть'], a: 0, why: 'Косточки в ухе — это молоточек, наковальня и стремечко.' } ],
   tongue: [
     { q: 'Что помогает делать язык?', o: ['Говорить, жевать и глотать', 'Видеть', 'Слышать'], a: 0, why: 'Язык помогает говорить, жевать и глотать.' },
-    { q: 'Как нос помогает за едой?', o: ['Подсказывает, свежая ли еда', 'Греет еду', 'Солит еду'], a: 0, why: 'Запах подсказывает, свежая ли еда.' },
+    { q: 'Чем нос помогает, когда ты ешь?', o: ['Подсказывает, свежая ли еда', 'Греет еду', 'Солит еду'], a: 0, why: 'Запах подсказывает, свежая ли еда.' },
     { q: 'Где прячутся вкусовые почки?', o: ['В бугорках на языке', 'В зубах', 'В ушах'], a: 0, why: 'Вкусовые почки прячутся в маленьких бугорках на языке.' } ],
   skin: [
     { q: 'Зачем нужен пот?', o: ['Он охлаждает тело', 'Он красит кожу', 'Он греет'], a: 0, why: 'В жару пот охлаждает тело.' },
