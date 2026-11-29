@@ -129,7 +129,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bFull">⛶ Во весь экран</button>
 <div id="fsHelp" class="hide"><div class="paper"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b>Бумажное тело</b><div class="bar"><i></i></div><p>Вырезаем органы…</p></div>
-<div id="ver">papercraft 2.0.9</div>
+<div id="ver">papercraft 2.1.0</div>
 
 <script>
 'use strict';
@@ -239,7 +239,7 @@ const SAY = {
 const sayText = k => SAY[k] || k.replace(/→/g, ',').replace(/[«»]/g, '');
 const VOICES = [['kseniya', 'Ксения'], ['xenia', 'Ксюша'], ['baya', 'Бая'], ['aidar', 'Айдар'], ['eugene', 'Евгений']];
 save.voice = 'eugene'; // один голос — Евгений
-const LOCAL_VO = new Set(['j0ezd8', '1q47tbv', '1a7b8p3', '69pef7', 'bug0af', 'tjerry', 'o3z9p3', 'uoqdmv', '12plq5v', '1bhjqmz', '1b6a8ea', 'ktby62', '1c5t71u', 'c5l3lh', '1vbhi4j', '1lk3p4t', '1quwrta', 'hjs8zk', '1axe07g', 'ers9on', 'gkcuqv', '1adrqum', 'fqekv1', '12lu2wz', '1i4aoew', '1gztzqk', '2npfef', '1ckge19', 'kbrn6c', '7iz00z', '1i6f8xj', '1bu3tfm', 'gmzkga', '6zwbe2', '1cv5tqt', 'ijxf3b', '1x0etop', 'lqadhl', 'luq5ty', '1ukwkqr', '4tak7o', 'z2oi68', 'hnxz8e', '1yib6l', '4mek0x', 'rh4b1x', 'vqknd', '1yyg0po', 'bl5gwh', '1rthq7w', '15yqrx7', '12spjo8', '1dtvw81', '1srvi4b', '1bsxd91', 'z35dgi', '1wv9d6t', '156kzws', '17ztxzr', '11am7j6', 'fopf8m', 'ozpvy4', 'eo9kiz', '1coesio', '13nx4zg', 'efsvwf', '1ljkz10', 'ln4011', '1xr3k5c', '9mhyi1', 'zxiryg', '1is7m7i', '7eqg7m', '17dpmw7', 'snmx5x', '1ismt4a', '12esawf', '1xhhhh6', '7yyn56', 'chixv6', '8oyo7v', '1r96mo0', '1cdddpw', '7k7duu', '8udqc9', 'nlb19b', 'b1ncd7', '13ux8dm', 'ur4w15', '12qgsio', '7mzuub', '7chzeb', '14kxxgo', 'x2mqgo', '9b6c8z', 'z6qz2j', '1nvl8cw', 'yl58v0', 'hs7u6z', 'y06st', 'blpwa3', 'n92jrj', '14frrwa', '5ykl6v', '1ybhuz8', '3rb81b', '1mdk3nq', 'vlfa9n', '48zpx8', '134zfaj']); // фразы, которых нет в озвучке старой энциклопедии: лежат в vo/ этой версии
+const LOCAL_VO = new Set(['j0ezd8', '1q47tbv', '1a7b8p3', '69pef7', 'bug0af', 'tjerry', 'o3z9p3', 'uoqdmv', '12plq5v', '1bhjqmz', '1b6a8ea', 'ktby62', '1c5t71u', 'c5l3lh', '1vbhi4j', '1lk3p4t', '1quwrta', 'hjs8zk', '1axe07g', 'ers9on', 'gkcuqv', '1adrqum', 'fqekv1', '12lu2wz', '1i4aoew', '1gztzqk', '2npfef', '1ckge19', 'kbrn6c', '7iz00z', '1i6f8xj', '1bu3tfm', 'gmzkga', '6zwbe2', '1cv5tqt', 'ijxf3b', '1x0etop', 'lqadhl', 'luq5ty', '1ukwkqr', '4tak7o', 'z2oi68', 'hnxz8e', '1yib6l', '4mek0x', 'rh4b1x', 'vqknd', '1yyg0po', 'bl5gwh', '1rthq7w', '15yqrx7', '12spjo8', '1dtvw81', '1srvi4b', '1bsxd91', 'z35dgi', '1wv9d6t', '156kzws', '17ztxzr', '11am7j6', 'fopf8m', 'ozpvy4', 'eo9kiz', '1coesio', '13nx4zg', 'efsvwf', '1ljkz10', 'ln4011', '1xr3k5c', '9mhyi1', 'zxiryg', '1is7m7i', '7eqg7m', '17dpmw7', 'snmx5x', '1ismt4a', '12esawf', '1xhhhh6', '7yyn56', 'chixv6', '8oyo7v', '1r96mo0', '1cdddpw', '7k7duu', '8udqc9', 'nlb19b', 'b1ncd7', '13ux8dm', 'ur4w15', '12qgsio', '7mzuub', '7chzeb', '14kxxgo', 'x2mqgo', '9b6c8z', 'z6qz2j', '1nvl8cw', 'yl58v0', 'hs7u6z', 'y06st', 'blpwa3', 'n92jrj', '14frrwa', '5ykl6v', '1ybhuz8', '3rb81b', '1mdk3nq', 'vlfa9n', '48zpx8', '134zfaj', 'cdge75', '1e43hpl', 't98bch', '1stpi88', '1grul2x', 'ifamm3', '1m48t2h', '1pgv3lv', '1ac9rhs', '1csedbi', '1r8gk35', 'i4s3w5', 'x29tk7', 'js8k9p', '1vq6aja', 'noluqf', 'gj0k05', 've9zyz', '14gtspp', 'olqokn', 'pt3fme', '1m6wtz7', 'lni4os', '1ikr4el', '1de0h1n', '10dbi6', '17vp6bn', 'cdh0y1', '1rd178j', 'fzxcwo', '12plgkb', 'ubwqv8', 'dry17e', 'rap6dz', '1vr2i62', '1di91co', '1weovcv', 'vycvye', 'xg7qb6', '12ry1x4', '1vw00r9', '1km01rz', '1e12hpb', '1ap3f5f', 'g5u3hq', 'jszv4p', '1wckmj3', '151evjq', 'vgo8tl', 'jaclot', '1xtz0na', '1nhn67d', 'z5nfri', '16sdk4m', 'f6raob', '89cxkt', 'skktue', '1krmz66', '9e9v4v', 'cnav38', '1p9besi', 'w0sv13', 'jmbnb9', '1cmqh7y', 'g5qtse', 'h0tcn0', 'x3ky0k', '1uefewa', '1x3ewt1', '1t71ar', '1mndu7q']); // фразы, которых нет в озвучке старой энциклопедии: лежат в vo/ этой версии
 let voEl = null, voAudio = null;
 function speak(textOrEl, el) {
   const t = norm(typeof textOrEl === 'string' ? textOrEl : textOrEl.innerHTML); el = el || (typeof textOrEl === 'string' ? null : textOrEl);
@@ -268,13 +268,16 @@ const ORG = {
   sneeze: { name: 'Чих и кашель', col: '#8fc6e8', game: 'Будь здоров' },
   spine: { name: 'Спинной мозг', col: '#e9a3b5', game: 'Горячо!' },
   hormones: { name: 'Гормоны', col: '#f3a960', game: 'Почтальон' },
+  balance: { name: 'Равновесие', col: '#e9c6a0', game: 'Канатоходец' },
+  tonsils: { name: 'Миндалины', col: '#ec8f98', game: 'Ворота' },
+  temp: { name: 'Температура', col: '#e8574a', game: 'Термостат' },
 };
 const CHAPTERS = [
   { id: 'inside', name: 'Внутри', sub: 'Органы, которые работают без остановки', pages: ['heart', 'lungs', 'stomach', 'brain', 'gut', 'liver', 'kidneys'], tab: '#e2585b' },
   { id: 'move', name: 'Опора и движение', sub: 'Кости держат, мышцы двигают, зубы жуют', pages: ['bones', 'muscles', 'joints', 'teeth'], tab: '#f3d27a' },
   { id: 'senses', name: 'Органы чувств', sub: 'Как мы видим, слышим и чувствуем', pages: ['eye', 'ear', 'tongue', 'skin'], tab: '#8fc6e8' },
-  { id: 'guard', name: 'Защита', sub: 'Кровь, лимфоузлы, чих и борьба с микробами', pages: ['blood', 'germs', 'lymph', 'sneeze'], tab: '#9ed39a' },
-  { id: 'control', name: 'Управление', sub: 'Нервы и гормоны передают сигналы, сон даёт отдых', pages: ['nerves', 'spine', 'hormones', 'sleep'], tab: '#c9a7e8' },
+  { id: 'guard', name: 'Защита', sub: 'Кровь, лимфоузлы, жар и борьба с микробами', pages: ['blood', 'germs', 'lymph', 'tonsils', 'sneeze', 'temp'], tab: '#9ed39a' },
+  { id: 'control', name: 'Управление', sub: 'Сигналы тела, равновесие и сон', pages: ['nerves', 'spine', 'hormones', 'balance', 'sleep'], tab: '#c9a7e8' },
 ];
 let chap = CHAPTERS[0];
 const QUIZZES = [
@@ -340,6 +343,9 @@ const SUPER = {
   tongue: 'Вкусовые почки живут всего около двух недель, а потом на их месте вырастают новые!',
   skin: 'Каждую минуту с кожи слетают десятки тысяч старых клеток. Часть домашней пыли — это наша кожа!',
   blood: 'Если вытянуть все сосуды одного человека в одну линию, она обогнёт Землю два раза!',
+  balance: 'Фигуристы и балерины тренируются так, что после вращений голова у них почти не кружится: мозг учится не замечать лишние сигналы.',
+  tonsils: 'Миндалины есть не только в горле: ещё одна прячется за носом. Её называют аденоидом.',
+  temp: 'Больше половины энергии из еды тело тратит просто на то, чтобы держать тебя тёплым.',
   hormones: 'Гормон сна мелатонин выделяется в темноте. Поэтому яркий экран перед сном мешает уснуть: мозг думает, что ещё день!',
   spine: 'Спинной мозг взрослого длиной около 45 сантиметров, а толщиной примерно с палец!',
   sneeze: 'Некоторые люди чихают, когда выходят на яркое солнце. Это называется световой чихательный рефлекс, и он передаётся по наследству!',
@@ -402,6 +408,18 @@ const ORGQ = {
     { q: 'Зачем при болезни поднимается температура?', o: ['Микробам труднее размножаться', 'Чтобы было теплее', 'Просто так'], a: 0, why: 'При высокой температуре микробам труднее размножаться.' },
     { q: 'Что смывает микробов с рук?', o: ['Вода с мылом', 'Ветер', 'Песок'], a: 0, why: 'Мыло с водой смывает микробов с кожи.' },
     { q: 'Все ли микробы вредные?', o: ['Да, все', 'Нет, есть и полезные'], a: 1, why: 'Не все: в кишечнике живут полезные бактерии.' } ],
+  balance: [
+    { q: 'Где находится орган равновесия?', o: ['В пятке', 'Глубоко в ухе', 'В животе'], a: 1, why: 'Вестибулярный аппарат спрятан глубоко в ухе.' },
+    { q: 'Почему после карусели кружится голова?', o: ['Жидкость в каналах уха ещё крутится', 'Устали глаза', 'Закончился воздух'], a: 0, why: 'Жидкость в каналах продолжает двигаться и после остановки.' },
+    { q: 'Почему с закрытыми глазами труднее стоять на одной ноге?', o: ['Мозг не получает сигнал от глаз', 'Уши перестают слышать', 'Ноги слабеют'], a: 0, why: 'Мозг сверяет сигналы от ушей, глаз и мышц. Без глаз один сигнал пропадает.' } ],
+  tonsils: [
+    { q: 'Где находятся миндалины?', o: ['По бокам горла', 'В животе', 'На коленках'], a: 0, why: 'Миндалины — два комочка по бокам горла.' },
+    { q: 'Чем заняты миндалины?', o: ['Помогают жевать', 'Встречают микробов на входе', 'Делают слюну'], a: 1, why: 'Миндалины — сторожевые посты: первыми встречают микробов.' },
+    { q: 'Почему при ангине больно глотать?', o: ['Миндалины опухли, воюя с микробами', 'Язык устал', 'Растут зубы'], a: 0, why: 'Миндалины краснеют и опухают, когда воюют с микробами.' } ],
+  temp: [
+    { q: 'Какая обычная температура тела?', o: ['Около 30 градусов', 'Около 36,6 градуса', 'Около 40 градусов'], a: 1, why: 'Обычная температура тела — около 36,6 градуса.' },
+    { q: 'Зачем телу пот?', o: ['Чтобы охладиться', 'Чтобы согреться', 'Чтобы расти'], a: 0, why: 'Пот испаряется с кожи и охлаждает тело.' },
+    { q: 'Зачем мы дрожим от холода?', o: ['Мышцы так греют тело', 'Так страшно', 'Так крепнут кости'], a: 0, why: 'Когда мышцы мелко сокращаются, они выделяют тепло.' } ],
   hormones: [
     { q: 'Как гормоны попадают к органам?', o: ['По нервам', 'С кровью', 'По воздуху'], a: 1, why: 'Гормоны разносит кровь.' },
     { q: 'Какой гормон выделяется, когда страшно?', o: ['Адреналин', 'Мелатонин', 'Гормон роста'], a: 0, why: 'Когда страшно, выделяется адреналин.' },
@@ -620,9 +638,9 @@ const bodyPath = g => { // единый силуэт: голова, шея, ту
 };
 // где органы на теле (центр и размер для касаний)
 const SPOT = { brain: [0, -402, 36, 26], lungs: [0, -282, 48, 46], heart: [12, -268, 22, 22], stomach: [14, -212, 28, 24], bones: [-28, -110, 24, 70],
-  muscles: [92, -262, 14, 34], eye: [15, -378, 10, 9], ear: [-42, -386, 9, 13], tongue: [0, -366, 13, 9], skin: [-92, -215, 14, 30], blood: [-36, -230, 16, 18], germs: [92, -178, 14, 12], lymph: [-9, -348, 8, 9], sneeze: [0, -381, 8, 7], spine: [0, -250, 7, 46], hormones: [0, -341, 10, 6],
+  muscles: [92, -262, 14, 34], eye: [15, -378, 10, 9], ear: [-42, -386, 9, 13], tongue: [0, -366, 13, 9], skin: [-92, -215, 14, 30], blood: [-36, -230, 16, 18], germs: [92, -178, 14, 12], lymph: [-9, -348, 8, 9], sneeze: [0, -381, 8, 7], spine: [0, -250, 7, 46], hormones: [0, -341, 10, 6], balance: [42, -386, 9, 12], tonsils: [12, -360, 8, 6], temp: [-62, -296, 7, 12],
   gut: [-2, -170, 26, 18], liver: [-22, -232, 20, 11], kidneys: [30, -190, 9, 12], joints: [28, -72, 12, 12], teeth: [0, -368, 12, 7], nerves: [-90, -262, 11, 30], sleep: [0, -380, 30, 10] };
-const SIDE = { brain: -1, lungs: -1, heart: 1, stomach: 1, bones: -1, muscles: 1, eye: 1, ear: -1, tongue: 1, skin: -1, blood: -1, germs: 1, lymph: -1, sneeze: 1, spine: 1, hormones: -1, gut: -1, liver: -1, kidneys: 1, joints: 1, teeth: -1, nerves: -1, sleep: 1 };
+const SIDE = { brain: -1, lungs: -1, heart: 1, stomach: 1, bones: -1, muscles: 1, eye: 1, ear: -1, tongue: 1, skin: -1, blood: -1, germs: 1, lymph: -1, sneeze: 1, spine: 1, hormones: -1, balance: 1, tonsils: 1, temp: -1, gut: -1, liver: -1, kidneys: 1, joints: 1, teeth: -1, nerves: -1, sleep: 1 };
 const FIGORG = ['lungs', 'heart', 'stomach', 'brain']; // нарисованы на фигуре в главе «Внутри», без кольца
 function drawBodyFigure(g, opts = {}) {
   piece(g, bodyPath, SKIN, { hl: false, sx: 4, sy: 6, blur: 7 });
@@ -672,6 +690,9 @@ const FACTS = {
   tongue: ['Язык различает пять вкусов: <b>сладкий, солёный, кислый, горький</b> и <b>умами</b> — так японцы назвали вкус бульона, сыра и грибов.', 'На языке тысячи <b>вкусовых почек</b>, спрятанных в маленьких бугорках.', 'Большую часть вкуса нам подсказывает <b>нос</b>: при насморке еда кажется почти безвкусной.', 'Язык — это несколько мышц. Он помогает <b>говорить</b>, жевать и глотать.', 'Нос различает <b>тысячи</b> запахов. Запах подсказывает, свежая ли еда.'],
   skin: ['Кожа — самый большой орган тела: у взрослого она весит около <b>4 кг</b>.', 'Кожа чувствует <b>касание, тепло, холод и боль</b>. Больше всего чувствительных точек на <b>кончиках пальцев</b> и губах.', 'Кожа всё время обновляется: старые клетки отшелушиваются, а на их место приходят новые. Верхний слой меняется примерно за <b>месяц</b>.', 'В коже есть <b>потовые железы</b>: в жару они выделяют пот, и он охлаждает тело.', 'Цвет кожи зависит от <b>меланина</b>. На солнце его становится больше — так появляется загар.'],
   blood: ['У взрослого около <b>5 литров</b> крови.', '<b>Эритроциты</b> разносят кислород, <b>лейкоциты</b> ловят микробов, а <b>тромбоциты</b> закрывают ранку.', 'Кровь обегает всё тело примерно за <b>минуту</b>.', 'Кровь красная из-за <b>гемоглобина</b>: он сидит в эритроцитах и держит кислород.', 'Самые тонкие сосуды, <b>капилляры</b>, тоньше волоса.'],
+  balance: ['За <b>равновесие</b> отвечает вестибулярный аппарат. Он спрятан глубоко в ухе, рядом с улиткой.', 'В нём три крошечных <b>полукружных канала</b> с жидкостью. Повернёшь голову — жидкость сдвинется, и мозг узнает, куда ты повернулся.', 'Мозг сверяет три сигнала: от <b>ушей</b>, от <b>глаз</b> и от мышц ног. Поэтому с закрытыми глазами стоять на одной ноге труднее.', 'Если долго кружиться, жидкость в каналах крутится и после остановки. Вот почему <b>кружится голова</b>.', 'В машине глаза видят неподвижный салон, а уши чувствуют движение. Мозг путается — так начинается <b>укачивание</b>.'],
+  tonsils: ['<b>Миндалины</b> — два комочка по бокам горла. Их видно, если широко открыть рот и сказать «А-а-а».', 'Миндалины — <b>сторожевые посты</b> на входе в тело. Они первыми встречают микробов, которые попадают с едой и воздухом.', 'Внутри миндалин живут <b>лейкоциты</b>. Они запоминают микробов, чтобы в следующий раз справиться быстрее.', 'Когда миндалины воюют с микробами, они краснеют и опухают, и <b>больно глотать</b>. Это ангина, её лечит врач.', 'У детей миндалины <b>крупнее</b>, чем у взрослых: в детстве тело знакомится с множеством новых микробов.'],
+  temp: ['Обычная температура тела — около <b>36,6 градуса</b>. Тело держит её и в жару, и в мороз.', 'Термостат тела — в мозге. Отдел мозга <b>гипоталамус</b> следит за температурой, как кондиционер.', 'Жарко — кожа краснеет и выделяет <b>пот</b>. Пот испаряется и охлаждает тело.', 'Холодно — мышцы мелко сокращаются, и ты <b>дрожишь</b>. Дрожь греет, а от «гусиной кожи» волоски встают дыбом.', 'При болезни мозг сам поднимает температуру: <b>жар</b> мешает микробам размножаться и помогает защите.'],
   hormones: ['<b>Гормоны</b> — вещества-письма. Их делают <b>железы</b> и отправляют с кровью к нужным органам.', 'Нервы передают сигнал за доли секунды, а гормоны работают <b>медленнее, но дольше</b>: часами, днями и даже годами.', 'Когда страшно, надпочечники выпускают <b>адреналин</b>: сердце бьётся чаще, и тело готово бежать или защищаться.', 'Гормон роста помогает тебе <b>расти</b>. Больше всего его выделяется ночью, во сне.', '<b>Щитовидная железа</b> на шее похожа на бабочку. Её гормоны решают, как быстро работает весь организм.'],
   spine: ['<b>Спинной мозг</b> — толстый пучок нервов внутри позвоночника. Он соединяет головной мозг со всем телом.', 'Его берегут <b>позвонки</b> — косточки позвоночника. В каждом есть дырочка, и через них, как через бусины, проходит спинной мозг.', 'Некоторые команды спинной мозг отдаёт <b>сам</b>, не спрашивая голову. Это <b>рефлексы</b>: например, отдёрнуть руку от горячего.', 'Рефлекс срабатывает за <b>доли секунды</b> — раньше, чем ты успеешь почувствовать боль и подумать.', 'Врач стучит молоточком под коленку, и нога сама подпрыгивает. Это <b>коленный рефлекс</b>: так проверяют, хорошо ли работают нервы.'],
   sneeze: ['Чих — это <b>защитный рефлекс</b>: нос выстреливает воздухом пыль, пыльцу и микробов, которые туда попали.', 'Капельки при чихании разлетаются <b>на несколько метров</b>. Поэтому чихать нужно в <b>локоть</b> или платок, а не в ладонь.', 'Когда чихаешь, <b>глаза закрываются сами</b>: так устроен этот рефлекс.', 'Кашель чистит <b>горло и бронхи</b>. Там есть слизь и крошечные <b>реснички</b>: как щётки, они гонят пыль и микробов наверх.', 'Если еда попала не в то горло, кашель выбрасывает её обратно. Это тоже <b>рефлекс</b>, он бережёт лёгкие.'],
@@ -890,7 +911,7 @@ function drawPage(t) {
   const k = rise(t / .85);
   ctx.save(); ctx.translate(cx, cy + 55 * s * .5); ctx.scale(s, s * k); ctx.translate(0, -55 * .5);
   if (cur === 'bones') { drawSkull(ctx, 0, -6, .9); }
-  else ({ lungs: drawLungs, heart: g => drawHeart(g, Math.max(0, Math.sin(now() / 1000 * 7.5)) ** 8), stomach: drawStomach, brain: drawBrain, muscles: drawMuscle, eye: g => drawEyeBig(g, .45 + Math.sin(now() / 1000 * 1.3) * .25), ear: drawEarBig, tongue: drawTongue, skin: drawSkin, blood: drawBlood, germs: g => drawGerms(g, now() / 1000), gut: drawGut, teeth: drawTeeth, nerves: g => drawNerves(g, now() / 1000), liver: drawLiver, kidneys: drawKidneys, joints: drawJoints, sleep: g => drawSleep(g, now() / 1000), lymph: g => { whiteCell(g, -16, 30, 16, now() / 1000); germ(g, 18, 26, 9, now() / 1000); }, sneeze: g => { germ(g, 0, 28, 12, now() / 1000); }, spine: g => { for (let i = 0; i < 6; i++) piece(g, gg => rr(gg, -14, i * 14, 28, 11, 4), BONE, { lw: 1.2 }); }, hormones: g => { piece(g, gg => rr(gg, -30, 10, 60, 40, 5), '#fff8ea', { lw: 1.3 }); } })[cur](ctx);
+  else ({ lungs: drawLungs, heart: g => drawHeart(g, Math.max(0, Math.sin(now() / 1000 * 7.5)) ** 8), stomach: drawStomach, brain: drawBrain, muscles: drawMuscle, eye: g => drawEyeBig(g, .45 + Math.sin(now() / 1000 * 1.3) * .25), ear: drawEarBig, tongue: drawTongue, skin: drawSkin, blood: drawBlood, germs: g => drawGerms(g, now() / 1000), gut: drawGut, teeth: drawTeeth, nerves: g => drawNerves(g, now() / 1000), liver: drawLiver, kidneys: drawKidneys, joints: drawJoints, sleep: g => drawSleep(g, now() / 1000), lymph: g => { whiteCell(g, -16, 30, 16, now() / 1000); germ(g, 18, 26, 9, now() / 1000); }, sneeze: g => { germ(g, 0, 28, 12, now() / 1000); }, spine: g => { for (let i = 0; i < 6; i++) piece(g, gg => rr(gg, -14, i * 14, 28, 11, 4), BONE, { lw: 1.2 }); }, hormones: g => { piece(g, gg => rr(gg, -30, 10, 60, 40, 5), '#fff8ea', { lw: 1.3 }); }, balance: g => { for (const [x, y, r] of [[-12, 22, 12], [12, 26, 11], [0, 44, 10]]) { g.strokeStyle = '#c99f74'; g.lineWidth = 6; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); } }, tonsils: g => { piece(g, gg => gg.ellipse(-20, 30, 12, 18, 0, 0, 7), '#ec8f98', { lw: 1.3 }); piece(g, gg => gg.ellipse(20, 30, 12, 18, 0, 0, 7), '#ec8f98', { lw: 1.3 }); }, temp: g => { piece(g, gg => rr(gg, -8, 0, 16, 70, 8), '#fbf6ec', { lw: 1.3 }); piece(g, gg => gg.arc(0, 72, 13, 0, 7), '#e8574a', { lw: 1.3 }); } })[cur](ctx);
   ctx.restore();
 }
 
@@ -1548,6 +1569,133 @@ GAMES.hormones = {
   bot(g) { if (!g.cur || g.cur.t < .4) return null; const c = this.lay().cards[LETTERS[g.cur.k].to]; return [c.x, c.y]; },
 };
 
+// ── Равновесие: канатоходец качается, тапом наклоняй его обратно ──
+GAMES.balance = {
+  init() { return { tilt: 0, v: 0, falls: 0, hold: 0, need: 20, wind: 0, windT: 1.2, fall: 0, push: 0, hint: 'Канатоходец качается. Тапай с той стороны, куда его надо наклонить: слева или справа. Продержись 20 секунд и не упади!' }; },
+  lay() { const A = gArea(); return { y: A.top + A.h * .62, my: A.top + 24 }; },
+  step(g, dt) {
+    g.push = Math.max(0, g.push - dt);
+    setScore(`${Math.floor(g.hold)}/${g.need} с`); if (g.over || g.done) return;
+    if (g.fall > 0) { g.fall -= dt; if (g.fall <= 0) { g.tilt = 0; g.v = 0; } return; }
+    g.windT -= dt; if (g.windT <= 0) { g.windT = 1 + Math.random() * 1.4; g.wind = (Math.random() < .5 ? -1 : 1) * (.25 + Math.min(.45, g.hold * .02) + Math.random() * .25); }
+    g.v += (g.tilt * 1.9 + g.wind) * dt; g.v *= 1 - .5 * dt; g.tilt += g.v * dt; g.hold += dt;
+    if (Math.abs(g.tilt) > 1) { g.falls++; g.fall = 1.1; sfx.bad(); vib([60, 30, 60]); float('Упал! Встаём и дальше', VW / 2, this.lay().y - 170, '#a3341f');
+      if (g.falls >= 4) { g.done = true; endGame(0, `Падений: <b>${g.falls}</b>.<br>Наклоняй канатоходца заранее, пока он только начал крениться.`); } return; }
+    if (g.hold >= g.need) { g.done = true; endGame(g.falls === 0 ? 3 : g.falls === 1 ? 2 : 1, `Продержался <b>${g.need} секунд</b>, падений: ${g.falls}.<br>Так работает равновесие: уши чувствуют наклон, мозг сразу велит мышцам выпрямиться.`); }
+  },
+  tapAt(g, x) { if (g.over || g.done || g.fall > 0) return; const s = x < VW / 2 ? -1 : 1; g.v += s * .55; g.push = .25 * s; vib(8); sfx.pop(); },
+  draw(g) {
+    const L = this.lay(), a = g.fall > 0 ? Math.sign(g.tilt || 1) * (1.2 + (1.1 - g.fall) * .8) : g.tilt * .75;
+    // шкала наклона
+    const mw = Math.min(260, VW - 60); piece(ctx, gg => rr(gg, VW / 2 - mw / 2, L.my, mw, 14, 7), '#fff8ea', { lw: 1.2 });
+    ctx.fillStyle = 'rgba(126,186,110,.55)'; ctx.fillRect(VW / 2 - mw * .15, L.my + 3, mw * .3, 8);
+    const nx = VW / 2 + clamp(g.tilt, -1, 1) * mw / 2; ctx.fillStyle = Math.abs(g.tilt) > .7 ? '#c8313d' : INK; ctx.fillRect(nx - 2, L.my - 4, 4, 22);
+    // ветер
+    if (Math.abs(g.wind) > .1 && !g.fall) { ctx.strokeStyle = 'rgba(120,160,200,.6)'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; const d = Math.sign(g.wind);
+      for (let i = 0; i < 3; i++) { const y = L.y - 150 + i * 26, x0 = VW / 2 - d * (90 + ((g.t * 140 + i * 50) % 120)); ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + d * 34, y); ctx.stroke(); } }
+    // канат и столбы
+    ctx.strokeStyle = '#8a5a34'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(8, L.y - 6); ctx.quadraticCurveTo(VW / 2, L.y + 6, VW - 8, L.y - 6); ctx.stroke();
+    // человечек вокруг ступней
+    ctx.save(); ctx.translate(VW / 2, L.y); ctx.rotate(a);
+    piece(ctx, gg => rr(gg, -9, -54, 7, 54, 3), '#3f5f9a', { lw: 1.2 }); piece(ctx, gg => rr(gg, 2, -54, 7, 54, 3), '#3f5f9a', { lw: 1.2 });
+    piece(ctx, gg => rr(gg, -15, -112, 30, 62, 10), '#e8574a', { lw: 1.3 });
+    piece(ctx, gg => gg.arc(0, -128, 15, 0, 7), SKIN, { lw: 1.3 });
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-5, -130, 1.8, 0, 7); ctx.arc(5, -130, 1.8, 0, 7); ctx.fill();
+    piece(ctx, gg => rr(gg, -120, -96, 240, 6, 3), '#c9a27a', { lw: 1.1 });
+    ctx.restore();
+    text(ctx, '← тап', VW * .2, L.y + 60, 15, '#6b4a30', 'center', 900); text(ctx, 'тап →', VW * .8, L.y + 60, 15, '#6b4a30', 'center', 900);
+  },
+  bot(g) { const p = g.tilt + g.v * .35; return p > .12 ? [VW * .2, 300] : p < -.12 ? [VW * .8, 300] : null; },
+};
+
+// ── Миндалины: лови микробов на входе, еду пропускай ──
+const GATE = [
+  { name: 'микроб', germ: 1 },
+  { name: 'хлеб', germ: 0 },
+  { name: 'яблоко', germ: 0 },
+  { name: 'вода', germ: 0 },
+];
+GAMES.tonsils = {
+  init() { return { items: [], sp: .5, ok: 0, need: 15, miss: 0, wrong: 0, catchT: 0, hint: 'В рот летят еда и микробы. Тапай микробов — миндалины их поймают! Еду не трогай, пусть проходит.' }; },
+  lay() { const A = gArea(); return { gy: A.top + A.h * .78, top: A.top + 10 }; },
+  step(g, dt) {
+    const L = this.lay(); g.catchT = Math.max(0, g.catchT - dt);
+    for (const o of g.items) { o.y += o.v * dt; o.t += dt; if (o.caught) o.c += dt; }
+    for (let i = g.items.length - 1; i >= 0; i--) { const o = g.items[i];
+      if (!o.caught && o.y > L.gy) { if (GATE[o.k].germ) { g.miss++; sfx.bad(); vib([40, 30, 40]); float('Микроб проскочил!', VW / 2, L.gy - 80, '#a3341f'); } g.items.splice(i, 1); }
+      else if (o.caught && o.c > .35) g.items.splice(i, 1); }
+    setScore(`${g.ok}/${g.need}`); if (g.over || g.done) return;
+    g.sp -= dt; if (g.sp <= 0) { g.sp = Math.max(.5, 1.1 - g.t * .012) + Math.random() * .35; const germ = Math.random() < .55;
+      g.items.push({ k: germ ? 0 : 1 + (Math.random() * 3 | 0), x: VW / 2 + (Math.random() - .5) * Math.min(220, VW - 90), y: L.top, v: 120 + Math.min(110, g.t * 3), t: 0, c: 0, caught: false }); }
+    if (g.ok >= g.need) { g.done = true; endGame(g.miss + g.wrong <= 1 ? 3 : g.miss + g.wrong <= 3 ? 2 : 1, `Поймано микробов: <b>${g.ok}</b>, пропущено: ${g.miss}.<br>Миндалины — сторожа на входе в горло: они встречают микробов, которые попадают с едой и воздухом.`); }
+    else if (g.miss >= 5) { g.done = true; endGame(0, `Пропущено микробов: <b>${g.miss}</b>.<br>Тапай зелёных микробов, пока они не долетели до горла.`); }
+  },
+  tapAt(g, x, y) { if (g.over || g.done) return; let best = null, bd = 46;
+    for (const o of g.items) { if (o.caught) continue; const d = Math.hypot(o.x - x, o.y - y); if (d < bd) { bd = d; best = o; } }
+    if (!best) return;
+    if (GATE[best.k].germ) { best.caught = true; g.ok++; g.catchT = .3; sfx.ok(); vib(15); }
+    else { g.wrong++; sfx.bad(); float(`Это ${GATE[best.k].name} — пусть проходит`, VW / 2, this.lay().gy - 110, '#a3341f'); } },
+  item(o) { const x = o.x + Math.sin(o.t * 3 + o.x) * 6, y = o.y, s = o.caught ? Math.max(0, 1 - o.c / .35) : 1;
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    if (o.k === 0) { piece(ctx, gg => { for (let i = 0; i < 24; i++) { const a = i / 24 * PI * 2, r = 17 * (1 + .14 * Math.sin(a * 6 + o.t * 3)); i ? gg.lineTo(Math.cos(a) * r, Math.sin(a) * r) : gg.moveTo(r, 0); } gg.closePath(); }, '#8cc56f', { lw: 1.3 });
+      ctx.fillStyle = '#5f9a48'; for (const [a, b] of [[-6, -4], [5, 3], [-2, 7]]) { ctx.beginPath(); ctx.arc(a, b, 2.6, 0, 7); ctx.fill(); }
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-5, -6, 1.8, 0, 7); ctx.arc(4, -6, 1.8, 0, 7); ctx.fill(); }
+    else if (o.k === 1) { piece(ctx, gg => rr(gg, -18, -14, 36, 28, 9), '#e8b56a', { lw: 1.3 }); piece(ctx, gg => rr(gg, -13, -9, 26, 18, 6), '#fbe7bf', { lw: 1, shadow: false }); }
+    else if (o.k === 2) { piece(ctx, gg => gg.arc(0, 2, 15, 0, 7), '#d8343f', { lw: 1.3 }); piece(ctx, gg => gg.ellipse(5, -15, 6, 3, -.5, 0, 7), '#7fae5a', { lw: 1, shadow: false }); }
+    else { piece(ctx, gg => { gg.moveTo(0, -18); gg.quadraticCurveTo(14, 2, 0, 14); gg.quadraticCurveTo(-14, 2, 0, -18); gg.closePath(); }, '#8fc6e8', { lw: 1.3 }); }
+    ctx.restore(); },
+  draw(g) {
+    const L = this.lay(), w = Math.min(300, VW - 40), sw = 1 + (g.catchT > 0 ? .08 : 0);
+    piece(ctx, gg => { gg.moveTo(VW / 2 - w / 2, L.gy + 70); gg.quadraticCurveTo(VW / 2 - w / 2, L.gy - 30, VW / 2, L.gy - 30); gg.quadraticCurveTo(VW / 2 + w / 2, L.gy - 30, VW / 2 + w / 2, L.gy + 70); gg.closePath(); }, '#ec8f98', { lw: 1.4 });
+    piece(ctx, gg => { gg.moveTo(VW / 2 - w * .3, L.gy + 70); gg.quadraticCurveTo(VW / 2 - w * .3, L.gy, VW / 2, L.gy); gg.quadraticCurveTo(VW / 2 + w * .3, L.gy, VW / 2 + w * .3, L.gy + 70); gg.closePath(); }, '#5a1f22', { lw: 1.2, shadow: false });
+    piece(ctx, gg => gg.ellipse(VW / 2, L.gy + 10, 8, 14, 0, 0, 7), '#ec8f98', { lw: 1.1 });
+    for (const s of [-1, 1]) piece(ctx, gg => gg.ellipse(VW / 2 + s * w * .34, L.gy + 30, 22 * sw, 32 * sw, 0, 0, 7), '#e46f7c', { lw: 1.3 });
+    text(ctx, 'миндалины', VW / 2, L.gy + 84, 13, '#6b4a30', 'center', 900);
+    for (const o of g.items) this.item(o);
+  },
+  bot(g) { const L = this.lay(); const o = g.items.filter(o => !o.caught && GATE[o.k].germ && o.y > L.top + 40).sort((a, b) => b.y - a.y)[0]; return o ? [o.x + Math.sin(o.t * 3 + o.x) * 6, o.y] : null; },
+};
+
+// ── Температура: держи 36,6 — жарко потей, холодно дрожи ──
+const WEATHER = [
+  { name: 'Жара', dir: 1, col: '#ffcf5a' }, { name: 'Бег', dir: 1, col: '#f3a960' },
+  { name: 'Мороз', dir: -1, col: '#bfe3f5' }, { name: 'Ветер', dir: -1, col: '#cfe6f5' },
+];
+GAMES.temp = {
+  init() { return { T: 36.6, ev: null, evT: .8, inZone: 0, need: 20, fails: 0, reset: 0, act: 0, actK: 0, hint: 'Держи температуру тела около 36,6. Жарко — жми «Потеть», холодно — жми «Дрожать».' }; },
+  lay() { const A = gArea(); return { tx: VW / 2, ty: A.top + 30, th: A.h * .55 }; },
+  step(g, dt) {
+    g.act = Math.max(0, g.act - dt);
+    setScore(`${Math.floor(g.inZone)}/${g.need} с`); if (g.over || g.done) return;
+    if (g.reset > 0) { g.reset -= dt; if (g.reset <= 0) g.T = 36.6; return; }
+    g.evT -= dt; if (g.evT <= 0) { const prev = g.ev ? g.ev.dir : 0; let k; do k = Math.random() * 4 | 0; while (WEATHER[k].dir === prev && Math.random() < .7); g.ev = { k, r: .35 + Math.min(.35, g.inZone * .015) + Math.random() * .15 }; g.evT = 2.4 + Math.random() * 1.6; }
+    if (g.ev) g.T += WEATHER[g.ev.k].dir * g.ev.r * dt;
+    if (g.T >= 36 && g.T <= 37.2) g.inZone += dt;
+    if (g.T > 38.6 || g.T < 34.8) { g.fails++; g.reset = 1; sfx.bad(); vib([60, 30, 60]); float(g.T > 38 ? 'Перегрев!' : 'Замёрз!', VW / 2, this.lay().ty + 40, '#a3341f');
+      if (g.fails >= 4) { g.done = true; endGame(0, `Сбоев: <b>${g.fails}</b>.<br>Следи за погодой: в жару сразу потей, в мороз сразу дрожи.`); } return; }
+    if (g.inZone >= g.need) { g.done = true; endGame(g.fails === 0 ? 3 : g.fails === 1 ? 2 : 1, `Держал температуру <b>${g.need} секунд</b>, сбоев: ${g.fails}.<br>Так и работает термостат тела: в жару мозг включает пот, в холод — дрожь.`); }
+  },
+  tapAt(g, x) { if (g.over || g.done || g.reset > 0) return; const s = x < VW / 2 ? -1 : 1; g.T += s * .16; g.act = .3; g.actK = s; sfx.pop(); vib(8); },
+  draw(g) {
+    const L = this.lay(), lo = 34.5, hi = 39, yOf = T => L.ty + L.th - (T - lo) / (hi - lo) * L.th;
+    // погода
+    if (g.ev) { const W = WEATHER[g.ev.k], x = VW / 2 - 110, y = L.ty + 40;
+      piece(ctx, gg => tornRect(gg, x - 50, y - 26, 100, 52, 41, 1.5), W.col, { lw: 1.2 }); text(ctx, W.name, x, y - 2, 18, INK, 'center', 900);
+      text(ctx, W.dir > 0 ? 'греет' : 'студит', x, y + 16, 12, '#6b4a30', 'center', 800); }
+    // градусник
+    piece(ctx, gg => rr(gg, L.tx - 14, L.ty, 28, L.th + 10, 14), '#fbf6ec', { lw: 1.3 });
+    ctx.fillStyle = 'rgba(126,186,110,.35)'; ctx.fillRect(L.tx - 10, yOf(37.2), 20, yOf(36) - yOf(37.2));
+    const T = clamp(g.T, lo, hi); ctx.fillStyle = g.T > 37.2 ? '#c8313d' : g.T < 36 ? '#4f8fcf' : '#e8574a'; ctx.fillRect(L.tx - 5, yOf(T), 10, L.ty + L.th + 14 - yOf(T));
+    piece(ctx, gg => gg.arc(L.tx, L.ty + L.th + 24, 22, 0, 7), ctx.fillStyle, { lw: 1.3 });
+    for (let v = 35; v <= 39; v++) { const y = yOf(v); ctx.fillStyle = INK; ctx.fillRect(L.tx + 16, y - 1, 10, 2); text(ctx, String(v), L.tx + 40, y, 12, '#6b4a30', 'center', 800); }
+    text(ctx, g.T.toFixed(1).replace('.', ',') + '°', L.tx + 95, yOf(T), 22, g.T > 37.2 ? '#c8313d' : g.T < 36 ? '#3f6fae' : INK, 'center', 900);
+    if (g.act) { ctx.globalAlpha = g.act / .3; ctx.fillStyle = g.actK < 0 ? '#8fc6e8' : '#f3a960';
+      for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2 + g.t * 3; ctx.beginPath(); ctx.arc(L.tx + Math.cos(a) * 44, L.ty + L.th * .5 + Math.sin(a) * 44, 4, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+    choiceBtns('Потеть', 'Дрожать', '#cfe6f5', '#f6c7bd');
+  },
+  bot(g) { return g.T > 36.95 ? [VW * .25, 600] : g.T < 36.25 ? [VW * .75, 600] : null; },
+};
+
 // ── Кишечник: тапай полезное — оно уйдёт в кровь ──
 const NUTR = [
   { name: 'сахар', good: 1, draw: (g, r) => blob(g, gg => rr(gg, -r * .75, -r * .75, r * 1.5, r * 1.5, 3), '#fffdf6') },
@@ -1901,6 +2049,6 @@ let toastTimer = 0;
 function toast3(s) { const el = document.getElementById('toast3'); el.textContent = s; el.classList.remove('hide'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hide'), 1800); }
 </script>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "papercraft/": "./papercraft/" } }</script>
-<script type="module" src="./pc-world.js?v=2.0.9"></script>
+<script type="module" src="./pc-world.js?v=2.1.0"></script>
 </body>
 </html>

@@ -20,6 +20,7 @@ export const C = {
   germ: '#8cc56f', germD: '#5f9a48', white: '#f4f1ea', whiteD: '#d9d2c4', imm: '#9ed39a',
   moon: '#f5d36a', moonD: '#d9ac3a', night: '#6f80cc', nightD: '#4f5ea8', star: '#fbe9a6',
   thy: '#e98a6e', thyD: '#c4644c', thyL: '#f4b39c', env: '#fbf1dc', envD: '#d9c7a4', seal: '#c8313d',
+  ves: '#efd3ad', vesD: '#c99f74', fluid: '#8fc6e8', ton: '#e46f7c', tonL: '#f3a3ad', tonD: '#b84a58', glass: '#fbf6ec', glassD: '#cfc6b4', mer: '#d8343f', sun: '#ffcf5a', sunD: '#e0a42c',
   air: '#cfe6f5', airD: '#9cc6e2', pollen: '#f5c84a',
   lymph: '#f0dc8c', lymphD: '#cdb35a', node: '#b7d996', nodeD: '#86b468', nodeL: '#d6ecbd',
   tooth: '#fffaf0', toothD: '#e6dcc6', gum: '#ec8f98', gumD: '#c96c78',
@@ -508,7 +509,61 @@ function hormones() {
   return { layers: [L(letter, 0, -1.2), L(gland, 0, 0)], h: 15.6 };
 }
 
-const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine, hormones };
+// ---------- равновесие: три полукружных канала на мешочке, за ними улитка ----------
+const ring = (cx, cy, r, n = 28) => Array.from({ length: n + 1 }, (_, i) => { const a = i / n * Math.PI * 2; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
+function balance() {
+  const snail = piece((g, ink) => {
+    stalk(g, ink, C.brainD, 1.0, 6, 2.2);
+    g.fillStyle = ink(C.brainL); fillPoly(g, tubePoly(Array.from({ length: 40 }, (_, i) => { const a = i / 39 * Math.PI * 4.2, r = 3.6 - i / 39 * 2.6; return [2.2 + Math.cos(a) * r, 8.0 + Math.sin(a) * r]; }), 1.3, 0.7));
+    circ(g, 2.2, 8.0, 1.2);
+  }, 12, 13, 'snail', (P) => P.marks('dot', { color: P2.shade(C.brainD, -0.2), alpha: 0.16, size: 0.04, density: 0.5 }));
+  const canals = piece((g, ink) => {
+    stalk(g, ink, C.vesD, 1.6, 5, -1.0);
+    g.fillStyle = ink(C.ves);
+    fillPoly(g, tubePoly(ring(-3.6, 10.6, 3.0), 0.9, 0.9)); fillPoly(g, tubePoly(ring(1.2, 11.2, 2.6), 0.9, 0.9)); fillPoly(g, tubePoly(ring(-0.8, 7.2, 2.3), 0.9, 0.9));
+    ell(g, -1.0, 7.4, 2.4, 1.9);                                                             // мешочек, на нём сходятся каналы
+    g.fillStyle = ink('#f7e7cd', 'print'); circ(g, -3.6, 10.6, 2.55); circ(g, 1.2, 11.2, 2.15);   // внутри колец — бумага потемнее, не белая
+    g.fillStyle = ink(C.fluid, 'print'); fillPoly(g, tubePoly(ring(-3.6, 10.6, 3.0), 0.32, 0.32)); fillPoly(g, tubePoly(ring(1.2, 11.2, 2.6), 0.32, 0.32));
+    g.fillStyle = ink(C.vesD, 'print'); ell(g, -1.4, 7.6, 0.9, 0.6);
+  }, 16, 16.4, 'canals', (P) => P.marks('dab', { color: P2.shade(C.vesD, -0.3), alpha: 0.16, size: 0.05 }));
+  return { layers: [L(snail, 0.6, -1.0), L(canals, -0.4, 0)], h: 16 };
+}
+
+// ---------- миндалины: тёмное горло, по бокам два розовых комочка на нёбе ----------
+function tonsils() {
+  const throat = piece((g, ink) => {
+    stalk(g, ink, C.mouth, 1.6, 4);
+    g.fillStyle = ink(C.mouth); fillPoly(g, [...bez([-3.6, 3.6], [-3.8, 10.4], [-1.6, 12.2], [0, 12.2], 14), ...bez([0, 12.2], [1.6, 12.2], [3.8, 10.4], [3.6, 3.6], 14)]);
+    g.fillStyle = ink('#7a2c30', 'print'); ell(g, 0, 5.4, 1.8, 1.0);
+  }, 8.6, 12.6, 'throat');
+  const arch = piece((g, ink) => {
+    stalk(g, ink, C.gumD, 1.2, 3, -5.0); stalk(g, ink, C.gumD, 1.2, 3, 5.0);
+    g.fillStyle = ink(C.gum); fillPoly(g, tubePoly(bez([-5.0, 3.0], [-5.6, 13.6], [5.6, 13.6], [5.0, 3.0], 30), 1.4, 1.4));
+    fillPoly(g, tubePoly([[0, 10.8], [0, 8.4]], 1.2, 0.9)); circ(g, 0, 8.2, 0.8);                    // язычок
+    g.fillStyle = ink(C.ton); ell(g, -4.6, 6.6, 1.9, 2.9, 0.1); ell(g, 4.6, 6.6, 1.9, 2.9, -0.1);
+    g.fillStyle = ink(C.tonL); ell(g, -5.0, 7.6, 0.7, 1.0); ell(g, 4.2, 7.6, 0.7, 1.0);
+    g.fillStyle = ink(C.tonD, 'print'); for (const [x, y] of [[-4.2, 5.6], [-4.8, 6.9], [4.9, 5.8], [4.4, 6.9]]) circ(g, x, y, 0.28);   // ямки
+  }, 13.4, 14.4, 'tonsils', (P) => P.marks('dab', { color: P2.shade(C.tonD, -0.3), alpha: 0.14, size: 0.05 }));
+  return { layers: [L(throat, 0, -1.0), L(arch, 0, 0)], h: 14.4 };
+}
+
+// ---------- температура: градусник, за ним солнце ----------
+function temp() {
+  const sun = piece((g, ink) => {
+    stalk(g, ink, C.sunD, 0.9, 9, 1.8);
+    g.fillStyle = ink(C.sun); fillPoly(g, Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2, r = i % 2 ? 2.4 : 3.6; return [1.8 + Math.cos(a) * r, 11.6 + Math.sin(a) * r]; }));
+    g.fillStyle = ink(C.sunD, 'print'); circ(g, 1.8, 11.6, 1.5);
+  }, 12, 15.4, 'sun');
+  const thermo = piece((g, ink) => {
+    stalk(g, ink, C.glassD, 1.4, 2.6, -1.0);
+    g.fillStyle = ink(C.glass); g.beginPath(); g.roundRect(-2.0, 3.6, 2.0, 11.6, 1.0); g.fill(); circ(g, -1.0, 3.4, 1.9);
+    g.fillStyle = ink(C.mer, 'print'); g.fillRect(-1.35, 3.4, 0.7, 7.6); circ(g, -1.0, 3.4, 1.25);
+    g.fillStyle = ink(C.glassD, 'print'); for (let y = 6; y < 14.6; y += 1.2) g.fillRect(-0.6, y, y % 2.4 < 1.2 ? 0.5 : 0.3, 0.16);
+  }, 6.4, 15.6, 'thermo', (P) => P.marks('hatch', { color: P2.shade(C.glassD, -0.3), alpha: 0.12, size: 0.04, angle: 1.57 }));
+  return { layers: [L(sun, 0, -1.0), L(thermo, 0, 0)], h: 15.6 };
+}
+
+const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine, hormones, balance, tonsils, temp };
 export const buildOrgan = (id) => BUILD[id]();
 // для плоских органов на фигуре: те же вырезки без ножек
 export const buildMini = (id) => { NOSTALK = true; try { return BUILD[id](); } finally { NOSTALK = false; } };
