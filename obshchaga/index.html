@@ -1598,11 +1598,13 @@ function start() {
   clearInterval(titleTimer); $('screen').classList.remove('title');
   $('dlg').classList.remove('on'); $('journal').classList.remove('on'); sceneTimers.forEach(clearTimeout); sceneTimers = []; $('night').className = '';
   newNight(); hideScreen(); paused = false;
+  ctr(['obsgo', 'obsnight:' + Math.min(SAVE.night, 99)]);
   toast(`Ночь ${SAVE.night}. Ты в своей комнате (дверь «ТЫ ♥»). Найди девчонок и жми 💋`, 4000);
   setTimeout(() => !paused && toast('Подсказка: каждой нравится своё. Смотри, на что она радуется', 3500), 4500);
 }
 function endNight(kind) {
   S.over = true; paused = true; sEnd(kind);
+  ctr(['obsend:' + kind, 'obshrt:' + Object.keys(SAVE.got).length]);
   const total = Object.keys(SAVE.got).length; SAVE.best = Math.max(SAVE.best || 0, S.tonight);
   if (kind !== 'win') SAVE.night++; persist();
   const T1 = { win: 'ЛЕГЕНДА ОБЩАГИ', morning: 'УТРО', expel: 'ВЫГНАЛИ ДО УТРА', flop: 'НЕ ВСТАЛ 😳' }[kind];
@@ -1826,6 +1828,20 @@ function sndInit() {
   }
 }
 ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, sndInit, { capture: true, passive: true }));
+// ===== Счётчик (друг, msg 3275): открыли / начали / дошли / концовка / свернули — без имён и личных данных.
+// Ключи obs* на воркере друга, страница https://babushka-online.17homosapiens.workers.dev/obsh/stats. Выключен на file:, localhost (кроме ?api=… для проверки).
+const CTR_API = 'https://babushka-online.17homosapiens.workers.dev';
+const ctrApi = () => { const q = location.search.match(/[?&]api=([^&]+)/); return q ? decodeURIComponent(q[1]) : CTR_API; };
+const ctrSeen = {};
+function ctrOn() { return /^https?:/.test(location.protocol) && (/[?&]api=/.test(location.search) || !/^(localhost|127\.|\[::1\]|0\.0\.0\.0)/.test(location.hostname)); }
+function ctr(k, once) { try { const ks = Array.isArray(k) ? k : [k]; if (once) { if (ctrSeen[ks[0]]) return; ctrSeen[ks[0]] = 1; } if (ctrOn()) navigator.sendBeacon(ctrApi() + '/hit', JSON.stringify({ k: ks })); } catch (e) {} }
+(() => {
+  const h = location.hostname, src = /github\.io$/.test(h) ? 'gh' : /itch\.(zone|io)$|hwcdn\.net$/.test(h) ? 'itch' : 'web';
+  const day = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10), ks = ['obsopen', 'obsopen:' + src, 'obsdev:' + (matchMedia('(pointer: coarse)').matches ? 'touch' : 'pc')];
+  try { if (localStorage.getItem('obs-seen') !== day) { localStorage.setItem('obs-seen', day); ks.push('obsuniq'); } } catch (e) {}
+  ctr(ks);
+})();
+document.addEventListener('visibilitychange', () => { if (document.hidden && S && !S.over && !paused) ctr('obsquit:' + Math.min(SAVE.night, 99)); });
 document.addEventListener('visibilitychange', () => { if (!SND.ac) return; if (document.hidden) SND.ac.suspend().catch(() => {}); else SND.ac.resume().catch(() => {}); });
 setInterval(() => { if (SND.ac && SND.ac.state === 'suspended' && !document.hidden) SND.ac.resume().catch(() => {}); }, 2000);
 function sndSet(on) { SND.on = on; try { localStorage.setItem('obsh2-snd', on ? '1' : '0'); } catch (e) {} if (SND.ac) SND.master.gain.setTargetAtTime(on ? .9 : 0, SND.ac.currentTime, .05); }

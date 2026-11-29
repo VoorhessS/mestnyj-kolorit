@@ -697,6 +697,7 @@ function skyCfg(n) {
     wind: n >= 10 ? Math.min(.3 + (n - 10) * .02 + hi * .012, 1.6) : 0, drift: n >= 20 ? Math.min(30 + (n - 20) * 1.5 + hi, 120) : 0 };
 }
 function playSky() {
+  ctr('pango:sky');
   clearTimeout(chestTimer); CH = null; $('chest').classList.add('hide'); ENDLESS = true; LVL = SKY_LVL; $('menu').classList.add('hide'); $('end').classList.add('hide');
   newGame(); CFG = skyCfg(0); st.lvlPlayed = LVL; st.sky = true; audio(); mode = 'play'; hudShow(true); hud();
   float('Небоскрёб: строй, пока есть каски!', CX, st.crane - 250, '#fff', 1);
@@ -1286,6 +1287,7 @@ function stars() { const s = st, g = CFG.goal; return s.people >= g * 22 ? 3 : s
 let endAt = 0;
 function finish(won) {
   mode = 'end'; hudShow(false);
+  if (ENDLESS) ctr('pansky:' + Math.max(st.peak || 0, st.floors.length)); else ctr((won ? 'panwin:' : 'panlose:') + (LVL + 1));
   if (st.cement >= 3) { save.inv.cement = (save.inv.cement || 0) + 1; st.cement = 0; store(); }
   if (ENDLESS) {
     const n = Math.max(st.peak || 0, st.floors.length), rec = save.sky || 0, nr = n > rec; if (nr) { save.sky = n; save.skyPeople = st.people; } store(); if (nr) sfx.win(); else sfx.lose();
@@ -1540,7 +1542,7 @@ function showHouses(d) {
 }
 
 function play(l) {
-  clearTimeout(chestTimer); CH = null; $('chest').classList.add('hide'); ENDLESS = false; LVL = l; $('menu').classList.add('hide'); $('end').classList.add('hide'); newGame(); st.lvlPlayed = l; audio();
+  clearTimeout(chestTimer); CH = null; $('chest').classList.add('hide'); ENDLESS = false; LVL = l; $('menu').classList.add('hide'); $('end').classList.add('hide'); newGame(); st.lvlPlayed = l; audio(); ctr(['pango:lvl', 'panlvl:' + (l + 1)]);
   if (st.snow.lvl) float(st.snow.lvl === 2 ? 'Метель!' : 'Снегопад', CX, st.crane - 260, '#e8f6ff', 1.1);
   if (CFG.sp) { mode = 'intro'; $('iT').textContent = SPINFO[CFG.sp][0]; $('iS').textContent = SPINFO[CFG.sp][1]; $('intro').classList.remove('hide'); }
   else { mode = 'play'; hudShow(true); }
@@ -1865,6 +1867,20 @@ addEventListener('resize', resize); resize();
 streakCheck();
 distChests(); store();
 showMenu();
+// ===== Счётчик (друг, msg 3275): открыли / начали / дошли / концовка / свернули — без имён и личных данных.
+// Ключи pan* на воркере друга, страница https://babushka-online.17homosapiens.workers.dev/panel/stats. Выключен на file:, localhost (кроме ?api=… для проверки).
+const CTR_API = 'https://babushka-online.17homosapiens.workers.dev';
+const ctrApi = () => { const q = location.search.match(/[?&]api=([^&]+)/); return q ? decodeURIComponent(q[1]) : CTR_API; };
+const ctrSeen = {};
+function ctrOn() { return /^https?:/.test(location.protocol) && (/[?&]api=/.test(location.search) || !/^(localhost|127\.|\[::1\]|0\.0\.0\.0)/.test(location.hostname)); }
+function ctr(k, once) { try { const ks = Array.isArray(k) ? k : [k]; if (once) { if (ctrSeen[ks[0]]) return; ctrSeen[ks[0]] = 1; } if (ctrOn()) navigator.sendBeacon(ctrApi() + '/hit', JSON.stringify({ k: ks })); } catch (e) {} }
+(() => {
+  const h = location.hostname, src = /github\.io$/.test(h) ? 'gh' : /itch\.(zone|io)$|hwcdn\.net$/.test(h) ? 'itch' : 'web';
+  const day = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10), ks = ['panopen', 'panopen:' + src, 'pandev:' + (matchMedia('(pointer: coarse)').matches ? 'touch' : 'pc')];
+  try { if (localStorage.getItem('pan-seen') !== day) { localStorage.setItem('pan-seen', day); ks.push('panuniq'); } } catch (e) {}
+  ctr(ks);
+})();
+document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && st && !st.done) ctr(ENDLESS ? 'panquit:sky' : 'panquit:' + (LVL + 1)); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (mode === 'play' && st && !st.done) showMenu(); try { ac && ac.suspend(); } catch (e) {} return; }
   try { ac && ac.resume(); } catch (e) {}
