@@ -27,7 +27,7 @@ import * as THREE from 'three';
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
-import { createHarness, MOODS } from './harness.js?v=0.4';
+import { createHarness, MOODS } from './harness.js?v=0.5';
 try { await Promise.all([document.fonts.load('800 40px Rubik'), document.fonts.load('600 40px Rubik')]); } catch (e) { /* the print falls back to Arial */ }
 
 const C = {
@@ -173,14 +173,26 @@ const [trPts, trPaint] = P2.drawnPiece((g, ink) => {
   g.fillStyle = ink('#c9d0c8', 'print');
   for (let y = 13.2; y < 18.4; y += 0.85) g.fillRect(-1.05, y, 2.1, 0.28);
 }, { w: 11, h: 20.5, res: 50, name: 'trachea' });
-// diaphragm: a wide low dome of muscle with a pale tendon in the middle
+// diaphragm: a DOUBLE dome of muscle, a hump under each lung and a dip in the middle where the heart rests on the
+// pale central tendon; muscle fibres run from the rim up toward the tendon
+const DIA_W = 27;
+const diaProf = (x, k = 1) => { const ax = Math.abs(x), hump = Math.max(0, Math.cos(((ax - 7.2) / 6.2) * Math.PI / 2)) ** 1.3, env = Math.max(0, 1 - (ax / (DIA_W / 2)) ** 6);
+  return env * (1.7 + 3.1 * hump) * k; };
+const diaLine = (k, w = DIA_W) => { const p = [[-w / 2, 0], [w / 2, 0]]; for (let i = 40; i >= 0; i--) { const x = (i / 40 - 0.5) * w; p.push([x, diaProf(x * DIA_W / w, k)]); } return p; };
 const [diaPts, diaPaint] = P2.drawnPiece((g, ink) => {
-  const dome = (w, h) => { const p = [[-w / 2, 0], [w / 2, 0]]; for (let i = 0; i <= 30; i++) { const a = i / 30 * Math.PI; p.push([Math.cos(a) * w / 2, Math.sin(a) * h * (1 + 0.12 * Math.sin(a * 3))]); } return p; };
-  g.fillStyle = ink(C.muscle); fillPoly(g, dome(26, 2.4));
-  g.fillStyle = ink(C.muscleL); fillPoly(g, dome(21, 1.9).map(([x, y]) => [x, y * 0.92]));
-  g.fillStyle = ink(C.tendon); g.beginPath(); g.ellipse(0.8, 0.2, 4.6, 1.5, 0, 0, 7); g.fill();
-}, { w: 27, h: 3.2, res: 40, name: 'diaphragm' });
-const diaPrint = (P) => { diaPaint(P); P.marks('hatch', { color: P2.shade(C.muscle, -0.35), alpha: 0.35, size: 0.12, angle: 1.1 }); P.rim(); };
+  g.fillStyle = ink(C.muscle); fillPoly(g, diaLine(1));
+  g.fillStyle = ink(C.muscleL); fillPoly(g, diaLine(0.8, DIA_W * 0.86));
+  g.fillStyle = ink(C.tendon); g.beginPath();                                   // the central tendon: a pale trefoil
+  for (const [cx, cy, rx, ry] of [[0.6, 0.85, 2.6, 0.95], [-1.7, 0.7, 1.7, 0.8], [2.9, 0.7, 1.7, 0.8]]) { g.moveTo(cx + rx, cy); g.ellipse(cx, cy, rx, ry, 0, 0, 7); }
+  g.fill();
+}, { w: DIA_W + 1, h: 5.6, res: 40, name: 'diaphragm' });
+const diaPrint = (P) => { diaPaint(P);
+  P.draw((g) => {                                                               // fibres: from the rim toward the tendon
+    g.strokeStyle = P2.rgba(P2.shade(C.muscle, -0.4), 0.42); g.lineWidth = 0.07; g.lineCap = 'round';
+    for (let i = 0; i <= 34; i++) { const x = (i / 34 - 0.5) * (DIA_W - 1.2), top = diaProf(x) * 0.94, tx = 0.6 + (x - 0.6) * 0.42;
+      if (Math.abs(x) < 3.6) continue; g.beginPath(); g.moveTo(x, top); g.quadraticCurveTo(x * 0.85, top * 0.55, tx + Math.sign(x) * 2.4, 0.5); g.stroke(); }
+  });
+  P.rim(); };
 // a rib: a curved bone band with a pale cartilage end
 function ribPiece(k, side) {
   return P2.drawnPiece((g, ink) => {
@@ -302,6 +314,10 @@ const flagL = flagPts.map(([x, y]) => [-x, y]).reverse();
 const flagPaintL = (str, col) => (P) => { const { g } = P; P.fill('#8a5a36'); P.layer((gg) => { fillPoly(gg, [[-0.22, 5.6], [-5.4, 5.6], [-4.6, 6.6], [-5.4, 7.6], [-0.22, 7.6]]); }, col, { rim: 0.5 }); P.draw(() => text(g, str, -2.55, 6.6, 0.95, C.cream, 700)); P.rim(); };
 props.flags.push(H.popup(flagL, flagPaintL('Артерия', C.art), { x: 9.6, z: 10.5, yaw: -0.15, order: 1.5 }));   // the cloth points inward: it stays in a tall frame
 props.flags.push(H.popup(flagPts, flagPaint('Вена', C.vein), { x: -9.6, z: 10.5, yaw: 0.15, order: 1.5 }));
+// a pennant naming the diaphragm: low, in front of its left hump, the cloth pointing in toward the middle
+const diaFlagPts = [[-0.22, 0], [0.22, 0], [0.22, 2.5], [7.0, 2.5], [6.2, 3.3], [7.0, 4.1], [0.22, 4.1], [0.22, 4.4], [-0.22, 4.4]];
+props.diaFlag = H.popup(diaFlagPts, (P) => { const { g } = P; P.fill('#8a5a36'); P.layer((gg) => { fillPoly(gg, [[0.22, 2.5], [7.0, 2.5], [6.2, 3.3], [7.0, 4.1], [0.22, 4.1]]); }, C.tendon, { rim: 0.5 }); P.draw(() => text(g, 'Диафрагма', 3.35, 3.3, 0.9, C.muscle, 700)); P.rim(); },
+  { x: -10.6, z: DIA_Z + 0.9, yaw: 0.06, order: 1.9, level: true });
 props.kid = H.popup(kidPts, kidPrint, { x: -0.4, z: 10.5, yaw: 0, order: 1.2 });
 const tukDeck = new THREE.Group(); tukDeck.position.set(0, 0, 0.14); heartCard.add(tukDeck);
 const tukA = bubblePts(3.6, 2.8, 1.2), tukB = bubblePts(3.6, 2.8, -1.2);
@@ -379,7 +395,7 @@ H.onStep((t, dt) => {
     c.g.rotation.x = (1 - up) * Math.PI / 2; c.g.visible = up > 0.02;
     c.o.visible = onArt; c.v.visible = !onArt;
   }
-  for (const h of PROP_HINGES) h.group.visible = h.p > 0.03 || h.open > 0;
+  for (const h of [...PROP_HINGES, props.diaFlag]) h.group.visible = h.p > 0.03 || h.open > 0;
   for (const b of props.tuk) {
     if (b.closeAt > 0 && t >= b.closeAt) { b.closeAt = -1; b.target = 0; }
     b.v += ((b.target - b.p) * 240 - b.v * 15) * dt; b.p = Math.max(0, Math.min(1.12, b.p + b.v * dt));
