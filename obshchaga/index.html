@@ -1082,10 +1082,10 @@ function updFan(e, dt) {
   if (e.state === 'cling') return followTrail(e, hero.follower ? 18 : 9, dt);
   const d = dist(e, hero), safe = inRoom(hero, 'hero');
   if (hero.follower && e.state !== 'chase' && d < 72 && !(e.jealT > S.min - 20) && los(e.x, e.y - 6, hero.x, hero.y - 6)) {
-    e.jealT = S.min; toast(`😒 ${e.name}: «${pick([ln('Ах вот ты с кем… Ну-ну.', "Oh, so that's who you're with… Well, well."), ln('Мог бы и со мной пойти 😤', "You could've gone with me 😤"), ln('Иди-иди. Я всё запомнила!', "Go on, go. I'll remember this!"), ln('Ой, какие мы занятые 🙄', "Oh, aren't we busy 🙄")])}»`);
+    e.jealT = S.min; toast(`😒 ${e.name}: ${ln('«', '“')}${pick([ln('Ах вот ты с кем… Ну-ну.', "Oh, so that's who you're with… Well, well."), ln('Мог бы и со мной пойти 😤', "You could've gone with me 😤"), ln('Иди-иди. Я всё запомнила!', "Go on, go. I'll remember this!"), ln('Ой, какие мы занятые 🙄', "Oh, aren't we busy 🙄")])}${ln('»', '”')}`);
   }
   if (e.state !== 'chase' && e.sulk <= 0 && !(S.fanGrace > 0) && !hero.cling && !hero.follower && !safe && d < 72 && los(e.x, e.y - 6, hero.x, hero.y - 6)) {
-    e.state = 'chase'; e.repath = 0; sGiggle(e.f); toast(`💘 ${e.name}: «${pick(e.f.spot)}»`);
+    e.state = 'chase'; e.repath = 0; sGiggle(e.f); toast(`💘 ${e.name}: ${ln('«', '“')}${pick(e.f.spot)}${ln('»', '”')}`);
   }
   if (e.state === 'chase') {
     if (safe || d > 140 || hero.cling || hero.follower) { e.state = 'idle'; e.path = []; return; }
