@@ -255,6 +255,7 @@ addEventListener('DOMContentLoaded', () => { trTree(document.documentElement); s
   <button id="age16-ok" style="font:bold 18px monospace;color:#fff;background:#2a2a34;border:2px solid #e33;border-radius:8px;padding:12px 28px">МНЕ ЕСТЬ 16 ▶</button>
 </div>
 <script>(function () { var g = document.getElementById('age16'); try { if (localStorage.getItem('strel-16')) return; } catch (e) {}
+  if (typeof LANG !== 'undefined' && LANG === 'en') { g.children[1].innerHTML = 'The game contains violence: shooting at mutants and armed people.<br>The world, characters and events are fictional.'; document.getElementById('age16-ok').textContent = "I'M 16 OR OLDER ▶"; }   // друг: экран 16+ в английском был на русском
   g.style.display = 'flex'; var ok = function (e) { e.stopPropagation(); e.preventDefault(); try { localStorage.setItem('strel-16', '1'); } catch (x) {} if (g.parentNode) g.remove(); }; var bt = document.getElementById('age16-ok'); ['click', 'touchend', 'pointerup'].forEach(function (t) { bt.addEventListener(t, ok, true); }); ['touchstart', 'pointerdown', 'mousedown'].forEach(function (t) { g.addEventListener(t, function (e) { e.stopPropagation(); }, true); }); })();</script>
 <div id="pad" class="ctl" data-z="pad">
   <svg viewBox="0 0 150 150" data-z="pad">
