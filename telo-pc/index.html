@@ -1,195 +1,1686 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#c9b18c">
-<title>Твоё тело — плакат-раскладушка</title>
-<link rel="icon" type="image/png" href="favicon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#6b4f35">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Бумажное тело">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Бумажное тело — книжка-раскладушка</title>
 <style>
-  @font-face { font-family: Rubik; src: url(fonts/rubik-cyr.woff2) format('woff2'); unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; font-weight: 300 900; font-display: block; }
-  @font-face { font-family: Rubik; src: url(fonts/rubik-lat.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; font-weight: 300 900; font-display: block; }
-  :root { --ink: #3d1a14; --red: #a52331; --cream: #fbf1dc; --edge: #5a3020; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #c9b18c; font-family: Rubik, Arial, sans-serif; color: var(--ink); -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-  canvas { display: block; touch-action: none; }
-  button { font: inherit; color: inherit; cursor: pointer; }
-  .hide { display: none !important; }
-
-  /* обложка, пока бумага складывается */
-  #cover { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: var(--paper, #f3e2c6) #f3e2c6; transition: opacity .6s, transform .6s; }
-  #cover.gone { opacity: 0; transform: translateY(-30px); pointer-events: none; }
-  #cover h1 { margin: 0; font-size: 34px; font-weight: 800; color: var(--red); letter-spacing: .01em; text-align: center; line-height: 1.05; }
-  #cover p { margin: 0; font-size: 15px; opacity: .7; }
-
-  /* верхняя полоска */
-  #top { position: fixed; z-index: 20; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 10px) 12px 0; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
-  #top > * { pointer-events: auto; }
-  .chip { display: flex; align-items: center; gap: 6px; padding: 7px 12px 7px 9px; background: var(--paper) #fbf1dc; border-radius: 4px 14px 4px 14px; font-weight: 700; font-size: 15px;
-    box-shadow: inset 1px 1px 0 rgba(255,250,236,.9), 0 0 0 1.2px var(--edge), 2px 3px 0 rgba(90,40,24,.25); text-decoration: none; color: var(--ink); }
-
-
-  /* бумажный лист снизу */
-  #sheetWrap { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; pointer-events: none; }
-  #sheetWrap::before { content: ""; position: absolute; left: 0; right: 0; top: -14px; height: 22px; background: linear-gradient(to top, rgba(70,24,14,.22), rgba(70,24,14,0)); pointer-events: none; }
-  #sheet { will-change: transform; contain: layout paint; pointer-events: auto; width: 100%; max-width: 560px; box-sizing: border-box; padding: 20px 18px calc(env(safe-area-inset-bottom) + 16px); background: var(--paper) #fbf1dc; }
-  #sheet.in { animation: sheetIn .55s cubic-bezier(.3,.9,.3,1.1); }
-  @keyframes sheetIn { from { transform: translateY(40px) rotate(-1.2deg); } to { transform: none; } }
-  .view { display: none; }
-  .view.on { display: block; }
-  .lab { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--red); opacity: .85; }
-  .txt { font-size: 21px; line-height: 1.33; margin: 8px 0 14px; min-height: 3.9em; }
-  .txt b { color: var(--red); }
-  .speaking { text-decoration: underline wavy rgba(165,35,49,.35); text-underline-offset: 5px; }
-  .row { display: flex; align-items: center; gap: 10px; }
-  .round { width: 50px; height: 50px; border-radius: 50%; border: 0; display: flex; align-items: center; justify-content: center; background: var(--paper2) #f3e2c6;
-    box-shadow: inset 1px 1px 0 rgba(255,250,236,.9), 0 0 0 1.2px var(--edge), 2px 3px 0 rgba(90,40,24,.25); flex: none; }
-  .round:active, .btn:active, .big:active, .opt:active { transform: translate(1px, 2px); box-shadow: inset 1px 1px 0 rgba(255,250,236,.9), 0 0 0 1.2px var(--edge), 0 1px 0 rgba(90,40,24,.25); }
-  .btn { flex: 1; min-height: 52px; border: 0; border-radius: 6px 16px 6px 16px; font-size: 19px; font-weight: 700; color: var(--cream); background: #c8313d;
-    box-shadow: inset 1px 1px 0 rgba(255,190,180,.7), 0 0 0 1.2px var(--edge), 2px 3px 0 rgba(90,40,24,.3); display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; }
-  .btn.alt { background: var(--paper2) #f3e2c6; color: var(--ink); box-shadow: inset 1px 1px 0 rgba(255,250,236,.9), 0 0 0 1.2px var(--edge), 2px 3px 0 rgba(90,40,24,.25); }
-  .btn:disabled { opacity: .5; }
-  #dots { display: flex; gap: 7px; margin-bottom: 8px; }
-  #dots i { width: 22px; height: 8px; border-radius: 4px; background: #e6d3b6; box-shadow: 0 0 0 1px rgba(90,48,32,.5); cursor: pointer; }
-  #dots i.seen { background: #e9a39a; }
-  #dots i.on { background: #c8313d; width: 34px; }
-
-  /* меню органа */
-  h2 { margin: 0 0 2px; font-size: 28px; font-weight: 800; color: var(--red); display: flex; align-items: center; gap: 8px; }
-  .sub { font-size: 15px; opacity: .75; margin-bottom: 12px; }
-  .big { width: 100%; border: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 58px; margin-bottom: 10px; padding: 0 14px; border-radius: 6px 18px 6px 18px; font-size: 19px; font-weight: 700; text-align: left;
-    background: var(--paper2) #f3e2c6; box-shadow: inset 1px 1px 0 rgba(255,250,236,.9), 0 0 0 1.2px var(--edge), 2px 3px 0 rgba(90,40,24,.25); }
-  .big .stars { display: flex; gap: 1px; flex: none; }
-  .big.red { background: #c8313d; color: var(--cream); box-shadow: inset 1px 1px 0 rgba(255,190,180,.7), 0 0 0 1.2px var(--edge), 2px 3px 0 rgba(90,40,24,.3); }
-  .card { border-radius: 4px; padding: 12px 14px; margin: 4px 0 10px; background: #fff7e6; box-shadow: 0 0 0 1.2px var(--edge), inset 0 0 0 4px #f6dfa0; }
-  .card .sl { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #a8701a; margin-bottom: 4px; }
-  .card.locked { background: transparent; box-shadow: 0 0 0 1.2px rgba(90,48,32,.5); border: 0; opacity: .8; }
-  .card.locked .sl { color: var(--ink); opacity: .7; }
-  .card .st { font-size: 17px; line-height: 1.3; }
-  .link { background: none; border: 0; padding: 6px 2px; font-size: 15px; font-weight: 600; color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
-  .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 2px; }
-  #ver { font-size: 11px; opacity: .45; }
-
-
-  /* тест */
-  #qQ { font-size: 21px; font-weight: 700; line-height: 1.28; margin: 6px 0 12px; }
-  .opt { display: block; width: 100%; text-align: left; border: 0; margin-bottom: 9px; padding: 12px 14px; font-size: 18px; border-radius: 6px 14px 6px 14px; background: var(--paper2) #f3e2c6;
-    box-shadow: inset 1px 1px 0 rgba(255,250,236,.9), 0 0 0 1.2px var(--edge), 2px 3px 0 rgba(90,40,24,.22); }
-  .opt.sel { background: #f6d58e; }
-  .opt.good { background: #a9d9a0; }
-  .opt.bad { background: #eba29b; }
-  #qWhy { font-size: 16px; line-height: 1.3; margin: 2px 0 10px; }
-  #qGo { width: 100%; }
-
-  /* итог */
-  #rT { margin: 0; font-size: 28px; font-weight: 800; color: var(--red); text-align: center; }
-  #rStars { display: flex; justify-content: center; gap: 4px; margin: 6px 0 4px; }
-  #rS { font-size: 17px; line-height: 1.35; text-align: center; margin-bottom: 12px; }
-  #rS .super { text-align: left; margin-top: 12px; }
-  #rB { display: flex; flex-wrap: wrap; gap: 9px; }
-  #rB .btn { flex: 1 1 40%; font-size: 17px; }
-
-  #intro h2 { font-size: 30px; }
-  @media (min-width: 700px) { .txt { font-size: 22px; } #sheet { border-radius: 6px 6px 0 0; } }
-  #tapeWrap { position: fixed; z-index: 15; left: 10px; right: 10px; top: calc(env(safe-area-inset-top) + 58px); height: 86px; background: var(--paper) #fff8ea; border-radius: 3px;
-    box-shadow: inset 1px 1px 0 rgba(255,250,236,.9), 0 0 0 1.2px var(--edge), 2px 4px 0 rgba(90,40,24,.22); display: none; }
-  #tape { width: 100%; height: 100%; }
-  body[data-mode="game"] #tapeWrap { display: block; }
-  #tapZone { position: fixed; inset: 0; z-index: 12; display: none; touch-action: none; }
-  #tapZone.on { display: block; }
-  #floats { position: fixed; left: 0; right: 0; top: 34%; z-index: 30; pointer-events: none; text-align: center; }
-  .float { position: absolute; left: 0; right: 0; font-size: 30px; font-weight: 800; text-shadow: 0 1px 0 #fff6e4, 0 0 6px rgba(255,246,228,.8); animation: fl .9s ease-out forwards; }
-  @keyframes fl { from { transform: translateY(10px); opacity: 1; } to { transform: translateY(-40px); opacity: 0; } }
-  #v-game .row { justify-content: space-between; }
-  #gHint { font-size: 16px; line-height: 1.3; flex: 1; }
-  #gScore { font-size: 34px; font-weight: 800; color: var(--red); min-width: 56px; text-align: right; }
-  #gStart { margin-top: 10px; width: 100%; flex: none; }
-  #top .chip.hide { display: none; }
-  #coverBar { width: 220px; height: 12px; border-radius: 6px; background: #e6d3b6; box-shadow: 0 0 0 1.2px var(--edge); overflow: hidden; }
-  #coverBar i { display: block; height: 100%; width: 0; background: #c8313d; transition: width .2s; }
-  #bBack { border: 0; }
-  #pHint { font-size: 18px; line-height: 1.3; margin: 4px 0 10px; }
-  #pBar { height: 10px; border-radius: 5px; background: #e6d3b6; box-shadow: 0 0 0 1px rgba(90,48,32,.5); overflow: hidden; margin: 4px 0 6px; }
-  #pBar i { display: block; height: 100%; background: #c8313d; width: 0; transition: width .6s; }
-  #pCount { font-size: 14px; opacity: .75; }
-  h2 .sw { width: 14px; height: 26px; border-radius: 3px; box-shadow: 0 0 0 1.2px var(--edge); flex: none; }
-  #sheet.mini { padding-top: 14px; }
+@font-face { font-family: 'Rubik'; font-weight: 300 900; font-display: swap; src: url(fonts/rubik-cyr.woff2) format('woff2'); unicode-range: U+0400-045F, U+0490-0491, U+2116; }
+@font-face { font-family: 'Rubik'; font-weight: 300 900; font-display: swap; src: url(fonts/rubik-lat.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F; }
+html,body{margin:0;height:100%;background:#6b4f35;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:Rubik,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#3b2616}
+canvas{display:block;width:100vw;height:100vh;height:100dvh}
+.hide{display:none!important}
+:root{--ink:#4a2e1c;--paper:#fff8ea;--sh:rgba(140,80,30,.38)}
+.paper{background-color:var(--paper);background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .32  0 0 0 0 .18  0 0 0 .09 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");border:2px solid var(--ink);border-radius:7px;box-shadow:3px 4px 0 var(--sh)}
+#page,#game,#res{position:fixed;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 14px;box-sizing:border-box;pointer-events:none}
+#page{bottom:calc(env(safe-area-inset-bottom) + 14px);max-height:60%;}
+#page > *,#res > *,#game > *{pointer-events:auto}
+#pScroll{width:100%;max-width:440px;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:4px 6px 8px;box-sizing:border-box;touch-action:pan-y}
+.banner{font-weight:900;font-size:24px;padding:6px 18px;background:#ffd36b;transform:rotate(-1.5deg)}
+.fact{font-size:15.5px;line-height:1.36;padding:9px 12px;text-align:left;transform-origin:50% 100%;animation:pop .75s cubic-bezier(.3,1.55,.5,1) both}
+.fact b{color:#a3341f}
+.fact:nth-child(2n){transform:rotate(.6deg)}
+.fact:nth-child(2n+1){transform:rotate(-.5deg)}
+@keyframes pop{0%{transform:perspective(600px) rotateX(-92deg)}100%{transform:perspective(600px) rotateX(0)}}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{font:inherit;font-weight:900;font-size:18px;color:var(--ink);padding:11px 20px;background:#ffd36b;cursor:pointer;transition:transform .08s}
+.btn:active{transform:translate(2px,3px);box-shadow:1px 1px 0 var(--sh)}
+.btn.sec{background:#fff8ea;font-size:16px}
+.btn.big{font-size:21px;padding:13px 26px}
+#game{top:calc(env(safe-area-inset-top) + 10px)}
+#gTop{display:flex;align-items:center;gap:8px;width:100%;max-width:440px}
+#gTitle{flex:1;font-weight:900;font-size:17px;padding:6px 12px;background:#fff8ea}
+#gScore{font-weight:900;font-size:17px;padding:6px 12px;background:#ffd36b;min-width:44px;text-align:center}
+#gX{font:inherit;font-weight:900;font-size:16px;padding:6px 12px;background:#fff8ea;color:var(--ink)}
+#gStart{margin-top:6px;font-size:24px;padding:14px 38px;background:#ffd36b;animation:startp 1.2s ease-in-out infinite}
+@keyframes startp{50%{transform:scale(1.07)}}
+#gHint{font-size:15px;font-weight:700;padding:6px 12px;max-width:400px;text-align:center;line-height:1.3}
+#res{top:0;bottom:0;justify-content:center;background:rgba(60,40,20,.45);z-index:5}
+#rCard{display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px 22px;max-width:360px;text-align:center;animation:pop .7s cubic-bezier(.3,1.55,.5,1) both}
+#rT{font-weight:900;font-size:28px}
+#rS{font-size:16px;line-height:1.4}
+#rStars svg{margin:0 3px}
+#bVoice{position:fixed;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 22px);font-size:14px;padding:8px 12px;z-index:2}
+#bToc{position:fixed;left:calc(env(safe-area-inset-left) + 12px);bottom:calc(env(safe-area-inset-bottom) + 14px);font-size:14px;padding:8px 12px}
+.say{cursor:pointer;position:relative}
+.say::after{content:'';position:absolute;right:6px;top:6px;width:16px;height:16px;opacity:.55;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M2 6h3l4-3v10l-4-3H2z' fill='%234a2e1c'/><path d='M11 5.5q1.6 2.5 0 5M12.8 3.8q3 4.2 0 8.4' stroke='%234a2e1c' stroke-width='1.4' fill='none' stroke-linecap='round'/></svg>") no-repeat center/contain}
+.fact.say{padding-right:26px}
+.fact.super{background:#ffe7a3;border-color:#c98a1a}
+.fact.super .sl{font-weight:900;color:#a3341f;margin-bottom:4px}
+.fact.lock{background:#ece2cc;color:#7a5a3a;font-weight:700;text-align:center}
+.fact .say{padding-right:22px;position:relative}
+#rS .fact{margin-top:10px;text-align:left}
+#gHint.say{padding-right:28px}
+.speaking{outline:3px solid #ffb31f;outline-offset:2px}
+#quiz{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 14px);box-sizing:border-box;overflow:auto;touch-action:pan-y}
+#qTop{display:flex;gap:8px;width:100%;max-width:440px;align-items:center}
+#qTitle{flex:1;font-weight:900;font-size:16px;padding:6px 12px;background:#fff8ea}
+#qNum{font-weight:900;font-size:15px;padding:6px 12px;background:#ffd36b}
+#qQ{width:100%;max-width:440px;box-sizing:border-box;font-weight:900;font-size:20px;line-height:1.3;padding:14px 30px 14px 14px;background:#fff8ea;animation:pop .6s cubic-bezier(.3,1.55,.5,1) both}
+#qOpts{display:flex;flex-direction:column;gap:9px;width:100%;max-width:440px}
+.opt{font:inherit;font-weight:800;font-size:17px;text-align:left;color:var(--ink);padding:12px 30px 12px 14px;background:#fff8ea;animation:pop .6s cubic-bezier(.3,1.55,.5,1) both}
+.opt.sel{background:#ffe7a3;transform:translate(-1px,-1px)}
+.opt.good{background:#c9efc2}
+.opt.bad{background:#f7c2b8}
+#qWhy{width:100%;max-width:440px;box-sizing:border-box;font-size:16px;line-height:1.35;padding:10px 30px 10px 14px;background:#fff8ea}
+#qWhy b{font-size:18px}
+#bToc,#ver{z-index:2}
+#cv3{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;touch-action:none}
+#toast3{position:fixed;left:50%;top:42%;transform:translateX(-50%);font-weight:900;font-size:17px;padding:10px 16px;z-index:4;pointer-events:none;animation:pop .5s cubic-bezier(.3,1.55,.5,1) both;text-align:center;max-width:80vw}
+#hint3{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);transform:translateX(-50%);font-weight:900;font-size:17px;padding:9px 18px;z-index:3;pointer-events:none;animation:hintp 1.1s ease-in-out infinite}
+@keyframes hintp{50%{transform:translateX(-50%) scale(1.07)}}
+#bMus{position:fixed;left:calc(env(safe-area-inset-left) + 14px);bottom:calc(env(safe-area-inset-bottom) + 22px);font-size:14px;padding:8px 12px;z-index:2}
+#bFull{position:fixed;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 12px);font-size:14px;padding:8px 12px;z-index:3}
+#fsHelp{position:fixed;inset:0;z-index:9;background:rgba(40,25,12,.6);display:flex;align-items:center;justify-content:center;padding:20px}
+#fsHelp > div{max-width:340px;font-size:16px;line-height:1.4;padding:16px 18px;text-align:left;animation:pop .5s cubic-bezier(.3,1.55,.5,1) both}
+#fsHelp b{color:#a3341f}
+#ver{position:fixed;right:8px;bottom:calc(env(safe-area-inset-bottom) + 4px);font-size:11px;color:#fff8ea;opacity:.55;pointer-events:none}
+#load{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#6b4f35;transition:opacity .6s}
+#load.gone{opacity:0;pointer-events:none}
+#load b{font-weight:900;font-size:26px;color:#fff8ea}
+#load p{margin:0;font-size:15px;color:#f3e3c8}
+#load .bar{width:220px;height:10px;border-radius:6px;background:rgba(255,248,234,.25);overflow:hidden}
+#load .bar i{display:block;height:100%;width:0;background:#ffd36b;transition:width .2s}
 </style>
-<script type="importmap">{ "imports": { "three": "./lib/three.module.js", "papercraft/": "./papercraft/" } }</script>
 </head>
-<body data-mode="intro">
-<div id="cover">
-  <h1>Твоё<br>тело</h1>
-  <p id="coverMsg">Складываем плакат…</p>
-  <div id="coverBar"><i></i></div>
+<body>
+<canvas id="cv"></canvas>
+<canvas id="cv3" class="hide"></canvas>
+<div id="toast3" class="paper hide"></div>
+<div id="hint3" class="paper hide">Тапни, чтобы открыть</div>
+
+<div id="page" class="hide">
+  <div class="banner paper say" id="pT"></div>
+  <div id="pScroll"></div>
+  <div class="row"><button class="btn big paper" id="pPlay"></button></div>
+  <div class="row"><button class="btn paper" id="pTest">✓ Тест</button><button class="btn sec paper" id="pBack">К телу</button></div>
 </div>
 
-<div id="top">
-  <button class="chip hide" id="bBack" title="К плакату"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 4 L6 12 L15 20 L15 15 L11 12 L15 9 Z" fill="#c8313d" stroke="#4a2a1a" stroke-width="1.5" stroke-linejoin="round"/></svg>К плакату</button>
-  <span></span>
+<div id="game" class="hide">
+  <div id="gTop"><button class="paper" id="gX">←</button><div class="paper" id="gTitle"></div><div class="paper" id="gScore"></div></div>
+  <div class="paper say" id="gHint"></div>
+  <button class="btn big paper hide" id="gStart">▶ Старт</button>
 </div>
 
-<div id="tapeWrap"><canvas id="tape"></canvas></div>
-<div id="tapZone"></div>
-<div id="floats"></div>
-
-<div id="sheetWrap"><div id="sheet" class="in">
-  <div class="view on" id="v-intro">
-    <h2>Твоё тело</h2>
-    <div class="sub">Большой бумажный плакат про то, как устроен человек. 19 органов: факты с озвучкой, тесты и супер-факты.</div>
-    <button class="btn" id="bOpen">Развернуть плакат</button>
-    <div class="foot"><a class="link" href="../telo/">Упрощённая версия для слабых телефонов</a></div>
-  </div>
-
-  <div class="view" id="v-poster">
-    <div id="pHint">Потяни за <b>хвостик</b> с названием органа — он встанет с плаката.</div>
-    <div id="pBar"><i></i></div>
-    <div class="foot"><span id="pCount"></span><span id="ver"></span></div>
-    <div class="foot hide" id="pSlow"><a class="link" href="../telo/">Тормозит? Открой упрощённую версию</a></div>
-  </div>
-
-  <div class="view" id="v-fact">
-    <h2 id="fName"></h2>
-    <div id="dots"></div>
-    <div class="lab" id="fNum"></div>
-    <div class="txt" id="fText"></div>
-    <div class="row">
-      <button class="round" id="fPrev" aria-label="Назад"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 4 L6 12 L15 20 L15 15 L11 12 L15 9 Z" fill="#c8313d" stroke="#4a2a1a" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
-      <button class="round" id="fSay" aria-label="Прочитать"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z" fill="#f0d27f" stroke="#4a2a1a" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 9 Q18 12 16 15 M18.5 7 Q22 12 18.5 17" fill="none" stroke="#4a2a1a" stroke-width="1.6" stroke-linecap="round"/></svg></button>
-      <button class="btn" id="fNext">Дальше <svg viewBox="0 0 24 24" width="20" height="20"><path d="M9 4 L18 12 L9 20 L9 15 L13 12 L9 9 Z" fill="#fbf1dc" stroke="#4a2a1a" stroke-width="1.4" stroke-linejoin="round"/></svg></button>
-    </div>
-  </div>
-
-  <div class="view" id="v-menu">
-    <h2 id="mName"></h2>
-    <div class="sub">Ты прочитал все факты. Что дальше?</div>
-    <button class="big" id="mGame"><span id="mGameName"></span><span class="stars" id="mGameStars"></span></button>
-    <button class="big" id="mQuiz"><span id="mQuizName"></span><span class="stars" id="mQuizStars"></span></button>
-    <div class="card" id="mSuper"><div class="sl"><svg width="18" height="18" viewBox="-20 -20 40 40"><path d="M0 -17 L5 -6 L16 -5 L8 3 L10 14 L0 8 L-10 14 L-8 3 L-16 -5 L-5 -6 Z" fill="#f2b632" stroke="#4a2a1a" stroke-width="2" stroke-linejoin="round"/></svg>Супер-факт</div><div class="st" id="mSuperText"></div></div>
-    <div class="foot"><button class="link" id="mFacts">Факты сначала</button><button class="link" id="mBack">К плакату</button></div>
-  </div>
-
-  <div class="view" id="v-game">
-    <div class="row"><div id="gHint">Тапай, когда сердечко на ленте дошло до красной линии</div><div id="gScore">0</div></div>
-    <button class="btn" id="gStart">Старт</button>
-  </div>
-
-  <div class="view" id="v-quiz">
-    <div class="lab" id="qNum"></div>
-    <div id="qQ"></div>
-    <div id="qOpts"></div>
-    <div id="qWhy" class="hide"></div>
-    <button class="btn" id="qGo" disabled>Ответить</button>
-  </div>
-
-  <div class="view" id="v-res">
-    <h3 id="rT"></h3>
-    <div id="rStars"></div>
-    <div id="rS"></div>
-    <div id="rB"></div>
-  </div>
+<div id="res" class="hide"><div class="paper" id="rCard">
+  <div id="rT"></div><div id="rStars"></div><div id="rS"></div>
+  <button class="btn big paper hide" id="rQuiz">Пройти тест</button>
+  <div class="row"><button class="btn paper" id="rAgain">Ещё раз</button><button class="btn sec paper" id="rBack">К странице</button></div>
 </div></div>
-<script>window.__paperApp = true;</script>
-<script type="module" src="./body-app.js?v=1.0"></script>
+<div id="quiz" class="hide">
+  <div id="qTop"><button class="paper" id="qX" style="font:inherit;font-weight:900;font-size:16px;padding:6px 12px;background:#fff8ea;color:#4a2e1c">←</button><div class="paper" id="qTitle"></div><div class="paper" id="qNum"></div></div>
+  <div class="paper say" id="qQ"></div>
+  <div id="qOpts"></div>
+  <div class="paper say hide" id="qWhy"></div>
+  <button class="btn big paper" id="qGo">Ответить</button>
+</div>
+<button class="btn sec paper hide" id="bVoice"></button>
+<button class="btn sec paper hide" id="bMus"></button>
+<button class="btn sec paper hide" id="bToc">← Оглавление</button>
+<button class="btn sec paper hide" id="bFull">⛶ Во весь экран</button>
+<div id="fsHelp" class="hide"><div class="paper"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
+<div id="load"><b>Бумажное тело</b><div class="bar"><i></i></div><p>Вырезаем органы…</p></div>
+<div id="ver">papercraft 2.0</div>
+
+<script>
+'use strict';
+// ═════════ Основа ═════════
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), $ = id => document.getElementById(id);
+let W = 0, H = 0, DPR = 1, K = 1, VW = 400, VH = 760;
+const INK = '#4a2e1c', SH = 'rgba(140,80,30,.38)', SKIN = '#f2c6a0', BONE = '#fbf3df';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, PI = Math.PI;
+const SAVE = 'bumtelo-v1';
+const KEEP_PROGRESS = false; // прогресс пока не сохраняем: каждый запуск с нуля; голос и музыка запоминаются
+const prefs = o => KEEP_PROGRESS ? o : { voice: o.voice, music: o.music };
+let save = { stars: {} }; try { Object.assign(save, prefs(JSON.parse(localStorage.getItem(SAVE) || '{}'))); } catch (e) {} save.stars = save.stars || {};
+const store = () => { try { localStorage.setItem(SAVE, JSON.stringify(prefs(save))); } catch (e) {} };
+let cache = {};
+function resize() {
+  DPR = Math.min(devicePixelRatio || 1, 2.5); W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  K = Math.min(W / 400, H / 700); VW = W / K; VH = H / K; cache = {};
+}
+addEventListener('resize', resize); resize();
+// наскок «раскладушки»: поднимается на сгибе с перелётом ~10% и успокаивается к 1 с
+const rise = t => { t = clamp(t, 0, 1); const c1 = 1.25, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+
+// ═════════ Бумага: зерно, кусок картона, рваный край ═════════
+const grainC = document.createElement('canvas'); grainC.width = grainC.height = 128;
+(() => { const g = grainC.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 1400; i++) { const v = 200 + Math.random() * 55 | 0; g.fillStyle = `rgba(${v - 30},${v - 50},${v - 80},${Math.random() * .5})`; g.fillRect(Math.random() * 128, Math.random() * 128, 1, 1); }
+  g.strokeStyle = 'rgba(150,110,70,.14)'; g.lineWidth = .6; for (let i = 0; i < 26; i++) { const x = Math.random() * 128, y = Math.random() * 128, a = Math.random() * 7; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * 6, y + Math.sin(a) * 6 + 3, x + Math.cos(a) * 12, y + Math.sin(a) * 12); g.stroke(); } })();
+const GRAIN = ctx.createPattern(grainC, 'repeat');
+// кусок картона: тень → контур → заливка → зерно → светлая кромка
+let FLAT = false; // рисуем текстуру для 3D: тени даст свет
+function piece(g, path, col, o = {}) {
+  g.save();
+  if (o.shadow !== false && !FLAT) { g.shadowColor = o.shc || SH; g.shadowBlur = (o.blur ?? 4) * K * DPR; g.shadowOffsetX = (o.sx ?? 2.5) * K * DPR; g.shadowOffsetY = (o.sy ?? 3.5) * K * DPR; }
+  g.beginPath(); path(g); g.fillStyle = col; g.fill(); g.restore();
+  g.save(); g.beginPath(); path(g); g.strokeStyle = INK; g.lineWidth = (o.lw ?? 1.6) * 2; g.lineJoin = 'round'; g.stroke(); g.fillStyle = col; g.fill(); g.restore();
+  g.save(); g.beginPath(); path(g); g.clip();
+  g.globalCompositeOperation = 'multiply'; g.globalAlpha = .55; g.fillStyle = GRAIN; g.fillRect(-900, -900, 1800, 1800);
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  if (o.hl !== false) { g.translate(1.5, 1.5); g.beginPath(); path(g); g.strokeStyle = 'rgba(255,251,238,.6)'; g.lineWidth = 2.4; g.stroke(); }
+  g.restore();
+}
+function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+function tornRect(g, x, y, w, h, seed, amp = 2.2) { // рваный край по периметру
+  const r = rng(seed), pts = [], st = 7;
+  for (let i = 0; i <= w; i += st) pts.push([x + i, y + (r() - .5) * amp]);
+  for (let i = 0; i <= h; i += st) pts.push([x + w + (r() - .5) * amp, y + i]);
+  for (let i = w; i >= 0; i -= st) pts.push([x + i, y + h + (r() - .5) * amp]);
+  for (let i = h; i >= 0; i -= st) pts.push([x + (r() - .5) * amp, y + i]);
+  g.moveTo(pts[0][0], pts[0][1]); for (const p of pts) g.lineTo(p[0], p[1]); g.closePath();
+}
+const rr = (g, x, y, w, h, r) => { g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+// готовая картинка (рисуется один раз под текущий размер экрана)
+function cached(key, w, h, ox, oy, fn) {
+  let c = cache[key];
+  if (!c) { c = cache[key] = document.createElement('canvas'); const s = K * DPR; c.width = Math.ceil(w * s); c.height = Math.ceil(h * s); const g = c.getContext('2d'); g.setTransform(s, 0, 0, s, ox * s, oy * s); fn(g); }
+  return c;
+}
+const blit = (c, x, y, w, h) => ctx.drawImage(c, x, y, w, h);
+function text(g, s, x, y, size, col = INK, al = 'center', wt = 900, maxW = 0) { g.font = `${wt} ${size}px Rubik, system-ui, sans-serif`; if (maxW) { const m = g.measureText(s).width; if (m > maxW) { size *= maxW / m; g.font = `${wt} ${size}px Rubik, system-ui, sans-serif`; } } g.textAlign = al; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, x, y); }
+function starPath(g, x, y, r) { for (let i = 0; i < 10; i++) { const rad = i % 2 ? r * .45 : r, a = -PI / 2 + i * PI / 5; g.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad); } g.closePath(); }
+const STAR_SVG = on => `<svg width="38" height="38" viewBox="-20 -20 40 40" xmlns="http://www.w3.org/2000/svg"><path d="${Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 7.6 : 17, a = -PI / 2 + i * PI / 5; return (i ? 'L' : 'M') + (Math.cos(a) * r).toFixed(1) + ' ' + (Math.sin(a) * r).toFixed(1); }).join('')}Z" fill="${on ? '#ffc93b' : '#e8dcc4'}" stroke="#4a2e1c" stroke-width="2" stroke-linejoin="round"/></svg>`;
+
+// ═════════ Звук ═════════
+let ac = null, bus = null;
+function audio() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); bus = ac.createGain(); bus.gain.value = .7; bus.connect(ac.destination); } catch (e) {} } if (ac && ac.state !== 'running') ac.resume().catch(() => {}); }
+function tone(f, d, type = 'triangle', v = .12, slide = 0, delay = 0) {
+  if (!ac) return; const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(bus); o.start(t); o.stop(t + d + .02);
+}
+function swish(d = .35, v = .25, f0 = 1800) { // шелест страницы
+  if (!ac) return; const t = ac.currentTime, n = ac.sampleRate * d, b = ac.createBuffer(1, n, ac.sampleRate), dd = b.getChannelData(0);
+  for (let i = 0; i < n; i++) dd[i] = (Math.random() * 2 - 1) * Math.sin(PI * i / n);
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'bandpass'; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f0 * .4, t + d); f.Q.value = .8; g.gain.value = v;
+  s.buffer = b; s.connect(f).connect(g).connect(bus); s.start(t);
+}
+const sfx = {
+  pop: () => { tone(420, .09, 'triangle', .1, 260); swish(.12, .12, 2600); },
+  ok: () => { tone(660, .1); tone(990, .14, 'triangle', .1, 0, .07); },
+  bad: () => tone(200, .25, 'square', .05, -80),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .22, 'triangle', .1, 0, i * .1)),
+  beat: () => { tone(70, .16, 'sine', .4, -25); tone(55, .14, 'sine', .3, -15, .14); },
+};
+const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+
+// ═════════ Озвучка ═════════
+const norm = t => t.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+const vhash = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+// как читать вслух то, что на экране цифрами и стрелками
+const SAY = {
+  'За день оно бьётся около 100 000 раз и никогда не отдыхает.': 'За день оно бьётся около ста тысяч раз и никогда не отдыхает.',
+  'Взрослый в покое делает 12–20 вдохов в минуту, а после бега — гораздо больше.': 'Взрослый в покое делает от двенадцати до двадцати вдохов в минуту, а после бега — гораздо больше.',
+  'Мозг взрослого весит около 1,4 кг — как большой пакет сахара.': 'Мозг взрослого весит около килограмма и четырёхсот граммов — как большой пакет сахара.',
+  'Еда идёт так: рот → пищевод → желудок → тонкая кишка → толстая кишка.': 'Еда идёт так: рот, потом пищевод, желудок, тонкая кишка и толстая кишка.',
+  'Тонкая кишка у взрослого длиной около 6 метров — она сложена петлями.': 'Тонкая кишка у взрослого длиной около шести метров — она сложена петлями.',
+  'У взрослого 206 костей.': 'У взрослого двести шесть костей.',
+  'У младенца костей больше — около 300: часть из них потом срастается.': 'У младенца костей больше — около трёхсот. Часть из них потом срастается.',
+  'В теле больше 600 мышц.': 'В теле больше шестисот мышц.', '106': 'Сто шесть.', '206': 'Двести шесть.', '306': 'Триста шесть.',
+  'Около 100 граммов': 'Около ста граммов.', 'Около 1,4 кг': 'Около килограмма и четырёхсот граммов.', 'Около 5 кг': 'Около пяти килограммов.',
+  'Кожа — самый большой орган тела: у взрослого она весит около 4 кг.': 'Кожа — самый большой орган тела: у взрослого она весит около четырёх килограммов.',
+  'У взрослого около 5 литров крови.': 'У взрослого около пяти литров крови.', 'Около 1 литра': 'Около одного литра.', 'Около 5 литров': 'Около пяти литров.', 'Около 20 литров': 'Около двадцати литров.',
+  'Мозг посылает сигналы по нервам очень быстро — до 400 километров в час.': 'Мозг посылает сигналы по нервам очень быстро — до четырёхсот километров в час.',
+  'Мы моргаем примерно 15–20 раз в минуту: так глаз смачивается и очищается.': 'Мы моргаем примерно пятнадцать или двадцать раз в минуту: так глаз смачивается и очищается.',
+  '1 000': 'Тысяча.', '10 000': 'Десять тысяч.', '100 000': 'Сто тысяч.', '1 000 000': 'Миллион.',
+};
+const sayText = k => SAY[k] || k.replace(/→/g, ',').replace(/[«»]/g, '');
+const VOICES = [['kseniya', 'Ксения'], ['xenia', 'Ксюша'], ['baya', 'Бая'], ['aidar', 'Айдар'], ['eugene', 'Евгений']];
+save.voice = 'eugene'; // один голос — Евгений
+let voEl = null, voAudio = null;
+function speak(textOrEl, el) {
+  const t = norm(typeof textOrEl === 'string' ? textOrEl : textOrEl.innerHTML); el = el || (typeof textOrEl === 'string' ? null : textOrEl);
+  if (voAudio) { voAudio.pause(); voAudio = null; } if (voEl) voEl.classList.remove('speaking'); try { speechSynthesis.cancel(); } catch (e) {}
+  if (!t) return; voEl = el; if (el) el.classList.add('speaking');
+  const done = () => { if (voEl === el && el) el.classList.remove('speaking'); };
+  const a = new Audio('../telo/vo/' + save.voice + '/' + vhash(t) + '.mp3?v=5'); voAudio = a; a.onended = done;
+  a.onerror = () => { if (voAudio !== a) return; try { const u = new SpeechSynthesisUtterance(sayText(t)); u.lang = 'ru-RU'; u.rate = .95; u.onend = done; speechSynthesis.speak(u); } catch (e) { done(); } };
+  a.play().catch(() => {});
+}
+const hush = () => { if (voAudio) { voAudio.pause(); voAudio = null; } if (voEl) voEl.classList.remove('speaking'); try { speechSynthesis.cancel(); } catch (e) {} };
+document.addEventListener('click', e => { const el = e.target.closest('.say'); if (el && !el.classList.contains('opt')) speak(el); });
+
+// ═════════ Органы: формы (локальные координаты, размер «на теле») ═════════
+const ORG = {
+  brain: { name: 'Мозг', col: '#f4a7b9', game: 'Память' },
+  lungs: { name: 'Лёгкие', col: '#f08a7e', game: 'Дыши в ритм' },
+  heart: { name: 'Сердце', col: '#d8343f', game: 'Качай кровь' },
+  stomach: { name: 'Желудок', col: '#f3a960', game: 'Путь бутерброда' },
+  bones: { name: 'Скелет', col: BONE, game: 'Собери скелет' },
+  muscles: { name: 'Мышцы', col: '#d9534f', game: 'Мышцы-напарники' }, eye: { name: 'Глаз', col: '#5aa0d8', game: 'Свет и зрачок' }, ear: { name: 'Ухо', col: SKIN, game: 'Выше или ниже' }, tongue: { name: 'Нос и язык', col: '#ef7f8d', game: 'Угадай вкус' },
+  skin: { name: 'Кожа', col: SKIN, game: 'Береги руку' }, blood: { name: 'Кровь', col: '#d8343f', game: 'Закрой ранку' }, germs: { name: 'Иммунитет', col: '#9ed39a', game: 'Лейкоцит в деле' },
+  gut: { name: 'Кишечник', col: '#f2a7a0', game: 'Полезное — в кровь' }, teeth: { name: 'Зубы', col: '#fffaf0', game: 'Почисти зубы' }, nerves: { name: 'Нервы', col: '#f5c84a', game: 'Скорость реакции' },
+  liver: { name: 'Печень', col: '#a0463c', game: 'Фильтр' }, kidneys: { name: 'Почки', col: '#b5523f', game: 'Сортировка' }, joints: { name: 'Суставы', col: BONE, game: 'Как гнётся?' }, sleep: { name: 'Сон', col: '#7d8fd8', game: 'Спокойной ночи' },
+};
+const CHAPTERS = [
+  { id: 'inside', name: 'Внутри', sub: 'Органы, которые работают без остановки', pages: ['heart', 'lungs', 'stomach', 'brain', 'gut', 'liver', 'kidneys'], tab: '#e2585b' },
+  { id: 'move', name: 'Опора и движение', sub: 'Кости держат, мышцы двигают, зубы жуют', pages: ['bones', 'muscles', 'joints', 'teeth'], tab: '#f3d27a' },
+  { id: 'senses', name: 'Органы чувств', sub: 'Как мы видим, слышим и чувствуем', pages: ['eye', 'ear', 'tongue', 'skin'], tab: '#8fc6e8' },
+  { id: 'guard', name: 'Защита', sub: 'Кровь и борьба с микробами', pages: ['blood', 'germs'], tab: '#9ed39a' },
+  { id: 'control', name: 'Управление', sub: 'Нервы передают сигналы, сон даёт отдых', pages: ['nerves', 'sleep'], tab: '#c9a7e8' },
+];
+let chap = CHAPTERS[0];
+const QUIZZES = [
+  { name: 'Проверь себя 1', pages: ['heart', 'lungs', 'stomach'], qs: [
+    { q: 'Сколько примерно раз в день бьётся сердце?', o: ['1 000', '10 000', '100 000', '1 000 000'], a: 2, why: 'Около ста тысяч раз в день — и так всю жизнь.' },
+    { q: 'По каким сосудам кровь идёт от сердца?', o: ['По венам', 'По артериям', 'По нервам'], a: 1, why: 'От сердца кровь идёт по артериям, а обратно — по венам.' },
+    { q: 'Какое лёгкое меньше?', o: ['Правое', 'Левое', 'Они одинаковые'], a: 1, why: 'Левое лёгкое меньше: рядом с ним лежит сердце.' },
+    { q: 'Что из воздуха нужно каждой клетке тела?', o: ['Углекислый газ', 'Кислород', 'Водяной пар'], a: 1, why: 'Клеткам нужен кислород, а углекислый газ мы выдыхаем.' },
+    { q: 'Куда еда попадает сразу после пищевода?', o: ['В желудок', 'В тонкую кишку', 'В лёгкие'], a: 0, why: 'После пищевода еда попадает в желудок.' },
+    { q: 'Какой на вкус желудочный сок?', o: ['Сладкий', 'Кислый', 'Солёный'], a: 1, why: 'Желудочный сок кислый — он помогает расщеплять еду.' },
+  ] },
+  { name: 'Проверь себя 2', pages: ['brain', 'bones', 'muscles'], qs: [
+    { q: 'Сколько весит мозг взрослого?', o: ['Около 100 граммов', 'Около 1,4 кг', 'Около 5 кг'], a: 1, why: 'Мозг взрослого весит около килограмма и четырёхсот граммов — как большой пакет сахара.' },
+    { q: 'Какая доля мозга отвечает за зрение?', o: ['Лобная', 'Затылочная', 'Височная'], a: 1, why: 'За зрение отвечает затылочная доля — она сзади, у затылка.' },
+    { q: 'Сколько костей у взрослого?', o: ['106', '206', '306'], a: 1, why: 'У взрослого двести шесть костей, а у младенца — около трёхсот.' },
+    { q: 'Где самая маленькая кость?', o: ['В пальце', 'В ухе', 'В носу'], a: 1, why: 'Самая маленькая кость — стремечко, она в ухе.' },
+    { q: 'Что умеют мышцы?', o: ['Только тянуть', 'Только толкать', 'И тянуть, и толкать'], a: 0, why: 'Мышцы умеют только тянуть, поэтому работают парами.' },
+    { q: 'Какая мышца сгибает руку в локте?', o: ['Бицепс', 'Трицепс'], a: 0, why: 'Руку сгибает бицепс, а разгибает трицепс.' },
+  ] },
+  { name: 'Проверь себя 3', pages: ['eye', 'ear', 'tongue'], qs: [
+    { q: 'Через что свет попадает внутрь глаза?', o: ['Через зрачок', 'Через ресницы', 'Через бровь'], a: 0, why: 'Свет проходит через зрачок, а хрусталик собирает его на сетчатке.' },
+    { q: 'Что делает зрачок в темноте?', o: ['Сужается', 'Расширяется', 'Закрывается'], a: 1, why: 'В темноте зрачок расширяется, чтобы впустить больше света.' },
+    { q: 'Что первым раскачивает звук в ухе?', o: ['Улитку', 'Барабанную перепонку', 'Стремечко'], a: 1, why: 'Звук раскачивает барабанную перепонку, а косточки передают колебания дальше.' },
+    { q: 'Где находится орган равновесия?', o: ['В ухе', 'В глазу', 'В носу'], a: 0, why: 'Орган равновесия находится внутри уха.' },
+    { q: 'Сколько основных вкусов различает язык?', o: ['Два', 'Пять', 'Десять'], a: 1, why: 'Пять: сладкий, солёный, кислый, горький и умами.' },
+    { q: 'Почему при насморке еда кажется безвкусной?', o: ['Язык устаёт', 'Нос не чувствует запахов', 'Еда остывает'], a: 1, why: 'Большую часть вкуса подсказывает нос, а при насморке он почти не чувствует запахов.' },
+  ] },
+  { name: 'Проверь себя 4', pages: ['skin', 'blood', 'germs'], qs: [
+    { q: 'Какой орган самый большой?', o: ['Печень', 'Кожа', 'Мозг'], a: 1, why: 'Самый большой орган — кожа.' },
+    { q: 'Где больше всего чувствительных точек?', o: ['На спине', 'На кончиках пальцев', 'На локте'], a: 1, why: 'Больше всего чувствительных точек на кончиках пальцев и губах.' },
+    { q: 'Сколько крови у взрослого?', o: ['Около 1 литра', 'Около 5 литров', 'Около 20 литров'], a: 1, why: 'У взрослого около пяти литров крови.' },
+    { q: 'Какие клетки крови закрывают ранку?', o: ['Эритроциты', 'Тромбоциты', 'Лейкоциты'], a: 1, why: 'Ранку закрывают тромбоциты.' },
+    { q: 'Кто ловит микробов в крови?', o: ['Лейкоциты', 'Эритроциты', 'Тромбоциты'], a: 0, why: 'Микробов ловят лейкоциты — белые клетки крови.' },
+    { q: 'Чему учит тело прививка?', o: ['Быстро бегать', 'Узнавать микроба заранее', 'Меньше спать'], a: 1, why: 'Прививка заранее знакомит тело с микробом, и потом оно справляется быстрее.' },
+  ] },
+  { name: 'Проверь себя 5', pages: ['gut', 'teeth', 'nerves'], qs: [
+    { q: 'Какой длины весь кишечник у взрослого?', o: ['Около одного метра', 'Больше семи метров', 'Около пятидесяти метров'], a: 1, why: 'Тонкая и толстая кишка вместе — больше семи метров.' },
+    { q: 'За сколько еда обычно проходит весь путь?', o: ['За пять минут', 'За день-два', 'За месяц'], a: 1, why: 'Обычно еда проходит весь путь за день-два.' },
+    { q: 'Какие зубы откусывают еду?', o: ['Резцы', 'Коренные', 'Клыки'], a: 0, why: 'Откусывают резцы — передние зубы.' },
+    { q: 'Почему зубы надо чистить два раза в день?', o: ['Чтобы они быстрее росли', 'Микробы делают из сахара кислоту, а она портит эмаль', 'Чтобы не выпали молочные'], a: 1, why: 'Микробы едят сахар и выделяют кислоту, а она портит эмаль.' },
+    { q: 'Кто отдёргивает руку от горячего ещё до того, как ты подумал?', o: ['Желудок', 'Сердце', 'Спинной мозг'], a: 2, why: 'Это рефлекс: команду даёт спинной мозг.' },
+    { q: 'Как быстро бегут сигналы по нервам?', o: ['Как пешеход', 'До четырёхсот километров в час', 'Быстрее света'], a: 1, why: 'Сигналы бегут по нервам со скоростью до четырёхсот километров в час.' },
+  ] },
+  { name: 'Проверь себя 6', pages: ['liver', 'kidneys', 'joints', 'sleep'], qs: [
+    { q: 'Сколько весит печень взрослого?', o: ['Около ста граммов', 'Около полутора килограммов', 'Около десяти килограммов'], a: 1, why: 'Печень взрослого весит около полутора килограммов.' },
+    { q: 'Что умеет печень?', o: ['Отрастать заново', 'Видеть в темноте', 'Слышать звуки'], a: 0, why: 'Печень может снова вырасти, даже если от неё осталась небольшая часть.' },
+    { q: 'Что делают почки?', o: ['Качают кровь', 'Промывают кровь', 'Переваривают еду'], a: 1, why: 'Почки промывают кровь и забирают из неё лишнюю воду.' },
+    { q: 'Почему моча бывает темнее?', o: ['Ты мало пьёшь', 'Ты много спишь', 'Ты ешь сладкое'], a: 0, why: 'Когда ты мало пьёшь, почки берегут воду, и моча становится темнее.' },
+    { q: 'Что держит кости в суставе?', o: ['Волосы', 'Ногти', 'Связки'], a: 2, why: 'Кости в суставе держат крепкие связки.' },
+    { q: 'Сколько нужно спать школьнику?', o: ['Четыре-пять часов', 'От девяти до одиннадцати часов', 'Пятнадцать часов'], a: 1, why: 'Школьникам нужно спать от девяти до одиннадцати часов.' },
+  ] },
+];
+// супер-факт открывается за тест по органу без ошибок
+const SUPER = {
+  heart: 'За всю жизнь сердце делает больше двух с половиной миллиардов ударов!',
+  lungs: 'В лёгких около пятисот миллионов альвеол. Если их развернуть, они займут площадь целой квартиры!',
+  brain: 'В мозге около восьмидесяти шести миллиардов нервных клеток — примерно в десять раз больше, чем людей на Земле!',
+  stomach: 'Клетки, которые выстилают желудок изнутри, обновляются каждые несколько дней — иначе кислый сок разъел бы их!',
+  bones: 'Бедренная кость очень прочная: она может выдержать вес маленькой машины!',
+  muscles: 'Самая маленькая мышца сидит в ухе: она держит стремечко, а длиной она всего около миллиметра!',
+  eye: 'Глаз различает около миллиона оттенков цвета!',
+  ear: 'Улитка внутри уха размером с горошину, но различает тысячи разных звуков!',
+  tongue: 'Вкусовые почки живут всего около двух недель, а потом на их месте вырастают новые!',
+  skin: 'Каждую минуту с кожи слетают десятки тысяч старых клеток. Часть домашней пыли — это наша кожа!',
+  blood: 'Если вытянуть все сосуды одного человека в одну линию, она обогнёт Землю два раза!',
+  germs: 'Не все микробы вредные: в кишечнике живут триллионы полезных бактерий, они помогают переваривать еду!',
+  gut: 'Если расправить все складки и ворсинки тонкой кишки, её поверхность будет размером с половину площадки для бадминтона!',
+  teeth: 'Зубы у каждого человека свои, как отпечатки пальцев: по ним можно узнать человека!',
+  nerves: 'Самые длинные нервные клетки тянутся от поясницы до пальцев ног — у высокого человека они длиной больше метра!',
+  liver: 'Печень умеет отрастать заново: даже если от неё осталась небольшая часть, она может снова вырасти почти до прежнего размера!',
+  kidneys: 'За сутки почки пропускают через себя около ста восьмидесяти литров жидкости — это почти целая ванна!',
+  joints: 'В одной кисти руки двадцать семь костей и десятки суставов — поэтому пальцы умеют так много!',
+  sleep: 'Дельфины спят половинкой мозга: одна половина отдыхает, а другая следит, чтобы вовремя всплыть за воздухом!',
+};
+const ORGQ = {
+  heart: [
+    { q: 'Где находится сердце?', o: ['Посередине груди, чуть левее', 'Справа, под рукой', 'В животе'], a: 0, why: 'Сердце почти посередине груди, только чуть левее.' },
+    { q: 'Что стучит «тук-тук» в груди?', o: ['Закрываются клапаны сердца', 'Бьются друг о друга рёбра', 'Булькает кровь'], a: 0, why: '«Тук-тук» — это закрываются клапаны сердца.' },
+    { q: 'Какого размера сердце?', o: ['С горошину', 'С твой кулак', 'С арбуз'], a: 1, why: 'Сердце размером примерно с твой кулак.' } ],
+  lungs: [
+    { q: 'Как называются пузырьки в лёгких?', o: ['Альвеолы', 'Клапаны', 'Бугорки'], a: 0, why: 'Пузырьки в лёгких называются альвеолы.' },
+    { q: 'Какая мышца помогает дышать?', o: ['Бицепс', 'Диафрагма', 'Трицепс'], a: 1, why: 'Дышать помогает диафрагма — мышца под лёгкими.' },
+    { q: 'Сколько у человека лёгких?', o: ['Одно', 'Два', 'Четыре'], a: 1, why: 'Лёгких два — левое и правое.' } ],
+  brain: [
+    { q: 'По чему мозг посылает сигналы?', o: ['По нервам', 'По венам', 'По костям'], a: 0, why: 'Мозг посылает сигналы по нервам.' },
+    { q: 'Что делает мозг, пока ты спишь?', o: ['Выключается', 'Раскладывает по полочкам то, что ты узнал', 'Растёт в два раза'], a: 1, why: 'Во сне мозг раскладывает по полочкам всё, что ты узнал за день.' },
+    { q: 'Сколько энергии тела тратит мозг?', o: ['Почти ничего', 'Примерно пятую часть', 'Всю энергию'], a: 1, why: 'Мозг тратит примерно пятую часть всей энергии тела.' } ],
+  stomach: [
+    { q: 'Что защищает желудок от кислого сока?', o: ['Слизь', 'Кожа', 'Кость'], a: 0, why: 'Желудок защищает слой слизи.' },
+    { q: 'Может ли желудок растягиваться?', o: ['Нет, он всегда одного размера', 'Да, после еды он больше'], a: 1, why: 'Желудок растягивается: после обеда он в несколько раз больше.' },
+    { q: 'Какой длины тонкая кишка у взрослого?', o: ['Около шести сантиметров', 'Около шести метров', 'Около шестидесяти метров'], a: 1, why: 'Тонкая кишка у взрослого длиной около шести метров.' } ],
+  bones: [
+    { q: 'Что есть внутри многих костей?', o: ['Костный мозг', 'Вода', 'Песок'], a: 0, why: 'Внутри многих костей есть костный мозг.' },
+    { q: 'Что рождается в костном мозге?', o: ['Клетки крови', 'Волосы', 'Зубы'], a: 0, why: 'В костном мозге рождаются клетки крови.' },
+    { q: 'Какая кость самая длинная?', o: ['Бедренная', 'Плечевая', 'Стремечко'], a: 0, why: 'Самая длинная кость — бедренная.' } ],
+  muscles: [
+    { q: 'Почему мы дрожим от холода?', o: ['Мышцы сокращаются и греют нас', 'Кости замерзают', 'Кожа сжимается'], a: 0, why: 'Когда мышцы быстро сокращаются, они выделяют тепло.' },
+    { q: 'Сколько мышц работает, когда ты улыбаешься?', o: ['Одна', 'Больше десятка', 'Ни одной'], a: 1, why: 'Чтобы улыбнуться, работает больше десятка мышц лица.' },
+    { q: 'Какая мышца самая большая?', o: ['Ягодичная', 'Жевательная', 'Бицепс'], a: 0, why: 'Самая большая мышца — ягодичная.' } ],
+  eye: [
+    { q: 'Зачем мы моргаем?', o: ['Чтобы глаз смачивался и очищался', 'Чтобы лучше слышать', 'Чтобы уснуть'], a: 0, why: 'Когда мы моргаем, глаз смачивается и очищается.' },
+    { q: 'От чего зависит цвет глаз?', o: ['От радужки', 'От зрачка', 'От ресниц'], a: 0, why: 'Цвет глаз зависит от радужки.' },
+    { q: 'Какой получается картинка на сетчатке?', o: ['Перевёрнутой', 'Зелёной', 'Пустой'], a: 0, why: 'На сетчатке картинка перевёрнутая, а мозг переворачивает её обратно.' } ],
+  ear: [
+    { q: 'Зачем нужна ушная сера?', o: ['Ловит пыль и защищает ухо', 'Делает звук громче', 'Ни зачем'], a: 0, why: 'Ушная сера ловит пыль и защищает ухо от микробов.' },
+    { q: 'Зачем нам два уха?', o: ['Чтобы понять, откуда звук', 'Чтобы слышать дольше', 'Для красоты'], a: 0, why: 'Два уха помогают понять, откуда идёт звук.' },
+    { q: 'Как называются косточки в ухе?', o: ['Молоточек, наковальня и стремечко', 'Ложка, вилка и нож', 'Плечо, локоть и кисть'], a: 0, why: 'Косточки в ухе — это молоточек, наковальня и стремечко.' } ],
+  tongue: [
+    { q: 'Что помогает делать язык?', o: ['Говорить, жевать и глотать', 'Видеть', 'Слышать'], a: 0, why: 'Язык помогает говорить, жевать и глотать.' },
+    { q: 'Как нос помогает за едой?', o: ['Подсказывает, свежая ли еда', 'Греет еду', 'Солит еду'], a: 0, why: 'Запах подсказывает, свежая ли еда.' },
+    { q: 'Где прячутся вкусовые почки?', o: ['В бугорках на языке', 'В зубах', 'В ушах'], a: 0, why: 'Вкусовые почки прячутся в маленьких бугорках на языке.' } ],
+  skin: [
+    { q: 'Зачем нужен пот?', o: ['Он охлаждает тело', 'Он красит кожу', 'Он греет'], a: 0, why: 'В жару пот охлаждает тело.' },
+    { q: 'Откуда берётся загар?', o: ['На солнце в коже больше меланина', 'Кожа пачкается', 'От холода'], a: 0, why: 'На солнце в коже становится больше меланина — это и есть загар.' },
+    { q: 'Что чувствует кожа?', o: ['Только боль', 'Касание, тепло, холод и боль', 'Ничего'], a: 1, why: 'Кожа чувствует касание, тепло, холод и боль.' } ],
+  blood: [
+    { q: 'Почему кровь красная?', o: ['Из-за гемоглобина', 'Из-за сока', 'Из-за кожи'], a: 0, why: 'Кровь красная из-за гемоглобина.' },
+    { q: 'Как называются самые тонкие сосуды?', o: ['Капилляры', 'Артерии', 'Нервы'], a: 0, why: 'Самые тонкие сосуды — капилляры.' },
+    { q: 'Какие клетки носят кислород?', o: ['Эритроциты', 'Тромбоциты', 'Лейкоциты'], a: 0, why: 'Кислород носят эритроциты.' } ],
+  germs: [
+    { q: 'Зачем при болезни поднимается температура?', o: ['Микробам труднее размножаться', 'Чтобы было теплее', 'Просто так'], a: 0, why: 'При высокой температуре микробам труднее размножаться.' },
+    { q: 'Что смывает микробов с рук?', o: ['Вода с мылом', 'Ветер', 'Песок'], a: 0, why: 'Мыло с водой смывает микробов с кожи.' },
+    { q: 'Все ли микробы вредные?', o: ['Да, все', 'Нет, есть и полезные'], a: 1, why: 'Не все: в кишечнике живут полезные бактерии.' } ],
+  gut: [
+    { q: 'Через что полезные вещества из еды попадают в кровь?', o: ['Через зубы', 'Через ворсинки тонкой кишки', 'Через лёгкие'], a: 1, why: 'Полезные вещества всасываются в кровь через ворсинки тонкой кишки.' },
+    { q: 'Что забирает из остатков еды толстая кишка?', o: ['Воду', 'Кислород', 'Кровь'], a: 0, why: 'Толстая кишка забирает из остатков еды воду.' },
+    { q: 'Как кишечник двигает еду?', o: ['Еда катится сама', 'Её толкает сердце', 'Стенки сжимаются волнами'], a: 2, why: 'Стенки кишечника сжимаются волнами и проталкивают еду дальше.' } ],
+  teeth: [
+    { q: 'Сколько молочных зубов у ребёнка?', o: ['Десять', 'Двадцать', 'Тридцать два'], a: 1, why: 'У детей двадцать молочных зубов.' },
+    { q: 'Какие зубы перетирают еду?', o: ['Резцы', 'Клыки', 'Коренные'], a: 2, why: 'Еду перетирают коренные зубы.' },
+    { q: 'Что самое твёрдое в теле?', o: ['Эмаль зубов', 'Кость', 'Ноготь'], a: 0, why: 'Самое твёрдое вещество в теле — эмаль зубов.' } ],
+  nerves: [
+    { q: 'Где спрятан спинной мозг?', o: ['В черепе', 'В позвоночнике', 'В животе'], a: 1, why: 'Спинной мозг спрятан внутри позвоночника.' },
+    { q: 'Как называются нервные клетки?', o: ['Нейроны', 'Эритроциты', 'Альвеолы'], a: 0, why: 'Нервные клетки называются нейроны.' },
+    { q: 'Что такое рефлекс?', o: ['Медленная мысль', 'Сон без снов', 'Быстрый ответ тела без раздумий'], a: 2, why: 'Рефлекс — быстрый ответ тела: команду даёт спинной мозг ещё до того, как ты подумаешь.' } ],
+  liver: [
+    { q: 'Что печень делает с кровью?', o: ['Делает её синей', 'Очищает от вредных веществ', 'Охлаждает'], a: 1, why: 'Печень работает как фильтр: очищает кровь от вредных веществ.' },
+    { q: 'Что помогает переваривать жирную еду?', o: ['Слёзы', 'Слюна', 'Желчь'], a: 2, why: 'Жирную еду помогает переваривать желчь, её делает печень.' },
+    { q: 'Где лежит печень?', o: ['Справа, под рёбрами', 'Слева, рядом с сердцем', 'В голове'], a: 0, why: 'Печень лежит справа, под рёбрами.' } ],
+  kidneys: [
+    { q: 'Сколько у человека почек?', o: ['Одна', 'Две', 'Четыре'], a: 1, why: 'У человека две почки.' },
+    { q: 'На что похожи почки?', o: ['На фасолины', 'На звёздочки', 'На трубочки'], a: 0, why: 'Почки похожи на фасолины.' },
+    { q: 'Куда стекает моча из почек?', o: ['В желудок', 'В лёгкие', 'В мочевой пузырь'], a: 2, why: 'Моча стекает в мочевой пузырь.' } ],
+  joints: [
+    { q: 'Как работает колено?', o: ['Как дверная петля', 'Как шарик', 'Никак, оно не двигается'], a: 0, why: 'Колено работает как дверная петля: сгибается в одну сторону.' },
+    { q: 'Какой сустав двигается почти во все стороны?', o: ['Локоть', 'Плечо', 'Колено'], a: 1, why: 'Плечо — шаровой сустав, рука в нём двигается почти во все стороны.' },
+    { q: 'Что покрывает концы костей в суставе?', o: ['Кожа', 'Ногти', 'Гладкий хрящ'], a: 2, why: 'Концы костей в суставе покрыты гладким хрящом.' } ],
+  sleep: [
+    { q: 'Когда чаще всего снятся сны?', o: ['Когда только лёг', 'В быстром сне', 'Сны не снятся никогда'], a: 1, why: 'Сны чаще всего снятся в быстром сне.' },
+    { q: 'Почему телефон перед сном мешает уснуть?', o: ['Свет говорит мозгу, что ещё день', 'Телефон тяжёлый', 'Глаза устают моргать'], a: 0, why: 'Яркий свет говорит мозгу, что ещё день, и уснуть труднее.' },
+    { q: 'Когда тело растёт сильнее всего?', o: ['Во время обеда', 'Когда смотришь мультики', 'Ночью во сне'], a: 2, why: 'Тело растёт ночью во сне: тогда выделяется больше всего гормона роста.' } ],
+};
+const organQuiz = id => ({ name: 'Тест: ' + ORG[id].name, organ: id, qs: ORGQ[id] });
+save.sup = save.sup || {};
+const quizOpen = Q => Q.qs.length && Q.pages.every(id => ready(id) && (save.stars[id] || 0) > 0);
+save.quiz = save.quiz || {};
+const ready = id => !ORG[id].soon;
+const chapStars = c => c.pages.filter(ready).reduce((a, id) => a + (save.stars[id] || 0), 0);
+const chapMax = c => c.pages.filter(ready).length * 3;
+const brainPath = g => { for (let i = 0; i <= 48; i++) { const a = i / 48 * PI * 2, b = 1 + .07 * Math.sin(a * 9) + .03 * Math.sin(a * 4), x = Math.cos(a) * 32 * b, y = Math.sin(a) * 21 * b; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); };
+function drawBrain(g) {
+  piece(g, brainPath, ORG.brain.col);
+  g.save(); g.beginPath(); brainPath(g); g.clip(); g.strokeStyle = '#c8607c'; g.lineWidth = 1.6; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(-2, -20); g.bezierCurveTo(4, -8, -6, 2, 2, 20); g.stroke();
+  for (const [x, y, s] of [[-18, -8, 1], [-14, 7, -1], [16, -9, -1], [18, 6, 1], [-26, 0, 1], [26, -1, -1]]) { g.beginPath(); g.moveTo(x - 6, y); g.bezierCurveTo(x - 2, y - 6 * s, x + 2, y + 6 * s, x + 7, y); g.stroke(); }
+  g.restore();
+}
+const lungPath = s => g => { g.moveTo(s * 8, -38); g.bezierCurveTo(s * 30, -40, s * 41, -6, s * 39, 22); g.bezierCurveTo(s * 38, 40, s * 20, 42, s * 6, 37);
+  if (s > 0) { g.bezierCurveTo(s * 2, 28, s * 17, 16, s * 6, 5); } g.lineTo(s * 4, -28); g.closePath(); };
+function drawLungs(g, inflate = 1) {
+  g.save(); g.scale(1 + (inflate - 1) * .5, inflate);
+  piece(g, g2 => { rr(g2, -4.5, -64, 9, 30, 4); }, '#f6c3b5', { sx: 2, sy: 2 });
+  for (const s of [-1, 1]) { g.save(); g.translate(s * 3, 0); piece(g, lungPath(s), ORG.lungs.col); g.save(); g.translate(s * 9, 6); g.scale(.6, .62); piece(g, lungPath(s), '#f6a597', { shadow: false, lw: .9 }); g.restore(); g.restore(); }
+  g.strokeStyle = '#b64f45'; g.lineWidth = 2.2; g.lineCap = 'round'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, -36); g.quadraticCurveTo(s * 4, -26, s * 14, -18); g.moveTo(s * 10, -21); g.lineTo(s * 16, -6); g.moveTo(s * 12, -19); g.lineTo(s * 24, -14); g.stroke(); }
+  g.restore();
+}
+const heartPath = g => { g.moveTo(2, 22); g.bezierCurveTo(-14, 12, -24, -2, -18, -12); g.bezierCurveTo(-13, -21, -2, -20, 1, -12); g.bezierCurveTo(5, -21, 18, -21, 20, -10); g.bezierCurveTo(23, 2, 14, 13, 2, 22); g.closePath(); };
+function drawHeart(g, squeeze = 0) {
+  g.save(); g.scale(1 - squeeze * .1, 1 - squeeze * .12);
+  piece(g, g2 => rr(g2, -19, -33, 8, 24, 3.5), '#5b7fd1', { sx: 1.5, sy: 2 });
+  for (const [x, h] of [[-3, 8], [3, 9], [9, 7]]) piece(g, g2 => rr(g2, x, -42 - h + 7, 4.5, h, 2), '#e2585b', { sx: 1, sy: 1.5, lw: 1.1, hl: false });
+  piece(g, g2 => { g2.moveTo(-7, -12); g2.lineTo(-7, -27); g2.bezierCurveTo(-7, -42, 20, -42, 20, -27); g2.lineTo(20, -14); g2.lineTo(13, -14); g2.lineTo(13, -26); g2.bezierCurveTo(13, -34, 0, -34, 0, -26); g2.lineTo(0, -12); g2.closePath(); }, '#e2585b', { sx: 1.5, sy: 2 });
+  g.save(); g.rotate(-.22);
+  piece(g, heartPath, ORG.heart.col);
+  g.save(); g.translate(-3, 2); g.scale(.55, .55); piece(g, heartPath, '#ec5b62', { shadow: false, lw: .8 }); g.restore();
+  g.strokeStyle = 'rgba(74,46,28,.55)'; g.lineWidth = 1.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(4, -12); g.bezierCurveTo(0, 0, 6, 10, 2, 19); g.stroke();
+  g.restore(); g.restore();
+}
+const stomachPath = g => { g.moveTo(-10, -22); g.bezierCurveTo(10, -27, 27, -11, 23, 8); g.bezierCurveTo(19, 25, -4, 27, -19, 19); g.bezierCurveTo(-25, 15, -23, 6, -15, 8); g.bezierCurveTo(-3, 12, 8, 6, 6, -2); g.bezierCurveTo(4, -10, -6, -10, -12, -12); g.closePath(); };
+function drawStomach(g) {
+  piece(g, g2 => { rr(g2, -16, -40, 9, 22, 4); }, '#f4c39a', { sx: 1.5, sy: 2 });
+  piece(g, stomachPath, ORG.stomach.col);
+  g.save(); g.beginPath(); stomachPath(g); g.clip(); g.strokeStyle = '#c9783a'; g.lineWidth = 1.5; g.lineCap = 'round';
+  for (const [x, y] of [[4, -14], [14, -4], [12, 10], [0, 18]]) { g.beginPath(); g.moveTo(x - 6, y - 3); g.quadraticCurveTo(x, y + 3, x + 6, y - 2); g.stroke(); } g.restore();
+}
+// мышца-веретено: брюшко с волокнами (hl — полудлина, hw — полуширина, fl — вспышка при сокращении)
+function spindle(g, x, y, hl, hw, rot, col = '#d9534f', fl = 0) {
+  g.save(); g.translate(x, y); g.rotate(rot);
+  const p = gg => { gg.moveTo(-hl, 0); gg.bezierCurveTo(-hl * .4, -hw * 1.35, hl * .4, -hw * 1.35, hl, 0); gg.bezierCurveTo(hl * .4, hw * 1.35, -hl * .4, hw * 1.35, -hl, 0); gg.closePath(); };
+  piece(g, p, col, { lw: 1.4, sx: 1.5, sy: 2 });
+  g.save(); g.beginPath(); p(g); g.clip(); g.strokeStyle = 'rgba(110,20,20,.3)'; g.lineWidth = 1.2;
+  for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(-hl, 0); g.quadraticCurveTo(0, i * hw * .5, hl, 0); g.stroke(); }
+  if (fl > 0) { g.fillStyle = `rgba(255,255,255,${fl * .55})`; g.beginPath(); p(g); g.fill(); }
+  g.restore(); g.restore();
+}
+function drawMuscle(g) { // мышца с сухожилиями
+  piece(g, gg => { rr(gg, -5, -50, 10, 22, 4); rr(gg, -5, 28, 10, 22, 4); }, '#f3ead8', { sx: 1.5, sy: 2, hl: false });
+  spindle(g, 0, 0, 40, 18, PI / 2);
+}
+const bez = (t, a, b, c, d) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d;
+function drawEyeBig(g, pu = .45) { // глаз спереди: белок, радужка, зрачок нужного размера
+  const al = gg => { gg.moveTo(-44, 0); gg.bezierCurveTo(-24, -30, 24, -30, 44, 0); gg.bezierCurveTo(24, 30, -24, 30, -44, 0); gg.closePath(); };
+  piece(g, al, '#fffaf0', { hl: false });
+  g.save(); g.beginPath(); al(g); g.clip();
+  piece(g, gg => gg.arc(0, 0, 20, 0, 7), '#5aa0d8', { shadow: false, lw: 1.4, hl: false });
+  g.strokeStyle = 'rgba(30,70,120,.45)'; g.lineWidth = 1.2; const pr = 4 + 12 * pu;
+  for (let i = 0; i < 18; i++) { const a = i / 18 * PI * 2; g.beginPath(); g.moveTo(Math.cos(a) * (pr + 1), Math.sin(a) * (pr + 1)); g.lineTo(Math.cos(a) * 19, Math.sin(a) * 19); g.stroke(); }
+  g.fillStyle = INK; g.beginPath(); g.arc(0, 0, pr, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(-6, -7, 3.6, 0, 7); g.fill();
+  g.restore();
+  g.strokeStyle = INK; g.lineWidth = 2.8; g.lineCap = 'round'; g.beginPath(); g.moveTo(-44, 0); g.bezierCurveTo(-24, -30, 24, -30, 44, 0); g.stroke();
+  g.lineWidth = 2.2; for (let i = 1; i <= 5; i++) { const t = i / 6, x = bez(t, -44, -24, 24, 44), y = bez(t, 0, -30, -30, 0); g.beginPath(); g.moveTo(x, y); g.lineTo(x + (t - .5) * 14, y - 9); g.stroke(); }
+}
+const earPath = gg => { gg.moveTo(-6, 40); gg.bezierCurveTo(-30, 30, -34, -10, -22, -30); gg.bezierCurveTo(-10, -48, 26, -48, 30, -20); gg.bezierCurveTo(33, 0, 14, 8, 12, 22); gg.bezierCurveTo(10, 36, 4, 44, -6, 40); gg.closePath(); };
+function drawEarBig(g, wob = 0) { // ушная раковина и проход; wob — дрожание перепонки
+  piece(g, earPath, SKIN);
+  g.strokeStyle = 'rgba(74,46,28,.6)'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(-14, 26); g.bezierCurveTo(-24, 8, -20, -24, 0, -30); g.bezierCurveTo(18, -32, 22, -12, 12, -4); g.stroke();
+  g.fillStyle = 'rgba(74,46,28,.75)'; g.beginPath(); g.ellipse(-2, 6, 6 + wob, 8 + wob, .2, 0, 7); g.fill();
+}
+// быстрые «клеточки» без тени — их на экране много
+const blob = (g, path, col, lw = 1.5) => { g.beginPath(); path(g); g.fillStyle = col; g.fill(); g.strokeStyle = INK; g.lineWidth = lw; g.stroke(); };
+function redCell(g, x, y, r) { blob(g, gg => gg.arc(x, y, r, 0, 7), '#d8343f'); g.fillStyle = 'rgba(120,10,20,.35)'; g.beginPath(); g.arc(x, y, r * .45, 0, 7); g.fill(); }
+function whiteCell(g, x, y, r, t = 0) { blob(g, gg => { for (let i = 0; i <= 24; i++) { const a = i / 24 * PI * 2, k = 1 + .08 * Math.sin(a * 5 + t * 3); i ? gg.lineTo(x + Math.cos(a) * r * k, y + Math.sin(a) * r * k) : gg.moveTo(x + Math.cos(a) * r * k, y + Math.sin(a) * r * k); } gg.closePath(); }, '#f3f1ff');
+  g.fillStyle = '#9b7fd1'; for (const [dx, dy] of [[-.25, -.1], [.15, -.25], [.2, .2]]) { g.beginPath(); g.arc(x + dx * r, y + dy * r, r * .26, 0, 7); g.fill(); } }
+function platelet(g, x, y, r = 7) { blob(g, gg => { gg.moveTo(x - r, y); gg.quadraticCurveTo(x - r * .4, y - r * 1.1, x + r, y - r * .3); gg.quadraticCurveTo(x + r * .6, y + r, x - r, y); gg.closePath(); }, '#f5c84a', 1.3); }
+function germ(g, x, y, r, t = 0) { blob(g, gg => { for (let i = 0; i <= 28; i++) { const a = i / 28 * PI * 2, k = i % 2 ? .78 : 1.08; i ? gg.lineTo(x + Math.cos(a + t) * r * k, y + Math.sin(a + t) * r * k) : gg.moveTo(x + Math.cos(a + t) * r * k, y + Math.sin(a + t) * r * k); } gg.closePath(); }, '#7fc96a');
+  g.fillStyle = INK; for (const sx of [-1, 1]) { g.beginPath(); g.arc(x + sx * r * .3, y - r * .1, r * .14, 0, 7); g.fill(); } g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - r * .5, y - r * .42); g.lineTo(x - r * .12, y - r * .28); g.moveTo(x + r * .5, y - r * .42); g.lineTo(x + r * .12, y - r * .28); g.stroke(); }
+const tonguePath = gg => { gg.moveTo(-30, -26); gg.bezierCurveTo(-10, -32, 10, -32, 30, -26); gg.bezierCurveTo(36, 6, 26, 44, 0, 46); gg.bezierCurveTo(-26, 44, -36, 6, -30, -26); gg.closePath(); };
+function drawTongue(g) { // нос сверху, язык снизу
+  piece(g, gg => { gg.moveTo(0, -62); gg.bezierCurveTo(8, -56, 14, -46, 18, -38); gg.bezierCurveTo(10, -34, -10, -34, -18, -38); gg.bezierCurveTo(-14, -46, -8, -56, 0, -62); gg.closePath(); }, SKIN);
+  g.fillStyle = 'rgba(74,46,28,.7)'; for (const sx of [-1, 1]) { g.beginPath(); g.ellipse(sx * 6, -38, 3.5, 2.2, 0, 0, 7); g.fill(); }
+  piece(g, tonguePath, '#ef7f8d');
+  g.strokeStyle = 'rgba(150,40,60,.55)'; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, -20); g.quadraticCurveTo(2, 10, 0, 30); g.stroke();
+  g.fillStyle = 'rgba(255,220,225,.85)'; const R = rng(7); for (let i = 0; i < 26; i++) { const x = (R() - .5) * 46, y = -18 + R() * 52; if (Math.abs(x) < 4 || Math.abs(x) > 24 - (y > 30 ? (y - 30) : 0)) continue; g.beginPath(); g.arc(x, y, 1.6 + R(), 0, 7); g.fill(); }
+}
+function drawSkin(g) { // разрез кожи: верхний слой, дерма, жир, волос
+  piece(g, gg => rr(gg, -42, 2, 84, 34, 4), '#f7d9a8', { hl: false });
+  piece(g, gg => rr(gg, -42, -22, 84, 26, 3), '#f4b0a0', { hl: false, shadow: false });
+  piece(g, gg => { gg.moveTo(-42, -22); for (let x = -42; x <= 42; x += 3) gg.lineTo(x, -31 + Math.sin(x * .3) * 1.6); gg.lineTo(42, -22); gg.closePath(); }, SKIN, { hl: false, shadow: false });
+  g.fillStyle = 'rgba(200,150,90,.5)'; for (const [x, y] of [[-30, 14], [-14, 24], [6, 12], [24, 24], [34, 10]]) { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }
+  g.strokeStyle = '#d8343f'; g.lineWidth = 2; g.beginPath(); g.moveTo(-42, -8); g.bezierCurveTo(-20, -14, 10, -2, 42, -10); g.stroke(); g.strokeStyle = '#5b7fd1'; g.beginPath(); g.moveTo(-42, -2); g.bezierCurveTo(-16, -6, 14, 4, 42, -4); g.stroke();
+  g.fillStyle = '#7a4a2a'; g.beginPath(); g.ellipse(-12, -6, 4, 6, 0, 0, 7); g.fill(); g.strokeStyle = '#7a4a2a'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(-12, -8); g.quadraticCurveTo(-10, -40, -2, -60); g.stroke();
+  g.strokeStyle = '#e6b84a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(18, 30); g.quadraticCurveTo(26, 4, 16, -16); g.stroke(); g.fillStyle = '#e6b84a'; g.beginPath(); g.arc(16, -17, 2.6, 0, 7); g.fill();
+}
+const dropPath = gg => { gg.moveTo(0, -46); gg.bezierCurveTo(10, -26, 34, -2, 34, 18); gg.bezierCurveTo(34, 38, 18, 48, 0, 48); gg.bezierCurveTo(-18, 48, -34, 38, -34, 18); gg.bezierCurveTo(-34, -2, -10, -26, 0, -46); gg.closePath(); };
+function drawBlood(g) { piece(g, dropPath, '#d8343f'); redCell(g, -10, 14, 9); redCell(g, 12, 26, 8); whiteCell(g, 10, 2, 8); platelet(g, -12, 34, 5); }
+function drawGerms(g, t = 0) { whiteCell(g, -12, 4, 30, t); germ(g, 26, -22, 14, t); germ(g, 30, 22, 10, -t); }
+// кость: два набалдашника и стержень (рисуется объединением — контур только снаружи)
+function drawGut(g) { // толстая кишка рамкой, внутри петли тонкой
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const tube = (pts, w, col) => { const path = (dx, dy) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x + dx, y + dy) : g.moveTo(x + dx, y + dy)); }; path(2, 3); g.strokeStyle = SH; g.lineWidth = w + 3; g.stroke(); path(0, 0); g.strokeStyle = INK; g.stroke(); g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
+  tube([[-28, 36], [-33, -26], [33, -26], [33, 30], [8, 38]], 13, '#d98f6e');
+  g.strokeStyle = 'rgba(120,50,30,.5)'; g.lineWidth = 1.3; for (const [x, y, h] of [[-32.4, 12, 1], [-31.6, -6, 1], [-14, -26, 0], [6, -26, 0], [33, -6, 1], [33, 14, 1]]) { g.beginPath(); if (h) { g.moveTo(x - 5.5, y); g.lineTo(x + 5.5, y); } else { g.moveTo(x, y - 5.5); g.lineTo(x, y + 5.5); } g.stroke(); }
+  const sm = []; for (let i = 0; i <= 80; i++) { const t = i / 80; sm.push([18 * Math.sin(t * PI * 5), -14 + t * 40]); }
+  tube(sm, 7, '#f2a7a0');
+}
+function drawTeeth(g) { // рот с двумя рядами зубов
+  piece(g, gg => gg.ellipse(0, 0, 44, 30, 0, 0, 7), '#d4606a');
+  g.save(); g.beginPath(); g.ellipse(0, 0, 36, 22, 0, 0, 7); g.fillStyle = '#6b1f2a'; g.fill(); g.clip();
+  g.fillStyle = '#e8838c'; g.beginPath(); g.ellipse(0, 20, 22, 10, 0, 0, 7); g.fill();
+  for (const row of [-1, 1]) for (let i = 0; i < 6; i++) { const x = -27.5 + i * 11, h = i === 0 || i === 5 ? 11 : 13, y = row < 0 ? -21 : 21 - h; g.beginPath(); rr(g, x - 5, y, 10, h, 3); g.fillStyle = '#fffaf0'; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.1; g.stroke(); }
+  g.restore();
+}
+const NERVE = [[0, -140], [0, -56], [12, -56], [80, -40], [150, -10]]; // мозг → спинной мозг → рука → палец
+function alongPath(P, k) { const seg = []; let tot = 0; for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); seg.push(d); tot += d; } let d = clamp(k, 0, 1) * tot; for (let i = 0; i < seg.length; i++) { if (d <= seg[i]) { const t = d / seg[i]; return [lerp(P[i][0], P[i + 1][0], t), lerp(P[i][1], P[i + 1][1], t)]; } d -= seg[i]; } return P[P.length - 1]; }
+function drawNerves(g, t = 0) { // нейрон: тело, дендриты, длинный отросток с оболочкой
+  const sx = -22, sy = -16, ex = 26, ey = 32; g.lineCap = 'round';
+  const br = (x, y, a, len, d, pass) => { const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len; g.lineWidth = 1.2 + d * 1.3 + (pass ? 0 : 2.2); g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); if (d > 0) { br(x2, y2, a - .5, len * .6, d - 1, pass); br(x2, y2, a + .5, len * .6, d - 1, pass); } };
+  for (const pass of [0, 1]) {
+    g.strokeStyle = pass ? '#f5c84a' : INK;
+    for (let i = 0; i < 6; i++) br(sx, sy, PI * .82 + i * .44, 14, 2, pass);
+    g.lineWidth = pass ? 3.4 : 6; g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex, ey); g.stroke();
+    for (let i = -1; i <= 1; i++) br(ex, ey, .85 + i * .6, 7, 1, pass);
+  }
+  const ang = Math.atan2(ey - sy, ex - sx);
+  for (let i = 0; i < 3; i++) { const k = .3 + i * .22; g.save(); g.translate(lerp(sx, ex, k), lerp(sy, ey, k)); g.rotate(ang); piece(g, gg => rr(gg, -6, -4, 12, 8, 4), '#fff1cf', { shadow: false, lw: 1.1 }); g.restore(); }
+  piece(g, gg => gg.arc(sx, sy, 12, 0, 7), '#f5c84a'); g.fillStyle = 'rgba(150,90,10,.5)'; g.beginPath(); g.arc(sx - 1, sy - 1, 4.5, 0, 7); g.fill();
+  const k = (t * .7) % 1, px = lerp(sx, ex, k), py = lerp(sy, ey, k); g.fillStyle = 'rgba(255,240,120,.55)'; g.beginPath(); g.arc(px, py, 7, 0, 7); g.fill(); g.fillStyle = '#fff6b0'; g.beginPath(); g.arc(px, py, 3.2, 0, 7); g.fill();
+}
+
+const liverPath = gg => { gg.moveTo(-42, -12); gg.bezierCurveTo(-30, -32, 22, -32, 42, -20); gg.bezierCurveTo(47, -12, 32, 4, 12, 14); gg.bezierCurveTo(-10, 25, -36, 20, -42, 4); gg.closePath(); };
+function drawLiver(g) { piece(g, liverPath, '#a0463c'); g.strokeStyle = 'rgba(60,20,10,.45)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-2, -27); g.quadraticCurveTo(2, -4, -4, 18); g.stroke(); piece(g, gg => gg.ellipse(-14, 18, 7, 10, .4, 0, 7), '#7fb24f', { lw: 1.2 }); }
+function drawKidneys(g) { // две «фасолины», мочеточники и мочевой пузырь
+  g.lineCap = 'round';
+  for (const s of [-1, 1]) { g.strokeStyle = INK; g.lineWidth = 4.5; g.beginPath(); g.moveTo(s * 13, -4); g.quadraticCurveTo(s * 8, 14, s * 5, 28); g.stroke(); g.strokeStyle = '#f3d37a'; g.lineWidth = 2.4; g.stroke(); }
+  for (const s of [-1, 1]) { piece(g, gg => gg.ellipse(s * 24, -10, 14, 21, s * .15, 0, 7), '#b5523f'); g.fillStyle = '#e9a08a'; g.beginPath(); g.ellipse(s * 12, -6, 4.5, 7, 0, 0, 7); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke(); }
+  piece(g, gg => gg.ellipse(0, 33, 13, 10, 0, 0, 7), '#f3d37a');
+}
+function drawJoints(g) { // колено: две кости, хрящ и сумка сустава
+  g.save(); g.scale(.74, .74); g.save(); g.translate(0, -54); drawBone(g, 47, 16); g.restore(); g.save(); g.translate(0, 7); drawBone(g, 47, 14); g.restore();
+  for (const y of [-6, 6]) piece(g, gg => gg.ellipse(0, y, 15, 3.4, 0, 0, 7), '#bfe0f0', { shadow: false, lw: 1 });
+  g.strokeStyle = 'rgba(90,160,216,.8)'; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.ellipse(0, 0, 22, 17, 0, 0, 7); g.stroke(); g.setLineDash([]); g.restore();
+}
+const moonPath = gg => { gg.arc(0, 0, 28, -1.2, 1.2, true); gg.arc(14, 0, 26.4, 1.719, 4.564, false); gg.closePath(); };
+function drawSleep(g, t = 0) { // месяц с закрытыми глазами и «Zzz»
+  piece(g, moonPath, '#ffd86b'); g.strokeStyle = INK; g.lineWidth = 1.8; g.lineCap = 'round';
+  g.beginPath(); g.arc(-15, -6, 4, .2, PI - .2); g.stroke(); g.beginPath(); g.arc(-12, 9, 5, .3, PI - .3); g.stroke();
+  for (let i = 0; i < 3; i++) { const k = (t * .5 + i / 3) % 1; g.globalAlpha = Math.sin(k * PI); text(g, 'z', 16 + i * 8 + k * 6, -14 - i * 9 - k * 10, 10 + i * 4, '#7d8fd8'); } g.globalAlpha = 1;
+}
+
+const bonePath = (len, w) => g => { const k = w * .62; g.rect(-w / 2, k * .6, w, len - k * 1.2); for (const y of [0, len]) for (const s of [-1, 1]) { g.moveTo(s * w * .42 + k, y); g.arc(s * w * .42, y, k, 0, PI * 2); } };
+const drawBone = (g, len, w) => piece(g, bonePath(len, w), BONE, { hl: false, lw: 1.3 });
+
+// ═════════ Тело на развороте ═════════
+const bodyPath = g => { // единый силуэт: голова, шея, туловище, руки, ноги
+  g.moveTo(42, -395); g.arc(0, -395, 42, 0, PI * 2);
+  rr(g, -14, -362, 28, 30, 6);
+  rr(g, -62, -342, 124, 178, 34);
+  for (const s of [-1, 1]) { g.save && 0; }
+  g.moveTo(-64, -330); g.lineTo(-88, -322); g.quadraticCurveTo(-100, -318, -100, -300); g.lineTo(-104, -186); g.quadraticCurveTo(-104, -172, -92, -172); g.quadraticCurveTo(-80, -172, -80, -186); g.lineTo(-74, -290); g.lineTo(-60, -292); g.closePath();
+  g.moveTo(64, -330); g.lineTo(88, -322); g.quadraticCurveTo(100, -318, 100, -300); g.lineTo(104, -186); g.quadraticCurveTo(104, -172, 92, -172); g.quadraticCurveTo(80, -172, 80, -186); g.lineTo(74, -290); g.lineTo(60, -292); g.closePath();
+  rr(g, -50, -200, 44, 196, 18); rr(g, 6, -200, 44, 196, 18);
+};
+// где органы на теле (центр и размер для касаний)
+const SPOT = { brain: [0, -402, 36, 26], lungs: [0, -282, 48, 46], heart: [12, -268, 22, 22], stomach: [14, -212, 28, 24], bones: [-28, -110, 24, 70],
+  muscles: [92, -262, 14, 34], eye: [15, -378, 10, 9], ear: [-42, -386, 9, 13], tongue: [0, -366, 13, 9], skin: [-92, -215, 14, 30], blood: [-36, -230, 16, 18], germs: [92, -178, 14, 12],
+  gut: [-2, -170, 26, 18], liver: [-22, -232, 20, 11], kidneys: [30, -190, 9, 12], joints: [28, -72, 12, 12], teeth: [0, -368, 12, 7], nerves: [-90, -262, 11, 30], sleep: [0, -380, 30, 10] };
+const SIDE = { brain: -1, lungs: -1, heart: 1, stomach: 1, bones: -1, muscles: 1, eye: 1, ear: -1, tongue: 1, skin: -1, blood: -1, germs: 1, gut: -1, liver: -1, kidneys: 1, joints: 1, teeth: -1, nerves: -1, sleep: 1 };
+const FIGORG = ['lungs', 'heart', 'stomach', 'brain']; // нарисованы на фигуре в главе «Внутри», без кольца
+function drawBodyFigure(g, opts = {}) {
+  piece(g, bodyPath, SKIN, { hl: false, sx: 4, sy: 6, blur: 7 });
+  // шорты и волосы — отдельные слои бумаги
+  piece(g, g2 => { g2.moveTo(-56, -200); g2.lineTo(56, -200); g2.lineTo(56, -140); g2.lineTo(8, -140); g2.lineTo(2, -168); g2.lineTo(-2, -168); g2.lineTo(-8, -140); g2.lineTo(-56, -140); g2.closePath(); }, '#4a7bd0');
+  piece(g, g2 => { g2.moveTo(-43, -398); g2.bezierCurveTo(-46, -440, 40, -450, 44, -404); g2.bezierCurveTo(30, -420, 0, -428, -18, -416); g2.bezierCurveTo(-30, -410, -38, -400, -43, -398); g2.closePath(); }, '#7a4a2a');
+  // кости на руках и ногах
+  for (const s of [-1, 1]) { g.save(); g.translate(s * 90, -300); g.rotate(-s * .03); drawBone(g, 110, 9); g.restore(); g.save(); g.translate(s * 28, -128); drawBone(g, 112, 12); g.restore(); }
+  if (!opts.noOrgans) {
+    g.save(); g.translate(0, -282); drawLungs(g); g.restore();
+    g.save(); g.translate(12, -268); drawHeart(g); g.restore();
+    g.save(); g.translate(14, -212); g.scale(.95, .95); drawStomach(g); g.restore();
+    g.save(); g.translate(0, -402); g.scale(.95, .95); drawBrain(g); g.restore();
+  }
+  // лицо
+  g.fillStyle = INK; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 15, -378, 3.2, 4, 0, 0, 7); g.fill(); }
+  g.strokeStyle = INK; g.lineWidth = 2.2; g.lineCap = 'round'; g.beginPath(); g.arc(0, -370, 9, .25, PI - .25); g.stroke();
+  g.fillStyle = 'rgba(232,110,100,.35)'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 26, -366, 6, 4, 0, 0, 7); g.fill(); }
+}
+
+// ═════════ Сцены ═════════
+let scene = 'cover', t0 = performance.now(), cur = null, game = null;
+const now = () => performance.now();
+const sceneT = () => (now() - t0) / 1000;
+function go(s) { if (s !== scene) hush(); scene = s; t0 = now(); ui(); }
+function ui() {
+  $('page').classList.toggle('hide', scene !== 'page');
+  $('game').classList.toggle('hide', scene !== 'game' && scene !== 'res');
+  $('res').classList.toggle('hide', scene !== 'res');
+  $('bToc').classList.toggle('hide', scene !== 'body');
+  $('bVoice').classList.add('hide');
+  $('bFull').classList.toggle('hide', isFull() || !['cover', 'toc', 'body'].includes(scene));
+  $('bFull').textContent = scene === 'cover' ? '⛶ Во весь экран' : '⛶';
+  $('bMus').classList.toggle('hide', scene !== 'toc'); $('bMus').textContent = save.music === false ? 'Музыка: выкл' : 'Музыка: вкл';
+  $('quiz').classList.toggle('hide', scene !== 'quiz' && !(scene === 'res' && resMode === 'quiz'));
+  if (scene === 'res' && resMode === 'quiz') $('game').classList.add('hide');
+}
+const FACTS = {
+  heart: ['Сердце — это <b>мышца</b> размером примерно с твой кулак.', 'За день оно бьётся около <b>100 000 раз</b> и никогда не отдыхает.', 'Сердце гонит кровь по сосудам: от сердца она идёт по <b>артериям</b>, а обратно возвращается по <b>венам</b>.', 'Сердце находится почти посередине груди, только чуть <b>левее</b>.', 'Приложи ухо к груди друга и услышишь «тук-тук»: это <b>закрываются клапаны</b> сердца.'],
+  lungs: ['Лёгких два. Левое чуть <b>меньше</b> правого: рядом с ним лежит сердце.', 'Вдыхаем <b>кислород</b> — он нужен каждой клетке. Выдыхаем <b>углекислый газ</b>.', 'Взрослый в покое делает <b>12–20 вдохов</b> в минуту, а после бега — гораздо больше.', 'Внутри лёгких — миллионы крошечных пузырьков, <b>альвеол</b>. Через их стенки кислород попадает в кровь.', 'Дышать помогает <b>диафрагма</b> — мышца под лёгкими. Когда она опускается, воздух входит внутрь.'],
+  brain: ['Мозг взрослого весит около <b>1,4 кг</b> — как большой пакет сахара.', 'У каждой части своя работа: <b>лобная</b> — думать и решать, <b>затылочная</b> — видеть, <b>височная</b> — слышать, <b>теменная</b> — чувствовать касания.', 'Мозг тратит примерно <b>пятую часть</b> всей энергии тела.', 'Мозг посылает сигналы по <b>нервам</b> очень быстро — до 400 километров в час.', 'Пока ты спишь, мозг не отдыхает: он <b>раскладывает по полочкам</b> всё, что ты узнал за день.'],
+  stomach: ['Еда идёт так: <b>рот → пищевод → желудок → тонкая кишка → толстая кишка</b>.', 'Желудочный сок <b>кислый</b>: он помогает расщеплять еду.', 'Тонкая кишка у взрослого длиной около <b>6 метров</b> — она сложена петлями.', 'Желудок умеет растягиваться: пустой он размером с кулак, а после обеда — в <b>несколько раз</b> больше.', 'Стенки желудка покрыты <b>слизью</b>: она защищает их от собственного кислого сока.'],
+  muscles: ['В теле больше <b>600 мышц</b>.', 'Мышца умеет только <b>тянуть</b>, толкать она не может. Поэтому мышцы работают парами: <b>бицепс</b> сгибает руку, а <b>трицепс</b> разгибает.', 'Самая большая мышца — <b>ягодичная</b>, а одна из самых сильных — <b>жевательная</b>: она сжимает зубы.', 'Чтобы улыбнуться, работает больше <b>десятка</b> мышц лица.', 'Мышцы умеют греть: когда тебе холодно, они быстро-быстро сокращаются. Это <b>дрожь</b>.'],
+  eye: ['Глаз похож на фотоаппарат: свет проходит через <b>зрачок</b>, а <b>хрусталик</b> собирает его на <b>сетчатке</b> — задней стенке глаза.', 'На сетчатке картинка получается <b>перевёрнутой</b>, а мозг переворачивает её обратно.', 'В темноте зрачок <b>расширяется</b>, чтобы впустить больше света, а на ярком свету — <b>сужается</b>.', 'Мы моргаем примерно <b>15–20 раз в минуту</b>: так глаз смачивается и очищается.', 'Цвет глаз зависит от <b>радужки</b> — цветного кольца вокруг зрачка.'],
+  ear: ['Звук — это <b>колебания воздуха</b>. Колебания попадают в ухо и раскачивают <b>барабанную перепонку</b>.', 'За перепонкой три крошечные косточки: <b>молоточек, наковальня и стремечко</b>. Косточки передают колебания в <b>улитку</b>, а улитка шлёт сигнал в мозг.', 'Внутри уха есть ещё <b>орган равновесия</b>: он помогает держаться на ногах и чувствовать, где верх, а где низ.', 'Ушная сера — не грязь: она <b>ловит пыль</b> и защищает ухо от микробов.', 'Два уха помогают понять, <b>откуда</b> идёт звук: в ближнее ухо он попадает чуть раньше.'],
+  tongue: ['Язык различает пять вкусов: <b>сладкий, солёный, кислый, горький</b> и <b>умами</b> — так японцы назвали вкус бульона, сыра и грибов.', 'На языке тысячи <b>вкусовых почек</b>, спрятанных в маленьких бугорках.', 'Большую часть вкуса нам подсказывает <b>нос</b>: при насморке еда кажется почти безвкусной.', 'Язык — это несколько мышц. Он помогает <b>говорить</b>, жевать и глотать.', 'Нос различает <b>тысячи</b> запахов. Запах подсказывает, свежая ли еда.'],
+  skin: ['Кожа — самый большой орган тела: у взрослого она весит около <b>4 кг</b>.', 'Кожа чувствует <b>касание, тепло, холод и боль</b>. Больше всего чувствительных точек на <b>кончиках пальцев</b> и губах.', 'Кожа всё время обновляется: старые клетки отшелушиваются, а на их место приходят новые. Верхний слой меняется примерно за <b>месяц</b>.', 'В коже есть <b>потовые железы</b>: в жару они выделяют пот, и он охлаждает тело.', 'Цвет кожи зависит от <b>меланина</b>. На солнце его становится больше — так появляется загар.'],
+  blood: ['У взрослого около <b>5 литров</b> крови.', '<b>Эритроциты</b> разносят кислород, <b>лейкоциты</b> ловят микробов, а <b>тромбоциты</b> закрывают ранку.', 'Кровь обегает всё тело примерно за <b>минуту</b>.', 'Кровь красная из-за <b>гемоглобина</b>: он сидит в эритроцитах и держит кислород.', 'Самые тонкие сосуды, <b>капилляры</b>, тоньше волоса.'],
+  germs: ['Кожа и слизь в носу — первая стена, которая не пускает микробов внутрь.', 'Если микроб всё-таки пробрался, на него нападают <b>лейкоциты</b> — белые клетки крови. Некоторые из них просто съедают микробов.', 'После болезни тело <b>запоминает</b> микроба и в следующий раз справляется быстрее. <b>Прививка</b> учит тело этому заранее.', 'Когда тело борется с микробами, иногда поднимается <b>температура</b>: так микробам труднее размножаться.', 'Мыло с водой смывает микробов с кожи, поэтому руки нужно <b>мыть с мылом</b>.'],
+  bones: ['У взрослого <b>206 костей</b>.', 'У младенца костей <b>больше — около 300</b>: часть из них потом срастается.', 'Самая длинная кость — <b>бедренная</b>, а самая маленькая — <b>стремечко</b> в ухе, размером с рисовое зёрнышко.', 'Кости крепкие, но лёгкие: внутри многих из них есть пустоты и <b>костный мозг</b>.', 'В костном мозге каждую секунду рождаются <b>миллионы</b> новых клеток крови.'],
+  gut: ['Кишечник — это длинная трубка: сначала <b>тонкая кишка</b>, потом <b>толстая</b>. Вместе у взрослого они длиной больше <b>семи метров</b>.', 'Стенки тонкой кишки покрыты крошечными выростами — <b>ворсинками</b>. Через них полезные вещества из еды всасываются в кровь.', 'В толстой кишке из остатков еды забирается <b>вода</b>, а то, что телу не нужно, выходит наружу.', 'Кишечник двигает еду волнами: его стенки по очереди <b>сжимаются</b>, как будто выдавливают пасту из тюбика.', 'Весь путь от рта до конца кишечника еда проходит обычно <b>за день-два</b>, а иногда и дольше.'],
+  teeth: ['У детей <b>двадцать молочных зубов</b>, а у взрослых — до <b>тридцати двух</b> постоянных.', 'Молочные зубы начинают выпадать примерно в <b>шесть лет</b>, а на их месте вырастают постоянные.', 'Зубы разные: <b>резцы</b> откусывают, <b>клыки</b> рвут, а <b>коренные</b> зубы перетирают еду.', '<b>Эмаль</b> — верхний слой зуба — самое твёрдое вещество в теле, твёрже кости.', 'Микробы во рту едят сахар и выделяют кислоту, которая портит эмаль. Поэтому зубы чистят <b>два раза в день</b>.'],
+  nerves: ['Нервы — это <b>провода тела</b>. По ним сигналы бегут от мозга к мышцам и обратно.', 'Главный «кабель» — <b>спинной мозг</b>. Он спрятан внутри позвоночника.', 'Нервы состоят из клеток — <b>нейронов</b>. У нейрона есть длинный отросток, по которому бежит сигнал.', 'Если дотронуться до горячего, рука отдёргивается раньше, чем ты успеешь подумать. Это <b>рефлекс</b>: команду даёт спинной мозг.', 'Когда нога «затекла» и колет иголками, это нерв <b>пережали</b>, и сигналы по нему идут с перебоями.'],
+  liver: ['Печень — самый большой <b>внутренний</b> орган. У взрослого она весит около <b>полутора килограммов</b>.', 'Печень работает как <b>фильтр</b>: очищает кровь от вредных веществ.', 'Печень делает <b>желчь</b> — она помогает переваривать жирную еду.', 'Печень хранит <b>запас энергии</b> на случай, если ты долго не ел.', 'Печень лежит справа, под рёбрами, сразу под <b>диафрагмой</b>.'],
+  kidneys: ['Почек две. Они похожи на <b>фасолины</b> размером с кулак и лежат по бокам от позвоночника, ближе к спине.', 'Почки <b>промывают кровь</b>: забирают из неё лишнюю воду и ненужные вещества.', 'Из лишней воды и ненужных веществ получается <b>моча</b>. Она стекает в <b>мочевой пузырь</b>.', 'Вся кровь тела проходит через почки примерно <b>раз в пять минут</b>.', 'Когда ты мало пьёшь, почки <b>берегут воду</b>, и моча становится темнее.'],
+  joints: ['<b>Сустав</b> — это место, где соединяются две кости и могут двигаться.', 'Колено и локоть работают как <b>дверная петля</b>: сгибаются только в одну сторону.', 'Плечо и бедро — <b>шаровые</b> суставы: рука и нога в них двигаются почти во все стороны.', 'Концы костей в суставе покрыты гладким <b>хрящом</b>, а внутри есть <b>смазка</b>, поэтому кости не трутся.', 'Кости в суставе держат крепкие <b>связки</b>. Они как резинки: не дают суставу разболтаться.'],
+  sleep: ['Школьникам нужно спать <b>от девяти до одиннадцати часов</b>, а взрослым — от семи до девяти.', 'Сон идёт <b>кругами</b>: глубокий сон сменяется быстрым, и за ночь таких кругов бывает четыре-шесть.', 'Сны чаще всего снятся в <b>быстром сне</b>: в это время глаза под веками быстро двигаются.', 'Во сне тело <b>растёт</b>: ночью выделяется больше всего гормона роста.', 'Яркий экран перед сном мешает уснуть: свет говорит мозгу, что ещё <b>день</b>.'],
+};
+function openPage(id) {
+  cur = id; sfx.pop(); swish(.4, .3);
+  $('pT').textContent = ORG[id].name;
+  $('pScroll').innerHTML = FACTS[id].map((f, i) => `<div class="fact paper say" style="animation-delay:${.35 + i * .18}s">${f}</div>`).join('')
+    + (save.sup[id] ? `<div class="fact paper super" style="animation-delay:${.35 + FACTS[id].length * .18}s"><div class="sl">⭐ Супер-факт</div><div class="say">${SUPER[id]}</div></div>`
+      : `<div class="fact paper lock" style="animation-delay:${.35 + FACTS[id].length * .18}s">🔒 Супер-факт откроется, если пройдёшь тест без ошибок</div>`);
+  $('pTest').textContent = save.sup[id] ? '⭐ Тест' : '✓ Тест';
+  $('pPlay').textContent = '▶ ' + ORG[id].game; go('page');
+}
+function voiceBtn() { const v = VOICES.find(x => x[0] === save.voice); $('bVoice').textContent = 'Голос: ' + v[1] + ' ▸'; }
+// полный экран: Android и компьютер — кнопкой; iPhone (Safari не умеет) — подсказка про «На экран „Домой“»
+function isFull() { return !!(navigator.standalone || document.fullscreenElement || document.webkitFullscreenElement || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches); }
+$('bFull').onclick = () => {
+  audio(); const d = document.documentElement, req = d.requestFullscreen || d.webkitRequestFullscreen;
+  if (req && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) {
+    Promise.resolve(req.call(d, { navigationUI: 'hide' })).then(() => { try { screen.orientation.lock('portrait').catch(() => {}); } catch (e) {} }).catch(() => $('fsHelp').classList.remove('hide'));
+  } else $('fsHelp').classList.remove('hide');
+};
+$('fsHelp').onclick = () => $('fsHelp').classList.add('hide');
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => ui());
+setTimeout(ui); // показать кнопку полного экрана уже на обложке
+$('bMus').onclick = () => { audio(); save.music = save.music === false; store(); ui(); };
+$('bVoice').onclick = () => { audio(); const i = VOICES.findIndex(x => x[0] === save.voice); save.voice = VOICES[(i + 1) % VOICES.length][0]; store(); voiceBtn(); speak(FACTS.heart[0], $('bVoice')); };
+$('bToc').onclick = () => { audio(); swish(.4, .3); go('toc'); };
+$('pBack').onclick = () => { audio(); swish(.4, .3); go('body'); };
+$('gStart').onclick = () => { if (!game || game.ready) return; audio(); hush(); game.ready = true; game.t = 0; $('gStart').classList.add('hide'); sfx.pop(); };
+$('pTest').onclick = () => { audio(); if (cur) startQuiz(organQuiz(cur)); };
+$('pPlay').onclick = () => { audio(); startGame(cur); };
+$('gX').onclick = () => { audio(); game = null; go('page'); openPage(cur); };
+$('rAgain').onclick = () => { audio(); if (resMode === 'quiz') startQuiz(quiz.Q); else startGame(cur); };
+$('rBack').onclick = () => { audio(); if (resMode === 'quiz') { const o = quiz && quiz.Q.organ; quiz = null; resMode = 'game'; if (o) openPage(o); else go('toc'); return; } game = null; openPage(cur); };
+// ── тест: вопрос → выбор (диктор читает) → «Ответить» → верно/нет и объяснение ──
+let quiz = null, resMode = 'game';
+function startQuiz(Q) {
+  audio(); sfx.pop(); swish(.4, .3); resMode = 'quiz'; game = null;
+  const qs = Q.qs.slice().sort(() => Math.random() - .5).slice(0, 5).map(q => { const idx = q.o.map((_, i) => i).sort(() => Math.random() - .5); return { q: q.q, o: idx.map(i => q.o[i]), a: idx.indexOf(q.a), why: q.why }; });
+  quiz = { Q, qs, i: 0, ok: 0, sel: -1, shown: false }; $('qTitle').textContent = Q.name; go('quiz'); showQ();
+}
+function showQ() {
+  const z = quiz, q = z.qs[z.i]; z.sel = -1; z.shown = false;
+  $('qNum').textContent = `${z.i + 1} из ${z.qs.length}`; $('qQ').textContent = q.q; $('qQ').style.animation = 'none'; void $('qQ').offsetWidth; $('qQ').style.animation = '';
+  $('qOpts').innerHTML = q.o.map((o, i) => `<button class="opt paper say" data-i="${i}" style="animation-delay:${.15 + i * .1}s">${o}</button>`).join('');
+  $('qWhy').classList.add('hide'); $('qGo').textContent = 'Ответить'; $('qGo').disabled = true; $('qGo').style.opacity = .5;
+  $('qOpts').querySelectorAll('.opt').forEach(b => b.onclick = () => { if (z.shown) { speak(b); return; } z.sel = +b.dataset.i; $('qOpts').querySelectorAll('.opt').forEach(x => x.classList.toggle('sel', x === b)); $('qGo').disabled = false; $('qGo').style.opacity = 1; speak(b); tone(600, .06); });
+  setTimeout(() => quiz === z && !z.shown && z.sel < 0 && speak($('qQ')), 450);
+}
+$('qGo').onclick = () => {
+  const z = quiz; if (!z) return; audio();
+  if (!z.shown) { if (z.sel < 0) return; const q = z.qs[z.i], good = z.sel === q.a; z.shown = true; if (good) z.ok++;
+    $('qOpts').querySelectorAll('.opt').forEach(x => { const i = +x.dataset.i; x.classList.toggle('good', i === q.a); x.classList.toggle('bad', i === z.sel && !good); });
+    $('qWhy').innerHTML = `<b>${good ? 'Верно!' : 'Неверно.'}</b> ${q.why}`; $('qWhy').classList.remove('hide'); if (good) { sfx.ok(); vib(20); } else { sfx.bad(); vib([40, 30, 40]); }
+    if (z.Q.organ) speak(q.why, $('qWhy')); else speak($('qWhy')); $('qGo').textContent = z.i + 1 < z.qs.length ? 'Дальше' : 'Итог'; return; }
+  if (z.i + 1 < z.qs.length) { z.i++; showQ(); return; }
+  const n = z.qs.length, st = z.ok === n ? 3 : z.ok >= n - 1 ? 2 : z.ok >= n - 2 ? 1 : 0, best = save.quiz[z.Q.name] || 0;
+  if (z.Q.organ) { const oid = z.Q.organ, fresh = st === 3 && !save.sup[oid]; if (st === 3) save.sup[oid] = true; hush(); resMode = 'quiz'; $('rQuiz').classList.add('hide'); $('rBack').textContent = 'К странице';
+    $('rT').textContent = st === 3 ? 'Без ошибок!' : 'Почти!'; $('rStars').innerHTML = [0, 1, 2].map(i => STAR_SVG(i < st)).join('');
+    $('rS').innerHTML = `Правильных ответов: <b>${z.ok} из ${n}</b>.` + (st === 3 ? `<div class="fact paper super"><div class="sl">⭐ ${fresh ? 'Супер-факт открыт!' : 'Супер-факт'}</div><div class="say">${SUPER[oid]}</div></div>` : '<br>Ответь на все вопросы без ошибок — и откроется супер-факт!');
+    go('res'); if (st === 3) { sfx.win(); setTimeout(() => scene === 'res' && speak($('rS').querySelector('.super .say')), 900); } else sfx.bad(); return; }
+  if (st > best || !save.quiz[z.Q.name]) { save.quiz[z.Q.name] = Math.max(st, best, 0) || .5; store(); }
+  hush(); resMode = 'quiz'; $('rQuiz').classList.add('hide'); $('rBack').textContent = 'К оглавлению';
+  $('rT').textContent = st >= 3 ? 'Отлично!' : st === 2 ? 'Хорошо!' : st === 1 ? 'Неплохо!' : 'Попробуй ещё';
+  $('rStars').innerHTML = [0, 1, 2].map(i => STAR_SVG(i < st)).join(''); $('rS').innerHTML = `Правильных ответов: <b>${z.ok} из ${n}</b>.` + (st < 3 ? '<br>Перечитай страницы и попробуй снова.' : '<br>Ты всё запомнил!');
+  go('res'); if (st) sfx.win(); else sfx.bad();
+};
+$('qX').onclick = () => { audio(); const o = quiz && quiz.Q.organ; quiz = null; resMode = 'game'; if (o) openPage(o); else go('toc'); };
+
+// ═════════ Рисование кадра ═════════
+function drawDesk() {
+  const c = cached('desk', VW, VH, 0, 0, g => {
+    g.fillStyle = '#8a6a48'; g.fillRect(0, 0, VW, VH);
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = GRAIN; g.fillRect(0, 0, VW, VH); g.globalCompositeOperation = 'source-over';
+    const v = g.createRadialGradient(VW / 2, VH * .45, 50, VW / 2, VH * .45, Math.max(VW, VH) * .75); v.addColorStop(0, 'rgba(255,220,160,.12)'); v.addColorStop(1, 'rgba(40,20,5,.45)'); g.fillStyle = v; g.fillRect(0, 0, VW, VH);
+  });
+  blit(c, 0, 0, VW, VH);
+}
+const book = () => { const w = Math.min(VW - 16, 560), h = Math.min(VH - 24, 820); return { x: (VW - w) / 2, y: (VH - h) / 2, w, h }; };
+function drawSpread() {
+  const B = book();
+  const c = cached('spread', VW, VH, 0, 0, g => {
+    piece(g, g2 => rr(g2, B.x - 6, B.y - 5, B.w + 12, B.h + 10, 10), '#9c3b2c', { sx: 4, sy: 7, blur: 10, hl: false });
+    for (const s of [0, 1]) piece(g, g2 => tornRect(g2, B.x + s * B.w / 2 + (s ? 0 : 2), B.y + 4, B.w / 2 - 2, B.h - 8, 11 + s * 7), '#fbf1dc', { sx: 1, sy: 1.5, blur: 2, hl: false, lw: 1 });
+    const f = g.createLinearGradient(VW / 2 - 26, 0, VW / 2 + 26, 0); f.addColorStop(0, 'rgba(120,80,40,0)'); f.addColorStop(.5, 'rgba(120,80,40,.28)'); f.addColorStop(1, 'rgba(120,80,40,0)'); g.fillStyle = f; g.fillRect(VW / 2 - 26, B.y + 4, 52, B.h - 8);
+    g.strokeStyle = 'rgba(120,80,40,.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(VW / 2, B.y + 6); g.lineTo(VW / 2, B.y + B.h - 6); g.stroke();
+  });
+  blit(c, 0, 0, VW, VH);
+}
+// человечек на развороте: масштаб и низ
+const TAGW = 82;
+function figLayout() { const B = book(), s = clamp(Math.min((B.h - 140) / 470, (B.w - 2 * (TAGW + 22)) / 212), .55, 1.3), top = B.y + 74, bot = B.y + B.h - 20, by = Math.min(bot - 8, (top + bot) / 2 + 452 * s / 2); return { s, cx: VW / 2, by }; }
+function drawBody(t) {
+  const L = figLayout(), c = cached('body', 260, 480, 130, 460, g => drawBodyFigure(g, { noOrgans: true }));
+  const k = rise(t / .9);
+  ctx.save(); ctx.translate(L.cx, L.by); ctx.scale(L.s, L.s * k);
+  // подставка-клапан, на котором стоит фигура
+  piece(ctx, g => { g.moveTo(-70, 8); g.lineTo(70, 8); g.lineTo(60, -4); g.lineTo(-60, -4); g.closePath(); }, '#e9d9b8', { sy: 2 });
+  blit(c, -130, -460, 260, 480);
+  // органы выпрыгивают по очереди
+  const order = chap.id === 'inside' ? ['lungs', 'heart', 'stomach', 'brain'] : [];
+  order.forEach((id, i) => {
+    const kk = rise((t - .45 - i * .15) / .7); if (kk <= .01) return;
+    const [x, y] = SPOT[id], oc = cached('o-' + id, 110, 110, 55, 55, g => ({ lungs: drawLungs, heart: drawHeart, stomach: drawStomach, brain: drawBrain })[id](g));
+    const pul = id === 'heart' ? 1 + Math.max(0, Math.sin(now() / 1000 * 7.5)) ** 8 * .06 : 1;
+    ctx.save(); ctx.translate(x, y + 30); ctx.scale(pul, kk * pul); blit(oc, -55, -85, 110, 110); ctx.restore();
+  });
+  ctx.restore();
+  // ярлыки
+  if (t > 1.2) drawTags(Math.min(1, (t - 1.2) / .6));
+}
+function tagRects() {
+  const L = figLayout(), B = book(), w = TAGW, h = 46, out = {};
+  for (const side of [-1, 1]) {
+    const ids = chap.pages.filter(id => SIDE[id] === side).sort((a, b) => SPOT[a][1] - SPOT[b][1]); let lastY = -1e9;
+    for (const id of ids) { let y = L.by + SPOT[id][1] * L.s - h / 2; if (y < lastY + h + 8) y = lastY + h + 8; lastY = y; out[id] = { x: side < 0 ? B.x + 10 : B.x + B.w - 10 - w, y, w, h }; }
+  }
+  return out;
+}
+const tagRect = id => tagRects()[id];
+function drawTags(a) {
+  const L = figLayout(), TR = tagRects();
+  for (const id of chap.pages) {
+    const R = TR[id], [sx, sy] = SPOT[id], tx = L.cx + sx * L.s, ty = L.by + sy * L.s, side = SIDE[id], rd = ready(id);
+    ctx.globalAlpha = a * (rd ? 1 : .75);
+    ctx.strokeStyle = 'rgba(74,46,28,.7)'; ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(side < 0 ? R.x + R.w : R.x, R.y + R.h / 2); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(tx, ty, 3, 0, 7); ctx.fill();
+    if (!(rd && chap.id === 'inside' && FIGORG.includes(id))) { const pu = 1 + Math.sin(now() / 1000 * 3 + sx) * .12; ctx.strokeStyle = rd ? '#a3341f' : 'rgba(74,46,28,.5)'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.ellipse(tx, ty, SPOT[id][2] * L.s * pu + 4, SPOT[id][3] * L.s * pu + 4, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.save(); ctx.translate(R.x + R.w / 2, R.y + R.h / 2); ctx.rotate((side < 0 ? -1 : 1) * .03);
+    piece(ctx, g => tornRect(g, -R.w / 2, -R.h / 2, R.w, R.h, id.length * 13, 1.6), rd ? '#fff8ea' : '#ece2cc', { lw: 1.2 });
+    text(ctx, ORG[id].name, 0, -7, ORG[id].name.length > 8 ? 12 : 14, rd ? INK : '#7a5a3a');
+    if (rd) { const st = save.stars[id] || 0; for (let i = 0; i < 3; i++) { ctx.beginPath(); starPath(ctx, -14 + i * 14, 11, 5.5); ctx.fillStyle = i < st ? '#ffc93b' : '#e2d4b8'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke(); } }
+    else text(ctx, 'скоро', 0, 11, 11, '#8a6a48', 'center', 800);
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+  const B = book();
+  ctx.globalAlpha = a; text(ctx, chap.name, VW / 2, B.y + 30, 20); text(ctx, `Звёзд: ${chapStars(chap)} из ${chapMax(chap)}`, VW / 2, B.y + 54, 14, '#a3341f', 'center', 800); ctx.globalAlpha = 1;
+}
+// ═════════ Оглавление ═════════
+function tocRects() { const B = book(), n = CHAPTERS.length + 1, w = Math.min(B.w - 40, 380), h = Math.min(112, (B.h - 150) / n - 12), x = VW / 2 - w / 2; return Array.from({ length: n }, (_, i) => ({ x, y: B.y + 100 + i * (h + 12), w, h })); }
+function drawToc(t) {
+  drawSpread(); const B = book();
+  text(ctx, 'Оглавление', VW / 2, B.y + 46, 30);
+  const tot = CHAPTERS.reduce((a, c) => a + chapStars(c), 0), mx = CHAPTERS.reduce((a, c) => a + chapMax(c), 0);
+  text(ctx, `Звёзд: ${tot} из ${mx}`, VW / 2, B.y + 78, 15, '#a3341f', 'center', 800);
+  tocRects().forEach((R, i) => {
+    if (i === CHAPTERS.length) return drawQuizCard(R, rise((t - .15 - i * .12) / .7), t);
+    const c = CHAPTERS[i], k = rise((t - .15 - i * .12) / .7); if (k <= .01) return;
+    const nReady = c.pages.filter(ready).length, nSoon = c.pages.length - nReady;
+    ctx.save(); ctx.translate(R.x, R.y + R.h); ctx.scale(1, k); ctx.translate(0, -R.h); ctx.rotate((i % 2 ? .008 : -.008));
+    piece(ctx, g => rr(g, R.w - 26, 10, 34, R.h - 20, 6), c.tab, { lw: 1.2 });
+    piece(ctx, g => tornRect(g, 0, 0, R.w, R.h, 40 + i * 9, 1.8), nReady ? '#fff8ea' : '#ece2cc', { lw: 1.3 });
+    ctx.save(); ctx.translate(46, R.h / 2); const ic = Math.min(1.3, R.h / 80); ctx.scale(ic, ic);
+    if (c.id === 'inside') { ctx.scale(1.1, 1.1); drawHeart(ctx); } else if (c.id === 'move') { ctx.rotate(.6); ctx.translate(0, -34); drawBone(ctx, 68, 11); } else if (c.id === 'senses') { drawEyeIcon(ctx); } else if (c.id === 'control') { ctx.scale(.85, .85); drawNerves(ctx, .4); } else drawCellIcon(ctx);
+    ctx.restore();
+    text(ctx, c.name, 92, R.h / 2 - 20, 19, INK, 'left', 900, R.w - 130);
+    text(ctx, c.sub, 92, R.h / 2 + 2, 12.5, '#6b4a30', 'left', 700, R.w - 130);
+    text(ctx, nReady ? `${nReady} стр.${nSoon ? ' · ещё ' + nSoon + ' скоро' : ''} · звёзд ${chapStars(c)}/${chapMax(c)}` : `${nSoon} стр. скоро`, 92, R.h / 2 + 24, 12.5, nReady ? '#a3341f' : '#8a6a48', 'left', 800);
+    ctx.restore();
+  });
+}
+function drawQuizCard(R, k, t) {
+  if (k <= .01) return; const Q = QUIZZES.find(q => quizOpen(q) && !save.quiz[q.name]) || QUIZZES.find(quizOpen), any = !!Q, fresh = Q && !save.quiz[Q.name];
+  ctx.save(); ctx.translate(R.x, R.y + R.h); ctx.scale(1, k); ctx.translate(0, -R.h);
+  if (fresh) { const w = Math.sin(t * 5) * .012; ctx.translate(R.w / 2, R.h / 2); ctx.rotate(w); ctx.translate(-R.w / 2, -R.h / 2); }
+  piece(ctx, g => tornRect(g, 0, 0, R.w, R.h, 77, 1.8), any ? '#ffe7a3' : '#ece2cc', { lw: 1.3 });
+  ctx.save(); ctx.translate(46, R.h / 2); const ic = Math.min(1.2, R.h / 84); ctx.scale(ic, ic);
+  piece(ctx, g => rr(g, -22, -28, 44, 56, 5), '#fff8ea'); ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) { const y = -14 + i * 14; ctx.beginPath(); ctx.moveTo(-13, y); ctx.lineTo(-9, y + 4); ctx.lineTo(-3, y - 4); ctx.stroke(); ctx.beginPath(); ctx.moveTo(3, y); ctx.lineTo(14, y); ctx.stroke(); }
+  ctx.restore();
+  const done = QUIZZES.filter(q => save.quiz[q.name]).length;
+  text(ctx, 'Проверь себя', 92, R.h / 2 - 20, 19, INK, 'left');
+  text(ctx, any ? (fresh ? 'Новый тест открыт — жми!' : 'Можно пройти ещё раз') : 'Тест откроется после трёх страниц', 92, R.h / 2 + 2, 12.5, '#6b4a30', 'left', 700, R.w - 110);
+  text(ctx, `Тесты: ${done} из ${QUIZZES.length} · после каждых трёх органов`, 92, R.h / 2 + 24, 12, '#a3341f', 'left', 800, R.w - 110);
+  ctx.restore();
+}
+function drawEyeIcon(g) { piece(g, gg => { gg.moveTo(-30, 0); gg.quadraticCurveTo(0, -26, 30, 0); gg.quadraticCurveTo(0, 26, -30, 0); gg.closePath(); }, '#fff8ea'); piece(g, gg => gg.arc(0, 0, 12, 0, 7), '#5aa0d8', { shadow: false, lw: 1.2 }); g.fillStyle = INK; g.beginPath(); g.arc(0, 0, 5.5, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(-3.5, -4, 2.4, 0, 7); g.fill(); }
+function drawCellIcon(g) { piece(g, gg => gg.ellipse(-6, 4, 24, 16, -.3, 0, 7), '#e2585b'); g.save(); g.translate(-6, 4); g.rotate(-.3); piece(g, gg => gg.ellipse(0, 0, 12, 7, 0, 0, 7), '#c43a45', { shadow: false, lw: 1 }); g.restore(); piece(g, gg => { for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2, r = i % 2 ? 9 : 13; gg.lineTo(18 + Math.cos(a) * r, -12 + Math.sin(a) * r); } gg.closePath(); }, '#9ed39a'); }
+function drawCover(t, flip) {
+  const B = book(), ch = B.h;
+  ctx.save();
+  if (flip !== undefined) { const k = Math.cos(flip * PI); if (k <= 0) { ctx.restore(); return; } ctx.translate(B.x, 0); ctx.scale(k, 1); ctx.translate(-B.x, 0); }
+  const c = cached('cover', VW, VH, 0, 0, g => {
+    g.translate(VW / 2, 0);
+    piece(g, g2 => rr(g2, -B.w / 2 - 6, B.y - 5, B.w + 12, ch + 10, 10), '#b8452f', { sx: 5, sy: 8, blur: 12, hl: false });
+    piece(g, g2 => rr(g2, -B.w / 2 + 12, B.y + 12, B.w - 24, ch - 24, 8), '#c8553a', { shadow: false, lw: 1 });
+    g.fillStyle = 'rgba(80,20,10,.25)'; g.fillRect(-B.w / 2 - 6, B.y - 5, 14, ch + 10);
+    const ww = Math.min(300, B.w - 60);
+    g.save(); g.translate(0, B.y + ch * .17); g.rotate(-.04); piece(g, g2 => tornRect(g2, -ww / 2, -50, ww, 100, 5), '#fff8ea'); text(g, 'Бумажное', 0, -15, 40); text(g, 'тело', 0, 27, 40, '#a3341f'); g.restore();
+    const sc = Math.min(1.25, ch / 640);
+    g.save(); g.translate(0, B.y + ch * .5); g.scale(sc, sc); drawBodyFigure2(g); g.restore();
+    g.save(); g.translate(0, B.y + ch * .8); g.rotate(.02); piece(g, g2 => tornRect(g2, -ww / 2 + 10, -30, ww - 20, 60, 9), '#ffd36b'); text(g, 'Книжка-раскладушка', 0, -9, 18); text(g, 'о том, как ты устроен', 0, 13, 14, INK, 'center', 700); g.restore();
+  });
+  blit(c, 0, 0, VW, VH); ctx.restore();
+  if (flip === undefined) { const a = .6 + .4 * Math.sin(t * 4); ctx.save(); ctx.globalAlpha = a; ctx.translate(VW / 2, B.y + ch * .92); piece(ctx, g => rr(g, -105, -17, 210, 34, 17), '#fff8ea', { lw: 1.2 }); text(ctx, 'Тапни, чтобы открыть', 0, 1, 16); ctx.restore(); }
+}
+// человечек на обложке: силуэт-окошко с органами
+function drawBodyFigure2(g) {
+  g.save(); g.scale(.62, .62); g.translate(0, 200); drawBodyFigure(g); g.restore();
+}
+// страница органа: большой орган выпрыгивает над фактами
+function drawPage(t) {
+  drawSpread();
+  const B = book(), top = B.y + 16, pt = $('page').getBoundingClientRect().top / K, avail = Math.max(120, (pt > 50 ? pt : VH * .45) - top - 10), s = clamp(Math.min(avail / 105, (B.w - 60) / 90), 1.4, 3.6), cx = VW / 2, cy = top + avail * .5;
+  const k = rise(t / .85);
+  ctx.save(); ctx.translate(cx, cy + 55 * s * .5); ctx.scale(s, s * k); ctx.translate(0, -55 * .5);
+  if (cur === 'bones') { drawSkull(ctx, 0, -6, .9); }
+  else ({ lungs: drawLungs, heart: g => drawHeart(g, Math.max(0, Math.sin(now() / 1000 * 7.5)) ** 8), stomach: drawStomach, brain: drawBrain, muscles: drawMuscle, eye: g => drawEyeBig(g, .45 + Math.sin(now() / 1000 * 1.3) * .25), ear: drawEarBig, tongue: drawTongue, skin: drawSkin, blood: drawBlood, germs: g => drawGerms(g, now() / 1000), gut: drawGut, teeth: drawTeeth, nerves: g => drawNerves(g, now() / 1000), liver: drawLiver, kidneys: drawKidneys, joints: drawJoints, sleep: g => drawSleep(g, now() / 1000) })[cur](ctx);
+  ctx.restore();
+}
+
+// ═════════ Мини-игры ═════════
+const GAMES = {};
+function startGame(id) {
+  audio(); sfx.pop(); game = GAMES[id].init(); game.id = id; game.t = 0; game.ready = false; go('game');
+  $('gTitle').textContent = ORG[id].game; setHint(game.hint || ''); setScore(''); $('gStart').classList.remove('hide');
+  const g0 = game; setTimeout(() => { if (game === g0 && !g0.ready) speak($('gHint')); }, 350); // диктор читает правила
+}
+const setHint = s => { $('gHint').textContent = s; $('gHint').classList.toggle('hide', !s); };
+const setScore = s => { $('gScore').textContent = s; $('gScore').classList.toggle('hide', s === ''); };
+function endGame(stars, msg) {
+  const id = game.id, best = save.stars[id] || 0, was = QUIZZES.filter(quizOpen); if (stars > best) { save.stars[id] = stars; store(); }
+  const newQ = QUIZZES.find(q => quizOpen(q) && !was.includes(q)) || null; resMode = 'game';
+  const oq = !newQ && !save.sup[id]; $('rQuiz').textContent = newQ ? 'Пройти тест' : 'Тест: ' + ORG[id].name;
+  $('rQuiz').classList.toggle('hide', !newQ && !oq); $('rQuiz').onclick = () => { audio(); startQuiz(newQ || organQuiz(id)); }; $('rBack').textContent = 'К странице';
+  $('rT').textContent = stars >= 3 ? 'Отлично!' : stars === 2 ? 'Хорошо!' : stars === 1 ? 'Неплохо!' : 'Попробуй ещё';
+  $('rStars').innerHTML = [0, 1, 2].map(i => STAR_SVG(i < stars)).join('');
+  $('rS').innerHTML = msg + (stars > best && best ? '<br><b>Новый рекорд страницы!</b>' : '') + (newQ ? `<br><br><b>Открыт тест «${newQ.name}»!</b>` : oq ? '<br><br>Пройди тест без ошибок — и откроется <b>супер-факт</b>!' : '');
+  game.over = true; go('res'); if (stars) sfx.win(); else sfx.bad();
+}
+const gArea = () => { const top = 120, bot = VH - 30; return { top, bot, h: bot - top, cx: VW / 2 }; };
+const floatTxt = [];
+function float(s, x, y, col = INK) { let d3 = false; try { d3 = use3D(); } catch (e) {} if (d3) { toast3(s); return; } floatTxt.push({ s, x, y, col, t: 0 }); }
+function drawFloats(dt) { for (const f of floatTxt) { f.t += dt; ctx.globalAlpha = Math.max(0, 1 - f.t / .9); text(ctx, f.s, f.x, f.y - f.t * 40, 20, f.col); } ctx.globalAlpha = 1; for (let i = floatTxt.length - 1; i >= 0; i--) if (floatTxt[i].t > .9) floatTxt.splice(i, 1); }
+
+// ── Сердце: тапай, когда метка доходит до линии ──
+GAMES.heart = {
+  init() { const beats = []; let tt = 2.2; for (let i = 0; i < 18; i++) { beats.push({ t: tt, hit: 0 }); tt += i < 8 ? .82 : i < 13 ? .7 : .6; } return { beats, score: 0, max: beats.length * 2, sq: 0, flow: 0, hint: 'Тапай, когда сердечко на ленте дошло до красной линии' }; },
+  tap(g) {
+    let best = null; for (const b of g.beats) if (!b.hit && Math.abs(b.t - g.t) < .26 && (!best || Math.abs(b.t - g.t) < Math.abs(best.t - g.t))) best = b;
+    const A = gArea();
+    if (!best) { float('Рано!', A.cx, A.top + A.h * .55, '#a3341f'); sfx.bad(); return; }
+    const d = Math.abs(best.t - g.t); best.hit = d < .09 ? 2 : d < .17 ? 1 : -1;
+    if (best.hit > 0) { g.score += best.hit; g.sq = 1; g.flow += best.hit; sfx.beat(); vib(25); float(best.hit === 2 ? 'Точно!' : 'Хорошо', A.cx, A.top + A.h * .55, best.hit === 2 ? '#2d8a4a' : INK); } else { sfx.bad(); float('Мимо', A.cx, A.top + A.h * .55, '#a3341f'); }
+  },
+  step(g, dt) {
+    g.sq = Math.max(0, g.sq - dt * 5); g.flow = Math.max(0, g.flow - dt * .5);
+    for (const b of g.beats) if (!b.hit && g.t - b.t > .26) { b.hit = -1; float('Пропуск', gArea().cx, gArea().top + gArea().h * .55, '#a3341f'); }
+    setScore(`${g.score}`);
+    if (g.t > g.beats[g.beats.length - 1].t + .8 && !g.over) { const p = g.score / g.max; endGame(p >= .8 ? 3 : p >= .55 ? 2 : p >= .3 ? 1 : 0, `Ты сделал <b>${g.beats.filter(b => b.hit > 0).length}</b> ударов из ${g.beats.length}.<br>Сердце так работает всю жизнь — без перерывов!`); }
+  },
+  draw(g) {
+    const A = gArea(), cx = A.cx, cy = A.top + A.h * .3, s = clamp(A.h / 230, 1.6, 3);
+    // сосуды: кровь бежит по кругу
+    ctx.save(); ctx.translate(cx, cy); ctx.lineCap = 'round';
+    for (const [col, r, dir] of [['#d8343f', 1, 1], ['#5b7fd1', .8, -1]]) { ctx.strokeStyle = INK; ctx.lineWidth = 15; ctx.beginPath(); ctx.ellipse(0, 0, 150 * r, 100 * r, 0, 0, 7); ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 11; ctx.stroke();
+      ctx.fillStyle = '#fff3e6'; for (let i = 0; i < 14; i++) { const a = (i / 14 + dir * g.t * (.05 + g.flow * .05)) * PI * 2; ctx.beginPath(); ctx.ellipse(Math.cos(a) * 150 * r, Math.sin(a) * 100 * r, 3, 2, a, 0, 7); ctx.fill(); } }
+    ctx.scale(s, s); drawHeart(ctx, g.sq); ctx.restore();
+    // лента пульса
+    const y = A.top + A.h * .7, x0 = 20, x1 = VW - 20, hx = x0 + (x1 - x0) * .25, sp = 150;
+    piece(ctx, gg => tornRect(gg, x0, y - 34, x1 - x0, 68, 3), '#fff8ea');
+    ctx.save(); ctx.beginPath(); ctx.rect(x0 + 2, y - 32, x1 - x0 - 4, 64); ctx.clip();
+    ctx.strokeStyle = 'rgba(163,52,31,.18)'; ctx.lineWidth = 1; for (let gx = x0; gx < x1; gx += 12) { ctx.beginPath(); ctx.moveTo(gx, y - 32); ctx.lineTo(gx, y + 32); ctx.stroke(); }
+    ctx.strokeStyle = '#a3341f'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let px = x0; px <= x1; px += 2) { const tt = g.t + (px - hx) / sp; let v = 0; for (const b of g.beats) { const d = tt - b.t; if (d > -.06 && d < .1) v = d < 0 ? -d * 160 : d < .04 ? -18 + (d) * 300 : (d - .1) * 50; } px === x0 ? ctx.moveTo(px, y + v) : ctx.lineTo(px, y + v); }
+    ctx.stroke();
+    for (const b of g.beats) { const bx = hx + (b.t - g.t) * sp; if (bx < x0 - 20 || bx > x1 + 20) continue; ctx.save(); ctx.translate(bx, y - 18); ctx.scale(.5, .5); ctx.globalAlpha = b.hit ? .3 : 1; piece(ctx, heartPath, b.hit > 0 ? '#5bbf6a' : b.hit < 0 ? '#999' : '#d8343f', { shadow: false, lw: 1.2 }); ctx.restore(); }
+    ctx.restore();
+    ctx.strokeStyle = '#d8343f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(hx, y - 38); ctx.lineTo(hx, y + 38); ctx.stroke();
+  },
+  bot(g) { const b = g.beats.find(b2 => !b2.hit); return b && Math.abs(b.t - g.t) < .03; },
+};
+
+// ── Лёгкие: держи палец на вдохе, отпусти на выдохе ──
+GAMES.lungs = {
+  init() { return { fill: 0, ok: 0, tot: 0, hold: false, cyc: 6.4, len: 4, hint: 'Держи палец на экране — вдох. Отпусти — выдох. Повторяй за кругом.' }; },
+  guide(g) { const p = (g.t % g.cyc) / g.cyc; return p < .5 ? Math.sin(p * 2 * PI / 2) : Math.cos((p - .5) * 2 * PI / 2); },
+  step(g, dt) {
+    if (g.t < 1) return; const tt = g.t - 1;
+    g.fill = clamp(g.fill + (g.hold ? 1 : -1) * dt / (g.cyc / 2), 0, 1);
+    const gd = this.guide({ t: tt, cyc: g.cyc }); g.gd = gd; g.tot += dt; if (Math.abs(gd - g.fill) < .22) g.ok += dt;
+    g.inh = (tt % g.cyc) < g.cyc / 2;
+    setScore(Math.round(g.ok / Math.max(.01, g.tot) * 100) + '%');
+    if (tt > g.cyc * g.len && !g.over) { const p = g.ok / g.tot; endGame(p >= .75 ? 3 : p >= .55 ? 2 : p >= .35 ? 1 : 0, `Ты дышал в ритм <b>${Math.round(p * 100)}%</b> времени.<br>Медленное дыхание успокаивает — попробуй перед сном.`); }
+  },
+  draw(g) {
+    const A = gArea(), cx = A.cx, cy = A.top + A.h * .38, s = clamp(A.h / 190, 1.8, 3.4), gd = g.gd || 0;
+    // круг-подсказка
+    const R = (60 + gd * 70) * s / 2.4;
+    ctx.save(); ctx.setLineDash([8, 7]); ctx.strokeStyle = 'rgba(74,46,28,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.translate(cx, cy + 10); ctx.scale(s, s); drawLungs(ctx, .78 + g.fill * .32); ctx.restore();
+    const y = A.top + A.h * .8; text(ctx, g.t < 1 ? 'Готовься…' : g.inh ? 'Вдох…' : 'Выдох…', cx, y, 28, g.inh ? '#2d6fb0' : '#a3341f');
+    // полоса: ты и подсказка
+    const bw = Math.min(300, VW - 60), bx = cx - bw / 2, by = y + 34;
+    piece(ctx, gg => rr(gg, bx, by, bw, 18, 9), '#fff8ea', { lw: 1.2 });
+    ctx.fillStyle = '#f08a7e'; ctx.beginPath(); rr(ctx, bx + 3, by + 3, (bw - 6) * g.fill, 12, 6); ctx.fill();
+    ctx.fillStyle = INK; ctx.fillRect(bx + 3 + (bw - 6) * gd - 2, by - 4, 4, 26);
+  },
+  bot(g) { const tt = g.t - 1; return tt >= 0 && (tt % g.cyc) < g.cyc / 2; },
+};
+
+// ── Мозг: повтори, какие доли загорались ──
+const LOBES = [
+  { id: 'front', name: 'Лобная', job: 'думать', col: '#f5c35c', lit: '#ffe39a', f: 330 },
+  { id: 'par', name: 'Теменная', job: 'касания', col: '#8fc6e8', lit: '#cbe9fb', f: 415 },
+  { id: 'occ', name: 'Затылочная', job: 'зрение', col: '#9ed39a', lit: '#d4f2cf', f: 494 },
+  { id: 'temp', name: 'Височная', job: 'слух', col: '#e9a3c9', lit: '#f9d6ea', f: 587 },
+];
+const bigBrain = g => { for (let i = 0; i <= 60; i++) { const a = i / 60 * PI * 2, b = 1 + .05 * Math.sin(a * 11), x = Math.cos(a) * 100 * b, y = Math.sin(a) * 68 * b - Math.max(0, Math.sin(a)) * Math.cos(a) * 8; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); };
+const lobeOf = (x, y) => x < -28 ? 0 : x > 46 ? 2 : y < 4 ? 1 : 3; // спереди слева
+GAMES.brain = {
+  init() { return { seq: [Math.random() * 4 | 0, Math.random() * 4 | 0], pos: 0, showing: true, st: 0, lead: 1.2, shown: -1, lit: -1, litT: 0, round: 0, hint: 'Запомни, какие части мозга загорятся, и нажми их в том же порядке' }; },
+  step(g, dt) {
+    g.litT -= dt; if (g.litT <= 0) g.lit = -1;
+    if (g.showing) { g.st += dt; const per = Math.max(.42, .7 - g.round * .03); if (g.st >= g.lead) { const idx = Math.floor((g.st - g.lead) / per); if (idx < g.seq.length) { if (g.shown !== idx) { g.shown = idx; g.lit = g.seq[idx]; g.litT = per * .7; tone(LOBES[g.lit].f, .25); } } else { g.showing = false; g.input = true; g.shown = -1; setHint('Твоя очередь! Нажимай доли по порядку'); } } }
+    setScore(`${g.round}`);
+  },
+  tapAt(g, x, y) {
+    if (!g.input || g.over) return; const L = this.lay(); const lx = (x - L.cx) / L.s, ly = (y - L.cy) / L.s;
+    if ((lx / 104) ** 2 + (ly / 72) ** 2 > 1) return; const k = lobeOf(lx, ly); g.lit = k; g.litT = .25; tone(LOBES[k].f, .2);
+    if (k !== g.seq[g.pos]) { sfx.bad(); vib([50, 30, 50]); g.input = false; const r = g.round; setTimeout(() => game === g && endGame(r >= 7 ? 3 : r >= 5 ? 2 : r >= 3 ? 1 : 0, `Ты запомнил цепочку из <b>${g.seq.length - 1}</b>.<br>За память и решения отвечает лобная доля, а помогает ей гиппокамп — он глубоко внутри.`), 500); return; }
+    g.pos++; if (g.pos >= g.seq.length) { g.round++; g.input = false; g.pos = 0; sfx.ok(); float('Верно!', L.cx, L.cy - 90 * L.s, '#2d8a4a'); g.seq.push(Math.random() * 4 | 0); g.showing = true; g.st = 0; g.lead = .9; g.shown = -1; setHint('Смотри…'); if (g.round >= 9) setTimeout(() => game === g && endGame(3, `Цепочка из <b>${g.seq.length - 1}</b> — супер-память!`), 400); }
+  },
+  lay() { const A = gArea(), s = clamp(Math.min((VW - 36) / 236, A.h / 330), .9, 1.9); return { cx: A.cx, cy: A.top + A.h * .42, s }; },
+  draw(g) {
+    const L = this.lay(); ctx.save(); ctx.translate(L.cx, L.cy); ctx.scale(L.s, L.s);
+    // мозжечок и ствол
+    piece(ctx, gg => { rr(gg, 22, 40, 18, 50, 8); }, '#e8b4a8');
+    piece(ctx, gg => { gg.ellipse(60, 58, 34, 20, -.2, 0, 7); }, '#d99aa8');
+    piece(ctx, bigBrain, '#f4a7b9');
+    ctx.save(); ctx.beginPath(); bigBrain(ctx); ctx.clip();
+    LOBES.forEach((lb, i) => { ctx.fillStyle = g.lit === i ? lb.lit : lb.col; ctx.beginPath(); if (i === 0) ctx.rect(-130, -100, 102, 200); else if (i === 2) ctx.rect(46, -100, 90, 200); else if (i === 1) ctx.rect(-28, -100, 74, 104); else ctx.rect(-28, 4, 74, 100); ctx.fill(); if (g.lit === i) { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fill(); } });
+    ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = .5; ctx.fillStyle = GRAIN; ctx.fillRect(-130, -100, 270, 200); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    ctx.strokeStyle = 'rgba(74,46,28,.35)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for (let i = 0; i < 9; i++) { const x = -90 + i * 22, y = -40 + (i % 3) * 30; ctx.beginPath(); ctx.moveTo(x - 10, y); ctx.bezierCurveTo(x - 3, y - 10, x + 4, y + 10, x + 12, y); ctx.stroke(); }
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-28, -80); ctx.lineTo(-28, 80); ctx.moveTo(46, -80); ctx.lineTo(46, 80); ctx.moveTo(-28, 4); ctx.lineTo(46, 4); ctx.stroke();
+    ctx.restore();
+    ctx.strokeStyle = INK; ctx.lineWidth = 3.2; ctx.beginPath(); bigBrain(ctx); ctx.stroke();
+    // подписи долей
+    const P = [[-64, 0], [9, -40], [76, -6], [9, 40]];
+    const MW = [74, 66, 50, 66]; LOBES.forEach((lb, i) => { text(ctx, lb.name, P[i][0], P[i][1] - 7, 11, INK, 'center', 900, MW[i]); text(ctx, lb.job, P[i][0], P[i][1] + 7, 10, '#6b4a30', 'center', 700, MW[i]); });
+    ctx.restore();
+    text(ctx, '← лоб', L.cx - 70 * L.s, L.cy - 82 * L.s, 13, '#6b4a30', 'center', 800); text(ctx, 'затылок →', L.cx + 66 * L.s, L.cy + 92 * L.s, 13, '#6b4a30', 'center', 800);
+    const n = g.seq.length, dy = L.cy + 130 * L.s; for (let i = 0; i < n; i++) { const x = L.cx + (i - (n - 1) / 2) * 22; ctx.beginPath(); ctx.arc(x, dy, 7, 0, 7); ctx.fillStyle = g.input && i < g.pos ? '#5bbf6a' : '#fff8ea'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); }
+    text(ctx, g.input ? 'Твоя очередь' : 'Смотри и запоминай', L.cx, dy + 26, 15, '#6b4a30', 'center', 800);
+  },
+  bot(g) { if (!g.input) return null; const k = g.seq[g.pos], L = this.lay(), P = [[-68, 0], [9, -40], [80, 0], [9, 42]][k]; return [L.cx + P[0] * L.s, L.cy + P[1] * L.s]; },
+};
+
+// ── Желудок: путь бутерброда — нажимай органы по порядку ──
+const PATH_ORG = [
+  { name: 'Рот', draw: g => { piece(g, gg => { gg.moveTo(-26, 0); gg.bezierCurveTo(-14, -16, -4, -10, 0, -6); gg.bezierCurveTo(4, -10, 14, -16, 26, 0); gg.bezierCurveTo(14, 16, -14, 16, -26, 0); gg.closePath(); }, '#e2585b'); g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(-24, 0); g.quadraticCurveTo(0, 5, 24, 0); g.stroke(); } },
+  { name: 'Пищевод', draw: g => { piece(g, gg => rr(gg, -9, -30, 18, 60, 8), '#f4c39a'); g.strokeStyle = 'rgba(74,46,28,.45)'; g.lineWidth = 1.5; for (let y = -20; y <= 20; y += 10) { g.beginPath(); g.moveTo(-8, y); g.quadraticCurveTo(0, y + 3, 8, y); g.stroke(); } } },
+  { name: 'Желудок', draw: g => { g.save(); g.scale(1.2, 1.2); drawStomach(g); g.restore(); } },
+  { name: 'Тонкая кишка', draw: g => { piece(g, gg => rr(gg, -30, -26, 60, 52, 18), '#f6c7b0'); g.lineCap = 'round'; for (const [c, w] of [[INK, 9], ['#e89a86', 6]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(-20, -16); for (let i = 0; i < 4; i++) { const y = -16 + i * 10; g.lineTo(i % 2 ? -20 : 20, y); g.quadraticCurveTo(i % 2 ? -26 : 26, y + 5, i % 2 ? -20 : 20, y + 10); } g.lineTo(i => 0, 0); g.stroke(); } } },
+  { name: 'Толстая кишка', draw: g => { g.lineCap = 'round'; g.lineJoin = 'round'; for (const [c, w] of [[INK, 17], ['#d98a6a', 13]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(-22, 26); g.lineTo(-22, -20); g.quadraticCurveTo(-22, -26, -14, -26); g.lineTo(14, -26); g.quadraticCurveTo(22, -26, 22, -20); g.lineTo(22, 22); g.lineTo(8, 28); g.stroke(); } g.strokeStyle = 'rgba(74,46,28,.4)'; g.lineWidth = 1.2; for (let y = -16; y < 20; y += 8) for (const x of [-22, 22]) { g.beginPath(); g.moveTo(x - 6, y); g.lineTo(x + 6, y); g.stroke(); } } },
+];
+GAMES.stomach = {
+  init() { const g = { round: 0, rounds: 3, miss: 0, hint: 'Бутерброд хочет в путь! Нажимай органы в том порядке, как по ним идёт еда' }; this.shuffle(g); return g; },
+  shuffle(g) { const slots = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - .5); g.pos = slots.slice(0, 5); g.next = 0; g.tok = null; g.shake = []; },
+  lay() { const A = gArea(), cw = Math.min(130, (VW - 30) / 3), chh = Math.min(150, A.h * .34); return { x0: A.cx - cw * 1.5, y0: A.top + 30, cw, chh }; },
+  slotXY(i) { const L = this.lay(); return [L.x0 + (i % 3 + .5) * L.cw, L.y0 + (Math.floor(i / 3) + .5) * L.chh]; },
+  tapAt(g, x, y) {
+    if (g.over || g.wait) return; const L = this.lay();
+    for (let o = 0; o < 5; o++) { const [sx, sy] = this.slotXY(g.pos[o]); if (Math.abs(x - sx) < L.cw * .45 && Math.abs(y - sy) < L.chh * .45) {
+      if (o === g.next) { g.next++; sfx.ok(); g.tok = { x: sx, y: sy - 20 }; if (g.next >= 5) { g.round++; g.wait = true; float(g.round < g.rounds ? 'Доехал!' : 'Готово!', VW / 2, L.y0 + L.chh * 2 + 30, '#2d8a4a'); setTimeout(() => { if (game !== g) return; g.wait = false; if (g.round >= g.rounds) endGame(g.miss === 0 ? 3 : g.miss <= 2 ? 2 : 1, `Ошибок: <b>${g.miss}</b>.<br>Путь еды: рот → пищевод → желудок → тонкая кишка → толстая кишка. Он длится от нескольких часов до суток.`); else this.shuffle(g); }, 700); } }
+      else { g.miss++; sfx.bad(); vib(60); g.shake[o] = .4; }
+      return; } }
+  },
+  step(g, dt) { for (let o = 0; o < 5; o++) if (g.shake[o]) g.shake[o] = Math.max(0, g.shake[o] - dt); setScore(`${g.round}/${g.rounds}`); },
+  draw(g) {
+    const L = this.lay();
+    for (let o = 0; o < 5; o++) { const [sx, sy] = this.slotXY(g.pos[o]), sh = g.shake[o] ? Math.sin(g.t * 60) * 5 : 0, done = o < g.next;
+      ctx.save(); ctx.translate(sx + sh, sy); ctx.rotate(((o * 37) % 7 - 3) * .01);
+      piece(ctx, gg => tornRect(gg, -L.cw / 2 + 6, -L.chh / 2 + 6, L.cw - 12, L.chh - 12, 20 + o), done ? '#e3f3d8' : '#fff8ea', { lw: 1.2 });
+      ctx.save(); ctx.translate(0, -12); const k = Math.min(1.25, L.chh / 120); ctx.scale(k, k); PATH_ORG[o].draw(ctx); ctx.restore();
+      text(ctx, PATH_ORG[o].name, 0, L.chh / 2 - 24, 13.5); if (done) text(ctx, String(o + 1), L.cw / 2 - 22, -L.chh / 2 + 22, 18, '#2d8a4a');
+      ctx.restore(); }
+    // бутерброд
+    if (g.tok) { ctx.save(); ctx.translate(g.tok.x, g.tok.y - 30); piece(ctx, gg => rr(gg, -18, -8, 36, 16, 5), '#e9b86a', { lw: 1.2 }); piece(ctx, gg => rr(gg, -16, -13, 32, 7, 3), '#7bc46b', { lw: 1 }); piece(ctx, gg => rr(gg, -17, -18, 34, 7, 4), '#f2cf88', { lw: 1 }); ctx.restore(); }
+    text(ctx, `Раунд ${Math.min(g.round + 1, g.rounds)} из ${g.rounds}. Следующий: ${g.next + 1}-й`, VW / 2, L.y0 + L.chh * 2 + 60, 15, '#6b4a30', 'center', 800);
+  },
+  bot(g) { if (g.wait) return null; return this.slotXY(g.pos[g.next]); },
+};
+
+// ── Скелет: перетащи кости на место ──
+function drawSkull(g, x = 0, y = 0, s = 1) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  piece(g, gg => { gg.moveTo(26, 0); gg.arc(0, 0, 26, 0, PI * 2); rr(gg, -15, 10, 30, 20, 7); }, BONE, { hl: false, lw: 1.3 });
+  g.fillStyle = INK; for (const sx of [-10, 10]) { g.beginPath(); g.ellipse(sx, 2, 6.5, 7.5, 0, 0, 7); g.fill(); }
+  g.beginPath(); g.moveTo(0, 9); g.lineTo(-3, 15); g.lineTo(3, 15); g.closePath(); g.fill();
+  g.strokeStyle = INK; g.lineWidth = 1.3; for (let i = -9; i <= 9; i += 4.5) { g.beginPath(); g.moveTo(i, 21); g.lineTo(i, 28); g.stroke(); }
+  g.restore();
+}
+const PARTS = [
+  { id: 'skull', name: 'Череп', slot: [0, -392], draw: g => drawSkull(g, 0, 0, 1.2) },
+  { id: 'ribs', name: 'Рёбра', slot: [0, -282], draw: g => { g.lineCap = 'round'; for (let i = 0; i < 6; i++) { const y = -36 + i * 13, w = 36 + Math.sin(i / 5 * PI) * 12; for (const [c, lw] of [[INK, 8], [BONE, 5]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(-3, y); g.quadraticCurveTo(-w, y - 2, -w * .8, y + 10); g.moveTo(3, y); g.quadraticCurveTo(w, y - 2, w * .8, y + 10); g.stroke(); } } piece(g, gg => rr(gg, -5, -42, 10, 64, 4), BONE, { lw: 1.2 }); } },
+  { id: 'spine', name: 'Позвоночник', slot: [0, -196], draw: g => { for (let i = 0; i < 5; i++) piece(g, gg => rr(gg, -9, -26 + i * 11, 18, 9, 3), BONE, { lw: 1.1, sy: 1.5 }); } },
+  { id: 'pelvis', name: 'Таз', slot: [0, -152], draw: g => piece(g, gg => { gg.moveTo(0, -10); gg.bezierCurveTo(-14, -22, -40, -24, -42, -6); gg.bezierCurveTo(-42, 8, -26, 18, -12, 20); gg.lineTo(-6, 10); gg.lineTo(6, 10); gg.lineTo(12, 20); gg.bezierCurveTo(26, 18, 42, 8, 42, -6); gg.bezierCurveTo(40, -24, 14, -22, 0, -10); gg.closePath(); }, BONE, { lw: 1.3 }) },
+  { id: 'arm', name: 'Рука', slot: [-90, -245], draw: g => { g.translate(0, -55); drawBone(g, 110, 10); } },
+  { id: 'arm', name: 'Рука', slot: [90, -245], draw: g => { g.translate(0, -55); drawBone(g, 110, 10); } },
+  { id: 'leg', name: 'Нога', slot: [-28, -72], draw: g => { g.translate(0, -62); drawBone(g, 124, 13); } },
+  { id: 'leg', name: 'Нога', slot: [28, -72], draw: g => { g.translate(0, -62); drawBone(g, 124, 13); } },
+];
+GAMES.bones = {
+  init() { const L = this.lay(); const order = PARTS.map((_, i) => i).sort(() => Math.random() - .5); const parts = PARTS.map((p, i) => { const j = order.indexOf(i), col = j % 4, row = j / 4 | 0, x = L.tx0 + (col + .5) * L.tw, y = L.ty0 + (row + .5) * L.th; return { i, id: p.id, x, y, hx: x, hy: y, done: false }; }); return { parts, drag: null, placed: 0, hint: 'Перетащи кости на силуэт. Руки и ноги подходят на любую сторону' }; },
+  lay() { const A = gArea(), trayH = Math.min(220, A.h * .34), fs = clamp((A.h - trayH - 20) / 470, .55, 1), tw = (VW - 20) / 4; return { cx: A.cx, by: A.top + (A.h - trayH) - 6, fs, tx0: 10, ty0: A.bot - trayH, tw, th: trayH / 2 }; },
+  slotPos(p) { const L = this.lay(), [sx, sy] = PARTS[p].slot; return [L.cx + sx * L.fs, L.by + sy * L.fs]; },
+  down(g, x, y) { if (g.over) return; let best = null, bd = 1e9; for (const p of g.parts) { if (p.done) continue; const d = Math.hypot(p.x - x, p.y - y); if (d < 60 && d < bd) { bd = d; best = p; } } if (best) { g.drag = { p: best, dx: best.x - x, dy: best.y - y }; tone(500, .05); } },
+  move(g, x, y) { if (g.drag) { g.drag.p.x = x + g.drag.dx; g.drag.p.y = y + g.drag.dy; } },
+  up(g) {
+    const d = g.drag; if (!d) return; g.drag = null; const p = d.p;
+    // свободный слот того же типа рядом
+    let hit = null; PARTS.forEach((P2, j) => { if (P2.id !== p.id || g.parts.some(q => q.done && q.slot === j)) return; const [sx, sy] = this.slotPos(j); if (Math.hypot(p.x - sx, p.y - sy) < 50) hit = j; });
+    if (hit !== null) { const [sx, sy] = this.slotPos(hit); p.x = sx; p.y = sy; p.done = true; p.slot = hit; g.placed++; sfx.ok(); vib(20); if (g.placed === PARTS.length) { const t = g.t; setTimeout(() => game === g && endGame(t < 25 ? 3 : t < 45 ? 2 : 1, `Скелет собран за <b>${Math.round(t)} с</b>.<br>В настоящем скелете 206 костей — только в кисти руки их 27!`), 500); } }
+    else { p.x = p.hx; p.y = p.hy; sfx.bad(); }
+  },
+  step(g) { if (!g.over && g.placed < PARTS.length) setScore(`${Math.floor(g.t)} с`); },
+  draw(g) {
+    const L = this.lay();
+    // силуэт
+    ctx.save(); ctx.translate(L.cx, L.by); ctx.scale(L.fs, L.fs); ctx.beginPath(); bodyPath(ctx); ctx.fillStyle = 'rgba(255,248,234,.55)'; ctx.fill(); ctx.setLineDash([7, 6]); ctx.strokeStyle = 'rgba(74,46,28,.6)'; ctx.lineWidth = 2.4; ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+    PARTS.forEach((P2, j) => { if (g.parts.some(q => q.done && q.slot === j)) return; const [sx, sy] = this.slotPos(j); ctx.save(); ctx.translate(sx, sy); ctx.scale(L.fs, L.fs); ctx.globalAlpha = .18; P2.draw(ctx); ctx.restore(); ctx.globalAlpha = 1; });
+    piece(ctx, gg => tornRect(gg, 6, L.ty0 - 6, VW - 12, L.th * 2 + 6, 31), '#efe2c6', { lw: 1.2 });
+    const ord = g.parts.slice().sort((a, b) => (a.done ? 0 : 1) - (b.done ? 0 : 1) || (g.drag && g.drag.p === a ? 1 : 0) - (g.drag && g.drag.p === b ? 1 : 0));
+    for (const p of ord) { const inTray = !p.done && (!g.drag || g.drag.p !== p), s = p.done || !inTray ? L.fs : Math.min(L.fs, .62); ctx.save(); ctx.translate(p.x, p.y); ctx.scale(s, s); PARTS[p.i].draw(ctx); ctx.restore(); if (inTray) text(ctx, PARTS[p.i].name, p.x, p.y + L.th / 2 - 12, 12, '#6b4a30', 'center', 800); }
+  },
+  bot(g) { const p = g.parts.find(q => !q.done); if (!p) return null; const j = PARTS.findIndex((P2, k) => P2.id === p.id && !g.parts.some(q => q.done && q.slot === k)); return { from: [p.x, p.y], to: this.slotPos(j) }; },
+};
+
+// ── Мышцы: нажми мышцу, которая сделает движение (мышцы только тянут — работают парами) ──
+const MUSC = [ // limb: 0 рука, 1 нога; act: 1 сгибает, 0 разгибает
+  { limb: 0, act: 1, name: 'Бицепс' }, { limb: 0, act: 0, name: 'Трицепс' },
+  { limb: 1, act: 1, name: 'Мышца бедра сзади' }, { limb: 1, act: 0, name: 'Мышца бедра спереди' },
+];
+GAMES.muscles = {
+  init() { return { bent: [0, 0], ang: [0, 0], cmd: null, n: 0, N: 12, ok: 0, wait: 1, flex: [0, 0, 0, 0], hint: 'Нажми мышцу, которая сделает движение' }; },
+  lay() { const A = gArea(), s = clamp(Math.min((VW - 24) / 320, (A.h - 96) / 440), .7, 1.5); return { s, cmdY: A.top + 30, ax: A.cx - 95 * s, ay: A.top + 96 + 112 * s, lx: A.cx + 18 * s, ly: A.top + 96 + 200 * s }; },
+  // зоны касания мышц и их ярлыков, в экранных координатах
+  zones() { const L = this.lay(), s = L.s, a = (x, y, w, h) => [L.ax + x * s, L.ay + y * s, w * s, h * s], l = (x, y, w, h) => [L.lx + x * s, L.ly + y * s, w * s, h * s];
+    return [[a(-20, -42, 160, 42), a(-30, -76, 92, 30)], [a(-20, 0, 160, 40), a(-20, 34, 92, 30)], [l(-34, -10, 34, 140), l(-138, -6, 100, 40)], [l(0, -10, 34, 140), l(40, 26, 100, 40)]]; },
+  center(i) { const L = this.lay(), s = L.s, P = [[60, -16, 0], [60, 16, 0], [-14, 60, 1], [14, 60, 1]][i]; return P[2] ? [L.lx + P[0] * s, L.ly + P[1] * s] : [L.ax + P[0] * s, L.ay + P[1] * s]; },
+  newCmd(g) { const limb = Math.random() < .5 ? 0 : 1; g.cmd = { limb, act: g.bent[limb] ? 0 : 1 }; g.lim = g.tl = Math.max(2.4, 4.4 - g.n * .16); },
+  cmdText(c) { return (c.act ? 'Согни ' : 'Разогни ') + (c.limb ? 'ногу!' : 'руку!'); },
+  step(g, dt) {
+    for (let l = 0; l < 2; l++) g.ang[l] += ((g.bent[l] ? 1 : 0) - g.ang[l]) * Math.min(1, dt * 7);
+    for (let i = 0; i < 4; i++) g.flex[i] = Math.max(0, g.flex[i] - dt * 1.4);
+    setScore(`${g.ok}/${g.N}`); if (g.over || g.done) return;
+    if (!g.cmd) { g.wait -= dt; if (g.wait <= 0) { if (g.n >= g.N) { g.done = true; const p = g.ok / g.N; endGame(p >= .9 ? 3 : p >= .7 ? 2 : p >= .4 ? 1 : 0, `Верных движений: <b>${g.ok}</b> из ${g.N}.<br>Мышца умеет только тянуть. Руку сгибает бицепс, разгибает трицепс, а ногу в колене — мышцы бедра сзади и спереди.`); return; } this.newCmd(g); } }
+    else { g.tl -= dt; if (g.tl <= 0) { g.n++; g.cmd = null; g.wait = .8; sfx.bad(); float('Не успел!', VW / 2, this.lay().cmdY + 76, '#a3341f'); } }
+  },
+  tapAt(g, x, y) {
+    if (!g.cmd || g.over) return; const Z = this.zones(); let hit = -1;
+    Z.forEach((zz, i) => zz.forEach(([zx, zy, zw, zh]) => { if (x > zx && x < zx + zw && y > zy && y < zy + zh) hit = i; })); if (hit < 0) return;
+    const m = MUSC[hit], c = g.cmd, L = this.lay(); g.n++; g.cmd = null;
+    if (m.limb === c.limb && m.act === c.act) { g.ok++; g.bent[c.limb] = c.act; g.flex[hit] = 1; sfx.ok(); vib(20); float('Верно!', VW / 2, L.cmdY + 76, '#2d8a4a'); g.wait = .65; }
+    else { sfx.bad(); vib([40, 30, 40]); float(m.limb === c.limb ? `${m.name} ${m.act ? 'сгибает' : 'разгибает'}` : 'Это другая часть тела', VW / 2, L.cmdY + 76, '#a3341f'); g.wait = 1.1; }
+  },
+  draw(g) {
+    const L = this.lay(), s = L.s, fl = g.flex, ka = g.ang[0], kl = g.ang[1];
+    // команда и таймер
+    ctx.save(); ctx.translate(VW / 2, L.cmdY); piece(ctx, gg => tornRect(gg, -120, -22, 240, 44, 5), g.cmd ? '#ffd36b' : '#fff8ea', { lw: 1.3 });
+    text(ctx, g.cmd ? this.cmdText(g.cmd) : g.n >= g.N ? 'Готово!' : 'Приготовься…', 0, 1, 22); if (g.cmd) { ctx.fillStyle = '#a3341f'; ctx.fillRect(-110, 16, 220 * Math.max(0, g.tl / g.lim), 4); } ctx.restore();
+    // рука: плечо слева, локоть справа, предплечье поднимается
+    ctx.save(); ctx.translate(L.ax, L.ay); ctx.scale(s, s);
+    ctx.save(); ctx.translate(120, 0); ctx.rotate(-ka * 1.9); piece(ctx, gg => { rr(gg, -16, -15, 112, 30, 15); gg.moveTo(122, 0); gg.arc(104, 0, 18, 0, PI * 2); }, SKIN, { hl: false });
+    piece(ctx, gg => { rr(gg, 100, -34, 8, 68, 3); rr(gg, 94, -42, 20, 14, 4); rr(gg, 94, 28, 20, 14, 4); }, '#7d8590', { lw: 1.2 }); ctx.restore();
+    piece(ctx, gg => rr(gg, -24, -18, 162, 36, 18), SKIN, { hl: false });
+    spindle(ctx, 60, -12 - ka * 6, 42 - ka * 8, 9 + ka * 8, 0, '#d9534f', fl[0]);
+    spindle(ctx, 58, 12, 42 - (1 - ka) * 4, 9 + (1 - ka) * 4, 0, '#c9474a', fl[1]);
+    for (const [i, x, y] of [[0, 16, -61], [1, 26, 49]]) { ctx.save(); ctx.translate(x, y); piece(ctx, gg => tornRect(gg, -44, -13, 88, 26, 50 + i, 1.4), '#fff8ea', { lw: 1.1 }); text(ctx, MUSC[i].name, 0, 1, 13); ctx.restore(); }
+    ctx.restore();
+    // нога: бедро сверху вниз, голень отходит назад при сгибании
+    ctx.save(); ctx.translate(L.lx, L.ly); ctx.scale(s, s);
+    ctx.save(); ctx.translate(0, 120); ctx.rotate(kl * 1.9); piece(ctx, gg => { rr(gg, -15, -12, 30, 124, 15); rr(gg, -13, 100, 50, 20, 10); }, SKIN, { hl: false }); ctx.restore();
+    piece(ctx, gg => rr(gg, -21, -14, 42, 150, 21), SKIN, { hl: false });
+    piece(ctx, gg => { gg.moveTo(-24, -16); gg.lineTo(24, -16); gg.lineTo(24, 14); gg.lineTo(-24, 14); gg.closePath(); }, '#4a7bd0', { hl: false });
+    spindle(ctx, -12, 66, 46 - kl * 8, 8 + kl * 7, PI / 2, '#c9474a', fl[2]);
+    spindle(ctx, 12, 64, 48 - (1 - kl) * 6, 8 + (1 - kl) * 6, PI / 2, '#d9534f', fl[3]);
+    for (const [i, x, y] of [[2, -88, 14], [3, 90, 46]]) { ctx.save(); ctx.translate(x, y); piece(ctx, gg => tornRect(gg, -50, -20, 100, 40, 60 + i, 1.4), '#fff8ea', { lw: 1.1 }); text(ctx, 'Мышца бедра', 0, -7, 12.5); text(ctx, i === 2 ? 'сзади' : 'спереди', 0, 9, 12.5, '#a3341f'); ctx.restore(); }
+    ctx.restore();
+  },
+  bot(g) { if (!g.cmd || g.tl > g.lim - .35) return null; return this.center(MUSC.findIndex(m => m.limb === g.cmd.limb && m.act === g.cmd.act)); },
+};
+
+// ── Глаз: светло или темно — какой зрачок подходит ──
+GAMES.eye = {
+  init() { return { n: 0, N: 10, ok: 0, q: null, wait: 1, flash: 0, hint: 'Светло или темно? Нажми глаз с подходящим зрачком' }; },
+  lay() { const A = gArea(), s = clamp(Math.min((VW - 30) / 220, A.h / 330), .9, 2.1); return { s, cx: A.cx, ey: A.top + A.h * .5, dx: 54 * s, cmdY: A.top + 30 }; },
+  newQ(g) { g.q = { light: Math.random() < .5, wideLeft: Math.random() < .5 }; g.lim = g.tl = Math.max(2.2, 4.2 - g.n * .2); },
+  step(g, dt) {
+    g.flash = Math.max(0, g.flash - dt * 2); setScore(`${g.ok}/${g.N}`); if (g.over || g.done) return;
+    if (!g.q) { g.wait -= dt; if (g.wait <= 0) { if (g.n >= g.N) { g.done = true; const p = g.ok / g.N; endGame(p >= .9 ? 3 : p >= .7 ? 2 : p >= .4 ? 1 : 0, `Правильно: <b>${g.ok}</b> из ${g.N}.<br>На свету зрачок сужается, чтобы не слепило, а в темноте расширяется, чтобы впустить больше света.`); return; } this.newQ(g); } }
+    else { g.tl -= dt; if (g.tl <= 0) { g.n++; g.last = g.q; g.q = null; g.wait = .8; sfx.bad(); float('Не успел!', VW / 2, this.lay().cmdY + 76, '#a3341f'); } }
+  },
+  tapAt(g, x, y) {
+    if (!g.q || g.over) return; const L = this.lay(); if (Math.abs(y - L.ey) > 60 * L.s || Math.abs(x - L.cx) > 120 * L.s) return;
+    const left = x < L.cx, wide = left === g.q.wideLeft, good = wide !== g.q.light; g.n++; g.last = g.q; g.q = null;
+    if (good) { g.ok++; g.flash = 1; sfx.ok(); vib(20); float(g.last.light ? 'Да, на свету — узкий!' : 'Да, в темноте — широкий!', VW / 2, L.cmdY + 76, '#2d8a4a'); g.wait = .7; }
+    else { sfx.bad(); vib([40, 30, 40]); float(g.last.light ? 'На свету зрачок узкий' : 'В темноте зрачок широкий', VW / 2, L.cmdY + 76, '#a3341f'); g.wait = 1.2; }
+  },
+  draw(g) {
+    const L = this.lay(), q = g.q || g.last, A = gArea(), light = q ? q.light : true;
+    // свет или ночь
+    ctx.save(); ctx.fillStyle = light ? 'rgba(255,226,120,.35)' : 'rgba(20,30,70,.62)'; ctx.fillRect(0, A.top - 10, VW, A.h + 20);
+    const sy = A.top + A.h * .25; if (light) { ctx.save(); ctx.translate(L.cx, sy); ctx.rotate(now() / 3000); piece(ctx, gg => { for (let i = 0; i < 24; i++) { const a = i / 24 * PI * 2, r = i % 2 ? 30 : 42; gg.lineTo(Math.cos(a) * r, Math.sin(a) * r); } gg.closePath(); }, '#ffcf3e'); ctx.restore(); }
+    else { piece(ctx, gg => gg.arc(L.cx, sy, 26, 0, 7), '#f3ecc8', { hl: false }); ctx.fillStyle = 'rgba(160,150,110,.45)'; for (const [mx, my, mr] of [[-8, -6, 6], [9, 7, 4], [6, -10, 3]]) { ctx.beginPath(); ctx.arc(L.cx + mx, sy + my, mr, 0, 7); ctx.fill(); } ctx.fillStyle = '#fff8ea'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc((i * 97) % VW, A.top + 20 + (i * 53) % (A.h * .35), 2, 0, 7); ctx.fill(); } }
+    ctx.restore();
+    ctx.save(); ctx.translate(VW / 2, L.cmdY); piece(ctx, gg => tornRect(gg, -110, -22, 220, 44, 7), '#fff8ea', { lw: 1.3 }); text(ctx, !g.q ? (g.n >= g.N ? 'Готово!' : 'Приготовься…') : light ? 'Светло!' : 'Темно!', 0, 1, 24, light ? '#a3341f' : '#2d4f8a'); if (g.q) { ctx.fillStyle = '#a3341f'; ctx.fillRect(-100, 16, 200 * Math.max(0, g.tl / g.lim), 4); } ctx.restore();
+    // два глаза: один с узким зрачком, другой с широким
+    const wl = q ? q.wideLeft : true;
+    for (const sd of [-1, 1]) { ctx.save(); ctx.translate(L.cx + sd * L.dx, L.ey); ctx.scale(L.s * .95, L.s * .95); drawEyeBig(ctx, (sd < 0) === wl ? .95 : .08); ctx.restore(); }
+  },
+  bot(g) { if (!g.q || g.tl > g.lim - .35) return null; const L = this.lay(), wantWide = !g.q.light, left = wantWide === g.q.wideLeft; return [L.cx + (left ? -1 : 1) * L.dx, L.ey]; },
+};
+
+// ── Ухо: второй звук выше или ниже первого ──
+GAMES.ear = {
+  init() { return { n: 0, N: 8, ok: 0, ph: 'wait', pt: 1, hint: 'Послушай два звука: второй выше или ниже?' }; },
+  lay() { const A = gArea(), s = clamp(Math.min((VW - 30) / 300, A.h / 420), .8, 1.7), bw = Math.min(150, (VW - 40) / 2); return { s, cx: A.cx, earY: A.top + 70 * s, w1: A.top + 165 * s, w2: A.top + 225 * s, by: A.bot - 70, bw }; },
+  newQ(g) { const semi = [12, 9, 7, 5, 4, 3, 2, 2][g.n] || 2, base = 300 * 2 ** (Math.random() - .5), up = Math.random() < .5; g.f1 = base; g.f2 = base * 2 ** ((up ? semi : -semi) / 12); g.up = up; g.ph = 'p1'; g.pt = .75; g.heard = [false, false]; tone(g.f1, .65, 'triangle', .16); g.heard[0] = true; },
+  step(g, dt) {
+    setScore(`${g.ok}/${g.N}`); if (g.over || g.done) return; g.pt -= dt;
+    if (g.ph === 'wait' && g.pt <= 0) { if (g.n >= g.N) { g.done = true; const p = g.ok / g.N; endGame(p >= .87 ? 3 : p >= .62 ? 2 : p >= .37 ? 1 : 0, `Угадано: <b>${g.ok}</b> из ${g.N}.<br>Высокий звук — это частые колебания, низкий — редкие. Их ловит барабанная перепонка, а косточки передают дальше, в улитку.`); return; } this.newQ(g); }
+    else if (g.ph === 'p1' && g.pt <= 0) { g.ph = 'gap'; g.pt = .35; }
+    else if (g.ph === 'gap' && g.pt <= 0) { g.ph = 'p2'; g.pt = .75; g.heard[1] = true; tone(g.f2, .65, 'triangle', .16); }
+    else if (g.ph === 'p2' && g.pt <= 0) { g.ph = 'ask'; }
+  },
+  btn(i) { const L = this.lay(); return { x: L.cx + (i ? 8 : -8 - L.bw), y: L.by - 30, w: L.bw, h: 60 }; },
+  tapAt(g, x, y) {
+    if (g.over) return; const L = this.lay();
+    if (Math.abs(x - L.cx) < 60 * L.s && Math.abs(y - L.earY) < 60 * L.s && g.ph === 'ask') { g.ph = 'p1'; g.pt = .75; tone(g.f1, .65, 'triangle', .16); return; } // тап по уху — повторить
+    if (g.ph !== 'ask') return; let hit = -1; for (const i of [0, 1]) { const B = this.btn(i); if (x > B.x && x < B.x + B.w && y > B.y && y < B.y + B.h) hit = i; } if (hit < 0) return;
+    const good = (hit === 0) === g.up; g.n++; g.ph = 'wait'; g.pt = good ? .8 : 1.3;
+    if (good) { g.ok++; sfx.ok(); vib(20); float('Верно!', VW / 2, L.by - 60, '#2d8a4a'); } else { sfx.bad(); vib([40, 30, 40]); float(g.up ? 'Второй был выше' : 'Второй был ниже', VW / 2, L.by - 60, '#a3341f'); }
+  },
+  draw(g) {
+    const L = this.lay(), s = L.s, playing = g.ph === 'p1' || g.ph === 'p2', f = g.ph === 'p1' ? g.f1 : g.f2;
+    ctx.save(); ctx.translate(L.cx, L.earY); ctx.scale(s * 1.3, s * 1.3); drawEarBig(ctx, playing ? Math.sin(now() / 1000 * f / 6) * 1.2 : 0); ctx.restore();
+    text(ctx, g.ph === 'ask' ? 'Тапни ухо — послушать ещё раз' : playing ? (g.ph === 'p1' ? 'Звук 1…' : 'Звук 2…') : ' ', L.cx, L.earY + 66 * s, 13, '#6b4a30', 'center', 800);
+    // колебания: чем выше звук, тем чаще волны
+    for (const [i, wy, fr] of [[0, L.w1, g.f1], [1, L.w2, g.f2]]) {
+      const x0 = 40, x1 = VW - 20; piece(ctx, gg => tornRect(gg, 14, wy - 24, VW - 28, 48, 70 + i, 1.4), '#fff8ea', { lw: 1.1 }); text(ctx, String(i + 1), 28, wy, 16, '#a3341f');
+      if (!g.heard || !g.heard[i] || !fr) continue; const live = playing && (g.ph === 'p1') === (i === 0), amp = live ? 15 : 11, ph = live ? now() / 1000 * 8 : 0, k = fr / 300 * .09;
+      ctx.strokeStyle = live ? '#a3341f' : 'rgba(74,46,28,.7)'; ctx.lineWidth = 2.4; ctx.beginPath(); for (let x = x0; x <= x1; x += 2) { const v = Math.sin((x - x0) * k - ph) * amp; x === x0 ? ctx.moveTo(x, wy + v) : ctx.lineTo(x, wy + v); } ctx.stroke();
+    }
+    for (const i of [0, 1]) { const B = this.btn(i), on = g.ph === 'ask'; ctx.save(); ctx.globalAlpha = on ? 1 : .45; piece(ctx, gg => tornRect(gg, B.x, B.y, B.w, B.h, 80 + i, 1.6), i ? '#cbe9fb' : '#ffe39a', { lw: 1.3 }); text(ctx, i ? 'Ниже ↓' : 'Выше ↑', B.x + B.w / 2, B.y + B.h / 2, 21); ctx.restore(); }
+  },
+  bot(g) { if (g.ph !== 'ask') return null; const B = this.btn(g.up ? 0 : 1); return [B.x + B.w / 2, B.y + B.h / 2]; },
+};
+
+// ── Нос и язык: угадай вкус еды ──
+const TASTES = [['Сладкий', '#f9c6d8'], ['Солёный', '#d9e6f2'], ['Кислый', '#f6ee9a'], ['Горький', '#d9c3a6']];
+const FOODS = [
+  { name: 'Конфета', t: 0, draw: g => { piece(g, gg => { gg.moveTo(-22, 0); gg.lineTo(-40, -14); gg.lineTo(-40, 14); gg.closePath(); gg.moveTo(22, 0); gg.lineTo(40, -14); gg.lineTo(40, 14); gg.closePath(); }, '#e9589a'); piece(g, gg => gg.ellipse(0, 0, 24, 17, 0, 0, 7), '#f27bb0'); g.strokeStyle = '#fff'; g.lineWidth = 3; for (const x of [-8, 6]) { g.beginPath(); g.moveTo(x, -14); g.lineTo(x + 6, 14); g.stroke(); } } },
+  { name: 'Мёд', t: 0, draw: g => { piece(g, gg => rr(gg, -22, -16, 44, 44, 9), '#f2b33d'); piece(g, gg => rr(gg, -25, -28, 50, 14, 4), '#c9783a'); text(g, 'мёд', 0, 8, 13, '#7a4a10'); } },
+  { name: 'Чипсы', t: 1, draw: g => { for (const [x, y, a] of [[-12, 4, -.3], [12, -2, .4]]) { g.save(); g.translate(x, y); g.rotate(a); piece(g, gg => { for (let i = 0; i <= 30; i++) { const b = i / 30 * PI * 2, k = 1 + .06 * Math.sin(b * 7); i ? gg.lineTo(Math.cos(b) * 22 * k, Math.sin(b) * 16 * k) : gg.moveTo(22 * k, 0); } gg.closePath(); }, '#f3d27a'); g.restore(); } } },
+  { name: 'Селёдка', t: 1, draw: g => { piece(g, gg => { gg.moveTo(-34, 0); gg.bezierCurveTo(-20, -18, 16, -16, 26, 0); gg.lineTo(42, -14); gg.lineTo(40, 14); gg.lineTo(26, 0); gg.bezierCurveTo(16, 16, -20, 18, -34, 0); gg.closePath(); }, '#9fb4c8'); g.fillStyle = INK; g.beginPath(); g.arc(-22, -3, 3, 0, 7); g.fill(); } },
+  { name: 'Лимон', t: 2, draw: g => { piece(g, gg => { gg.moveTo(-36, 0); gg.bezierCurveTo(-30, -26, 30, -26, 36, 0); gg.bezierCurveTo(30, 26, -30, 26, -36, 0); gg.closePath(); }, '#f7d64a'); piece(g, gg => gg.ellipse(10, -16, 8, 4, -.4, 0, 7), '#8cc46b', { shadow: false, lw: 1 }); } },
+  { name: 'Клюква', t: 2, draw: g => { for (const [x, y] of [[-14, 8], [6, 12], [-4, -8], [16, -6], [24, 12]]) piece(g, gg => gg.arc(x, y, 11, 0, 7), '#c9303f', { lw: 1.2 }); } },
+  { name: 'Кофе', t: 3, draw: g => { piece(g, gg => { gg.moveTo(-24, -14); gg.lineTo(24, -14); gg.lineTo(18, 24); gg.lineTo(-18, 24); gg.closePath(); gg.moveTo(30, 0); gg.arc(24, 2, 9, 0, PI * 2); }, '#fff8ea'); piece(g, gg => gg.ellipse(0, -14, 23, 5, 0, 0, 7), '#6b3f24', { shadow: false, lw: 1 }); } },
+  { name: 'Таблетка', t: 3, draw: g => { g.save(); g.rotate(-.5); piece(g, gg => rr(gg, -32, -13, 64, 26, 13), '#fff8ea'); g.save(); g.beginPath(); rr(g, -32, -13, 64, 26, 13); g.clip(); g.fillStyle = '#e2585b'; g.fillRect(0, -14, 34, 28); g.restore(); g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); rr(g, -32, -13, 64, 26, 13); g.moveTo(0, -13); g.lineTo(0, 13); g.stroke(); g.restore(); } },
+];
+GAMES.tongue = {
+  init() { return { n: 0, N: 10, ok: 0, q: null, wait: 1, last: -1, hint: 'Какой это вкус? Нажми нужную кнопку' }; },
+  lay() { const A = gArea(), s = clamp(Math.min(VW / 200, A.h / 330), 1, 2.2), bw = Math.min(170, (VW - 36) / 2), bh = 58; return { s, cx: A.cx, fy: A.top + A.h * .3, by: A.top + A.h * .58, bw, bh, cmdY: A.top + 18 }; },
+  btn(i) { const L = this.lay(); return { x: L.cx + (i % 2 ? 6 : -6 - L.bw), y: L.by + (i >> 1) * (L.bh + 12), w: L.bw, h: L.bh }; },
+  newQ(g) { let k; do k = Math.random() * FOODS.length | 0; while (k === g.last); g.last = k; g.q = k; g.lim = g.tl = Math.max(2.6, 4.6 - g.n * .2); },
+  step(g, dt) {
+    setScore(`${g.ok}/${g.N}`); if (g.over || g.done) return;
+    if (g.q === null) { g.wait -= dt; if (g.wait <= 0) { if (g.n >= g.N) { g.done = true; const p = g.ok / g.N; endGame(p >= .9 ? 3 : p >= .7 ? 2 : p >= .4 ? 1 : 0, `Правильно: <b>${g.ok}</b> из ${g.N}.<br>Сладкий, солёный, кислый и горький, а пятый вкус, умами, — у бульона и сыра. И помни: большую часть вкуса подсказывает нос!`); return; } this.newQ(g); } }
+    else { g.tl -= dt; if (g.tl <= 0) { g.n++; g.q = null; g.wait = .8; sfx.bad(); float('Не успел!', VW / 2, this.lay().fy + 80 * this.lay().s * .5 + 20, '#a3341f'); } }
+  },
+  tapAt(g, x, y) {
+    if (g.q === null || g.over) return; let hit = -1; for (let i = 0; i < 4; i++) { const B = this.btn(i); if (x > B.x && x < B.x + B.w && y > B.y && y < B.y + B.h) hit = i; } if (hit < 0) return;
+    const F = FOODS[g.q], L = this.lay(); g.n++; g.q = null;
+    if (hit === F.t) { g.ok++; sfx.ok(); vib(20); float('Верно!', VW / 2, L.by - 22, '#2d8a4a'); g.wait = .6; }
+    else { sfx.bad(); vib([40, 30, 40]); float(`${F.name}: ${TASTES[F.t][0].toLowerCase()} вкус`, VW / 2, L.by - 22, '#a3341f'); g.wait = 1.3; }
+  },
+  draw(g) {
+    const L = this.lay();
+    ctx.save(); ctx.translate(L.cx, L.fy); piece(ctx, gg => gg.ellipse(0, 18 * L.s, 66 * L.s, 20 * L.s, 0, 0, 7), '#fff8ea', { lw: 1.3 });
+    if (g.q !== null) { const k = rise((g.lim - g.tl) / .35); ctx.scale(L.s * 1.35 * k, L.s * 1.35 * k); FOODS[g.q].draw(ctx); } ctx.restore();
+    text(ctx, g.q !== null ? FOODS[g.q].name : g.n >= g.N ? 'Готово!' : 'Сейчас принесут…', L.cx, L.fy + 52 * L.s, 20);
+    if (g.q !== null) { ctx.fillStyle = '#a3341f'; ctx.fillRect(L.cx - 90, L.fy + 52 * L.s + 18, 180 * Math.max(0, g.tl / g.lim), 4); }
+    for (let i = 0; i < 4; i++) { const B = this.btn(i); piece(ctx, gg => tornRect(gg, B.x, B.y, B.w, B.h, 90 + i, 1.6), TASTES[i][1], { lw: 1.3 }); text(ctx, TASTES[i][0], B.x + B.w / 2, B.y + B.h / 2, 20); }
+  },
+  bot(g) { if (g.q === null || g.tl > g.lim - .4) return null; const B = this.btn(FOODS[g.q].t); return [B.x + B.w / 2, B.y + B.h / 2]; },
+};
+
+// ── Кожа: береги руку — отдёрни от горячего и колючего, а мягкое не бойся ──
+const TOUCH = [
+  { name: 'Утюг', bad: 1, msg: 'Горячо!', draw: g => { piece(g, gg => { gg.moveTo(-34, 14); gg.lineTo(30, 14); gg.quadraticCurveTo(30, -10, 6, -14); gg.lineTo(-24, -14); gg.quadraticCurveTo(-34, -14, -34, 0); gg.closePath(); }, '#9aa3ad'); piece(g, gg => rr(gg, -22, -30, 30, 12, 6), '#5c6670', { shadow: false, lw: 1.2 }); g.fillStyle = 'rgba(255,90,40,.7)'; g.fillRect(-32, 12, 60, 5); } },
+  { name: 'Кактус', bad: 1, msg: 'Колючий!', draw: g => { piece(g, gg => { rr(gg, -9, -34, 18, 56, 9); rr(gg, -26, -16, 12, 22, 6); rr(gg, 14, -24, 12, 22, 6); }, '#5fae5a'); g.strokeStyle = INK; g.lineWidth = 1.2; for (const [x, y] of [[-9, -24], [9, -14], [-9, -2], [9, 8], [-26, -8], [26, -16]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sign(x) * 7, y - 3); g.stroke(); } piece(g, gg => rr(gg, -16, 18, 32, 16, 4), '#c9783a', { lw: 1.2 }); } },
+  { name: 'Свеча', bad: 1, msg: 'Горячо!', draw: g => { piece(g, gg => rr(gg, -9, -14, 18, 46, 4), '#fff1cf'); piece(g, gg => { gg.moveTo(0, -42); gg.quadraticCurveTo(10, -26, 0, -18); gg.quadraticCurveTo(-10, -26, 0, -42); gg.closePath(); }, '#ffb13b', { shadow: false, lw: 1.2 }); } },
+  { name: 'Ёжик', bad: 1, msg: 'Колючий!', draw: g => { piece(g, gg => { for (let i = 0; i <= 26; i++) { const a = PI + i / 26 * PI, r = i % 2 ? 22 : 32; gg.lineTo(Math.cos(a) * r, Math.sin(a) * r + 12); } gg.closePath(); }, '#8a6a48'); piece(g, gg => gg.ellipse(-26, 8, 12, 8, -.3, 0, 7), '#e8c9a0', { shadow: false, lw: 1.2 }); g.fillStyle = INK; g.beginPath(); g.arc(-34, 6, 2.2, 0, 7); g.fill(); } },
+  { name: 'Пёрышко', bad: 0, msg: 'Щекотно!', draw: g => { g.save(); g.rotate(-.6); piece(g, gg => { gg.moveTo(0, -36); gg.bezierCurveTo(16, -20, 14, 16, 0, 30); gg.bezierCurveTo(-14, 16, -16, -20, 0, -36); gg.closePath(); }, '#f6f2ff'); g.strokeStyle = INK; g.lineWidth = 1.4; g.beginPath(); g.moveTo(0, -30); g.lineTo(0, 40); g.stroke(); g.restore(); } },
+  { name: 'Мячик', bad: 0, msg: 'Мягкий!', draw: g => { piece(g, gg => gg.arc(0, 0, 26, 0, 7), '#5aa0d8'); g.strokeStyle = '#fff8ea'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, 26, -.9, .9); g.stroke(); g.beginPath(); g.arc(0, 0, 26, PI - .9, PI + .9); g.stroke(); } },
+  { name: 'Листик', bad: 0, msg: 'Гладкий!', draw: g => { g.save(); g.rotate(.5); piece(g, gg => { gg.moveTo(0, -34); gg.bezierCurveTo(22, -16, 18, 18, 0, 30); gg.bezierCurveTo(-18, 18, -22, -16, 0, -34); gg.closePath(); }, '#8cc46b'); g.strokeStyle = 'rgba(40,90,30,.6)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(0, -28); g.lineTo(0, 36); g.stroke(); g.restore(); } },
+  { name: 'Капля воды', bad: 0, msg: 'Прохладно!', draw: g => { g.save(); g.scale(.6, .6); piece(g, dropPath, '#8fc6e8'); g.restore(); } },
+];
+GAMES.skin = {
+  init() { return { n: 0, N: 12, ok: 0, o: null, wait: 1, pull: 0, last: -1, hint: 'Горячее и колючее — тапни, чтобы отдёрнуть руку. Мягкое не трогай!' }; },
+  lay() { const A = gArea(), s = clamp(Math.min(VW / 260, A.h / 360), 1, 1.9); return { s, hx: 70 * s, y: A.top + A.h * .5 }; },
+  spawn(g) { let k; do k = Math.random() * TOUCH.length | 0; while (k === g.last); g.last = k; g.o = { k, x: VW + 50, v: 150 + g.n * 10, done: false, fly: 0 }; },
+  step(g, dt) {
+    g.pull = Math.max(0, g.pull - dt * 1.8); setScore(`${g.ok}/${g.N}`); if (g.over || g.done) return; const L = this.lay();
+    if (!g.o) { g.wait -= dt; if (g.wait <= 0) { if (g.n >= g.N) { g.done = true; const p = g.ok / g.N; endGame(p >= .9 ? 3 : p >= .7 ? 2 : p >= .4 ? 1 : 0, `Верно: <b>${g.ok}</b> из ${g.N}.<br>Кожа чувствует жар, холод, боль и касание. Когда горячо или колко, нервы за долю секунды велят руке отдёрнуться — это рефлекс.`); return; } this.spawn(g); } return; }
+    const o = g.o; if (o.fly) { o.fly += dt; o.x += 420 * dt; if (o.fly > .6) { g.o = null; g.wait = .5; } return; }
+    o.x -= o.v * dt;
+    if (o.x < L.hx + 64 * L.s) { const T = TOUCH[o.k]; g.n++; g.o = null; g.wait = .8;
+      if (T.bad) { sfx.bad(); vib([60, 40, 60]); float('Ай! ' + T.msg, VW / 2, L.y - 90 * L.s, '#a3341f'); } else { g.ok++; sfx.ok(); float(T.msg, VW / 2, L.y - 90 * L.s, '#2d8a4a'); } }
+  },
+  tapAt(g, x, y) {
+    if (g.over || !g.o || g.o.fly) return; const o = g.o, T = TOUCH[o.k], L = this.lay(); g.pull = 1;
+    if (T.bad) { g.n++; g.ok++; o.fly = .001; sfx.ok(); vib(20); float('Вовремя!', VW / 2, L.y - 90 * L.s, '#2d8a4a'); }
+    else { g.n++; o.fly = .001; sfx.bad(); float(`«${T.name}» — не опасно`, VW / 2, L.y - 90 * L.s, '#a3341f'); }
+  },
+  draw(g) {
+    const L = this.lay(), px = -g.pull * 50;
+    // рука: ладонь и пальцы тянутся вправо
+    ctx.save(); ctx.translate(L.hx + px, L.y); ctx.scale(L.s, L.s);
+    piece(ctx, gg => { rr(gg, -90, -22, 70, 44, 18); rr(gg, -34, -30, 50, 60, 20); for (let i = 0; i < 4; i++) rr(gg, 6, -28 + i * 15, 46 - Math.abs(i - 1.3) * 7, 13, 6.5); rr(gg, -16, -46, 14, 30, 7); }, SKIN, { hl: false });
+    ctx.restore();
+    if (g.o) { const o = g.o; ctx.save(); ctx.translate(o.x, L.y - (o.fly ? o.fly * 200 : 0)); ctx.rotate(o.fly * 6); ctx.scale(L.s, L.s); TOUCH[o.k].draw(ctx); ctx.restore(); if (!o.fly) text(ctx, TOUCH[o.k].name, o.x, L.y + 50 * L.s, 15, '#6b4a30', 'center', 800); }
+    text(ctx, `${Math.min(g.n + 1, g.N)} из ${g.N}`, VW / 2, L.y + 110 * L.s, 14, '#6b4a30', 'center', 800);
+  },
+  bot(g) { const L = this.lay(); if (!g.o || g.o.fly || !TOUCH[g.o.k].bad || g.o.x > L.hx + 150 * L.s) return null; return [VW / 2, L.y]; },
+};
+
+// ── Кровь: закрой ранку — тапай тромбоциты ──
+GAMES.blood = {
+  init() { return { cells: [], sp: 0, patch: 0, need: 8, miss: 0, drops: [], fly: [], hint: 'Тапай жёлтые тромбоциты — они закроют ранку' }; },
+  lay() { const A = gArea(), h = Math.min(170, A.h * .3); return { y0: A.top + A.h * .36 - h / 2, h, wx: A.cx, cy: A.top + A.h * .36 }; },
+  step(g, dt) {
+    const L = this.lay(); g.sp -= dt;
+    if (g.sp <= 0 && !g.done) { g.sp = .2; const r = Math.random(), type = r < .24 ? 'p' : r < .34 ? 'w' : 'r'; g.cells.push({ type, x: -20, y: L.y0 + 18 + Math.random() * (L.h - 36), v: 80 + Math.random() * 50, ph: Math.random() * 6 }); }
+    for (const c of g.cells) { c.x += c.v * dt; c.ph += dt; } g.cells = g.cells.filter(c => c.x < VW + 30);
+    for (const f of g.fly) { f.t += dt * 2.2; } g.fly = g.fly.filter(f => { if (f.t >= 1) { g.patch++; return false; } return true; });
+    if (g.patch < g.need && Math.random() < dt * 9) g.drops.push({ x: L.wx + (Math.random() - .5) * 30, y: L.y0 + L.h, vy: 30 + Math.random() * 40 });
+    for (const d of g.drops) { d.vy += 300 * dt; d.y += d.vy * dt; } g.drops = g.drops.filter(d => d.y < VH);
+    if (!g.done) setScore(`${g.patch}/${g.need}`);
+    if (g.over || g.done) return;
+    if (g.patch >= g.need) { g.done = true; const t = g.t, sc = t + g.miss * 2; endGame(sc < 16 ? 3 : sc < 26 ? 2 : 1, `Ранка закрыта за <b>${Math.round(t)} с</b>, ошибок: ${g.miss}.<br>Тромбоциты слипаются и затыкают ранку, эритроциты носят кислород, а лейкоциты ловят микробов.`); }
+    else if (g.t > 45) { g.done = true; endGame(g.patch >= 5 ? 1 : 0, `Тромбоцитов у ранки: <b>${g.patch}</b> из ${g.need}.<br>Ищи маленькие жёлтые клетки — это тромбоциты, они закрывают ранку.`); }
+  },
+  tapAt(g, x, y) {
+    if (g.over || g.done) return; let best = null, bd = 30; for (const c of g.cells) { const d = Math.hypot(c.x - x, c.y - y); if (d < bd) { bd = d; best = c; } } if (!best) return;
+    const L = this.lay(); g.cells.splice(g.cells.indexOf(best), 1);
+    if (best.type === 'p') { g.fly.push({ x0: best.x, y0: best.y, t: 0, i: g.patch + g.fly.length }); sfx.ok(); vib(15); }
+    else { g.miss++; sfx.bad(); vib([40, 30, 40]); float(best.type === 'r' ? 'Это эритроцит — он носит кислород' : 'Это лейкоцит — он ловит микробов', VW / 2, L.y0 - 26, '#a3341f'); g.cells.push(best); }
+  },
+  draw(g) {
+    const L = this.lay(), A = gArea();
+    // сосуд с ранкой в нижней стенке
+    piece(ctx, gg => rr(gg, -10, L.y0, VW + 20, L.h, 10), '#f6c2bd', { lw: 2 });
+    const open = 1 - g.patch / g.need; ctx.fillStyle = '#fbf1dc'; ctx.fillRect(L.wx - 22 * open - 1, L.y0 + L.h - 4, 44 * open + 2, 10);
+    for (const c of g.cells) { const yy = c.y + Math.sin(c.ph * 2) * 3; if (c.type === 'r') redCell(ctx, c.x, yy, 13); else if (c.type === 'w') whiteCell(ctx, c.x, yy, 16, c.ph); else platelet(ctx, c.x, yy, 10); }
+    for (let i = 0; i < g.patch; i++) platelet(ctx, L.wx - 20 + (i % 4) * 13, L.y0 + L.h - 4 + (i >> 2) * 6, 7);
+    for (const f of g.fly) { const k = rise(f.t), tx = L.wx - 20 + (f.i % 4) * 13, ty = L.y0 + L.h - 4 + (f.i >> 2) * 6; platelet(ctx, lerp(f.x0, tx, k), lerp(f.y0, ty, k) - Math.sin(k * PI) * 30, 8); }
+    ctx.fillStyle = '#d8343f'; for (const d of g.drops) { ctx.beginPath(); ctx.arc(d.x, d.y, 3.5, 0, 7); ctx.fill(); }
+    text(ctx, g.patch >= g.need ? 'Ранка закрыта!' : 'Ранка!', L.wx, L.y0 + L.h + 30, 17, '#a3341f');
+    // подсказка: кто есть кто
+    const ly = Math.min(A.bot - 40, L.y0 + L.h + 110); redCell(ctx, VW / 2 - 120, ly, 11); text(ctx, 'эритроцит', VW / 2 - 120, ly + 24, 12, '#6b4a30', 'center', 800); whiteCell(ctx, VW / 2, ly, 13); text(ctx, 'лейкоцит', VW / 2, ly + 24, 12, '#6b4a30', 'center', 800); platelet(ctx, VW / 2 + 120, ly, 9); text(ctx, 'тромбоцит', VW / 2 + 120, ly + 24, 12, '#a3341f', 'center', 900);
+  },
+  bot(g) { let best = null; for (const c of g.cells) if (c.type === 'p' && c.x > 20 && c.x < VW - 30 && (!best || c.x > best.x)) best = c; return best ? [best.x + best.v * .08, best.y + Math.sin(best.ph * 2) * 3] : null; },
+};
+
+// ── Иммунитет: веди лейкоцит пальцем и съедай микробов ──
+GAMES.germs = {
+  init() { const A = gArea(), gs = []; for (let i = 0; i < 6; i++) gs.push(this.mk(A)); return { wx: A.cx, wy: A.top + A.h * .55, tx: A.cx, ty: A.top + A.h * .55, gs, split: 4, eaten: 0, hold: false, hint: 'Веди лейкоцит пальцем и съешь всех микробов' }; },
+  mk(A, x, y) { return { x: x ?? 30 + Math.random() * (VW - 60), y: y ?? A.top + 30 + Math.random() * (A.h - 60), vx: (Math.random() - .5) * 50, vy: (Math.random() - .5) * 50, t: Math.random() * 6 }; },
+  step(g, dt) {
+    const A = gArea(), dx = g.tx - g.wx, dy = g.ty - g.wy, d = Math.hypot(dx, dy), sp = 300 * dt; if (d > 1) { g.wx += dx / d * Math.min(sp, d); g.wy += dy / d * Math.min(sp, d); }
+    for (const m of g.gs) { m.t += dt; m.x += m.vx * dt; m.y += m.vy * dt; if (m.x < 20 || m.x > VW - 20) m.vx *= -1; if (m.y < A.top + 20 || m.y > A.bot - 20) m.vy *= -1; m.x = clamp(m.x, 20, VW - 20); m.y = clamp(m.y, A.top + 20, A.bot - 20); }
+    for (let i = g.gs.length - 1; i >= 0; i--) { const m = g.gs[i]; if (Math.hypot(m.x - g.wx, m.y - g.wy) < 34) { g.gs.splice(i, 1); g.eaten++; sfx.ok(); vib(15); } }
+    setScore(`${g.gs.length}`); if (g.over || g.done) return;
+    g.split -= dt; if (g.split <= 0) { g.split = 4; const n = g.gs.length; for (let i = 0; i < n && g.gs.length < 16; i++) { const m = g.gs[i]; g.gs.push(this.mk(A, m.x + 10, m.y + 10)); } if (n) float('Микробы делятся!', VW / 2, A.top + 20, '#a3341f'); }
+    if (!g.gs.length) { g.done = true; const t = g.t; endGame(t < 15 ? 3 : t < 25 ? 2 : 1, `Микробы побеждены за <b>${Math.round(t)} с</b>!<br>Лейкоциты — белые клетки крови. Они находят микробов и съедают их, а тело запоминает врага.`); }
+    else if (g.t > 40 || g.gs.length >= 16) { g.done = true; endGame(g.eaten >= 12 ? 1 : 0, `Микробов осталось: <b>${g.gs.length}</b>.<br>Микробы делятся очень быстро. Лови их сразу, пока их мало!`); }
+  },
+  tapAt(g, x, y) { if (g.over) return; g.tx = x; g.ty = y; g.hold = true; },
+  move(g, x, y) { if (g.hold && !g.over) { g.tx = x; g.ty = y; } },
+  up(g) { g.hold = false; },
+  draw(g) {
+    for (const m of g.gs) germ(ctx, m.x, m.y, 15, m.t);
+    whiteCell(ctx, g.wx, g.wy, 30, g.t);
+    const n = g.gs.length; text(ctx, n ? `Микробов: ${n} · до деления ${Math.ceil(g.split)} с` : 'Чисто!', VW / 2, gArea().bot - 6, 14, '#6b4a30', 'center', 800);
+  },
+  bot(g) { let best = null, bd = 1e9; for (const m of g.gs) { const d = Math.hypot(m.x - g.wx, m.y - g.wy); if (d < bd) { bd = d; best = m; } } return best ? [best.x + best.vx * .3, best.y + best.vy * .3] : null; },
+};
+
+// ── Кишечник: тапай полезное — оно уйдёт в кровь ──
+const NUTR = [
+  { name: 'сахар', good: 1, draw: (g, r) => blob(g, gg => rr(gg, -r * .75, -r * .75, r * 1.5, r * 1.5, 3), '#fffdf6') },
+  { name: 'белок', good: 1, draw: (g, r) => { for (let i = -1; i <= 1; i++) blob(g, gg => gg.arc(i * r * .62, i * i * 3 - 2, r * .42, 0, 7), '#f3a3c0', 1.2); } },
+  { name: 'жир', good: 1, draw: (g, r) => blob(g, gg => gg.arc(0, 0, r * .8, 0, 7), '#ffd84a') },
+  { name: 'витамин', good: 1, draw: (g, r) => blob(g, gg => starPath(gg, 0, 0, r * 1.05), '#ff9a3b') },
+  { name: 'остатки', good: 0, draw: (g, r) => blob(g, gg => { for (let i = 0; i <= 14; i++) { const a = i / 14 * PI * 2, k = .72 + .28 * Math.abs(Math.sin(i * 2.7)); i ? gg.lineTo(Math.cos(a) * r * k, Math.sin(a) * r * k) : gg.moveTo(Math.cos(a) * r * k, Math.sin(a) * r * k); } gg.closePath(); }, '#9a6b3f') },
+];
+GAMES.gut = {
+  init() { return { items: [], sp: .3, n: 0, N: 20, ok: 0, bad: 0, miss: 0, fly: [], hint: 'Тапай полезное из еды — оно уйдёт в кровь. Коричневые остатки пропускай!' }; },
+  lay() { const A = gArea(), amp = Math.min(56, A.h * .09), y = A.top + A.h * .3; return { y, amp, by: Math.min(A.bot - 110, y + amp + 120) }; },
+  py(L, x) { return L.y + Math.sin(x / VW * PI * 3) * L.amp; },
+  step(g, dt) {
+    const L = this.lay();
+    for (const o of g.items) { o.x += o.v * dt; o.ph += dt; }
+    for (const f of g.fly) f.t += dt * 1.8; g.fly = g.fly.filter(f => f.t < 1);
+    for (let i = g.items.length - 1; i >= 0; i--) { const o = g.items[i]; if (o.x > VW + 24) { g.items.splice(i, 1); if (NUTR[o.k].good) { g.miss++; sfx.bad(); float('Упустил: ' + NUTR[o.k].name, VW / 2, L.y - L.amp - 40, '#a3341f'); } else g.ok++; } }
+    setScore(`${g.ok}/${g.N}`);
+    if (g.over || g.done) return;
+    g.sp -= dt; if (g.sp <= 0 && g.n < g.N) { g.n++; g.sp = Math.max(.7, 1.25 - g.n * .028); const good = Math.random() < .68; g.items.push({ k: good ? Math.random() * 4 | 0 : 4, x: -24, v: 95 + g.n * 3.5, ph: Math.random() * 6 }); }
+    if (g.n >= g.N && !g.items.length && !g.fly.length) { g.done = true; const p = g.ok / g.N; endGame(p >= .9 ? 3 : p >= .7 ? 2 : p >= .4 ? 1 : 0, `Верно: <b>${g.ok}</b> из ${g.N}.<br>Ворсинки тонкой кишки пропускают в кровь сахар, белки, жиры и витамины. Остатки идут дальше, в толстую кишку, — там из них забирается вода.`); }
+  },
+  tapAt(g, x, y) {
+    if (g.over || g.done) return; const L = this.lay(); let best = null, bd = 36;
+    for (const o of g.items) { const d = Math.hypot(o.x - x, this.py(L, o.x) - y); if (d < bd) { bd = d; best = o; } } if (!best) return;
+    g.items.splice(g.items.indexOf(best), 1);
+    if (NUTR[best.k].good) { g.ok++; g.fly.push({ k: best.k, x: best.x, y: this.py(L, best.x), t: 0 }); sfx.ok(); vib(15); }
+    else { g.bad++; sfx.bad(); vib([40, 30, 40]); float('Это остатки — в кровь им не надо', VW / 2, L.y - L.amp - 40, '#a3341f'); }
+  },
+  draw(g) {
+    const L = this.lay(), A = gArea();
+    piece(ctx, gg => rr(gg, -10, L.by - 18, VW + 20, 36, 16), '#f6c2bd', { lw: 1.6 });
+    for (let x = 30 + (g.t * 60) % 70; x < VW; x += 70) redCell(ctx, x, L.by, 9);
+    text(ctx, 'кровь', VW - 12, L.by + 32, 13, '#a3341f', 'right', 800);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const path = () => { ctx.beginPath(); for (let x = -30; x <= VW + 30; x += 8) { const y = this.py(L, x); x === -30 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } };
+    path(); ctx.strokeStyle = INK; ctx.lineWidth = 72; ctx.stroke(); path(); ctx.strokeStyle = '#f2a7a0'; ctx.lineWidth = 68; ctx.stroke(); path(); ctx.strokeStyle = '#fbd8d0'; ctx.lineWidth = 44; ctx.stroke();
+    ctx.strokeStyle = '#e88a86'; ctx.lineWidth = 3; for (let x = 6; x < VW; x += 12) { const y = this.py(L, x) + 27; ctx.beginPath(); ctx.moveTo(x, y + 6); ctx.lineTo(x, y - 3); ctx.stroke(); }
+    text(ctx, 'тонкая кишка', 12, L.y - L.amp - 52, 13, '#6b4a30', 'left', 800);
+    for (const o of g.items) { ctx.save(); ctx.translate(o.x, this.py(L, o.x) + Math.sin(o.ph * 3) * 4); NUTR[o.k].draw(ctx, 13); ctx.restore(); }
+    for (const f of g.fly) { const k = rise(f.t); ctx.save(); ctx.globalAlpha = Math.min(1, (1 - f.t) * 4); ctx.translate(f.x, lerp(f.y, L.by, k)); NUTR[f.k].draw(ctx, 12); ctx.restore(); }
+    const ly = Math.min(A.bot - 34, L.by + 72), dx = Math.min(74, VW / 5.4);
+    NUTR.forEach((T, i) => { const x = VW / 2 + (i - 2) * dx; ctx.save(); ctx.translate(x, ly); T.draw(ctx, 11); ctx.restore(); text(ctx, T.name, x, ly + 24, 12, T.good ? '#2d8a4a' : '#a3341f', 'center', 900); });
+  },
+  bot(g) { const L = this.lay(); let best = null; for (const o of g.items) if (NUTR[o.k].good && o.x > 30 && o.x < VW - 40 && (!best || o.x > best.x)) best = o; if (!best) return null; const x = best.x + best.v * .1; return [x, this.py(L, x)]; },
+};
+
+// ── Зубы: води пальцем по налёту ──
+GAMES.teeth = {
+  init() { return { pl: [], sp: .2, clean: 0, need: 24, hold: false, px: 0, py: 0, sparks: [], hint: 'Води пальцем по жёлтому налёту, пока зубы не заблестят!' }; },
+  lay() { const A = gArea(), s = clamp(Math.min((VW - 20) / 92, A.h * .55 / 64), 2.2, 5.5); return { s, cx: VW / 2, cy: A.top + A.h * .4 }; },
+  slots() { const out = []; for (const row of [-1, 1]) for (let i = 1; i < 5; i++) out.push([-27.5 + i * 11, row * 13.5]); return out; },
+  step(g, dt) {
+    const S = this.slots();
+    for (const p of g.sparks) p.t += dt; g.sparks = g.sparks.filter(p => p.t < .6);
+    setScore(`${g.clean}/${g.need}`); if (g.over || g.done) return;
+    g.sp -= dt; if (g.sp <= 0 && g.pl.length < 6) { g.sp = .9; const free = S.map((_, i) => i).filter(i => !g.pl.some(p => p.i === i)); if (free.length) g.pl.push({ i: free[Math.random() * free.length | 0], hp: 1, grow: 0 }); }
+    for (const p of g.pl) p.grow = Math.min(1, p.grow + dt * 2.5);
+    if (g.hold) this.rub(g, g.px, g.py, dt * 2.2);
+    if (g.clean >= g.need) { g.done = true; const t = g.t; endGame(t < 30 ? 3 : t < 42 ? 2 : 1, `Зубы чистые за <b>${Math.round(t)} с</b>!<br>Налёт — это микробы. Они едят сахар и делают кислоту, которая портит эмаль. Чисти зубы утром и вечером по две минуты.`); }
+    else if (g.t > 60) { g.done = true; endGame(g.clean >= 12 ? 1 : 0, `Счищено налёта: <b>${g.clean}</b> из ${g.need}.<br>Чисти каждый зуб — налёт появляется снова и снова.`); }
+  },
+  rub(g, x, y, k) {
+    const L = this.lay(), S = this.slots();
+    for (let j = g.pl.length - 1; j >= 0; j--) { const p = g.pl[j], X = L.cx + S[p.i][0] * L.s, Y = L.cy + S[p.i][1] * L.s; if (Math.hypot(x - X, y - Y) < Math.max(26, 7 * L.s)) { p.hp -= k; if (p.hp <= 0) { g.pl.splice(j, 1); g.clean++; sfx.ok(); vib(12); for (let q = 0; q < 5; q++) g.sparks.push({ x: X + (Math.random() - .5) * 34, y: Y + (Math.random() - .5) * 34, t: 0 }); } } }
+  },
+  tapAt(g, x, y) { if (g.over || g.done) return; g.hold = true; g.px = x; g.py = y; this.rub(g, x, y, .4); },
+  move(g, x, y) { if (!g.hold || g.over || g.done) return; const d = Math.hypot(x - g.px, y - g.py); g.px = x; g.py = y; this.rub(g, x, y, d / (14 * this.lay().s)); },
+  up(g) { g.hold = false; },
+  draw(g) {
+    const L = this.lay(), S = this.slots();
+    ctx.save(); ctx.translate(L.cx, L.cy); ctx.scale(L.s, L.s); drawTeeth(ctx);
+    for (const p of g.pl) { const [x, y] = S[p.i], r = 4.4 * rise(p.grow) * (.35 + .65 * Math.max(0, p.hp)); ctx.fillStyle = 'rgba(205,178,40,.88)'; ctx.beginPath(); for (let k = 0; k <= 12; k++) { const a = k / 12 * PI * 2, q = r * (1 + .2 * Math.sin(k * 2.3 + p.i)); k ? ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q) : ctx.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    for (const p of g.sparks) { ctx.globalAlpha = 1 - p.t / .6; ctx.beginPath(); starPath(ctx, p.x, p.y - p.t * 30, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#5aa0d8'; ctx.lineWidth = 1.2; ctx.stroke(); } ctx.globalAlpha = 1;
+    if (g.hold && !g.done) { ctx.save(); ctx.translate(g.px, g.py); ctx.rotate(-.5); piece(ctx, gg => rr(gg, 8, -6, 96, 12, 6), '#5aa0d8', { lw: 1.4 }); piece(ctx, gg => rr(gg, -16, -12, 30, 14, 3), '#fff8ea', { shadow: false, lw: 1.2 }); ctx.restore(); }
+    text(ctx, g.pl.length ? `Налёт на ${g.pl.length} зуб${g.pl.length === 1 ? 'е' : 'ах'}` : 'Блестят!', VW / 2, L.cy + 40 * L.s, 15, '#6b4a30', 'center', 800);
+  },
+  bot(g) { const L = this.lay(), S = this.slots(), p = g.pl.find(p => p.grow > .5); if (!p) return null; return [L.cx + S[p.i][0] * L.s, L.cy + S[p.i][1] * L.s]; },
+};
+
+// ── Нервы: жми, как только сигнал добежит до мозга ──
+GAMES.nerves = {
+  init() { return { st: 'wait', w: 1.6, rt: [], early: 0, R: 5, tGo: 0, last: 0, hint: 'Жди, пока на пальце не загорится огонёк. Как только появится «Жми!» — тапай как можно быстрее!' }; },
+  lay() { const A = gArea(), s = clamp(Math.min((VW - 40) / 220, A.h * .5 / 215), 1, 2); return { s, x0: VW / 2 - 68 * s, cy: A.top + 10 + 192 * s }; },
+  step(g, dt) {
+    setScore(`${g.rt.length}/${g.R}`); if (g.over || g.done) return;
+    if (g.st === 'wait') { g.w -= dt; if (g.w <= 0) { g.st = 'go'; g.tGo = g.t; sfx.pop(); } }
+    else if (g.st === 'go' && g.t - g.tGo > 2.5) { g.rt.push(2.5); g.last = 2.5; g.st = 'show'; g.w = 1; }
+    else if (g.st === 'show') { g.w -= dt; if (g.w <= 0) {
+      if (g.rt.length >= g.R) { g.done = true; const avg = g.rt.reduce((a, b) => a + b, 0) / g.rt.length, sc = avg + g.early * .05; endGame(sc < .4 ? 3 : sc < .55 ? 2 : 1, `Средняя реакция: <b>${avg.toFixed(2).replace('.', ',')} с</b>${g.early ? `, фальстартов: ${g.early}` : ''}.<br>Сигнал по нервам бежит до 400 км/ч и долетает до мозга за сотые доли секунды. Больше всего времени уходит на то, чтобы мозг заметил, решил и отдал команду пальцу.`); }
+      else { g.st = 'wait'; g.w = 1.2 + Math.random() * 1.8; } } }
+  },
+  tapAt(g) {
+    if (g.over || g.done) return;
+    if (g.st === 'wait') { g.early++; g.w = 1.2 + Math.random() * 1.8; sfx.bad(); vib([40, 30, 40]); float('Рано! Жди огонёк', VW / 2, this.lay().cy + 80, '#a3341f'); }
+    else if (g.st === 'go') { g.last = g.t - g.tGo; g.rt.push(g.last); g.st = 'show'; g.w = 1.1; sfx.ok(); vib(15); }
+  },
+  draw(g) {
+    const L = this.lay(), on = g.st !== 'wait', k = g.st === 'go' ? clamp((g.t - g.tGo) / .22, 0, 1) : on ? 1 : 0;
+    ctx.save(); ctx.translate(L.x0, L.cy); ctx.scale(L.s, L.s); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const pl = (P, w, col) => { ctx.beginPath(); P.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); };
+    pl([[12, -56], [80, -40], [146, -10]], 25, INK); pl([[12, -56], [80, -40], [146, -10]], 22, SKIN);
+    piece(ctx, gg => gg.ellipse(150, -8, 14, 10, .4, 0, 7), SKIN, { hl: false, lw: 1.5 });
+    for (let y = -128; y <= 8; y += 13) piece(ctx, gg => rr(gg, -10, y, 20, 10, 4), BONE, { shadow: false, lw: 1.1 });
+    pl(NERVE, 6.5, INK); pl(NERVE, 3.6, '#f5c84a');
+    if (k > 0) { const P = NERVE.slice().reverse(), lit = []; for (let q = 0; q <= 20; q++) lit.push(alongPath(P, q / 20 * k)); pl(lit, 4.2, '#ffef7a'); const [px, py] = alongPath(P, k); ctx.fillStyle = 'rgba(255,240,120,.6)'; ctx.beginPath(); ctx.arc(px, py, 8, 0, 7); ctx.fill(); }
+    ctx.save(); ctx.translate(0, -158); ctx.scale(1.1, 1.1); drawBrain(ctx); ctx.restore();
+    if (k >= 1) { ctx.globalAlpha = .35 + .2 * Math.sin(g.t * 20); ctx.fillStyle = '#ffe14a'; ctx.beginPath(); ctx.ellipse(0, -158, 42, 30, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+    if (on) piece(ctx, gg => { gg.moveTo(166, -34); gg.quadraticCurveTo(178, -16, 166, -6); gg.quadraticCurveTo(154, -16, 166, -34); gg.closePath(); }, '#ffb13b', { lw: 1.2 });
+    ctx.restore();
+    const ty = L.cy + 40 * L.s;
+    if (g.st === 'wait') text(ctx, 'Жди…', VW / 2, ty, 30, '#8a6a48');
+    else if (g.st === 'go') text(ctx, 'Жми!', VW / 2, ty, 44 + Math.sin(g.t * 18) * 3, '#d8343f');
+    else text(ctx, g.last >= 2.5 ? 'Не успел!' : `${Math.round(g.last * 1000)} мс`, VW / 2, ty, 34, '#2d8a4a');
+    text(ctx, g.rt.map(r => r >= 2.5 ? '—' : Math.round(r * 1000)).join(' · ') || 'Попыток: ' + g.R, VW / 2, ty + 42, 14, '#6b4a30', 'center', 800);
+  },
+  bot(g) { return g.st === 'go' && g.t - g.tGo > .18 ? [VW / 2, this.lay().cy] : null; },
+};
+
+// две кнопки внизу для игр «выбери одно из двух»: левая половина экрана — левая кнопка
+function choiceBtns(l, r, lc = '#cfe8c4', rc = '#f6c7bd') {
+  const A = gArea(), w = Math.min(170, VW / 2 - 24), h = 54, y = A.bot - h - 6;
+  [[l, VW / 2 - 10 - w, lc], [r, VW / 2 + 10, rc]].forEach(([s, x, c], i) => { piece(ctx, gg => tornRect(gg, x, y, w, h, 31 + i * 7, 1.6), c, { lw: 1.3 }); text(ctx, s, x + w / 2, y + h / 2, 17, INK, 'center', 900, w - 16); });
+  return y;
+}
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// ── Печень: лови яд, пропускай клетки крови ──
+GAMES.liver = {
+  init() { return { x: VW / 2, items: [], sp: .5, got: 0, need: 15, bad: 0, hold: false, hint: 'Двигай печень пальцем и лови зелёные капли яда. Красные клетки крови не лови — им нужно дальше!' }; },
+  lay() { const A = gArea(); return { y: A.bot - 80, top: A.top + 6 }; },
+  step(g, dt) {
+    const L = this.lay();
+    for (const o of g.items) { o.y += o.v * dt; o.ph += dt; }
+    for (let i = g.items.length - 1; i >= 0; i--) { const o = g.items[i];
+      if (Math.abs(o.y - L.y) < 22 && Math.abs(o.x - g.x) < 54) { g.items.splice(i, 1); if (o.tox) { g.got++; sfx.ok(); vib(15); } else { g.bad++; sfx.bad(); vib([40, 30, 40]); float('Это эритроцит — пропусти его', VW / 2, L.y - 70, '#a3341f'); } continue; }
+      if (o.y > VH + 20) g.items.splice(i, 1); }
+    setScore(`${g.got}/${g.need}`); if (g.over || g.done) return;
+    g.sp -= dt; if (g.sp <= 0) { g.sp = Math.max(.42, .85 - g.t * .01); g.items.push({ tox: Math.random() < .45, x: 30 + Math.random() * (VW - 60), y: L.top, v: 120 + g.t * 3 + Math.random() * 40, ph: Math.random() * 6 }); }
+    if (g.got >= g.need) { g.done = true; const sc = g.t + g.bad * 3; endGame(sc < 34 ? 3 : sc < 46 ? 2 : 1, `Яд пойман за <b>${Math.round(g.t)} с</b>, ошибок: ${g.bad}.<br>Печень — фильтр тела: она задерживает вредные вещества и обезвреживает их, а нужное отправляет дальше с кровью.`); }
+    else if (g.t > 50) { g.done = true; endGame(g.got >= 8 ? 1 : 0, `Поймано капель яда: <b>${g.got}</b> из ${g.need}.<br>Лови зелёные капли — так печень очищает кровь.`); }
+  },
+  tapAt(g, x) { if (g.over || g.done) return; g.hold = true; g.x = clamp(x, 60, VW - 60); },
+  move(g, x) { if (g.hold && !g.over && !g.done) g.x = clamp(x, 60, VW - 60); },
+  up(g) { g.hold = false; },
+  draw(g) {
+    const L = this.lay();
+    for (const o of g.items) { if (o.tox) { ctx.save(); ctx.translate(o.x, o.y); ctx.scale(.36, .36); piece(ctx, dropPath, '#7fc96a', { shadow: false, lw: 3.5 }); ctx.restore(); text(ctx, '✕', o.x, o.y + 3, 13, '#2d5a22'); } else redCell(ctx, o.x, o.y + Math.sin(o.ph * 3) * 2, 13); }
+    ctx.save(); ctx.translate(g.x, L.y); ctx.scale(1.45, 1.1); drawLiver(ctx); ctx.restore();
+    text(ctx, 'печень', g.x, L.y + 40, 13, '#6b4a30', 'center', 800);
+  },
+  bot(g) { const L = this.lay(), safe = x => !g.items.some(o => !o.tox && Math.abs(o.x - x) < 64 && o.y > L.y - 90 && o.y < L.y + 20); let best = null; for (const o of g.items) if (o.tox && o.y < L.y - 10 && o.y > L.y - 260 && safe(clamp(o.x, 60, VW - 60)) && (!best || o.y > best.y)) best = o; return best ? [best.x, L.y] : (safe(g.x) ? null : [g.x < VW / 2 ? VW - 80 : 80, L.y]); },
+};
+
+// ── Почки: что вернуть в кровь, а что — в мочевой пузырь ──
+const KID = [
+  { name: 'Эритроцит', keep: 1, draw: g => redCell(g, 0, 0, 22) },
+  { name: 'Белок', keep: 1, draw: g => { for (let i = -1; i <= 1; i++) blob(g, gg => gg.arc(i * 15, i * i * 6 - 4, 10, 0, 7), '#f3a3c0', 1.4); } },
+  { name: 'Сахар', keep: 1, draw: g => blob(g, gg => rr(gg, -17, -17, 34, 34, 5), '#fffdf6') },
+  { name: 'Лишняя вода', keep: 0, draw: g => { g.save(); g.scale(.55, .55); piece(g, dropPath, '#8fc6e8', { shadow: false, lw: 2.6 }); g.restore(); } },
+  { name: 'Лишняя соль', keep: 0, draw: g => { for (const [x, y] of [[-12, 6], [10, 8], [0, -10]]) blob(g, gg => rr(gg, x - 8, y - 8, 16, 16, 2), '#eef2f6', 1.3); } },
+  { name: 'Отходы', keep: 0, draw: g => blob(g, gg => { for (let i = 0; i <= 14; i++) { const a = i / 14 * PI * 2, k = .7 + .3 * Math.abs(Math.sin(i * 2.3)); i ? gg.lineTo(Math.cos(a) * 20 * k, Math.sin(a) * 20 * k) : gg.moveTo(Math.cos(a) * 20 * k, Math.sin(a) * 20 * k); } gg.closePath(); }, '#c9b04a') },
+];
+GAMES.kidneys = {
+  init() { return { n: 0, N: 16, ok: 0, cur: null, wait: .8, fly: null, last: -1, hint: 'Что вернуть в кровь, а что отправить в мочевой пузырь? Жми на нужную сторону!' }; },
+  lay() { const A = gArea(); return { cx: VW / 2, cy: A.top + A.h * .34, by: A.top + A.h * .34 }; },
+  T(g) { return Math.max(1.8, 3.6 - g.n * .12); },
+  step(g, dt) {
+    if (g.fly) { g.fly.t += dt * 2.4; if (g.fly.t >= 1) g.fly = null; }
+    setScore(`${g.ok}/${g.N}`); if (g.over || g.done) return; const L = this.lay();
+    if (!g.cur) { g.wait -= dt; if (g.wait <= 0) { if (g.n >= g.N) { g.done = true; const p = g.ok / g.N; endGame(p >= .9 ? 3 : p >= .7 ? 2 : p >= .4 ? 1 : 0, `Верно: <b>${g.ok}</b> из ${g.N}.<br>Почки возвращают в кровь клетки, белки и сахар, а лишнюю воду, соль и отходы отправляют в мочевой пузырь.`); return; } let k; do k = Math.random() * KID.length | 0; while (k === g.last); g.last = k; g.cur = { k, t: 0 }; } return; }
+    g.cur.t += dt; if (g.cur.t > this.T(g)) { g.n++; sfx.bad(); float('Не успел!', VW / 2, L.cy - 90, '#a3341f'); g.cur = null; g.wait = .5; }
+  },
+  tapAt(g, x) {
+    if (g.over || g.done || !g.cur) return; const K = KID[g.cur.k], keep = x < VW / 2, L = this.lay(); g.n++;
+    if (keep === !!K.keep) { g.ok++; sfx.ok(); vib(15); } else { sfx.bad(); vib([40, 30, 40]); float(K.keep ? `${K.name} нужен крови!` : `${K.name} — в пузырь`, VW / 2, L.cy - 90, '#a3341f'); }
+    g.fly = { k: g.cur.k, keep, t: 0 }; g.cur = null; g.wait = .55;
+  },
+  draw(g) {
+    const L = this.lay(), A = gArea(), by = A.bot - 66;
+    piece(ctx, gg => rr(gg, 8, A.top + 52, 40, by - A.top - 82, 18), '#f6c2bd', { lw: 1.6 }); for (let y = A.top + 82; y < by - 40; y += 46) redCell(ctx, 28, y + (g.t * 40) % 46, 9);
+    text(ctx, 'кровь', 28, A.top + 36, 13, '#a3341f', 'center', 900);
+    piece(ctx, gg => gg.ellipse(VW - 42, L.cy + 40, 34, 42, 0, 0, 7), '#f3d37a'); text(ctx, 'мочевой', VW - 42, L.cy + 32, 10.5, '#6b4a30', 'center', 900); text(ctx, 'пузырь', VW - 42, L.cy + 46, 10.5, '#6b4a30', 'center', 900);
+    ctx.save(); ctx.translate(L.cx, L.cy); ctx.scale(2.6, 2.6); piece(ctx, gg => gg.ellipse(0, 0, 34, 42, 0, 0, 7), '#b5523f'); ctx.fillStyle = '#e9a08a'; ctx.beginPath(); ctx.ellipse(-24, 0, 8, 14, 0, 0, 7); ctx.fill(); ctx.restore();
+    if (g.cur) { const K = KID[g.cur.k], k = 1 - g.cur.t / this.T(g); piece(ctx, gg => gg.arc(L.cx, L.cy, 50, 0, 7), '#fff8ea', { lw: 1.4 }); ctx.save(); ctx.translate(L.cx, L.cy - 4); K.draw(ctx); ctx.restore(); text(ctx, K.name, L.cx, L.cy + 74, 18, '#fff8ea'); ctx.strokeStyle = '#ffc93b'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(L.cx, L.cy, 56, -PI / 2, -PI / 2 + k * PI * 2); ctx.stroke(); }
+    if (g.fly) { const k = rise(g.fly.t), tx = g.fly.keep ? 28 : VW - 42, ty = g.fly.keep ? L.cy : L.cy + 40; ctx.save(); ctx.globalAlpha = 1 - g.fly.t * .6; ctx.translate(lerp(L.cx, tx, k), lerp(L.cy, ty, k)); ctx.scale(1 - k * .5, 1 - k * .5); KID[g.fly.k].draw(ctx); ctx.restore(); }
+    choiceBtns('← В кровь', 'В пузырь →', '#f6c2bd', '#f8e3a0');
+  },
+  bot(g) { return g.cur && g.cur.t > .3 ? [KID[g.cur.k].keep ? VW * .25 : VW * .75, gArea().bot - 40] : null; },
+};
+
+// ── Суставы: может ли сустав так согнуться? ──
+const JCASE = [
+  { j: 'Колено', rig: 'leg', mv: 'bend', dir: 1, ok: 1, why: 'Колено сгибается назад, как дверная петля' },
+  { j: 'Колено', rig: 'leg', mv: 'bend', dir: -1, ok: 0, why: 'Вперёд колено не гнётся — это петля' },
+  { j: 'Колено', rig: 'leg', mv: 'rot', ok: 0, why: 'Колено — петля, по кругу оно не крутится' },
+  { j: 'Локоть', rig: 'arm', mv: 'bend', dir: -1, ok: 1, why: 'Локоть сгибается вперёд, как петля' },
+  { j: 'Локоть', rig: 'arm', mv: 'bend', dir: 1, ok: 0, why: 'Назад локоть не гнётся' },
+  { j: 'Локоть', rig: 'arm', mv: 'rot', ok: 0, why: 'Локоть — петля, по кругу он не крутится' },
+  { j: 'Плечо', rig: 'shoulder', mv: 'rot', ok: 1, why: 'Плечо — шаровой сустав: рукой можно крутить по кругу' },
+  { j: 'Бедро', rig: 'hip', mv: 'swing', ok: 1, why: 'Тазобедренный сустав — шаровой, нога ходит вперёд и назад' },
+  { j: 'Палец', rig: 'finger', mv: 'bend', dir: 1, ok: 1, why: 'Палец сгибается к ладони' },
+  { j: 'Палец', rig: 'finger', mv: 'bend', dir: -1, ok: 0, why: 'Так сильно назад палец не гнётся' },
+];
+GAMES.joints = {
+  init() { return { order: shuffle(JCASE), i: 0, ok: 0, st: 'ask', w: 0, at: 0, res: 0, hint: 'Посмотри, как двигается сустав. Может он так на самом деле? Жми «Да» или «Нет».' }; },
+  lay() { const A = gArea(), s = clamp(Math.min(VW / 300, A.h / 520), 1, 1.8); return { s, cx: VW / 2, cy: A.top + A.h * .42 }; },
+  step(g, dt) {
+    g.at += dt; setScore(`${g.ok}/${g.order.length}`); if (g.over || g.done) return;
+    if (g.st === 'show') { g.w -= dt; if (g.w <= 0) { g.i++; g.at = 0; if (g.i >= g.order.length) { g.done = true; const n = g.order.length; endGame(g.ok >= n - 1 ? 3 : g.ok >= n - 3 ? 2 : g.ok >= n / 2 ? 1 : 0, `Верно: <b>${g.ok}</b> из ${n}.<br>Колено, локоть и пальцы — суставы-петли: гнутся в одну сторону. Плечо и бедро — шаровые: двигаются почти во все стороны.`); } else g.st = 'ask'; } }
+  },
+  tapAt(g, x) {
+    if (g.over || g.done || g.st !== 'ask' || g.at < .4) return; const C = g.order[g.i], yes = x < VW / 2;
+    g.res = yes === !!C.ok; if (g.res) { g.ok++; sfx.ok(); vib(15); } else { sfx.bad(); vib([40, 30, 40]); } g.st = 'show'; g.w = 1.9;
+  },
+  ang(C, t) { const b = (.5 - .5 * Math.cos(t * 2.6)) * 1.5;
+    if (C.mv === 'rot') return { leg: PI / 2, arm: PI / 2, shoulder: PI / 2 }[C.rig] + t * 3;
+    if (C.mv === 'swing') return PI / 2 + Math.sin(t * 2.4) * .9;
+    return (C.rig === 'finger' ? 0 : PI / 2) + C.dir * b; },
+  draw(g) {
+    const L = this.lay(), C = g.order[Math.min(g.i, g.order.length - 1)], a = this.ang(C, g.at);
+    text(ctx, C.j, VW / 2, gArea().top + 14, 26);
+    if (C.rig !== 'finger') text(ctx, 'вид сбоку, лицом вправо →', VW / 2, gArea().top + 42, 13, '#6b4a30', 'center', 800);
+    ctx.save(); ctx.translate(L.cx, L.cy); ctx.scale(L.s, L.s);
+    const bone = (an, len, w) => { ctx.save(); ctx.rotate(an - PI / 2); ctx.translate(0, 6); drawBone(ctx, len, w); ctx.restore(); };
+    if (C.rig === 'leg') { bone(-PI / 2, 92, 15); bone(a, 86, 13); ctx.save(); ctx.rotate(a - PI / 2); piece(ctx, gg => rr(gg, -8, 92, 42, 14, 7), SKIN, { lw: 1.3 }); ctx.restore(); }
+    else if (C.rig === 'arm') { bone(-PI / 2, 80, 12); bone(a, 72, 10); ctx.save(); ctx.rotate(a - PI / 2); piece(ctx, gg => gg.ellipse(0, 86, 9, 12, 0, 0, 7), SKIN, { lw: 1.3 }); ctx.restore(); }
+    else if (C.rig === 'shoulder') { piece(ctx, gg => rr(gg, -120, -20, 110, 150, 26), SKIN, { hl: false }); bone(PI, 60, 9); bone(a, 120, 12); }
+    else if (C.rig === 'hip') { piece(ctx, gg => rr(gg, -70, -110, 90, 120, 24), '#4a7bd0', { hl: false }); bone(a, 130, 15); ctx.save(); ctx.rotate(a - PI / 2); piece(ctx, gg => rr(gg, -8, 136, 42, 14, 7), SKIN, { lw: 1.3 }); ctx.restore(); }
+    else { piece(ctx, gg => rr(gg, -150, -30, 140, 60, 24), SKIN, { hl: false }); bone(PI, 50, 12); bone(a, 50, 11); }
+    piece(ctx, gg => gg.arc(0, 0, 11, 0, 7), '#bfe0f0', { lw: 1.4 });
+    ctx.restore();
+    const by = choiceBtns('Да, может', 'Нет, не может');
+    if (g.st === 'show') text(ctx, (g.res ? '✓ Верно! ' : '✕ Нет. ') + C.why, VW / 2, by - 30, 15, g.res ? '#2d8a4a' : '#a3341f', 'center', 900, VW - 30);
+  },
+  bot(g) { if (g.st !== 'ask' || g.at < .5) return null; return [g.order[g.i].ok ? VW * .25 : VW * .75, gArea().bot - 30]; },
+};
+
+// ── Сон: что помогает уснуть, а что мешает ──
+const NIGHT = [['🚿', 'Тёплый душ', 1], ['🪟', 'Проветрить комнату', 1], ['📖', 'Почитать книжку', 1], ['💡', 'Выключить свет', 1], ['⏰', 'Ложиться в одно время', 1], ['🎵', 'Тихая музыка', 1],
+  ['📱', 'Телефон в кровати', 0], ['🥤', 'Кола на ночь', 0], ['👻', 'Страшный фильм', 0], ['🍔', 'Плотный ужин перед сном', 0], ['🎮', 'Шумная игра', 0], ['🔆', 'Яркая лампа', 0]];
+GAMES.sleep = {
+  init() { return { order: shuffle(NIGHT), i: 0, ok: 0, cur: 0, t1: 0, fly: null, wait: .6, hint: 'Помоги уснуть: что помогает, а что мешает? Жми на нужную кнопку!' }; },
+  T(g) { return Math.max(2.6, 4.5 - g.i * .15); },
+  step(g, dt) {
+    if (g.fly) { g.fly.t += dt * 2.2; if (g.fly.t >= 1) g.fly = null; }
+    setScore(`${g.ok}/${g.order.length}`); if (g.over || g.done) return;
+    if (!g.cur) { g.wait -= dt; if (g.wait <= 0) { if (g.i >= g.order.length) { g.done = true; const n = g.order.length; endGame(g.ok >= n - 1 ? 3 : g.ok >= n - 3 ? 2 : g.ok >= n / 2 ? 1 : 0, `Верно: <b>${g.ok}</b> из ${n}.<br>Уснуть помогают тишина, темнота, прохлада и привычный час. Яркий экран, кола и страшилки говорят мозгу: «Ещё не ночь!»`); return; } g.cur = 1; g.t1 = 0; } return; }
+    g.t1 += dt; if (g.t1 > this.T(g)) { g.i++; g.cur = 0; g.wait = .5; sfx.bad(); float('Не успел!', VW / 2, gArea().top + 40, '#a3341f'); }
+  },
+  tapAt(g, x) {
+    if (g.over || g.done || !g.cur) return; const N = g.order[g.i], help = x < VW / 2;
+    if (help === !!N[2]) { g.ok++; sfx.ok(); vib(15); } else { sfx.bad(); vib([40, 30, 40]); float(N[2] ? 'Это помогает уснуть' : 'Это мешает уснуть', VW / 2, gArea().top + 40, '#a3341f'); }
+    g.fly = { n: N, help, t: 0 }; g.i++; g.cur = 0; g.wait = .5;
+  },
+  draw(g) {
+    const A = gArea(), cy = A.top + A.h * .36, dark = g.ok / g.order.length;
+    ctx.fillStyle = `rgba(40,50,110,${dark * .35})`; ctx.fillRect(0, A.top - 10, VW, A.h);
+    ctx.save(); ctx.translate(VW / 2, A.top + 60); ctx.scale(1.3, 1.3); drawSleep(ctx, g.t); ctx.restore();
+    if (g.cur) { const N = g.order[g.i], k = 1 - g.t1 / this.T(g); piece(ctx, gg => tornRect(gg, VW / 2 - 130, cy - 10, 260, 150, 50 + g.i, 1.6), '#fff8ea', { lw: 1.3 }); text(ctx, N[0], VW / 2, cy + 46, 54, INK, 'center', 400); text(ctx, N[1], VW / 2, cy + 110, 18, INK, 'center', 900, 240); ctx.fillStyle = '#ffc93b'; ctx.fillRect(VW / 2 - 120, cy + 128, 240 * k, 6); }
+    if (g.fly) { const k = rise(g.fly.t); ctx.globalAlpha = 1 - g.fly.t; text(ctx, g.fly.n[0], lerp(VW / 2, g.fly.help ? VW * .25 : VW * .75, k), lerp(cy + 46, A.bot - 40, k), 54 * (1 - k * .4), INK, 'center', 400); ctx.globalAlpha = 1; }
+    choiceBtns('🌙 Помогает', '☀️ Мешает', '#c9d3f5', '#ffe7a3');
+  },
+  bot(g) { return g.cur && g.t1 > .3 ? [g.order[g.i][2] ? VW * .25 : VW * .75, gArea().bot - 30] : null; },
+};
+
+// ═════════ Ввод ═════════
+function toWorld(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / K, (e.clientY - r.top) / K]; }
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); audio(); const [x, y] = toWorld(e);
+  if (scene === 'cover') { swish(.6, .35, 1400); go('open'); return; }
+  if (scene === 'toc' && sceneT() > .5) { const i = tocRects().findIndex(R => x > R.x && x < R.x + R.w && y > R.y && y < R.y + R.h); if (i === CHAPTERS.length) { const Q = QUIZZES.find(q => quizOpen(q) && !save.quiz[q.name]) || QUIZZES.find(quizOpen); if (Q) startQuiz(Q); else { float('Пройди три страницы — и тест откроется', VW / 2, VH * .5, '#a3341f'); sfx.bad(); } return; } if (i >= 0) { chap = CHAPTERS[i]; sfx.pop(); swish(.4, .3); go('body'); } return; }
+  if (scene === 'body' && sceneT() > 1.1) { const id = hitOrgan(x, y); if (id) { if (ready(id)) openPage(id); else { float('«' + ORG[id].name + '» — скоро!', VW / 2, VH * .5, '#a3341f'); sfx.bad(); } } return; }
+  if (scene === 'game' && game && !game.over && game.ready) { const G = GAMES[game.id]; if (G.tap) G.tap(game); if (G.tapAt) G.tapAt(game, x, y); if (G.down) G.down(game, x, y); if (game.id === 'lungs') game.hold = true; }
+});
+addEventListener('pointermove', e => { if (scene === 'game' && game && GAMES[game.id].move) { const [x, y] = toWorld(e); GAMES[game.id].move(game, x, y); } });
+addEventListener('pointerup', () => { if (game) { if (GAMES[game.id].up) GAMES[game.id].up(game); game.hold = false; } });
+addEventListener('pointercancel', () => { if (game) { if (GAMES[game.id].up) GAMES[game.id].up(game); game.hold = false; } });
+function hitOrgan(x, y) {
+  const TR = tagRects();
+  for (const id of chap.pages) { const R = TR[id]; if (x > R.x && x < R.x + R.w && y > R.y && y < R.y + R.h) return id; }
+  const L = figLayout(); let best = null, bd = 1e9;
+  for (const id of chap.pages) { const [sx, sy, rx, ry] = SPOT[id], dx = (x - (L.cx + sx * L.s)) / ((rx + 6) * L.s), dy = (y - (L.by + sy * L.s)) / ((ry + 6) * L.s), d = dx * dx + dy * dy; if (d < 1 && d < bd) { bd = d; best = id; } }
+  if (!best && chap.pages.includes('bones')) { const dx = Math.abs(x - L.cx) / L.s, ly = (y - L.by) / L.s; if ((ly > -330 && ly < -170 && dx > 70 && dx < 110) || (ly > -200 && ly < 0 && dx < 50)) best = 'bones'; }
+  return best;
+}
+// ═════════ Цикл ═════════
+let last = now();
+function frame() {
+  requestAnimationFrame(frame);
+  const tn = now(), dt = Math.min(.05, (tn - last) / 1000); last = tn;
+  let d3 = false; try { d3 = use3D(); } catch (e) {}
+  if (cv3.classList.contains('hide') === d3) cv3.classList.toggle('hide', !d3); cv.style.visibility = d3 ? 'hidden' : '';
+  const h3 = d3 && scene === 'cover'; if ($('hint3').classList.contains('hide') === h3) $('hint3').classList.toggle('hide', !h3);
+  if (d3) { try { R3.frame(dt); } catch (e) { console.warn('3D сломалось', e); R3 = null; } return; }
+  ctx.setTransform(DPR * K, 0, 0, DPR * K, 0, 0);
+  drawDesk();
+  const t = sceneT();
+  if (scene === 'cover') drawCover(t);
+  else if (scene === 'open') { drawSpread(); if (t < .7) drawCover(t, t / .7); else go('toc'); }
+  else if (scene === 'toc') drawToc(t);
+  else if (scene === 'body') { drawSpread(); drawBody(t); }
+  else if (scene === 'page') drawPage(t);
+  else if (scene === 'quiz' || (scene === 'res' && resMode === 'quiz')) drawSpread();
+  else if (scene === 'game' || scene === 'res') {
+    drawSpread();
+    if (game) { if (scene === 'game' && !game.over && game.ready) { game.t += dt; GAMES[game.id].step(game, dt); } GAMES[game.id].draw(game); }
+  }
+  drawFloats(dt);
+}
+requestAnimationFrame(frame);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { try { ac && ac.suspend(); } catch (e) {} } else { last = now(); try { ac && ac.resume(); } catch (e) {} } });
+if (document.fonts) document.fonts.load('900 20px Rubik').then(() => { cache = {}; }).catch(() => {});
+// для автотестов
+function voiceLines() {
+  const L = new Set(); const add = t => { t = norm(t); if (t) L.add(t); };
+  Object.values(FACTS).flat().forEach(add); Object.keys(ORG).filter(ready).forEach(id => add(ORG[id].name));
+  for (const id of Object.keys(GAMES)) { const g = GAMES[id].init(); add(g.hint); }
+  ['Твоя очередь! Нажимай доли по порядку', 'Смотри…'].forEach(add);
+  for (const Q of QUIZZES) for (const q of Q.qs) { add(q.q); q.o.forEach(add); add('Верно! ' + q.why); add('Неверно. ' + q.why); }
+  for (const id in ORGQ) for (const q of ORGQ[id]) { add(q.q); q.o.forEach(add); add(q.why); }
+  Object.values(SUPER).forEach(add);
+  return [...L].map(t => ({ id: vhash(t), t, say: sayText(t) }));
+}
+window.__b = { get scene() { return scene; }, voiceLines, get quiz() { return quiz; }, startQuiz, QUIZZES, setChap: i => { chap = CHAPTERS[i]; }, tocRects, CHAPTERS, get game() { return game; }, GAMES, go, openPage, startGame, figLayout, tagRect, SPOT, get save() { return save; }, toScreen: (x, y) => [x * K, y * K] };
+</script>
+<script>
+// мост к бумажному миру (pc-world.js): пока он грузится, R3 = null и рисует 2D; потом обложку, оглавление,
+// развороты и страницы органов показывает papercraft, а игры и тесты — по-прежнему 2D.
+let R3 = null, cv3 = document.getElementById('cv3');
+const SC3 = ['cover', 'open', 'toc', 'body', 'page'];
+const use3D = () => !!R3 && SC3.includes(scene);
+let toastTimer = 0;
+function toast3(s) { const el = document.getElementById('toast3'); el.textContent = s; el.classList.remove('hide'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hide'), 1800); }
+</script>
+<script type="importmap">{ "imports": { "three": "./lib/three.module.js", "papercraft/": "./papercraft/" } }</script>
+<script type="module" src="./pc-world.js?v=2.0"></script>
 </body>
 </html>
