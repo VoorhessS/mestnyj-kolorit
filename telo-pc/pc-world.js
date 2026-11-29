@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard, paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
-import { createHarness, MOODS } from './harness.js?v=2.0.2';
+import { createHarness, MOODS } from './harness.js?v=2.0.5';
 import { buildOrgan, buildMini, C as OC } from './organs-pc.js?v=2.0';
 import { buildProp } from './props.js?v=2.0';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
@@ -18,16 +18,17 @@ const H = createHarness({
   ground: C.desk, stock: '#f8efe2',
   bounds: { x0: -60, x1: 60, z0: -60, z1: 56 },
   view: { pitch: 60, dist: 96, fov: 26, target: [0, 0, 0], closer: 1.0 },
-  autoOpen: false, roam: true, crossTurn: 40, pixelRatio: 2,
-  light: { leak: '#6a3a1a', key: '#ffe0bf', fill: '#f2e2cc', ground: '#8a6a48', mapSize: MOBILE ? 1024 : 2048, shadowExtent: 48 },
-  lens: { taps: MOBILE ? 14 : 40, ao: MOBILE ? 0.8 : 1.1, haze: '#b89a70', hazeStart: 70, hazeEnd: 170, hazeAmount: 0.18, focusBand: MOBILE ? 0.9 : 0.5, ramp: 0.42, maxBlur: MOBILE ? 3.5 : 10, exposure: 0.86 },
+  autoOpen: false, roam: true, crossTurn: 40, pixelRatio: 2, lite: MOBILE,
+  light: { leak: '#6a3a1a', key: '#ffe0bf', fill: '#f2e2cc', ground: '#8a6a48', mapSize: MOBILE ? 1024 : 2048, shadowExtent: 48, pcss: MOBILE ? { blockerSamples: 6, filterSamples: 10 } : {} },
+  lens: { taps: MOBILE ? 8 : 40, ao: MOBILE ? 0 : 1.1, haze: '#b89a70', hazeStart: 70, hazeEnd: 170, hazeAmount: 0.18, focusBand: MOBILE ? 0.9 : 0.5, ramp: 0.42, maxBlur: MOBILE ? 0 : 10, exposure: 0.86 },
   moods: MOODS,
 });
 const cv = H.renderer.domElement; cv.style.touchAction = 'none';
 document.getElementById('cv3').replaceWith(cv); cv.id = 'cv3'; cv.classList.add('hide');
 cv3 = cv;                       // основной скрипт показывает/прячет cv3 по сцене (use3D)
 H.paused = true;
-let activeUntil = 0;
+let activeUntil = 0, sharp = true, finalUntil = 0;
+const LOW_PR = 1.25;
 const wake = (sec = 3) => { activeUntil = Math.max(activeUntil, performance.now() + sec * 1000); };
 addEventListener('resize', () => wake(1));
 if (MOBILE) H.maxFps = 40;      // телефон: не гоним 60 кадров, меньше греется
@@ -97,7 +98,14 @@ const board = new THREE.Mesh(new THREE.BoxGeometry(PW + 1.2, 0.12, PD + 1.2), bo
 const floorTex = tex(floorCanvas('toc'));
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(PW, PD), paperMaterial({ map: floorTex, normalMap: H.paper.normalMap, normalScale: 0.4 }));
 floor.rotation.x = -Math.PI / 2; floor.position.y = PAGE_Y; floor.receiveShadow = true; book.add(floor);
-function setFloor(mode) { const c = floorCanvas(mode); floorTex.image = c; floorTex.needsUpdate = true; }
+const floorCache = new Map();
+function setFloor(mode) {
+  const key = mode === 'toc' ? 'toc:' + totalStars()[0] : 'body:' + chap.id + ':' + chapStars(chap) + ':' + JSON.stringify(TABS);
+  let c = floorCache.get(key);
+  if (!c) { c = floorCanvas(mode); floorCache.set(key, c); if (floorCache.size > 8) floorCache.delete(floorCache.keys().next().value); }
+  if (floorTex.image === c) return;
+  floorTex.image = c; floorTex.needsUpdate = true;
+}
 // верхняя страница на шарнире у дальнего края: закрыта — лежит обложкой вверх; открыта — стоит стенкой
 const wallPivot = new THREE.Group(); wallPivot.position.set(0, PAGE_Y + 0.02, -PD / 2); book.add(wallPivot);
 const wallBoard = new THREE.Mesh(new THREE.BoxGeometry(PW + 1.2, 0.12, PD + 1.2), boardMat); wallBoard.position.set(0, 0.09, PD / 2); wallBoard.castShadow = wallBoard.receiveShadow = true; wallPivot.add(wallBoard);
@@ -306,7 +314,12 @@ function sync() {
   const s = scene, chg = s !== last.scene || chap.id !== last.chap || cur !== last.cur;
   const want = typeof use3D === 'function' && !!use3D();
   if (want && !H.paused && (scene === 'open' || tocItems.some((it) => it.hs.some((h) => h.p > 0.03 && h.p < 0.97)))) wake(0.5);
-  H.paused = !want || performance.now() > activeUntil;
+  const active = want && performance.now() <= activeUntil;
+  if (MOBILE) {
+    if (active && sharp) { sharp = false; H.setPixelRatio(LOW_PR); }
+    else if (want && !active && !sharp) { sharp = true; H.setPixelRatio(2); finalUntil = performance.now() + 120; }
+  }
+  H.paused = !want || (!active && performance.now() > finalUntil);
   if (!chg) return;
   wake(3.5);
   const prev = last.scene; last = { scene: s, chap: chap.id, cur };

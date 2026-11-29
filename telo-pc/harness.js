@@ -88,7 +88,7 @@ export const MOODS = {
  */
 export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, ground = '#d9d2c2', view: view0 = {}, testView = { dist: 38, target: [3, 1.5, -6] },
   heroHeight = 3.6, light = {}, lens = {}, walk: walkOpts = { step: 0.75, radius: 0.6 }, moods = MOODS, play = false, focus = null, mood = null, stock = '#f7f0e2', walkArea = null, camBox = null,
-  size = null, aspect = null, subject = null, rotate = false, autoOpen = true, flapVoicing = null, roam = false, crossTurn = 24, pixelRatio = 2 } = {}) {
+  size = null, aspect = null, subject = null, rotate = false, autoOpen = true, flapVoicing = null, roam = false, crossTurn = 24, pixelRatio = 2, lite = false } = {}) {
   let maxPR = pixelRatio;   // FriendLab: a cap on the pixel ratio (phones render lighter), changeable with H.setPixelRatio
   const T0 = performance.now();
   // print costs by the scene line that asked for them: __papercraft.printStats() (and a console line when the build is
@@ -498,9 +498,10 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
     // camera sees them (a key from behind the camera hides every shadow)
     const lights = paperLights(scene, L);
     PAPER_LIGHT.leak.value.set(L.leak);      // the world's shadow colour (light.leak), more saturated than the ground, never grey (default: a warm ground's day amber; other light: assets/lights.json)
-    enableSoftShadows(lights.key, { softness: L.softness, maxPenumbra: L.maxPenumbra });
+    enableSoftShadows(lights.key, { softness: L.softness, maxPenumbra: L.maxPenumbra, ...(L.pcss || {}) });   // FriendLab: light.pcss { blockerSamples, filterSamples } (phones: fewer)
     const post = new PaperPost(renderer, scene, camera, { haze: '#d8bf8e', hazeStart: 34, hazeEnd: 95, hazeAmount: 0.3, focusBand: 0.3, ramp: 0.3, maxBlur: 18,
       tint: [1.03, 0.985, 0.98], saturation: 0.96, greenDesat: 0.3, exposure: 0.82, contrast: 1.18, vignette: 0.03, ...lens });
+    if (lite) post.rtScene.samples = 0;   // FriendLab: phones skip 4x MSAA of the scene target
     // Moods, and light that changes over time. H.mixMood(a, b = a, k = 0) applies mood a blended k (0..1) of the way to
     // mood b: names in `moods`, 'day' (the light this world was built with) or mood objects { key, ki, dir, fill, fi,
     // sky, skyG, si, leak, wrap, glow, lamp, post: { ...lens and grade keys } }; a key a mood leaves out takes the day
