@@ -15,12 +15,12 @@ import * as THREE from 'three';
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard, paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
-import { createHarness, MOODS } from './harness.js?v=0.8';
-import { drawBodyFigure, bodyPath, rr } from './org2d.js?v=0.8';
-import { buildOrgan, buildMini, C as OC } from './organs-pc.js?v=0.8';
-import { buildProp } from './props.js?v=0.8';
+import { createHarness, MOODS } from './harness.js?v=0.9';
+import { drawBodyFigure, bodyPath, rr } from './org2d.js?v=0.9';
+import { buildOrgan, buildMini, C as OC } from './organs-pc.js?v=0.9';
+import { buildProp } from './props.js?v=0.9';
 try { await Promise.all([document.fonts.load('800 40px Rubik'), document.fonts.load('600 40px Rubik')]); } catch (e) {}
-const D = await (await fetch('body-texts.json?v=0.8')).json();
+const D = await (await fetch('body-texts.json?v=0.9')).json();
 
 const Q = new URLSearchParams(location.search);
 const MOBILE = Q.has('mobile') || (!Q.has('desktop') && matchMedia('(pointer: coarse)').matches);
@@ -212,13 +212,11 @@ const ORG_H = 12;
 function buildOn(id) {
   if (organs[id]) return organs[id];
   const { layers, h } = buildOrgan(id), s = ORG_H / h, t = TABS[id], x = t.ox, z = t.oz + 0.4;
-  const hs = layers.map((l, i) => H.popup(l.pts, l.paint, { x: x + l.dx * s, z: z + l.dz * s, yaw: l.yaw || 0, scale: s, order: 1 + i * 0.01, level: true, res: 1.2 }));
+  const hs = layers.map((l, i) => H.popup(l.pts, l.paint, { x: x + l.dx * s, z: z + l.dz * s, yaw: l.yaw || 0, scale: s, order: 1 + i * 0.01, level: true, res: 0.8 }));
   let x0 = 1e9, x1 = -1e9; for (const l of layers) for (const [px] of l.pts) { x0 = Math.min(x0, px + l.dx); x1 = Math.max(x1, px + l.dx); }
   return (organs[id] = { hs, top: h * s, x, z, half: Math.max(-x0, x1) * s });
 }
-let buildQ = [...IDS];
 H.onStep(() => {
-  if (buildQ.length && clock > 0.4) buildOn(buildQ.shift());
   for (const id in organs) for (const h of organs[id].hs) h.group.visible = h.p > 0.03 || h.open > 0;
 });
 
@@ -236,11 +234,31 @@ function propOn(id, i) {
   let y1 = 0, x0 = 1e9, x1 = -1e9; for (const [px, py] of pts) { y1 = Math.max(y1, py); x0 = Math.min(x0, px); x1 = Math.max(x1, px); }
   const k = size / y1, side = o.x > 1.5 ? -1 : 1, half = (x1 - x0) / 2 * k;
   const x = o.x + side * (o.half * 0.55 + half * 0.85), z = o.z + 3.4;
-  const h = H.popup(pts, paint, { x: x - (x0 + x1) / 2 * k, z, yaw: -side * 0.12, scale: k, order: 1.6, level: true, res: 1.2 });
+  const h = H.popup(pts, paint, { x: x - (x0 + x1) / 2 * k, z, yaw: -side * 0.12, scale: k, order: 1.6, level: true, res: 0.7 });
   return (props[key] = { h, x, z, top: size, half });
 }
 H.onStep(() => { for (const key in props) { const h = props[key].h; h.group.visible = h.p > 0.03 || h.open > 0; } });
 let curProp = null;
+// загрузка: заранее вырезаем все органы и штуки к фактам и отдаём видеокарте текстуры и шейдеры,
+// чтобы потом всё переключалось без подтормаживаний
+async function prebuild(onProgress = () => {}) {
+  const T = (window.__pbt = { org: 0, prop: 0, gpu: 0 }), timed = (k, f) => () => { const a = performance.now(); f(); T[k] += performance.now() - a; };
+  const jobs = []; for (const id of IDS) { jobs.push(timed("org", () => buildOn(id))); D.FACTS[id].forEach((_, i) => jobs.push(timed("prop", () => propOn(id, i)))); }
+  let t = performance.now();
+  for (let n = 0; n < jobs.length; n++) {
+    jobs[n]();
+    if (performance.now() - t > 40) { onProgress(n + 1, jobs.length); await new Promise((r) => setTimeout(r, 0)); t = performance.now(); }
+  }
+  onProgress(jobs.length, jobs.length);
+  await new Promise((r) => setTimeout(r, 0));
+  const R = H.renderer, seen = new Set();
+  H.scene.traverse((o) => { if (!o.isMesh) return; for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'alphaMap', 'bumpMap']) { const tx = m && m[k]; if (tx && !seen.has(tx)) { seen.add(tx); try { R.initTexture(tx); } catch (e) {} } } });
+  // один кадр со всем видимым и без отсечения: так загружаются все текстуры и собираются шейдеры, в том числе теневые
+  const hidden = [], culled = [];
+  H.scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } if (o.isMesh && o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
+  try { R.compile(H.scene, H.camera); R.shadowMap.needsUpdate = true; R.render(H.scene, H.camera); } catch (e) {}
+  for (const o of hidden) o.visible = false; for (const o of culled) o.frustumCulled = true;
+}
 function setFact(id, i) {
   if (curProp && curProp !== id + ':' + i) H.fold(props[curProp].h, false);
   curProp = null;
@@ -292,5 +310,5 @@ function showOrgan(id) {
 shot('cover', 0.01);
 H.start();
 
-export const World = { H, D, IDS, TABS, shot, unfold, pick, showOrgan, setFact, get folded() { return fold.phase !== 'open'; }, get phase() { return fold.phase; }, get current() { return current; }, get time() { return clock; } };
+export const World = { H, D, IDS, TABS, shot, unfold, pick, showOrgan, setFact, prebuild, get folded() { return fold.phase !== 'open'; }, get phase() { return fold.phase; }, get current() { return current; }, get time() { return clock; } };
 window.__world = World;

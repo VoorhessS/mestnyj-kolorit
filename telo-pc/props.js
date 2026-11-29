@@ -3,13 +3,13 @@
 // buildProp(id, i, fact, col) → { pts, paint, size }: координаты в своих единицах (y вверх от сгиба),
 // size — высота на плакате.
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
-import { C, fillPoly, tube, tubePoly, quad, bez } from './organs-pc.js?v=0.8';
+import { C, fillPoly, tube, tubePoly, quad, bez } from './organs-pc.js?v=0.9';
 
 const FONT = 'Rubik, Arial, sans-serif';
 const text = (g, str, x, y, size, col, weight = 700) => { g.save(); g.translate(x, y); g.scale(1, -1); g.font = `${weight} ${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(str, 0, 0); g.restore(); };
 const mctx = document.createElement('canvas').getContext('2d');
 const measure = (str, size, weight = 800) => { mctx.font = `${weight} ${size * 40}px ${FONT}`; return mctx.measureText(str).width / 40; };
-const dp = (draw, w, h, name, extra) => { const [pts, paint] = P2.drawnPiece(draw, { w, h, res: 50, name }); return { pts, paint: (P) => { paint(P); if (extra) extra(P); P.rim(); } }; };
+const dp = (draw, w, h, name, extra) => { const [pts, paint] = P2.drawnPiece(draw, { w, h, res: 30, name }); return { pts, paint: (P) => { paint(P); if (extra) extra(P); P.rim(); } }; };
 const ell = (g, x, y, rx, ry, rot = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, 7); g.fill(); };
 
 // ---------- табличка на столбике: строки подгоняются под ширину ----------

@@ -1,7 +1,7 @@
 // «Твоё тело» на papercraft: интерфейс поверх плаката (body-scene.js). Обложка → разворот → хвостик органа →
 // факты с озвучкой → тест и супер-факт; игра пока есть у сердца (serdce.html), остальные добавим по одной.
 const $ = (id) => document.getElementById(id);
-const VERSION = '0.8';
+const VERSION = '0.9';
 
 // ---------- сохранение ----------
 const KEY = 'paperbody-v1';
@@ -71,8 +71,12 @@ const STAR = (on, size = 34) => `<svg width="${size}" height="${size}" viewBox="
 
 // ---------- мир ----------
 await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 40)));
-const { World } = await import('./body-scene.js?v=0.8');
+const { World } = await import('./body-scene.js?v=0.9');
 const { D, IDS } = World;
+$('coverMsg').textContent = 'Вырезаем органы…';
+const t0load = performance.now();
+await World.prebuild((n, N) => { $('coverBar').firstElementChild.style.width = (n / N * 100).toFixed(1) + '%'; $('coverMsg').textContent = `Вырезаем органы… ${Math.round(n / N * 100)}%`; });
+window.__loadMs = Math.round(performance.now() - t0load);
 $('cover').classList.add('gone'); setTimeout(() => $('cover').remove(), 700);
 
 // ---------- экраны ----------

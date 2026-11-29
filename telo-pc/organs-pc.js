@@ -45,7 +45,7 @@ const blob = (cx, cy, rx, ry, k = 0.12, lobes = 7, ph = 0, n = 60) => Array.from
 let NOSTALK = false;
 const stalk = (g, ink, col, w, h, x = 0) => { if (NOSTALK) return; g.fillStyle = ink(col); g.fillRect(x - w / 2, 0, w, h); };   // ножка до сгиба; её закрывает передний слой
 const finish = (paint, extra) => (P) => { paint(P); if (extra) extra(P); P.rim(); };
-const piece = (draw, w, h, name, extra) => { const [pts, paint] = P2.drawnPiece(draw, { w, h, res: 56, name }); return { pts, paint: finish(paint, extra) }; };
+const piece = (draw, w, h, name, extra) => { const [pts, paint] = P2.drawnPiece(draw, { w, h, res: 32, name }); return { pts, paint: finish(paint, extra) }; };
 const L = (p, dx = 0, dz = 0, yaw = 0) => ({ ...p, dx, dz, yaw });
 
 // ---------- сердце (как в «Бумажном сердце») ----------
