@@ -53,6 +53,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 .say{cursor:pointer;position:relative}
 .say::after{content:'';position:absolute;right:6px;top:6px;width:16px;height:16px;opacity:.55;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M2 6h3l4-3v10l-4-3H2z' fill='%234a2e1c'/><path d='M11 5.5q1.6 2.5 0 5M12.8 3.8q3 4.2 0 8.4' stroke='%234a2e1c' stroke-width='1.4' fill='none' stroke-linecap='round'/></svg>") no-repeat center/contain}
 .fact.say{padding-right:26px}
+.rFact{margin-top:8px;padding:0 24px}
 .fact.super{background:#ffe7a3;border-color:#c98a1a}
 .fact.super .sl{font-weight:900;color:#a3341f;margin-bottom:4px}
 .fact.lock{background:#ece2cc;color:#7a5a3a;font-weight:700;text-align:center}
@@ -128,7 +129,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bFull">⛶ Во весь экран</button>
 <div id="fsHelp" class="hide"><div class="paper"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b>Бумажное тело</b><div class="bar"><i></i></div><p>Вырезаем органы…</p></div>
-<div id="ver">papercraft 2.0.3</div>
+<div id="ver">papercraft 2.0.4</div>
 
 <script>
 'use strict';
@@ -238,7 +239,7 @@ const SAY = {
 const sayText = k => SAY[k] || k.replace(/→/g, ',').replace(/[«»]/g, '');
 const VOICES = [['kseniya', 'Ксения'], ['xenia', 'Ксюша'], ['baya', 'Бая'], ['aidar', 'Айдар'], ['eugene', 'Евгений']];
 save.voice = 'eugene'; // один голос — Евгений
-const LOCAL_VO = new Set(['j0ezd8']); // фразы, которых нет в озвучке старой энциклопедии: лежат в vo/ этой версии
+const LOCAL_VO = new Set(['j0ezd8', '1q47tbv', '1a7b8p3', '69pef7', 'bug0af', 'tjerry', 'o3z9p3', 'uoqdmv', '12plq5v', '1bhjqmz', '1b6a8ea', 'ktby62', '1c5t71u', 'c5l3lh', '1vbhi4j', '1lk3p4t', '1quwrta', 'hjs8zk', '1axe07g', 'ers9on', 'gkcuqv', '1adrqum', 'fqekv1', '12lu2wz']); // фразы, которых нет в озвучке старой энциклопедии: лежат в vo/ этой версии
 let voEl = null, voAudio = null;
 function speak(textOrEl, el) {
   const t = norm(typeof textOrEl === 'string' ? textOrEl : textOrEl.innerHTML); el = el || (typeof textOrEl === 'string' ? null : textOrEl);
@@ -881,8 +882,11 @@ function endGame(stars, msg) {
   $('rQuiz').classList.toggle('hide', !newQ && !oq); $('rQuiz').onclick = () => { audio(); startQuiz(newQ || organQuiz(id)); }; $('rBack').textContent = 'К странице';
   $('rT').textContent = stars >= 3 ? 'Отлично!' : stars === 2 ? 'Хорошо!' : stars === 1 ? 'Неплохо!' : 'Попробуй ещё';
   $('rStars').innerHTML = [0, 1, 2].map(i => STAR_SVG(i < stars)).join('');
+  const br = msg.indexOf('<br>'), fact = br >= 0 ? msg.slice(br + 4) : '';
+  if (fact) msg = msg.slice(0, br) + '<div class="say rFact">' + fact + '</div>';
   $('rS').innerHTML = msg + (stars > best && best ? '<br><b>Новый рекорд страницы!</b>' : '') + (newQ ? `<br><br><b>Открыт тест «${newQ.name}»!</b>` : oq ? '<br><br>Пройди тест без ошибок — и откроется <b>супер-факт</b>!' : '');
   game.over = true; go('res'); if (stars) sfx.win(); else sfx.bad();
+  if (fact) { const g0 = game; setTimeout(() => { if (scene === 'res' && resMode === 'game' && game === g0) speak($('rS').querySelector('.rFact')); }, 900); }
 }
 const gArea = () => { const top = 120, bot = VH - 30; return { top, bot, h: bot - top, cx: VW / 2 }; };
 const floatTxt = [];
@@ -1699,6 +1703,6 @@ let toastTimer = 0;
 function toast3(s) { const el = document.getElementById('toast3'); el.textContent = s; el.classList.remove('hide'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hide'), 1800); }
 </script>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "papercraft/": "./papercraft/" } }</script>
-<script type="module" src="./pc-world.js?v=2.0.2"></script>
+<script type="module" src="./pc-world.js?v=2.0.4"></script>
 </body>
 </html>

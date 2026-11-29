@@ -18,9 +18,9 @@ const H = createHarness({
   ground: C.desk, stock: '#f8efe2',
   bounds: { x0: -60, x1: 60, z0: -60, z1: 56 },
   view: { pitch: 60, dist: 96, fov: 26, target: [0, 0, 0], closer: 1.0 },
-  autoOpen: false, roam: true, crossTurn: 40, pixelRatio: MOBILE ? 1.2 : 2,
+  autoOpen: false, roam: true, crossTurn: 40, pixelRatio: 2,
   light: { leak: '#6a3a1a', key: '#ffe0bf', fill: '#f2e2cc', ground: '#8a6a48', mapSize: MOBILE ? 1024 : 2048, shadowExtent: 48 },
-  lens: { taps: MOBILE ? 14 : 40, ao: MOBILE ? 0.8 : 1.1, haze: '#b89a70', hazeStart: 70, hazeEnd: 170, hazeAmount: 0.18, focusBand: 0.5, ramp: 0.42, maxBlur: 10, exposure: 0.86 },
+  lens: { taps: MOBILE ? 14 : 40, ao: MOBILE ? 0.8 : 1.1, haze: '#b89a70', hazeStart: 70, hazeEnd: 170, hazeAmount: 0.18, focusBand: MOBILE ? 0.9 : 0.5, ramp: 0.42, maxBlur: MOBILE ? 3.5 : 10, exposure: 0.86 },
   moods: MOODS,
 });
 const cv = H.renderer.domElement; cv.style.touchAction = 'none';
