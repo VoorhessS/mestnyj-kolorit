@@ -15,10 +15,11 @@ import * as THREE from 'three';
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard, paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
-import { createHarness, MOODS } from './harness.js?v=0.6';
-import { ORGDRAW, drawBodyFigure } from './org2d.js?v=0.6';
+import { createHarness, MOODS } from './harness.js?v=0.7';
+import { drawBodyFigure, bodyPath, rr } from './org2d.js?v=0.7';
+import { buildOrgan, buildMini, C as OC } from './organs-pc.js?v=0.7';
 try { await Promise.all([document.fonts.load('800 40px Rubik'), document.fonts.load('600 40px Rubik')]); } catch (e) {}
-const D = await (await fetch('body-texts.json?v=0.6')).json();
+const D = await (await fetch('body-texts.json?v=0.7')).json();
 
 const Q = new URLSearchParams(location.search);
 const MOBILE = Q.has('mobile') || (!Q.has('desktop') && matchMedia('(pointer: coarse)').matches);
@@ -83,7 +84,7 @@ function posterCanvas() {
     g.beginPath(); g.moveTo(X(t.ox), Z(t.oz)); g.lineTo(X(t.x - t.side * TABW / 2), Z(t.z)); g.stroke(); g.setLineDash([]);
     g.fillStyle = chapCol[id]; g.strokeStyle = 'rgba(74,46,28,.8)'; g.lineWidth = 0.06 * u; g.beginPath(); g.arc(X(t.ox), Z(t.oz), 0.32 * u, 0, 7); g.fill(); g.stroke(); }
   // человек
-  g.save(); g.setTransform(u * FS, 0, 0, u * FS, X(0), Z(FEET)); drawBodyFigure(g); g.restore();
+  g.save(); g.setTransform(u * FS, 0, 0, u * FS, X(0), Z(FEET)); g.fillStyle = 'rgba(190,140,100,.22)'; g.beginPath(); bodyPath(g); g.fill(); g.restore();   // тень, пока фигура не легла
   for (const id of IDS) { const t = TABS[id]; g.fillStyle = chapCol[id]; g.strokeStyle = 'rgba(74,46,28,.8)'; g.lineWidth = 0.06 * u; g.beginPath(); g.arc(X(t.ox), Z(t.oz), 0.3 * u, 0, 7); g.fill(); g.stroke(); }
   // хвостики — отдельные карточки поверх плаката (см. ниже), чтобы их можно было вытянуть
   // сгибы: лёгкая тень по линиям
@@ -143,6 +144,43 @@ H.onStep((t) => {
   else if (fold.phase === 'open1') { const k = easeBack((t - fold.t) / 1.0); fold.a1 = Math.PI * (1 - k); if (t - fold.t > 1.0) { fold.a1 = 0; fold.phase = 'open'; for (const id of IDS) { pull[id].k = -0.9; pull[id].v = 0; } H.recordFlap({ size: 0.4, up: true, pan: 0, distance: 0 }); } layoutPoster(); }
 });
 
+// ---------- человек: вырезан из картона слоями и лежит на плакате ----------
+const FIG = new THREE.Group(); FIG.visible = false; H.scene.add(FIG);
+{
+  const T = (g, fn) => { g.save(); g.scale(FS, -FS); g.beginPath(); fn(g); g.fill(); g.restore(); };
+  const [figPts, figPaint] = P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink(OC.skin); T(g, bodyPath);
+    g.fillStyle = ink(OC.skinD, 'print'); T(g, (q) => { rr(q, 34, -340, 28, 174, 22); for (const s of [-1, 1]) rr(q, s * 92 + 4, -318, 8, 140, 4); rr(q, -12, -200, 6, 196, 3); rr(q, 42, -200, 8, 196, 4); q.moveTo(42, -390); q.arc(0, -395, 42, -0.5, 1.2); });
+    g.fillStyle = ink(OC.skinL, 'print'); T(g, (q) => { q.moveTo(-20, -420); q.ellipse(-16, -414, 14, 9, -0.5, 0, 7); rr(q, -54, -330, 16, 120, 8); });
+    g.fillStyle = ink('#4a7bd0'); T(g, (q) => { q.moveTo(-56, -200); q.lineTo(56, -200); q.lineTo(56, -140); q.lineTo(8, -140); q.lineTo(2, -168); q.lineTo(-2, -168); q.lineTo(-8, -140); q.lineTo(-56, -140); q.closePath(); });
+    g.fillStyle = ink('#3a63ad', 'print'); T(g, (q) => { rr(q, -56, -200, 112, 7, 3); rr(q, 30, -193, 26, 53, 4); });
+    g.fillStyle = ink(OC.hair); T(g, (q) => { q.moveTo(-43, -398); q.bezierCurveTo(-46, -440, 40, -450, 44, -404); q.bezierCurveTo(30, -420, 0, -428, -18, -416); q.bezierCurveTo(-30, -410, -38, -400, -43, -398); q.closePath(); });
+    g.fillStyle = ink(OC.boneL); T(g, (q) => { for (const s of [-1, 1]) { rr(q, s * 92 - 4, -300, 8, 96, 4); for (const y of [-300, -204]) { q.moveTo(s * 92 + 3, y); q.arc(s * 92 - 3, y, 6, 0, 7); q.moveTo(s * 92 + 9, y); q.arc(s * 92 + 3, y, 6, 0, 7); }
+      rr(q, s * 28 - 5.5, -182, 11, 108, 5); for (const y of [-182, -74]) { q.moveTo(s * 28 + 4, y); q.arc(s * 28 - 4, y, 7.5, 0, 7); q.moveTo(s * 28 + 11, y); q.arc(s * 28 + 4, y, 7.5, 0, 7); } } });
+    g.fillStyle = ink(OC.ink, 'print'); T(g, (q) => { for (const s of [-1, 1]) { q.moveTo(s * 15 + 3.2, -378); q.ellipse(s * 15, -378, 3.2, 4, 0, 0, 7); } });
+    g.fillStyle = ink('#d8545e', 'print'); T(g, (q) => { q.moveTo(-9, -368); q.quadraticCurveTo(0, -356, 9, -368); q.quadraticCurveTo(0, -361, -9, -368); });
+    g.fillStyle = ink('#e88a80', 'print'); T(g, (q) => { for (const s of [-1, 1]) { q.moveTo(s * 26 + 6, -366); q.ellipse(s * 26, -366, 6, 4, 0, 0, 7); } });
+    for (const id of IDS) { if (['lungs', 'heart', 'stomach', 'brain'].includes(id)) continue; const [x, y] = D.SPOT[id];   // где остальные органы: цветные метки
+      g.fillStyle = ink('#4a2e1c', 'print'); g.beginPath(); g.arc(x * FS, -y * FS, 0.36, 0, 7); g.fill(); g.fillStyle = ink(chapCol[id], 'print'); g.beginPath(); g.arc(x * FS, -y * FS, 0.27, 0, 7); g.fill(); }
+  }, { w: 19.5, h: 39, res: 32, name: 'figure' });
+  const card = makeCard(figPts, { paint: (P) => { figPaint(P); P.marks('dot', { color: P2.shade(OC.skinD, -0.3), alpha: 0.14, size: 0.03, density: 0.5 }); P.rim(); }, paper: H.paper, thickness: 0.12, edgeWidth: 0.08, pxPerUnit: 40, seed: 77, back: 'kraft' });
+  card.rotation.x = -Math.PI / 2; card.position.set(0, 0.03, FEET); FIG.add(card);
+  // органы, которые видно сквозь тело: те же вырезки, что встают, только маленькие и плашмя
+  const MINI = { lungs: [[1, 2], 4.2, 0.3, 0.08], heart: [[1], 2.0, 0.42, 1], stomach: [[1], 2.4, 0.34, 1], brain: [[1], 3.1, 0.34, 1] };
+  for (const [id, [which, wTarget, y, dxk]] of Object.entries(MINI)) {
+    const { layers } = buildMini(id), use = which.map((i) => ({ ...layers[i], dx: layers[i].dx * dxk }));
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const l of use) for (const [px, py] of l.pts) { x0 = Math.min(x0, px + l.dx); x1 = Math.max(x1, px + l.dx); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
+    const k = wTarget / (x1 - x0), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, ox = figX(D.SPOT[id][0]), oz = figZ(D.SPOT[id][1]);
+    use.forEach((l, i) => {
+      const m = makeCard(l.pts, { paint: l.paint, paper: H.paper, thickness: 0.07, edgeWidth: 0.05, pxPerUnit: 36, seed: 90 + i, back: 'kraft' });
+      m.rotation.x = -Math.PI / 2; m.scale.setScalar(k); m.position.set(ox + (l.dx - cx) * k, y + i * 0.02, oz + cy * k); FIG.add(m);
+    });
+  }
+  for (const m of FIG.children) m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+}
+H.onStep(() => { FIG.visible = fold.phase === 'open'; });
+
 // ---------- хвостики, которые выезжают ----------
 const pull = {};
 for (const id of IDS) {
@@ -166,33 +204,28 @@ H.onStep((t, dt) => {
     p.g.rotation.z = 0; p.g.rotation.y = -tb.side * 0.04 * p.k; }
 });
 
-// ---------- органы: встают на сгибе ----------
-function boundsOf(draw) {
-  const c = document.createElement('canvas'); c.width = c.height = 480; const g = c.getContext('2d', { willReadFrequently: true }); g.translate(240, 240); draw(g);
-  const d = g.getImageData(0, 0, 480, 480).data; let x0 = 480, x1 = 0, y0 = 480, y1 = 0;
-  for (let y = 0; y < 480; y++) for (let x = 0; x < 480; x++) if (d[(y * 480 + x) * 4 + 3] > 30) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  return { x0: x0 - 240, x1: x1 - 240, y0: y0 - 240, y1: y1 - 240, w: x1 - x0 + 1, h: y1 - y0 + 1 };
-}
+// ---------- органы: вырезаны из картона слоями (organs-pc.js), встают на сгибе ----------
+// строятся по одному в свободных кадрах после старта, чтобы плакат открывался быстро
 const organs = {};
-const ORGH = 8.2, LIFT = 1.3;
-for (const id of IDS) {
-  const draw = ORGDRAW[id], bb = boundsOf(draw), s = ORGH / Math.max(bb.h, bb.w * 0.85), mx = (bb.x0 + bb.x1) / 2;
-  const xf = (g) => { g.translate(0, LIFT + bb.y1 * s); g.scale(s, -s); g.translate(-mx, 0); };
-  const W = bb.w * s + 1.2, Hh = LIFT + bb.h * s + 0.8;
-  const pts = P2.fromDrawing((g) => { g.fillRect(-0.42, 0, 0.84, LIFT + 0.6); g.save(); xf(g); draw(g); g.restore(); }, { w: W, h: Hh, res: 40, name: id });
-  const paint = (P) => { P.fill('#efe2c6'); P.draw((g) => { g.fillStyle = '#d9c39a'; g.fillRect(-0.42, -0.1, 0.84, LIFT + 0.7); g.save(); xf(g); draw(g); g.restore(); }); P.rim(); };
-  const t = TABS[id];
-  const h = H.popup(pts, paint, { x: t.ox, z: t.oz + 0.4, yaw: 0, order: 1, level: true, res: 1.3 });
-  organs[id] = { h, top: LIFT + bb.h * s, x: t.ox, z: t.oz + 0.4 };
+const ORG_H = 9.5;
+function buildOn(id) {
+  if (organs[id]) return organs[id];
+  const { layers, h } = buildOrgan(id), s = ORG_H / h, t = TABS[id], x = t.ox, z = t.oz + 0.4;
+  const hs = layers.map((l, i) => H.popup(l.pts, l.paint, { x: x + l.dx * s, z: z + l.dz * s, yaw: l.yaw || 0, scale: s, order: 1 + i * 0.01, level: true, res: 1.2 }));
+  return (organs[id] = { hs, top: h * s, x, z });
 }
-H.onStep(() => { for (const id of IDS) { const h = organs[id].h; h.group.visible = h.p > 0.03 || h.open > 0; } });
+let buildQ = [...IDS];
+H.onStep(() => {
+  if (buildQ.length && clock > 0.4) buildOn(buildQ.shift());
+  for (const id in organs) for (const h of organs[id].hs) h.group.visible = h.p > 0.03 || h.open > 0;
+});
 
 // ---------- камера ----------
 const SHOTS = {
   cover: { tgt: [-10, 0, -13], dist: 62, pitch: 66, azim: 0 },
   poster: { tgt: [0, 0, 2], dist: 90, pitch: 70, azim: 0, lift: 0.08 },
 };
-const organShot = (id) => { const o = organs[id]; return { tgt: [o.x, o.top * 0.5, o.z], dist: 44, pitch: 42, azim: o.x * 0.012, lift: 0.2 }; };
+const organShot = (id) => { const o = buildOn(id); return { tgt: [o.x, o.top * 0.5, o.z], dist: 44, pitch: 42, azim: o.x * 0.012, lift: 0.2 }; };
 const cam = { from: { ...SHOTS.cover }, to: { ...SHOTS.cover }, t0: 0, dur: 1, now: { ...SHOTS.cover } };
 const ease = (u) => (u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u));
 function shot(target, dur = 1.6, delay = 0) { cam.from = { ...cam.now, tgt: [...cam.now.tgt] }; cam.to = typeof target === "string" ? SHOTS[target] : target; cam.t0 = clock + delay; cam.dur = dur; }
@@ -224,11 +257,11 @@ function pick(clientX, clientY) {
 
 let current = null;
 function showOrgan(id) {
-  if (current && current !== id) { H.fold(organs[current].h, false); pull[current].target = 0; }
+  if (current && current !== id) { organs[current].hs.forEach((h) => H.fold(h, false)); pull[current].target = 0; }
   current = id;
   if (!id) { shot('poster', 1.6); return; }
   pull[id].target = 1;
-  H.fold(organs[id].h, true, 0.35);
+  buildOn(id).hs.forEach((h, i) => H.fold(h, true, 0.3 + i * 0.12));
   shot(organShot(id), 1.8, 0.45);
 }
 shot('cover', 0.01);

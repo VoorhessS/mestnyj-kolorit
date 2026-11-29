@@ -121,12 +121,14 @@
     <h2>Твоё тело</h2>
     <div class="sub">Большой бумажный плакат про то, как устроен человек. 19 органов: факты с озвучкой, тесты и супер-факты.</div>
     <button class="btn" id="bOpen">Развернуть плакат</button>
+    <div class="foot"><a class="link" href="../telo/">Упрощённая версия для слабых телефонов</a></div>
   </div>
 
   <div class="view" id="v-poster">
     <div id="pHint">Потяни за <b>хвостик</b> с названием органа — он встанет с плаката.</div>
     <div id="pBar"><i></i></div>
     <div class="foot"><span id="pCount"></span><span id="ver"></span></div>
+    <div class="foot hide" id="pSlow"><a class="link" href="../telo/">Тормозит? Открой упрощённую версию</a></div>
   </div>
 
   <div class="view" id="v-fact">
@@ -166,6 +168,6 @@
   </div>
 </div></div>
 <script>window.__paperApp = true;</script>
-<script type="module" src="./body-app.js?v=0.6"></script>
+<script type="module" src="./body-app.js?v=0.7"></script>
 </body>
 </html>
