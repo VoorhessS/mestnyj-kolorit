@@ -27,7 +27,7 @@ import * as THREE from 'three';
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
-import { createHarness, MOODS } from './harness.js?v=0.3';
+import { createHarness, MOODS } from './harness.js?v=0.4';
 try { await Promise.all([document.fonts.load('800 40px Rubik'), document.fonts.load('600 40px Rubik')]); } catch (e) { /* the print falls back to Arial */ }
 
 const C = {
@@ -390,16 +390,16 @@ H.onStep((t, dt) => {
 });
 
 // ---------- camera shots ------------------------------------------------------------------------------------------------
-const SHOTS = {
-  intro: { tgt: [0, 4, 2], dist: 78, pitch: 60, azim: 0 },
-  overview: { tgt: [0, 6, 0], dist: 66, pitch: 45, azim: 0.05 },
-  fist: { tgt: [4.4, 5.5, 2], dist: 48, pitch: 34, azim: -0.2 },
-  count: { tgt: [-4.2, 5.5, 2], dist: 50, pitch: 38, azim: 0.22 },
-  loop: { tgt: [0, 2, 11], dist: 64, pitch: 54, azim: -0.04 },
-  place: { tgt: [0, 5, 5], dist: 66, pitch: 44, azim: 0.06 },
-  valves: { tgt: [0.8, 10.5, 1], dist: 38, pitch: 28, azim: 0.18 },
-  game: { tgt: [0.3, 7, 1], dist: 46, pitch: 36, azim: 0 },
-  test: { tgt: [0, 6, 0], dist: 60, pitch: 44, azim: -0.12 },
+const SHOTS = {   // 0.4: further away and higher (the friend: pictures too big, raise the camera)
+  intro: { tgt: [0, 3, 3], dist: 96, pitch: 64, azim: 0 },
+  overview: { tgt: [0, 4, 2], dist: 88, pitch: 56, azim: 0.04 },
+  fist: { tgt: [4.0, 4.5, 2], dist: 66, pitch: 50, azim: -0.16 },
+  count: { tgt: [-4.0, 4.5, 2], dist: 66, pitch: 50, azim: 0.18 },
+  loop: { tgt: [0, 1, 10], dist: 82, pitch: 62, azim: -0.03 },
+  place: { tgt: [0, 4, 5], dist: 86, pitch: 56, azim: 0.05 },
+  valves: { tgt: [0.8, 9.5, 1], dist: 54, pitch: 44, azim: 0.14 },
+  game: { tgt: [0.3, 6, 1], dist: 62, pitch: 50, azim: 0 },
+  test: { tgt: [0, 4, 1], dist: 80, pitch: 56, azim: -0.1 },
 };
 const cam = { from: { ...SHOTS.intro }, to: { ...SHOTS.intro }, t0: 0, dur: 1.4, now: { ...SHOTS.intro } };
 let clock = 0;
