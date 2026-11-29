@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard, paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
-import { createHarness, MOODS } from './harness.js?v=2.0';
+import { createHarness, MOODS } from './harness.js?v=2.0.2';
 import { buildOrgan, buildMini, C as OC } from './organs-pc.js?v=2.0';
 import { buildProp } from './props.js?v=2.0';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
@@ -18,15 +18,19 @@ const H = createHarness({
   ground: C.desk, stock: '#f8efe2',
   bounds: { x0: -60, x1: 60, z0: -60, z1: 56 },
   view: { pitch: 60, dist: 96, fov: 26, target: [0, 0, 0], closer: 1.0 },
-  autoOpen: false, roam: true, crossTurn: 40, pixelRatio: MOBILE ? 1.35 : 2,
+  autoOpen: false, roam: true, crossTurn: 40, pixelRatio: MOBILE ? 1.2 : 2,
   light: { leak: '#6a3a1a', key: '#ffe0bf', fill: '#f2e2cc', ground: '#8a6a48', mapSize: MOBILE ? 1024 : 2048, shadowExtent: 48 },
-  lens: { taps: MOBILE ? 22 : 40, ao: MOBILE ? 0.9 : 1.1, haze: '#b89a70', hazeStart: 70, hazeEnd: 170, hazeAmount: 0.18, focusBand: 0.5, ramp: 0.42, maxBlur: 10, exposure: 0.86 },
+  lens: { taps: MOBILE ? 14 : 40, ao: MOBILE ? 0.8 : 1.1, haze: '#b89a70', hazeStart: 70, hazeEnd: 170, hazeAmount: 0.18, focusBand: 0.5, ramp: 0.42, maxBlur: 10, exposure: 0.86 },
   moods: MOODS,
 });
 const cv = H.renderer.domElement; cv.style.touchAction = 'none';
 document.getElementById('cv3').replaceWith(cv); cv.id = 'cv3'; cv.classList.add('hide');
 cv3 = cv;                       // основной скрипт показывает/прячет cv3 по сцене (use3D)
 H.paused = true;
+let activeUntil = 0;
+const wake = (sec = 3) => { activeUntil = Math.max(activeUntil, performance.now() + sec * 1000); };
+addEventListener('resize', () => wake(1));
+if (MOBILE) H.maxFps = 40;      // телефон: не гоним 60 кадров, меньше греется
 
 H.printGround(({ g, rnd, washes, drifts }) => {
   washes([C.deskB, C.deskC, C.deskC, C.deskB]);
@@ -258,7 +262,7 @@ const organShot = (id) => { const o = buildOn(id); return { tgt: [o.x, o.top * 0
 const cam = { from: { ...SHOTS.cover }, to: { ...SHOTS.cover }, t0: 0, dur: 1, now: { ...SHOTS.cover } };
 const ease = (u) => (u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u));
 let clock = 0;
-function shot(target, dur = 1.6, delay = 0) { cam.from = { ...cam.now, tgt: [...cam.now.tgt] }; cam.to = typeof target === 'string' ? SHOTS[target] : target; cam.t0 = clock + delay; cam.dur = dur; }
+function shot(target, dur = 1.6, delay = 0) { wake(dur + delay + 0.6); cam.from = { ...cam.now, tgt: [...cam.now.tgt] }; cam.to = typeof target === 'string' ? SHOTS[target] : target; cam.t0 = clock + delay; cam.dur = dur; }
 const liftK = (v) => (H.frame.aspect < 0.8 || v > 0.2 ? v : v * 0.25);   // страница органа: панель фактов снизу на любом экране
 H.setCameraController((t, dt, ctx) => {
   clock = t;
@@ -274,12 +278,12 @@ H.setCameraController((t, dt, ctx) => {
 
 // ---------- орган на странице и штука к факту ----------
 let curOrgan = null, curProp = null;
-function setOrgan(id) {
+function setOrgan(id) { wake(3);
   if (curOrgan && curOrgan !== id) { organs[curOrgan].hs.forEach((h) => H.fold(h, false)); if (tabCards[curOrgan]) tabCards[curOrgan].target = 0; setFact(null, -1); }
   if (id && curOrgan !== id) { buildOn(id).hs.forEach((h, i) => H.fold(h, true, 0.3 + i * 0.12)); if (tabCards[id]) tabCards[id].target = 1; }
   curOrgan = id;
 }
-function setFact(id, i) {
+function setFact(id, i) { wake(2.6);
   if (curProp && curProp !== id + ':' + i) H.fold(props[curProp].h, false);
   curProp = null;
   if (!id || i < 0) return;
@@ -301,8 +305,10 @@ let last = { scene: null, chap: null, cur: null }, openT = 0;
 function sync() {
   const s = scene, chg = s !== last.scene || chap.id !== last.chap || cur !== last.cur;
   const want = typeof use3D === 'function' && !!use3D();
-  H.paused = !want;
+  if (want && !H.paused && (scene === 'open' || tocItems.some((it) => it.hs.some((h) => h.p > 0.03 && h.p < 0.97)))) wake(0.5);
+  H.paused = !want || performance.now() > activeUntil;
   if (!chg) return;
+  wake(3.5);
   const prev = last.scene; last = { scene: s, chap: chap.id, cur };
   if (!want) return;          // игра, тест, итог — их рисует основной скрипт; мир ждёт на паузе
   if (s === 'cover') { book3.target = 0; showToc(false); FIG.visible = false; showTabs(false); setOrgan(null); shot('cover', prev ? 1.4 : 0.01); }
@@ -320,10 +326,11 @@ function sync() {
 H.onStep((t, dt) => {
   if (scene === 'open' && clock - openT > 1.25) go('toc');
   const pu = 1 + Math.sin(t * 3) * 0.12; RINGS.children.forEach((r) => r.scale.setScalar(pu));
-  music(dt);
 });
 // тихая музыкальная шкатулка (как в старой книжке): играет на обложке, в оглавлении и на разворотах
 let musT = 0, musI = 0; const NOTES = [523, 587, 659, 784, 880, 1047, 784, 659];
+let musLast = performance.now();
+setInterval(() => { const n = performance.now(), dt = Math.min(0.2, (n - musLast) / 1000); musLast = n; if (typeof use3D === 'function' && use3D()) music(dt); }, 50);
 function music(dt) { if (save.music === false || typeof ac === 'undefined' || !ac || ac.state !== 'running') return; musT -= dt; if (musT > 0) return; musT = 0.62 + (musI % 8 === 7 ? 0.6 : 0);
   const f = NOTES[(musI * 3 + (musI >> 3)) % NOTES.length] * (musI % 16 < 8 ? 1 : 0.75); musI++; tone(f, 1.1, 'sine', 0.028); tone(f * 2, 0.5, 'triangle', 0.008); if (musI % 4 === 0) tone(f / 2, 1.4, 'sine', 0.02); }
 H.onStep(() => { try { sync(); } catch (e) {} });
@@ -332,7 +339,7 @@ H.onStep(() => { try { sync(); } catch (e) {} });
 // ---------- касания ----------
 const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -PAGE_Y), hit = new THREE.Vector3();
 let down = null;
-cv.addEventListener('pointerdown', (e) => { e.preventDefault(); audio(); down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+cv.addEventListener('pointerdown', (e) => { e.preventDefault(); wake(1.5); audio(); down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
 cv.addEventListener('pointerup', (e) => {
   if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null;
   if (moved > 12 || dt > 800) return;
@@ -379,6 +386,6 @@ H.start();
 const lb = document.getElementById('load'), t0 = performance.now();
 await prebuild((n, N) => { lb.querySelector('i').style.width = (n / N * 100).toFixed(1) + '%'; lb.querySelector('p').textContent = `Вырезаем органы… ${Math.round(n / N * 100)}%`; });
 window.__loadMs = Math.round(performance.now() - t0);
-R3 = { frame() {} };            // теперь основной скрипт отдаёт сцены книжки этому миру
+wake(3); R3 = { frame() {} };            // теперь основной скрипт отдаёт сцены книжки этому миру
 lb.classList.add('gone'); setTimeout(() => lb.remove(), 700);
 window.__pc = { H, organs, props, TABS, tabCards, tocItems, setFact, shot, get curOrgan() { return curOrgan; } };
