@@ -27,7 +27,7 @@ import * as THREE from 'three';
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
-import { createHarness, MOODS } from './harness.js?v=0.2';
+import { createHarness, MOODS } from './harness.js?v=0.3';
 try { await Promise.all([document.fonts.load('800 40px Rubik'), document.fonts.load('600 40px Rubik')]); } catch (e) { /* the print falls back to Arial */ }
 
 const C = {
@@ -305,16 +305,21 @@ props.flags.push(H.popup(flagPts, flagPaint('Вена', C.vein), { x: -9.6, z: 1
 props.kid = H.popup(kidPts, kidPrint, { x: -0.4, z: 10.5, yaw: 0, order: 1.2 });
 const tukDeck = new THREE.Group(); tukDeck.position.set(0, 0, 0.14); heartCard.add(tukDeck);
 const tukA = bubblePts(3.6, 2.8, 1.2), tukB = bubblePts(3.6, 2.8, -1.2);
-props.tuk.push(H.popup(tukA, bubPaint('ТУК'), { x: -3.9, z: 0, parent: tukDeck, yaw: 0, order: 3.1 }));
-props.tuk.push(H.popup(tukB, bubPaint('ТУК'), { x: 5.0, z: 0, parent: tukDeck, yaw: 0, order: 3.1 }));
-props.tuk[0].group.position.y = 12.4; props.tuk[1].group.position.y = 12.9;
+// the bubbles flip FORWARD (toward the viewer) from their base, never back through the vessels behind the heart:
+// their own pivot and spring instead of a page hinge (a page hinge folds back onto the page)
+for (const [pts, x, y, seed] of [[tukA, -3.9, 12.4, 301], [tukB, 5.0, 12.9, 302]]) {
+  const card = makeCard(pts, { paint: bubPaint('ТУК'), paper: H.paper, thickness: 0.08, edgeWidth: 0.06, pxPerUnit: 52, seed, back: 'kraft' });
+  const pivot = new THREE.Group(); pivot.position.set(x, y, 0); pivot.add(card); tukDeck.add(pivot); pivot.visible = false;
+  const b = { pivot, p: 0, v: 0, target: 0, closeAt: -1, set(o) { b.target = o; } };
+  props.tuk.push(b);
+}
 const starPts = P2.fromDrawing((g) => { g.fillRect(-0.3, 0, 0.6, 8.6); g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 1.5 : 3.4, a = (i * Math.PI) / 5; (i ? g.lineTo : g.moveTo).call(g, Math.sin(a) * r, 9.4 + Math.cos(a) * r); } g.closePath(); g.fill(); }, { w: 7.4, h: 13.2, res: 60, name: 'star' });
 const starPaint = (P) => { const { g } = P; P.fill('#8a5a36');
   P.layer((gg) => { gg.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 1.5 : 3.4, a = (i * Math.PI) / 5; (i ? gg.lineTo : gg.moveTo).call(gg, Math.sin(a) * r, 9.4 + Math.cos(a) * r); } gg.closePath(); gg.fill(); }, '#f2b632', { rim: 0.5 });
   P.layer((gg) => { gg.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.8 : 1.9, a = (i * Math.PI) / 5; (i ? gg.lineTo : gg.moveTo).call(gg, Math.sin(a) * r - 0.2, 9.5 + Math.cos(a) * r); } gg.closePath(); gg.fill(); }, '#ffd866', {});
   P.rim(); };
 props.star = H.popup(starPts, starPaint, { x: -7.8, z: 0.4, yaw: 0.15, order: 1.4 });
-const PROP_HINGES = [props.fist, props.count, ...props.flags, props.kid, ...props.tuk, props.star];
+const PROP_HINGES = [props.fist, props.count, ...props.flags, props.kid, props.star];
 
 // ---------- red blood cells along the loop ---------------------------------------------------------------------------
 const cellPts = Array.from({ length: 28 }, (_, i) => { const a = i / 28 * 6.283; return [Math.cos(a) * 0.75, 0.75 + Math.sin(a) * 0.75]; });
@@ -345,7 +350,7 @@ const beat = { bpm: 72, flow: 1, kick: 0, kickV: 0, last: -1, on: true, manual: 
 let tukN = 0;
 function thump(dub = false) {
   beat.kickV += dub ? 1.8 : 3.2;
-  if (beat.tuk) { const h = props.tuk[tukN++ % 2]; h.set(1); setTimeout(() => h.set(0), 260); }
+  if (beat.tuk) { const b = props.tuk[tukN++ % 2]; b.set(1); b.closeAt = clock + 0.26; }
   for (const fn of beat.listeners) fn(dub);
 }
 let lastBeatN = -1, dubAt = -1;
@@ -375,6 +380,12 @@ H.onStep((t, dt) => {
     c.o.visible = onArt; c.v.visible = !onArt;
   }
   for (const h of PROP_HINGES) h.group.visible = h.p > 0.03 || h.open > 0;
+  for (const b of props.tuk) {
+    if (b.closeAt > 0 && t >= b.closeAt) { b.closeAt = -1; b.target = 0; }
+    b.v += ((b.target - b.p) * 240 - b.v * 15) * dt; b.p = Math.max(0, Math.min(1.12, b.p + b.v * dt));
+    b.pivot.rotation.x = (1 - b.p) * Math.PI / 2;          // 0: lying toward the viewer, 1: upright
+    b.pivot.visible = b.p > 0.18;
+  }
   for (const b of bub) { const y = b.y0 + ((t * b.sp) % 9); b.m.position.set(b.x + Math.sin(t + b.y0) * 0.3, y, b.z); b.m.quaternion.copy(H.camera.quaternion); b.m.material.opacity = 0.85 * Math.min(1, (9 - ((t * b.sp) % 9)) / 2); }
 });
 
@@ -422,7 +433,7 @@ function setFact(i) {
 let opened = false;
 function open() { opened = true; H.setOpen(true); for (const h of PROP_HINGES) h.set(0); if (factNow >= 0) setFact(factNow); }
 function showStar(on) { H.fold(props.star, on, on ? 0.4 : 0); }
-H.onRestart(() => { opened = false; });
+H.onRestart(() => { opened = false; for (const b of props.tuk) { b.p = 0; b.v = 0; b.target = 0; b.closeAt = -1; b.pivot.visible = false; } });
 if (Q.has('auto') || !window.__paperApp) H.cue(0.25, open);   // captures and the bare scene open by themselves; the app opens on a tap
 H.start();
 
