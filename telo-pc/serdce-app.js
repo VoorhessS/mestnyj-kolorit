@@ -1,6 +1,6 @@
 // Бумажное сердце: интерфейс поверх бумажного мира (scene.js). Факты с озвучкой, игра «Качай кровь», тест, супер-факт.
 const $ = (id) => document.getElementById(id);
-const T = await (await fetch('texts.json?v=0.5')).json();
+const T = await (await fetch('serdce-texts.json?v=0.5')).json();
 const VERSION = '0.5';
 
 // ---------- сохранение ----------
@@ -82,7 +82,7 @@ const ICON = {
 
 // ---------- мир ----------
 await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 40)));
-const { World } = await import('./scene.js?v=0.5');
+const { World } = await import('./serdce-scene.js?v=0.5');
 const { beat } = World;
 $('cover').classList.add('gone'); setTimeout(() => $('cover').remove(), 700);
 beat.listeners.push((dub) => { if (beatSound) (dub ? sfx.dub : sfx.lub)(); });
