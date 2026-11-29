@@ -19,6 +19,7 @@ export const C = {
   nerve: '#f5c84a', nerveD: '#d9a52a', nerveL: '#fbe08c',
   germ: '#8cc56f', germD: '#5f9a48', white: '#f4f1ea', whiteD: '#d9d2c4', imm: '#9ed39a',
   moon: '#f5d36a', moonD: '#d9ac3a', night: '#6f80cc', nightD: '#4f5ea8', star: '#fbe9a6',
+  thy: '#e98a6e', thyD: '#c4644c', thyL: '#f4b39c', env: '#fbf1dc', envD: '#d9c7a4', seal: '#c8313d',
   air: '#cfe6f5', airD: '#9cc6e2', pollen: '#f5c84a',
   lymph: '#f0dc8c', lymphD: '#cdb35a', node: '#b7d996', nodeD: '#86b468', nodeL: '#d6ecbd',
   tooth: '#fffaf0', toothD: '#e6dcc6', gum: '#ec8f98', gumD: '#c96c78',
@@ -489,7 +490,25 @@ function spine() {
   return { layers: [L(cord, 0, -0.8), L(column, 0, 0)], h: 16 };
 }
 
-const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine };
+// ---------- гормоны: щитовидная железа-бабочка на трахее, над ней конверт-письмо ----------
+function hormones() {
+  const letter = piece((g, ink) => {
+    stalk(g, ink, C.envD, 0.7, 11, 3.4);
+    g.fillStyle = ink(C.env); g.beginPath(); g.roundRect(-0.6, 10.4, 8.0, 5.0, 0.5); g.fill();
+    g.fillStyle = ink(C.envD, 'print'); fillPoly(g, tubePoly([[-0.2, 15.0], [3.4, 12.4], [7.0, 15.0]], 0.18, 0.18));
+    g.fillStyle = ink(C.seal); circ(g, 3.4, 12.4, 0.75);
+  }, 16, 16, 'letter');
+  const gland = piece((g, ink) => {
+    g.fillStyle = ink(C.cart); tube(g, [[0, 0], [0, 11.6]], 2.2, 2.0);
+    g.fillStyle = ink(C.boneD, 'print'); for (let y = 1.2; y < 11; y += 1.3) g.fillRect(-1.0, y, 2.0, 0.22);   // кольца трахеи
+    g.fillStyle = ink(C.thy); ell(g, -2.5, 6.2, 2.0, 3.4, 0.22); ell(g, 2.5, 6.2, 2.0, 3.4, -0.22); g.beginPath(); g.roundRect(-1.8, 4.6, 3.6, 1.8, 0.6); g.fill();
+    g.fillStyle = ink(C.thyL); ell(g, -3.0, 7.4, 0.8, 1.3, 0.2); ell(g, 2.0, 7.4, 0.8, 1.3, -0.2);
+    g.fillStyle = ink(C.thyD, 'print'); fillPoly(g, tubePoly(quad([-3.4, 4.0], [-2.4, 3.2], [-1.4, 4.0], 6), 0.12, 0.1)); fillPoly(g, tubePoly(quad([1.4, 4.0], [2.4, 3.2], [3.4, 4.0], 6), 0.12, 0.1));
+  }, 10, 12.2, 'thyroid', (P) => P.marks('dab', { color: P2.shade(C.thyD, -0.3), alpha: 0.16, size: 0.05 }));
+  return { layers: [L(letter, 0, -1.2), L(gland, 0, 0)], h: 15.6 };
+}
+
+const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine, hormones };
 export const buildOrgan = (id) => BUILD[id]();
 // для плоских органов на фигуре: те же вырезки без ножек
 export const buildMini = (id) => { NOSTALK = true; try { return BUILD[id](); } finally { NOSTALK = false; } };
