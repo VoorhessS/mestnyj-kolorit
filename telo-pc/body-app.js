@@ -1,7 +1,7 @@
 // «Твоё тело» на papercraft: интерфейс поверх плаката (body-scene.js). Обложка → разворот → хвостик органа →
 // факты с озвучкой → тест и супер-факт; игра пока есть у сердца (serdce.html), остальные добавим по одной.
 const $ = (id) => document.getElementById(id);
-const VERSION = '0.7';
+const VERSION = '0.8';
 
 // ---------- сохранение ----------
 const KEY = 'paperbody-v1';
@@ -71,7 +71,7 @@ const STAR = (on, size = 34) => `<svg width="${size}" height="${size}" viewBox="
 
 // ---------- мир ----------
 await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 40)));
-const { World } = await import('./body-scene.js?v=0.7');
+const { World } = await import('./body-scene.js?v=0.8');
 const { D, IDS } = World;
 $('cover').classList.add('gone'); setTimeout(() => $('cover').remove(), 700);
 
@@ -108,11 +108,12 @@ function showFact(i) {
   $('fNum').textContent = `Факт ${i + 1} из ${F.length}`;
   $('fText').innerHTML = F[i];
   $('fPrev').style.visibility = i ? 'visible' : 'hidden';
+  World.setFact(org, i);
   if (i) swish(0.25, 0.12);
   speak(F[i], $('fText'));
 }
 function showMenu() {
-  mode = 'menu'; hush(); view('menu');
+  mode = 'menu'; hush(); view('menu'); World.setFact(org, -1);
   const id = org, q = save.quiz[id] || 0, sup = !!save.sup[id];
   $('mName').innerHTML = nameH(id);
   $('mGameName').textContent = id === 'heart' ? `Играть: ${D.ORG[id].game}` : `Игра «${D.ORG[id].game}» — скоро`;
@@ -159,7 +160,7 @@ cv.addEventListener('pointerup', (e) => {
 // ---------- тест ----------
 let quiz = null;
 function startQuiz() {
-  mode = 'quiz'; hush(); view('quiz');
+  mode = 'quiz'; hush(); view('quiz'); World.setFact(org, -1);
   const qs = D.ORGQ[org].slice().sort(() => Math.random() - 0.5).map((q) => { const idx = q.o.map((_, i) => i).sort(() => Math.random() - 0.5); return { q: q.q, o: idx.map((i) => q.o[i]), a: idx.indexOf(q.a), why: q.why }; });
   quiz = { id: org, qs, i: 0, ok: 0, sel: -1, shown: false }; showQ(); sfx.pop(); swish(0.4, 0.2);
 }
@@ -212,4 +213,4 @@ function result(title, stars, html, buttons) {
 })();
 
 $('ver').textContent = 'версия ' + VERSION;
-window.__app = { World, save, openOrgan, showPoster, showMenu, startQuiz, unfold, get mode() { return mode; }, get org() { return org; } };
+window.__app = { World, save, openOrgan, showFact, showPoster, showMenu, startQuiz, unfold, get mode() { return mode; }, get org() { return org; } };

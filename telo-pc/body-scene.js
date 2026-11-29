@@ -15,11 +15,12 @@ import * as THREE from 'three';
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard, paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
-import { createHarness, MOODS } from './harness.js?v=0.7';
-import { drawBodyFigure, bodyPath, rr } from './org2d.js?v=0.7';
-import { buildOrgan, buildMini, C as OC } from './organs-pc.js?v=0.7';
+import { createHarness, MOODS } from './harness.js?v=0.8';
+import { drawBodyFigure, bodyPath, rr } from './org2d.js?v=0.8';
+import { buildOrgan, buildMini, C as OC } from './organs-pc.js?v=0.8';
+import { buildProp } from './props.js?v=0.8';
 try { await Promise.all([document.fonts.load('800 40px Rubik'), document.fonts.load('600 40px Rubik')]); } catch (e) {}
-const D = await (await fetch('body-texts.json?v=0.7')).json();
+const D = await (await fetch('body-texts.json?v=0.8')).json();
 
 const Q = new URLSearchParams(location.search);
 const MOBILE = Q.has('mobile') || (!Q.has('desktop') && matchMedia('(pointer: coarse)').matches);
@@ -207,12 +208,13 @@ H.onStep((t, dt) => {
 // ---------- органы: вырезаны из картона слоями (organs-pc.js), встают на сгибе ----------
 // строятся по одному в свободных кадрах после старта, чтобы плакат открывался быстро
 const organs = {};
-const ORG_H = 9.5;
+const ORG_H = 12;
 function buildOn(id) {
   if (organs[id]) return organs[id];
   const { layers, h } = buildOrgan(id), s = ORG_H / h, t = TABS[id], x = t.ox, z = t.oz + 0.4;
   const hs = layers.map((l, i) => H.popup(l.pts, l.paint, { x: x + l.dx * s, z: z + l.dz * s, yaw: l.yaw || 0, scale: s, order: 1 + i * 0.01, level: true, res: 1.2 }));
-  return (organs[id] = { hs, top: h * s, x, z });
+  let x0 = 1e9, x1 = -1e9; for (const l of layers) for (const [px] of l.pts) { x0 = Math.min(x0, px + l.dx); x1 = Math.max(x1, px + l.dx); }
+  return (organs[id] = { hs, top: h * s, x, z, half: Math.max(-x0, x1) * s });
 }
 let buildQ = [...IDS];
 H.onStep(() => {
@@ -225,7 +227,30 @@ const SHOTS = {
   cover: { tgt: [-10, 0, -13], dist: 62, pitch: 66, azim: 0 },
   poster: { tgt: [0, 0, 2], dist: 90, pitch: 70, azim: 0, lift: 0.08 },
 };
-const organShot = (id) => { const o = buildOn(id); return { tgt: [o.x, o.top * 0.5, o.z], dist: 44, pitch: 42, azim: o.x * 0.012, lift: 0.2 }; };
+const organShot = (id) => { const o = buildOn(id); return { tgt: [o.x, o.top * 0.5, o.z], dist: 36, pitch: 38, azim: o.x * 0.012, lift: 0.2 }; };
+// ---------- штуки к фактам: встают рядом с органом, ближе к камере ----------
+const props = {};
+function propOn(id, i) {
+  const key = id + ':' + i; if (props[key]) return props[key];
+  const o = buildOn(id), { pts, paint, size } = buildProp(id, i, D.FACTS[id][i], chapCol[id]);
+  let y1 = 0, x0 = 1e9, x1 = -1e9; for (const [px, py] of pts) { y1 = Math.max(y1, py); x0 = Math.min(x0, px); x1 = Math.max(x1, px); }
+  const k = size / y1, side = o.x > 1.5 ? -1 : 1, half = (x1 - x0) / 2 * k;
+  const x = o.x + side * (o.half * 0.55 + half * 0.85), z = o.z + 3.4;
+  const h = H.popup(pts, paint, { x: x - (x0 + x1) / 2 * k, z, yaw: -side * 0.12, scale: k, order: 1.6, level: true, res: 1.2 });
+  return (props[key] = { h, x, z, top: size, half });
+}
+H.onStep(() => { for (const key in props) { const h = props[key].h; h.group.visible = h.p > 0.03 || h.open > 0; } });
+let curProp = null;
+function setFact(id, i) {
+  if (curProp && curProp !== id + ':' + i) H.fold(props[curProp].h, false);
+  curProp = null;
+  if (!id || i < 0) { if (id) shot(organShot(id), 1.4); return; }
+  const o = buildOn(id), p = propOn(id, i); curProp = id + ':' + i;
+  H.fold(p.h, true, 0.25);
+  const l = Math.min(o.x - o.half, p.x - p.half), r = Math.max(o.x + o.half, p.x + p.half), cx = (l + r) / 2, w = r - l + 1.5;
+  const narrow = H.frame.aspect < 0.8 ? 2.25 / H.frame.aspect * 0.5 : 1.3;
+  shot({ tgt: [cx, Math.max(o.top, p.top) * 0.45, (o.z + p.z) / 2], dist: Math.max(36, w * narrow), pitch: 34, azim: cx * 0.01, lift: 0.2 }, 1.3);
+}
 const cam = { from: { ...SHOTS.cover }, to: { ...SHOTS.cover }, t0: 0, dur: 1, now: { ...SHOTS.cover } };
 const ease = (u) => (u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u));
 function shot(target, dur = 1.6, delay = 0) { cam.from = { ...cam.now, tgt: [...cam.now.tgt] }; cam.to = typeof target === "string" ? SHOTS[target] : target; cam.t0 = clock + delay; cam.dur = dur; }
@@ -257,7 +282,7 @@ function pick(clientX, clientY) {
 
 let current = null;
 function showOrgan(id) {
-  if (current && current !== id) { organs[current].hs.forEach((h) => H.fold(h, false)); pull[current].target = 0; }
+  if (current && current !== id) { organs[current].hs.forEach((h) => H.fold(h, false)); pull[current].target = 0; setFact(null, -1); }
   current = id;
   if (!id) { shot('poster', 1.6); return; }
   pull[id].target = 1;
@@ -267,5 +292,5 @@ function showOrgan(id) {
 shot('cover', 0.01);
 H.start();
 
-export const World = { H, D, IDS, TABS, shot, unfold, pick, showOrgan, get folded() { return fold.phase !== 'open'; }, get phase() { return fold.phase; }, get current() { return current; }, get time() { return clock; } };
+export const World = { H, D, IDS, TABS, shot, unfold, pick, showOrgan, setFact, get folded() { return fold.phase !== 'open'; }, get phase() { return fold.phase; }, get current() { return current; }, get time() { return clock; } };
 window.__world = World;
