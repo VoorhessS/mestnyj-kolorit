@@ -19,6 +19,7 @@ export const C = {
   nerve: '#f5c84a', nerveD: '#d9a52a', nerveL: '#fbe08c',
   germ: '#8cc56f', germD: '#5f9a48', white: '#f4f1ea', whiteD: '#d9d2c4', imm: '#9ed39a',
   moon: '#f5d36a', moonD: '#d9ac3a', night: '#6f80cc', nightD: '#4f5ea8', star: '#fbe9a6',
+  lymph: '#f0dc8c', lymphD: '#cdb35a', node: '#b7d996', nodeD: '#86b468', nodeL: '#d6ecbd',
   tooth: '#fffaf0', toothD: '#e6dcc6', gum: '#ec8f98', gumD: '#c96c78',
 };
 
@@ -426,7 +427,30 @@ function sleep() {
   return { layers: [L(sky, 0, -1.2), L(moon, 0, 0)], h: 15.5 };
 }
 
-const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep };
+// ---------- лимфоузел: бобовидный фильтр, к нему бегут лимфатические сосуды, внутри лейкоциты ----------
+function lymph() {
+  const back = piece((g, ink) => {
+    stalk(g, ink, C.lymphD, 1.0, 8);
+    g.fillStyle = ink(C.lymphD); ell(g, 0, 8.2, 3.4, 2.4);   // сосуды сходятся за узлом: один кусок бумаги
+    g.fillStyle = ink(C.lymph);
+    tube(g, bez([-7.0, 13.6], [-6.4, 11.0], [-4.4, 10.2], [-2.0, 9.4]), 1.1, 0.9);
+    tube(g, bez([7.0, 13.0], [6.6, 10.6], [4.6, 10.0], [2.2, 9.2]), 1.1, 0.9);
+    tube(g, bez([-7.2, 5.0], [-6.0, 6.6], [-4.4, 7.2], [-2.6, 7.4]), 0.9, 0.8);
+    tube(g, bez([7.2, 5.4], [6.2, 6.8], [4.6, 7.4], [2.8, 7.6]), 0.9, 0.8);
+    g.fillStyle = ink(C.lymphD, 'print'); for (const [x, y] of [[-6.3, 11.6], [6.1, 11.1], [-5.8, 6.4], [5.8, 6.8]]) g.fillRect(x - 0.5, y - 0.09, 1.0, 0.18);   // клапаны
+  }, 15, 16, 'lymphv');
+  const node = piece((g, ink) => {
+    stalk(g, ink, C.lymphD, 1.4, 4);
+    g.fillStyle = ink(C.node); fillPoly(g, Array.from({ length: 64 }, (_, i) => { const a = i / 64 * Math.PI * 2, da = Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2)), r = 1 - 0.2 * Math.exp(-da * da / 0.12); return [Math.cos(a) * 4.4 * r, 7.6 + Math.sin(a) * 3.6 * r]; }));
+    g.fillStyle = ink(C.nodeL); ell(g, -1.9, 9.2, 1.3, 0.8, 0.3);
+    for (const [x, y, r] of [[-1.4, 6.6, 0.7], [0.6, 8.6, 0.65], [2.3, 6.5, 0.6], [-2.6, 8.4, 0.5], [1.6, 10.0, 0.45]]) { g.fillStyle = ink(C.white); circ(g, x, y, r); g.fillStyle = ink('#b79ad0', 'print'); circ(g, x + 0.1, y, r * 0.4); }
+    g.fillStyle = ink(C.germ); fillPoly(g, blob(3.1, 8.8, 0.7, 0.6, 0.12, 5));
+    g.fillStyle = ink(C.nodeD, 'print'); fillPoly(g, tubePoly(quad([-3.4, 5.6], [-0.8, 4.6], [2.2, 5.1], 10), 0.16, 0.1));
+  }, 13, 12.4, 'lymph', (P) => P.marks('dab', { color: P2.shade(C.nodeD, -0.3), alpha: 0.18, size: 0.05 }));
+  return { layers: [L(back, 0, -1.0), L(node, 0, 0)], h: 15.5 };
+}
+
+const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph };
 export const buildOrgan = (id) => BUILD[id]();
 // для плоских органов на фигуре: те же вырезки без ножек
 export const buildMini = (id) => { NOSTALK = true; try { return BUILD[id](); } finally { NOSTALK = false; } };

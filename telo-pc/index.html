@@ -129,7 +129,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bFull">⛶ Во весь экран</button>
 <div id="fsHelp" class="hide"><div class="paper"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b>Бумажное тело</b><div class="bar"><i></i></div><p>Вырезаем органы…</p></div>
-<div id="ver">papercraft 2.0.5</div>
+<div id="ver">papercraft 2.0.6</div>
 
 <script>
 'use strict';
@@ -239,7 +239,7 @@ const SAY = {
 const sayText = k => SAY[k] || k.replace(/→/g, ',').replace(/[«»]/g, '');
 const VOICES = [['kseniya', 'Ксения'], ['xenia', 'Ксюша'], ['baya', 'Бая'], ['aidar', 'Айдар'], ['eugene', 'Евгений']];
 save.voice = 'eugene'; // один голос — Евгений
-const LOCAL_VO = new Set(['j0ezd8', '1q47tbv', '1a7b8p3', '69pef7', 'bug0af', 'tjerry', 'o3z9p3', 'uoqdmv', '12plq5v', '1bhjqmz', '1b6a8ea', 'ktby62', '1c5t71u', 'c5l3lh', '1vbhi4j', '1lk3p4t', '1quwrta', 'hjs8zk', '1axe07g', 'ers9on', 'gkcuqv', '1adrqum', 'fqekv1', '12lu2wz']); // фразы, которых нет в озвучке старой энциклопедии: лежат в vo/ этой версии
+const LOCAL_VO = new Set(['j0ezd8', '1q47tbv', '1a7b8p3', '69pef7', 'bug0af', 'tjerry', 'o3z9p3', 'uoqdmv', '12plq5v', '1bhjqmz', '1b6a8ea', 'ktby62', '1c5t71u', 'c5l3lh', '1vbhi4j', '1lk3p4t', '1quwrta', 'hjs8zk', '1axe07g', 'ers9on', 'gkcuqv', '1adrqum', 'fqekv1', '12lu2wz', '1i4aoew', '1gztzqk', '2npfef', '1ckge19', 'kbrn6c', '7iz00z', '1i6f8xj', '1bu3tfm', 'gmzkga', '6zwbe2', '1cv5tqt', 'ijxf3b', '1x0etop', 'lqadhl', 'luq5ty', '1ukwkqr', '4tak7o', 'z2oi68', 'hnxz8e', '1yib6l']); // фразы, которых нет в озвучке старой энциклопедии: лежат в vo/ этой версии
 let voEl = null, voAudio = null;
 function speak(textOrEl, el) {
   const t = norm(typeof textOrEl === 'string' ? textOrEl : textOrEl.innerHTML); el = el || (typeof textOrEl === 'string' ? null : textOrEl);
@@ -264,12 +264,13 @@ const ORG = {
   skin: { name: 'Кожа', col: SKIN, game: 'Береги руку' }, blood: { name: 'Кровь', col: '#d8343f', game: 'Закрой ранку' }, germs: { name: 'Иммунитет', col: '#9ed39a', game: 'Лейкоцит в деле' },
   gut: { name: 'Кишечник', col: '#f2a7a0', game: 'Полезное — в кровь' }, teeth: { name: 'Зубы', col: '#fffaf0', game: 'Почисти зубы' }, nerves: { name: 'Нервы', col: '#f5c84a', game: 'Скорость реакции' },
   liver: { name: 'Печень', col: '#a0463c', game: 'Фильтр' }, kidneys: { name: 'Почки', col: '#b5523f', game: 'Сортировка' }, joints: { name: 'Суставы', col: BONE, game: 'Как гнётся?' }, sleep: { name: 'Сон', col: '#7d8fd8', game: 'Спокойной ночи' },
+  lymph: { name: 'Лимфоузлы', col: '#b7d996', game: 'Посты охраны' },
 };
 const CHAPTERS = [
   { id: 'inside', name: 'Внутри', sub: 'Органы, которые работают без остановки', pages: ['heart', 'lungs', 'stomach', 'brain', 'gut', 'liver', 'kidneys'], tab: '#e2585b' },
   { id: 'move', name: 'Опора и движение', sub: 'Кости держат, мышцы двигают, зубы жуют', pages: ['bones', 'muscles', 'joints', 'teeth'], tab: '#f3d27a' },
   { id: 'senses', name: 'Органы чувств', sub: 'Как мы видим, слышим и чувствуем', pages: ['eye', 'ear', 'tongue', 'skin'], tab: '#8fc6e8' },
-  { id: 'guard', name: 'Защита', sub: 'Кровь и борьба с микробами', pages: ['blood', 'germs'], tab: '#9ed39a' },
+  { id: 'guard', name: 'Защита', sub: 'Кровь, лимфоузлы и борьба с микробами', pages: ['blood', 'germs', 'lymph'], tab: '#9ed39a' },
   { id: 'control', name: 'Управление', sub: 'Нервы передают сигналы, сон даёт отдых', pages: ['nerves', 'sleep'], tab: '#c9a7e8' },
 ];
 let chap = CHAPTERS[0];
@@ -336,6 +337,7 @@ const SUPER = {
   tongue: 'Вкусовые почки живут всего около двух недель, а потом на их месте вырастают новые!',
   skin: 'Каждую минуту с кожи слетают десятки тысяч старых клеток. Часть домашней пыли — это наша кожа!',
   blood: 'Если вытянуть все сосуды одного человека в одну линию, она обогнёт Землю два раза!',
+  lymph: 'У лимфы нет своего сердца: её проталкивают мышцы, когда ты двигаешься. Так что бегать и прыгать полезно и для защиты тела!',
   germs: 'Не все микробы вредные: в кишечнике живут триллионы полезных бактерий, они помогают переваривать еду!',
   gut: 'Если расправить все складки и ворсинки тонкой кишки, её поверхность будет размером с половину площадки для бадминтона!',
   teeth: 'Зубы у каждого человека свои, как отпечатки пальцев: по ним можно узнать человека!',
@@ -394,6 +396,10 @@ const ORGQ = {
     { q: 'Зачем при болезни поднимается температура?', o: ['Микробам труднее размножаться', 'Чтобы было теплее', 'Просто так'], a: 0, why: 'При высокой температуре микробам труднее размножаться.' },
     { q: 'Что смывает микробов с рук?', o: ['Вода с мылом', 'Ветер', 'Песок'], a: 0, why: 'Мыло с водой смывает микробов с кожи.' },
     { q: 'Все ли микробы вредные?', o: ['Да, все', 'Нет, есть и полезные'], a: 1, why: 'Не все: в кишечнике живут полезные бактерии.' } ],
+  lymph: [
+    { q: 'Как называется жидкость, которая течёт через лимфоузлы?', o: ['Слюна', 'Лимфа', 'Желчь'], a: 1, why: 'Через лимфоузлы течёт лимфа.' },
+    { q: 'Кто ловит микробов в лимфоузлах?', o: ['Эритроциты', 'Тромбоциты', 'Лейкоциты'], a: 2, why: 'В лимфоузлах микробов ловят лейкоциты.' },
+    { q: 'Почему при болезни узлы на шее могут припухнуть?', o: ['Там вовсю работают защитники', 'Шея замёрзла', 'Туда попала еда'], a: 0, why: 'Узлы припухают, потому что в них вовсю работают защитники.' } ],
   gut: [
     { q: 'Через что полезные вещества из еды попадают в кровь?', o: ['Через зубы', 'Через ворсинки тонкой кишки', 'Через лёгкие'], a: 1, why: 'Полезные вещества всасываются в кровь через ворсинки тонкой кишки.' },
     { q: 'Что забирает из остатков еды толстая кишка?', o: ['Воду', 'Кислород', 'Кровь'], a: 0, why: 'Толстая кишка забирает из остатков еды воду.' },
@@ -596,9 +602,9 @@ const bodyPath = g => { // единый силуэт: голова, шея, ту
 };
 // где органы на теле (центр и размер для касаний)
 const SPOT = { brain: [0, -402, 36, 26], lungs: [0, -282, 48, 46], heart: [12, -268, 22, 22], stomach: [14, -212, 28, 24], bones: [-28, -110, 24, 70],
-  muscles: [92, -262, 14, 34], eye: [15, -378, 10, 9], ear: [-42, -386, 9, 13], tongue: [0, -366, 13, 9], skin: [-92, -215, 14, 30], blood: [-36, -230, 16, 18], germs: [92, -178, 14, 12],
+  muscles: [92, -262, 14, 34], eye: [15, -378, 10, 9], ear: [-42, -386, 9, 13], tongue: [0, -366, 13, 9], skin: [-92, -215, 14, 30], blood: [-36, -230, 16, 18], germs: [92, -178, 14, 12], lymph: [-9, -348, 8, 9],
   gut: [-2, -170, 26, 18], liver: [-22, -232, 20, 11], kidneys: [30, -190, 9, 12], joints: [28, -72, 12, 12], teeth: [0, -368, 12, 7], nerves: [-90, -262, 11, 30], sleep: [0, -380, 30, 10] };
-const SIDE = { brain: -1, lungs: -1, heart: 1, stomach: 1, bones: -1, muscles: 1, eye: 1, ear: -1, tongue: 1, skin: -1, blood: -1, germs: 1, gut: -1, liver: -1, kidneys: 1, joints: 1, teeth: -1, nerves: -1, sleep: 1 };
+const SIDE = { brain: -1, lungs: -1, heart: 1, stomach: 1, bones: -1, muscles: 1, eye: 1, ear: -1, tongue: 1, skin: -1, blood: -1, germs: 1, lymph: -1, gut: -1, liver: -1, kidneys: 1, joints: 1, teeth: -1, nerves: -1, sleep: 1 };
 const FIGORG = ['lungs', 'heart', 'stomach', 'brain']; // нарисованы на фигуре в главе «Внутри», без кольца
 function drawBodyFigure(g, opts = {}) {
   piece(g, bodyPath, SKIN, { hl: false, sx: 4, sy: 6, blur: 7 });
@@ -648,6 +654,7 @@ const FACTS = {
   tongue: ['Язык различает пять вкусов: <b>сладкий, солёный, кислый, горький</b> и <b>умами</b> — так японцы назвали вкус бульона, сыра и грибов.', 'На языке тысячи <b>вкусовых почек</b>, спрятанных в маленьких бугорках.', 'Большую часть вкуса нам подсказывает <b>нос</b>: при насморке еда кажется почти безвкусной.', 'Язык — это несколько мышц. Он помогает <b>говорить</b>, жевать и глотать.', 'Нос различает <b>тысячи</b> запахов. Запах подсказывает, свежая ли еда.'],
   skin: ['Кожа — самый большой орган тела: у взрослого она весит около <b>4 кг</b>.', 'Кожа чувствует <b>касание, тепло, холод и боль</b>. Больше всего чувствительных точек на <b>кончиках пальцев</b> и губах.', 'Кожа всё время обновляется: старые клетки отшелушиваются, а на их место приходят новые. Верхний слой меняется примерно за <b>месяц</b>.', 'В коже есть <b>потовые железы</b>: в жару они выделяют пот, и он охлаждает тело.', 'Цвет кожи зависит от <b>меланина</b>. На солнце его становится больше — так появляется загар.'],
   blood: ['У взрослого около <b>5 литров</b> крови.', '<b>Эритроциты</b> разносят кислород, <b>лейкоциты</b> ловят микробов, а <b>тромбоциты</b> закрывают ранку.', 'Кровь обегает всё тело примерно за <b>минуту</b>.', 'Кровь красная из-за <b>гемоглобина</b>: он сидит в эритроцитах и держит кислород.', 'Самые тонкие сосуды, <b>капилляры</b>, тоньше волоса.'],
+  lymph: ['Кроме крови, по телу течёт ещё одна жидкость — <b>лимфа</b>. Она собирает лишнюю воду из тканей и несёт её обратно в кровь.', 'По пути лимфа проходит через <b>лимфоузлы</b> — маленькие фильтры размером с фасолину или меньше. Их в теле <b>сотни</b>: на шее, под мышками, в животе.', 'В лимфоузлах живут <b>лейкоциты</b>. Они проверяют лимфу и ловят микробов, пока те не разбежались по телу.', 'Когда ты болеешь, узлы на шее могут <b>припухнуть</b>: значит, защитники вовсю работают.', '<b>Селезёнка</b> — орган размером с кулак слева под рёбрами. Она фильтрует кровь и убирает <b>старые эритроциты</b>.'],
   germs: ['Кожа и слизь в носу — первая стена, которая не пускает микробов внутрь.', 'Если микроб всё-таки пробрался, на него нападают <b>лейкоциты</b> — белые клетки крови. Некоторые из них просто съедают микробов.', 'После болезни тело <b>запоминает</b> микроба и в следующий раз справляется быстрее. <b>Прививка</b> учит тело этому заранее.', 'Когда тело борется с микробами, иногда поднимается <b>температура</b>: так микробам труднее размножаться.', 'Мыло с водой смывает микробов с кожи, поэтому руки нужно <b>мыть с мылом</b>.'],
   bones: ['У взрослого <b>206 костей</b>.', 'У младенца костей <b>больше — около 300</b>: часть из них потом срастается.', 'Самая длинная кость — <b>бедренная</b>, а самая маленькая — <b>стремечко</b> в ухе, размером с рисовое зёрнышко.', 'Кости крепкие, но лёгкие: внутри многих из них есть пустоты и <b>костный мозг</b>.', 'В костном мозге каждую секунду рождаются <b>миллионы</b> новых клеток крови.'],
   gut: ['Кишечник — это длинная трубка: сначала <b>тонкая кишка</b>, потом <b>толстая</b>. Вместе у взрослого они длиной больше <b>семи метров</b>.', 'Стенки тонкой кишки покрыты крошечными выростами — <b>ворсинками</b>. Через них полезные вещества из еды всасываются в кровь.', 'В толстой кишке из остатков еды забирается <b>вода</b>, а то, что телу не нужно, выходит наружу.', 'Кишечник двигает еду волнами: его стенки по очереди <b>сжимаются</b>, как будто выдавливают пасту из тюбика.', 'Весь путь от рта до конца кишечника еда проходит обычно <b>за день-два</b>, а иногда и дольше.'],
@@ -862,7 +869,7 @@ function drawPage(t) {
   const k = rise(t / .85);
   ctx.save(); ctx.translate(cx, cy + 55 * s * .5); ctx.scale(s, s * k); ctx.translate(0, -55 * .5);
   if (cur === 'bones') { drawSkull(ctx, 0, -6, .9); }
-  else ({ lungs: drawLungs, heart: g => drawHeart(g, Math.max(0, Math.sin(now() / 1000 * 7.5)) ** 8), stomach: drawStomach, brain: drawBrain, muscles: drawMuscle, eye: g => drawEyeBig(g, .45 + Math.sin(now() / 1000 * 1.3) * .25), ear: drawEarBig, tongue: drawTongue, skin: drawSkin, blood: drawBlood, germs: g => drawGerms(g, now() / 1000), gut: drawGut, teeth: drawTeeth, nerves: g => drawNerves(g, now() / 1000), liver: drawLiver, kidneys: drawKidneys, joints: drawJoints, sleep: g => drawSleep(g, now() / 1000) })[cur](ctx);
+  else ({ lungs: drawLungs, heart: g => drawHeart(g, Math.max(0, Math.sin(now() / 1000 * 7.5)) ** 8), stomach: drawStomach, brain: drawBrain, muscles: drawMuscle, eye: g => drawEyeBig(g, .45 + Math.sin(now() / 1000 * 1.3) * .25), ear: drawEarBig, tongue: drawTongue, skin: drawSkin, blood: drawBlood, germs: g => drawGerms(g, now() / 1000), gut: drawGut, teeth: drawTeeth, nerves: g => drawNerves(g, now() / 1000), liver: drawLiver, kidneys: drawKidneys, joints: drawJoints, sleep: g => drawSleep(g, now() / 1000), lymph: g => { whiteCell(g, -16, 30, 16, now() / 1000); germ(g, 18, 26, 9, now() / 1000); } })[cur](ctx);
   ctx.restore();
 }
 
@@ -1350,6 +1357,49 @@ GAMES.germs = {
   bot(g) { let best = null, bd = 1e9; for (const m of g.gs) { const d = Math.hypot(m.x - g.wx, m.y - g.wy); if (d < bd) { bd = d; best = m; } } return best ? [best.x + best.vx * .3, best.y + best.vy * .3] : null; },
 };
 
+// ── Лимфоузлы: отправляй лейкоциты в узел, куда пробрались микробы ──
+GAMES.lymph = {
+  init() { return { nodes: this.lay().map(() => ({ n: 0, grow: 3, sw: 0 })), fly: [], sp: 1.2, killed: 0, need: 30, swell: 0, miss: 0, hint: 'Микробы пробираются в лимфоузлы. Тапай узел с микробами — туда прибегут лейкоциты. Не дай узлу распухнуть!' }; },
+  lay() { const A = gArea(), cx = A.cx, w = Math.min(130, VW * .32);
+    return [[cx - w * .55, A.top + A.h * .14, 'шея'], [cx + w * .55, A.top + A.h * .14, 'шея'], [cx - w, A.top + A.h * .4, 'подмышка'], [cx + w, A.top + A.h * .4, 'подмышка'], [cx - w * .5, A.top + A.h * .7, 'живот'], [cx + w * .5, A.top + A.h * .7, 'живот']]; },
+  hub() { const A = gArea(); return [A.cx, A.top + A.h * .42]; },
+  step(g, dt) {
+    const P = this.lay();
+    for (const f of g.fly) { f.t += dt / .45; if (f.t >= 1 && !f.done) { f.done = true; const N = g.nodes[f.i]; if (N.n) { g.killed += N.n; sfx.ok(); vib(15); } N.n = 0; N.grow = 3; } }
+    g.fly = g.fly.filter(f => f.t < 1.3);
+    for (const N of g.nodes) N.sw = Math.max(0, N.sw - dt);
+    setScore(`${Math.min(g.killed, g.need)}/${g.need}`); if (g.over || g.done) return;
+    g.sp -= dt; if (g.sp <= 0) { g.sp = Math.max(.75, 1.5 - g.t * .02); const free = g.nodes.map((N, i) => i).filter(i => !g.fly.some(f => f.i === i && !f.done)); const i = free[Math.random() * free.length | 0]; if (i != null) g.nodes[i].n++; }
+    g.nodes.forEach((N, i) => { if (!N.n) return; N.grow -= dt; if (N.grow <= 0) { N.n++; N.grow = 3; }
+      if (N.n >= 5) { N.n = 0; N.grow = 3; N.sw = .8; g.swell++; sfx.bad(); vib([40, 30, 40]); float('Узел распух!', P[i][0], P[i][1] - 40, '#a3341f'); } });
+    if (g.killed >= g.need) { g.done = true; const t = g.t; endGame(g.swell === 0 && t < 40 ? 3 : g.swell <= 1 ? 2 : 1, `Поймано микробов: <b>${g.killed}</b>, распухло узлов: ${g.swell}.<br>Лимфоузлы — посты охраны: в них лейкоциты ловят микробов, пока те не разбежались по телу.`); }
+    else if (g.swell >= 3) { g.done = true; endGame(0, `Распухло узлов: <b>${g.swell}</b>.<br>Отправляй защитников сразу туда, где появились микробы, — пока их мало.`); }
+  },
+  tapAt(g, x, y) { if (g.over || g.done) return; const P = this.lay(); let best = -1, bd = 52;
+    P.forEach(([px, py], i) => { const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = i; } });
+    if (best < 0) return;
+    if (g.fly.some(f => f.i === best && !f.done)) return;
+    if (!g.nodes[best].n) { g.miss++; float('Тут пока чисто', P[best][0], P[best][1] - 40, '#6b4a30'); return; }
+    sfx.pop(); g.fly.push({ i: best, t: 0 }); },
+  draw(g) {
+    const P = this.lay(), [hx, hy] = this.hub(), t = g.t;
+    ctx.save(); ctx.lineCap = 'round';
+    for (const [x, y] of P) { ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(x, y); ctx.stroke(); ctx.strokeStyle = '#f0dc8c'; ctx.lineWidth = 6; ctx.stroke(); }
+    ctx.restore();
+    piece(ctx, gg => gg.arc(hx, hy, 26, 0, PI * 2), '#f4f1ea', { lw: 1.3 }); whiteCell(ctx, hx - 7, hy - 4, 9, t); whiteCell(ctx, hx + 8, hy + 5, 8, t + 1);
+    const tag = (s, x, y) => { ctx.font = '800 12px Rubik, system-ui, sans-serif'; const w = ctx.measureText(s).width + 14; piece(ctx, gg => rr(gg, x - w / 2, y - 10, w, 20, 6), '#fff8ea', { lw: 1, shadow: false }); text(ctx, s, x, y + 1, 12, '#6b4a30', 'center', 800); };
+    tag('лейкоциты', hx, hy + 40);
+    g.nodes.forEach((N, i) => { const [x, y, name] = P[i], k = 1 + N.n * .09 + N.sw * .4, red = Math.min(1, N.n / 4);
+      ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+      piece(ctx, gg => gg.ellipse(0, 0, 26, 19, 0, 0, PI * 2), red > .5 ? '#e8c39a' : red > 0 ? '#cfdc9c' : '#b7d996', { lw: 1.3 });
+      ctx.restore();
+      for (let j = 0; j < N.n; j++) { const a = j / Math.max(1, N.n) * PI * 2 + t; germ(ctx, x + Math.cos(a) * 10 * k, y + Math.sin(a) * 7 * k, 6, t + j); }
+      tag(name, x, y + (i < 2 ? -34 : 34) * k); });
+    for (const f of g.fly) { const [x, y] = P[f.i], e = rise(Math.min(1, f.t)); whiteCell(ctx, lerp(hx, x, e), lerp(hy, y, e), 11, t); }
+  },
+  bot(g) { let best = -1, bn = 0; g.nodes.forEach((N, i) => { if (N.n > bn && !g.fly.some(f => f.i === i && !f.done)) { bn = N.n; best = i; } }); return best >= 0 ? this.lay()[best].slice(0, 2) : null; },
+};
+
 // ── Кишечник: тапай полезное — оно уйдёт в кровь ──
 const NUTR = [
   { name: 'сахар', good: 1, draw: (g, r) => blob(g, gg => rr(gg, -r * .75, -r * .75, r * 1.5, r * 1.5, 3), '#fffdf6') },
@@ -1703,6 +1753,6 @@ let toastTimer = 0;
 function toast3(s) { const el = document.getElementById('toast3'); el.textContent = s; el.classList.remove('hide'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hide'), 1800); }
 </script>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "papercraft/": "./papercraft/" } }</script>
-<script type="module" src="./pc-world.js?v=2.0.5"></script>
+<script type="module" src="./pc-world.js?v=2.0.6"></script>
 </body>
 </html>
