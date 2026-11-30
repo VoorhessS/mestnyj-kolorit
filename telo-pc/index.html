@@ -131,7 +131,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bLang"></button>
 <div id="fsHelp" class="hide"><div class="paper" data-en="<div style=&quot;font-weight:900;font-size:19px;margin-bottom:8px&quot;>Full screen on iPhone</div>Safari can’t go full screen with a button, but it can do this:<br>1. Tap <b>Share</b> at the bottom (the square with an arrow up).<br>2. Choose <b>Add to Home Screen</b> and tap <b>Add</b>.<br>3. A book icon appears on your home screen. Open the book from it: no address bar, full screen.<div style=&quot;margin-top:12px;text-align:center;font-weight:900&quot;>Got it</div>"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b data-en="Paper Body">Бумажное тело</b><div class="bar"><i></i></div><p data-en="Cutting out organs…">Вырезаем органы…</p></div>
-<div id="ver">papercraft 2.2.1</div>
+<div id="ver">papercraft 2.2.2</div>
 
 <script>
 'use strict';
@@ -1585,17 +1585,17 @@ GAMES.hormones = {
 
 // ── Равновесие: канатоходец качается, тапом наклоняй его обратно ──
 GAMES.balance = {
-  init() { return { tilt: 0, v: 0, falls: 0, hold: 0, need: 20, wind: 0, windT: 1.2, fall: 0, push: 0, hint: ln('Канатоходец качается. Тапай с той стороны, куда его надо наклонить: слева или справа. Продержись 20 секунд и не упади!', "The tightrope walker is wobbling. Tap the side you want him to lean toward: left or right. Hold on for 20 seconds without falling!") }; },
+  init() { return { tilt: 0, v: 0, falls: 0, held: 0, need: 20, wind: 0, windT: 1.2, fall: 0, push: 0, hint: ln('Канатоходец качается. Тапай с той стороны, куда его надо наклонить: слева или справа. Продержись 20 секунд и не упади!', "The tightrope walker is wobbling. Tap the side you want him to lean toward: left or right. Hold on for 20 seconds without falling!") }; },
   lay() { const A = gArea(); return { y: A.top + A.h * .62, my: A.top + 24 }; },
   step(g, dt) {
     g.push = Math.max(0, g.push - dt);
-    setScore(ln(`${Math.floor(g.hold)}/${g.need} с`, `${Math.floor(g.hold)}/${g.need} s`)); if (g.over || g.done) return;
+    setScore(ln(`${Math.floor(g.held)}/${g.need} с`, `${Math.floor(g.held)}/${g.need} s`)); if (g.over || g.done) return;
     if (g.fall > 0) { g.fall -= dt; if (g.fall <= 0) { g.tilt = 0; g.v = 0; } return; }
-    g.windT -= dt; if (g.windT <= 0) { g.windT = 1 + Math.random() * 1.4; g.wind = (Math.random() < .5 ? -1 : 1) * (.25 + Math.min(.45, g.hold * .02) + Math.random() * .25); }
-    g.v += (g.tilt * 1.9 + g.wind) * dt; g.v *= 1 - .5 * dt; g.tilt += g.v * dt; g.hold += dt;
+    g.windT -= dt; if (g.windT <= 0) { g.windT = 1 + Math.random() * 1.4; g.wind = (Math.random() < .5 ? -1 : 1) * (.25 + Math.min(.45, g.held * .02) + Math.random() * .25); }
+    g.v += (g.tilt * 1.9 + g.wind) * dt; g.v *= 1 - .5 * dt; g.tilt += g.v * dt; g.held += dt;
     if (Math.abs(g.tilt) > 1) { g.falls++; g.fall = 1.1; sfx.bad(); vib([60, 30, 60]); float(ln('Упал! Встаём и дальше', "Fell! Get up and keep going"), VW / 2, this.lay().y - 170, '#a3341f');
       if (g.falls >= 4) { g.done = true; endGame(0, ln(`Падений: <b>${g.falls}</b>.<br>Наклоняй канатоходца заранее, пока он только начал крениться.`, `Falls: <b>${g.falls}</b>.<br>Tilt the walker early, as soon as he starts to lean.`)); } return; }
-    if (g.hold >= g.need) { g.done = true; endGame(g.falls === 0 ? 3 : g.falls === 1 ? 2 : 1, ln(`Продержался <b>${g.need} секунд</b>, падений: ${g.falls}.<br>Так работает равновесие: уши чувствуют наклон, мозг сразу велит мышцам выпрямиться.`, `Held on for <b>${g.need} seconds</b>, falls: ${g.falls}.<br>That’s how balance works: your ears sense the tilt, and your brain tells your muscles to straighten up right away.`)); }
+    if (g.held >= g.need) { g.done = true; endGame(g.falls === 0 ? 3 : g.falls === 1 ? 2 : 1, ln(`Продержался <b>${g.need} секунд</b>, падений: ${g.falls}.<br>Так работает равновесие: уши чувствуют наклон, мозг сразу велит мышцам выпрямиться.`, `Held on for <b>${g.need} seconds</b>, falls: ${g.falls}.<br>That’s how balance works: your ears sense the tilt, and your brain tells your muscles to straighten up right away.`)); }
   },
   tapAt(g, x) { if (g.over || g.done || g.fall > 0) return; const s = x < VW / 2 ? -1 : 1; g.v += s * .55; g.push = .25 * s; vib(8); sfx.pop(); },
   draw(g) {
