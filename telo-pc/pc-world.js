@@ -216,6 +216,20 @@ function showTabs(on) {
     tabCards[id] = p;
   }
 }
+// прогрев: пока книжка стоит на обложке или в оглавлении, по одному вырезаем хвостики всех глав заранее,
+// чтобы первый заход в главу не ждал печати (было ~1 с). Форма хвостика зависит только от стороны.
+let warmQ = null;
+function warmTabs() {
+  if (warmQ === null) warmQ = CHAPTERS.flatMap((c) => c.pages);
+  while (warmQ.length && (tabStore[warmQ[0]] || !ORG[warmQ[0]] || !SPOT[warmQ[0]])) warmQ.shift();
+  if (!warmQ.length) return;
+  const id = warmQ.shift(), had = TABS[id];
+  if (!had) TABS[id] = { side: SIDE[id] || 1 };
+  const p = tabStore[id] = tabCard(id); H.scene.remove(p.g);
+  if (!had) delete TABS[id];
+  p.g.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) { const tx = m && m.map; if (tx) try { H.renderer.initTexture(tx); } catch (e) {} } });
+}
+setInterval(() => { if (R3 && H.paused && (scene === 'toc' || scene === 'cover')) warmTabs(); }, 250);
 H.onStep((t, dt) => {
   for (const id in tabCards) { const p = tabCards[id], tb = TABS[id]; if (!tb) continue;
     p.v += ((p.target - p.k) * 160 - p.v * 13) * dt; p.k += p.v * dt;
@@ -443,4 +457,4 @@ await prebuild((n, N) => { lb.querySelector('i').style.width = (n / N * 100).toF
 window.__loadMs = Math.round(performance.now() - t0);
 wake(3); R3 = { frame() {} };            // теперь основной скрипт отдаёт сцены книжки этому миру
 lb.classList.add('gone'); setTimeout(() => lb.remove(), 700);
-window.__pc = { H, organs, props, TABS, tabCards, tocItems, setFact, shot, get curOrgan() { return curOrgan; } };
+window.__pc = { H, organs, props, TABS, tabCards, tabStore, get warmQ() { return warmQ; }, tocItems, setFact, shot, get curOrgan() { return curOrgan; } };
