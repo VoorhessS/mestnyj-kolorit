@@ -131,7 +131,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bLang"></button>
 <div id="fsHelp" class="hide"><div class="paper" data-en="<div style=&quot;font-weight:900;font-size:19px;margin-bottom:8px&quot;>Full screen on iPhone</div>Safari can’t go full screen with a button, but it can do this:<br>1. Tap <b>Share</b> at the bottom (the square with an arrow up).<br>2. Choose <b>Add to Home Screen</b> and tap <b>Add</b>.<br>3. A book icon appears on your home screen. Open the book from it: no address bar, full screen.<div style=&quot;margin-top:12px;text-align:center;font-weight:900&quot;>Got it</div>"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b data-en="Paper Body">Бумажное тело</b><div class="bar"><i></i></div><p data-en="Cutting out organs…">Вырезаем органы…</p></div>
-<div id="ver">papercraft 2.2.2</div>
+<div id="ver">papercraft 2.2.3</div>
 
 <script>
 'use strict';
@@ -151,7 +151,7 @@ let W = 0, H = 0, DPR = 1, K = 1, VW = 400, VH = 760;
 const INK = '#4a2e1c', SH = 'rgba(140,80,30,.38)', SKIN = '#f2c6a0', BONE = '#fbf3df';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, PI = Math.PI;
 const SAVE = 'bumtelo-v1';
-const KEEP_PROGRESS = false; // прогресс пока не сохраняем: каждый запуск с нуля; голос и музыка запоминаются
+const KEEP_PROGRESS = true; // звёзды и тесты запоминаются в localStorage (с 2.2.3; раньше по просьбе друга был false — каждый запуск с нуля)
 const prefs = o => KEEP_PROGRESS ? o : { voice: o.voice, music: o.music };
 let save = { stars: {} }; try { Object.assign(save, prefs(JSON.parse(localStorage.getItem(SAVE) || '{}'))); } catch (e) {} save.stars = save.stars || {};
 const store = () => { try { localStorage.setItem(SAVE, JSON.stringify(prefs(save))); } catch (e) {} };
