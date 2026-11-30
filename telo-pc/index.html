@@ -131,7 +131,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bLang"></button>
 <div id="fsHelp" class="hide"><div class="paper" data-en="<div style=&quot;font-weight:900;font-size:19px;margin-bottom:8px&quot;>Full screen on iPhone</div>Safari can’t go full screen with a button, but it can do this:<br>1. Tap <b>Share</b> at the bottom (the square with an arrow up).<br>2. Choose <b>Add to Home Screen</b> and tap <b>Add</b>.<br>3. A book icon appears on your home screen. Open the book from it: no address bar, full screen.<div style=&quot;margin-top:12px;text-align:center;font-weight:900&quot;>Got it</div>"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b data-en="Paper Body">Бумажное тело</b><div class="bar"><i></i></div><p data-en="Cutting out organs…">Вырезаем органы…</p></div>
-<div id="ver">papercraft 2.3.0</div>
+<div id="ver">papercraft 2.4.0</div>
 
 <script>
 'use strict';
@@ -251,7 +251,7 @@ const SAY = {
 const sayText = k => SAY[k] || k.replace(/→/g, ',').replace(/[«»]/g, '');
 const VOICES = [['kseniya', 'Ксения'], ['xenia', 'Ксюша'], ['baya', 'Бая'], ['aidar', 'Айдар'], ['eugene', 'Евгений']];
 save.voice = 'eugene'; // один голос — Евгений
-const LOCAL_VO = new Set(['j0ezd8', '1q47tbv', '1a7b8p3', '69pef7', 'bug0af', 'tjerry', 'o3z9p3', 'uoqdmv', '12plq5v', '1bhjqmz', '1b6a8ea', 'ktby62', '1c5t71u', 'c5l3lh', '1vbhi4j', '1lk3p4t', '1quwrta', 'hjs8zk', '1axe07g', 'ers9on', 'gkcuqv', '1adrqum', 'fqekv1', '12lu2wz', '1i4aoew', '1gztzqk', '2npfef', '1ckge19', 'kbrn6c', '7iz00z', '1i6f8xj', '1bu3tfm', 'gmzkga', '6zwbe2', '1cv5tqt', 'ijxf3b', '1x0etop', 'lqadhl', 'luq5ty', '1ukwkqr', '4tak7o', 'z2oi68', 'hnxz8e', '1yib6l', '4mek0x', 'rh4b1x', 'vqknd', '1yyg0po', 'bl5gwh', '1rthq7w', '15yqrx7', '12spjo8', '1dtvw81', '1srvi4b', '1bsxd91', 'z35dgi', '1wv9d6t', '156kzws', '17ztxzr', '11am7j6', 'fopf8m', 'ozpvy4', 'eo9kiz', '1coesio', '13nx4zg', 'efsvwf', '1ljkz10', 'ln4011', '1xr3k5c', '9mhyi1', 'zxiryg', '1is7m7i', '7eqg7m', '17dpmw7', 'snmx5x', '1ismt4a', '12esawf', '1xhhhh6', '7yyn56', 'chixv6', '8oyo7v', '1r96mo0', '1cdddpw', '7k7duu', '8udqc9', 'nlb19b', 'b1ncd7', '13ux8dm', 'ur4w15', '12qgsio', '7mzuub', '7chzeb', '14kxxgo', 'x2mqgo', '9b6c8z', 'z6qz2j', '1nvl8cw', 'yl58v0', 'hs7u6z', 'y06st', 'blpwa3', 'n92jrj', '14frrwa', '5ykl6v', '1ybhuz8', '3rb81b', '1mdk3nq', 'vlfa9n', '48zpx8', '134zfaj', 'cdge75', '1e43hpl', 't98bch', '1stpi88', '1grul2x', 'ifamm3', '1m48t2h', '1pgv3lv', '1ac9rhs', '1csedbi', '1r8gk35', 'i4s3w5', 'x29tk7', 'js8k9p', '1vq6aja', 'noluqf', 'gj0k05', 've9zyz', '14gtspp', 'olqokn', 'pt3fme', '1m6wtz7', 'lni4os', '1ikr4el', '1de0h1n', '10dbi6', '17vp6bn', 'cdh0y1', '1rd178j', 'fzxcwo', '12plgkb', 'ubwqv8', 'dry17e', 'rap6dz', '1vr2i62', '1di91co', '1weovcv', 'vycvye', 'xg7qb6', '12ry1x4', '1vw00r9', '1km01rz', '1e12hpb', '1ap3f5f', 'g5u3hq', 'jszv4p', '1wckmj3', '151evjq', 'vgo8tl', 'jaclot', '1xtz0na', '1nhn67d', 'z5nfri', '16sdk4m', 'f6raob', '89cxkt', 'skktue', '1krmz66', '9e9v4v', 'cnav38', '1p9besi', 'w0sv13', 'jmbnb9', '1cmqh7y', 'g5qtse', 'h0tcn0', 'x3ky0k', '1uefewa', '1x3ewt1', '1t71ar', '1mndu7q', '15mnf1k', '194q0st', '6qafe6', '1ve9trp', '323zk', '27sat4', '11ev0j8', '4ee4fe', 'gpgnc0', '92qn6d', '1omxv0l', '1c5298j', 'px85ks', 'bhi3vm', 'tkunqb', '9nhtsm', 'lmj01r', '1fb00yu', '1cgtnz', '1hiso8z', '6ogxm', '1tz9ybg', '1bowb8i', 'k9sfnr', 'akdds5', 'xbp59o', '1arhwxd', '1qkuskh', '8g3blc', '1w2x7py', '16eg0rv', '9cg3cm', '16szgsc', 'n7rvfi', '1twjze7', '1dea69b', 'th6ti0', 'pncvul', '6rsevz', '17ezh18', '1g3vcls', 'ahpkkk', 't42hle', '19v3iae', '175fyiy', 'lup2bu', '13q8mlz']); // фразы, которых нет в озвучке старой энциклопедии: лежат в vo/ этой версии
+const LOCAL_VO = new Set(['j0ezd8', '1q47tbv', '1a7b8p3', '69pef7', 'bug0af', 'tjerry', 'o3z9p3', 'uoqdmv', '12plq5v', '1bhjqmz', '1b6a8ea', 'ktby62', '1c5t71u', 'c5l3lh', '1vbhi4j', '1lk3p4t', '1quwrta', 'hjs8zk', '1axe07g', 'ers9on', 'gkcuqv', '1adrqum', 'fqekv1', '12lu2wz', '1i4aoew', '1gztzqk', '2npfef', '1ckge19', 'kbrn6c', '7iz00z', '1i6f8xj', '1bu3tfm', 'gmzkga', '6zwbe2', '1cv5tqt', 'ijxf3b', '1x0etop', 'lqadhl', 'luq5ty', '1ukwkqr', '4tak7o', 'z2oi68', 'hnxz8e', '1yib6l', '4mek0x', 'rh4b1x', 'vqknd', '1yyg0po', 'bl5gwh', '1rthq7w', '15yqrx7', '12spjo8', '1dtvw81', '1srvi4b', '1bsxd91', 'z35dgi', '1wv9d6t', '156kzws', '17ztxzr', '11am7j6', 'fopf8m', 'ozpvy4', 'eo9kiz', '1coesio', '13nx4zg', 'efsvwf', '1ljkz10', 'ln4011', '1xr3k5c', '9mhyi1', 'zxiryg', '1is7m7i', '7eqg7m', '17dpmw7', 'snmx5x', '1ismt4a', '12esawf', '1xhhhh6', '7yyn56', 'chixv6', '8oyo7v', '1r96mo0', '1cdddpw', '7k7duu', '8udqc9', 'nlb19b', 'b1ncd7', '13ux8dm', 'ur4w15', '12qgsio', '7mzuub', '7chzeb', '14kxxgo', 'x2mqgo', '9b6c8z', 'z6qz2j', '1nvl8cw', 'yl58v0', 'hs7u6z', 'y06st', 'blpwa3', 'n92jrj', '14frrwa', '5ykl6v', '1ybhuz8', '3rb81b', '1mdk3nq', 'vlfa9n', '48zpx8', '134zfaj', 'cdge75', '1e43hpl', 't98bch', '1stpi88', '1grul2x', 'ifamm3', '1m48t2h', '1pgv3lv', '1ac9rhs', '1csedbi', '1r8gk35', 'i4s3w5', 'x29tk7', 'js8k9p', '1vq6aja', 'noluqf', 'gj0k05', 've9zyz', '14gtspp', 'olqokn', 'pt3fme', '1m6wtz7', 'lni4os', '1ikr4el', '1de0h1n', '10dbi6', '17vp6bn', 'cdh0y1', '1rd178j', 'fzxcwo', '12plgkb', 'ubwqv8', 'dry17e', 'rap6dz', '1vr2i62', '1di91co', '1weovcv', 'vycvye', 'xg7qb6', '12ry1x4', '1vw00r9', '1km01rz', '1e12hpb', '1ap3f5f', 'g5u3hq', 'jszv4p', '1wckmj3', '151evjq', 'vgo8tl', 'jaclot', '1xtz0na', '1nhn67d', 'z5nfri', '16sdk4m', 'f6raob', '89cxkt', 'skktue', '1krmz66', '9e9v4v', 'cnav38', '1p9besi', 'w0sv13', 'jmbnb9', '1cmqh7y', 'g5qtse', 'h0tcn0', 'x3ky0k', '1uefewa', '1x3ewt1', '1t71ar', '1mndu7q', '15mnf1k', '194q0st', '6qafe6', '1ve9trp', '323zk', '27sat4', '11ev0j8', '4ee4fe', 'gpgnc0', '92qn6d', '1omxv0l', '1c5298j', 'px85ks', 'bhi3vm', 'tkunqb', '9nhtsm', 'lmj01r', '1fb00yu', '1cgtnz', '1hiso8z', '6ogxm', '1tz9ybg', '1bowb8i', 'k9sfnr', 'akdds5', 'xbp59o', '1arhwxd', '1qkuskh', '8g3blc', '1w2x7py', '16eg0rv', '9cg3cm', '16szgsc', 'n7rvfi', '1twjze7', '1dea69b', 'th6ti0', 'pncvul', '6rsevz', '17ezh18', '1g3vcls', 'ahpkkk', 't42hle', '19v3iae', '175fyiy', 'lup2bu', '13q8mlz', '1asnsvz', '7vnonw', '1yg4hg8', '1c0ahyf', '2addkz', '3bl9x5', '830adr', '1a4qr5p', '1lk0tzo', 's7nn8s', 'ppcm3d', '1cb4jj', 'o2bs1v', 'yk29us', '1i3zik2', 'qlgb8l', '1en3ljw', 'r409zc', '1t1zbp0', '16qg73n', 'xu4bp2', '1m1ydtd', '9r7jqs', 'zsth0g', 'f31ggw', 'nlveal', '1a82dhi', '163udjx', '6fjjnh', '1dwh7eu', '1h20qkm', '1zs9jp', 'a8dt9g', '3xozw2', 'vaxrvp', 'p7wpgx', 's3rkt9', 'uxnj3m', '18j4239', 'ttp4bq', '6cxyic', 'mjql72', '16f423h', '1wxoaub', '1cqi7im', 'e0odxe', '8zaq9o', 'mlvbmw', '119zkdv', '1qy0obn', '1iu8mpb', '13vtjf0', 'wkn88s', '1gnxzhg', '17yyevx', '14zv2m4', 'qari1i', '1g9c22r', '1ynbcyh', '1tl9wts', '1qo0sja', '1467x2z', '135djg0', '1l40mc1', 'il8vej', 'u7s18f', '147zui9', '4fn4g4', '1e569rz', 'bfah17', '1xc08id', '7u9n2s', '1s2k78y', '1w48e32', '1rind40', '1p6nov0', 'm8r4a', '1ayyaf8', '1hgmaua', '153lrtb', '1x0ox4a', 'qt7wse', 'rxzq9h', 'ejbo9v', '1ncffdt', '15ss2hs', 'h6dxou', '7h32s0', '1tdlejq', '11xg9ol', 'ccbrc', '17y1nkq', '10soufi']); // фразы, которых нет в озвучке старой энциклопедии: лежат в vo/ этой версии
 let voEl = null, voAudio = null;
 function speak(textOrEl, el) {
   const t = norm(typeof textOrEl === 'string' ? textOrEl : textOrEl.innerHTML); el = el || (typeof textOrEl === 'string' ? null : textOrEl);
@@ -285,6 +285,10 @@ const ORG = {
   temp: { name: ln('Температура', "Temperature"), col: '#e8574a', game: ln('Термостат', "Thermostat") },
   voice: { name: ln('Голос', "Voice"), col: '#9cc6e2', game: ln('Певец', "Singer") },
   hair: { name: ln('Волосы и ногти', "Hair and Nails"), col: '#7a4a2a', game: ln('Парикмахер', "Barber") },
+  cells: { name: ln('Клетки', "Cells"), col: '#f4b6c2', game: ln('Деление', "Divide!") },
+  dna: { name: ln('ДНК', "DNA"), col: '#7eba6e', game: ln('Лестница ДНК', "DNA Ladder") },
+  growth: { name: ln('Рост', "Growing"), col: BONE, game: ln('Расти большим', "Grow Big") },
+  ages: { name: ln('Взросление', "Growing Up"), col: '#f3a960', game: ln('По порядку', "In Order") },
 };
 const CHAPTERS = [
   { id: 'inside', name: ln('Внутри', "Inside"), sub: ln('Органы, которые работают без остановки', "Organs that work nonstop"), pages: ['heart', 'lungs', 'stomach', 'brain', 'gut', 'liver', 'kidneys'], tab: '#e2585b' },
@@ -292,6 +296,7 @@ const CHAPTERS = [
   { id: 'senses', name: ln('Органы чувств', "Senses"), sub: ln('Видим, слышим, чувствуем и говорим', "We see, hear, feel and speak"), pages: ['eye', 'ear', 'tongue', 'voice', 'skin', 'hair'], tab: '#8fc6e8' },
   { id: 'guard', name: ln('Защита', "Defense"), sub: ln('Кровь, лимфоузлы, жар и борьба с микробами', "Blood, lymph nodes, fever and fighting germs"), pages: ['blood', 'germs', 'lymph', 'tonsils', 'sneeze', 'temp'], tab: '#9ed39a' },
   { id: 'control', name: ln('Управление', "Control"), sub: ln('Сигналы тела, равновесие и сон', "Body signals, balance and sleep"), pages: ['nerves', 'spine', 'hormones', 'balance', 'sleep'], tab: '#c9a7e8' },
+  { id: 'grow', name: ln('Как ты растёшь', "How You Grow"), sub: ln('Клетки, ДНК, рост и взросление', "Cells, DNA, growth and growing up"), pages: ['cells', 'dna', 'growth', 'ages'], tab: '#7fc9a0' },
 ];
 let chap = CHAPTERS[0];
 const QUIZZES = [
@@ -361,6 +366,10 @@ const SUPER = {
   tonsils: ln('Миндалины есть не только в горле: ещё одна прячется за носом. Её называют аденоидом.', "Tonsils aren't only in the throat: one more hides behind the nose. It's called the adenoid."),
   voice: ln('Когда ты говоришь, голосовые связки смыкаются и размыкаются сотни раз в секунду.', "When you talk, your vocal cords open and close hundreds of times a second."),
   hair: ln('Волос очень прочный: один волос выдерживает груз около 100 граммов — как плитка шоколада.', "Hair is very strong: a single hair can hold about 100 grams, as much as a chocolate bar."),
+  cells: ln('Если выложить все клетки твоего тела в одну цепочку, она несколько раз обогнёт Землю.', "If you lined up all the cells of your body in a single chain, it would wrap around the Earth several times."),
+  dna: ln('Если вытянуть ДНК из одной-единственной клетки в ниточку, она будет длиной около двух метров.', "If you stretched out the DNA from just one cell into a thread, it would be about two meters long."),
+  growth: ln('Утром ты выше, чем вечером, примерно на сантиметр: за день хрящи в позвоночнике немного сжимаются.', "You are about a centimeter taller in the morning than in the evening: during the day the cartilage in your spine gets squeezed a little."),
+  ages: ln('У новорождённого около 300 косточек, а у взрослого 206: многие из них по пути срастаются.', "A newborn has about 300 bones, but an adult has 206: many of them fuse together along the way."),
   temp: ln('Больше половины энергии из еды тело тратит просто на то, чтобы держать тебя тёплым.', "Your body spends more than half the energy from food just keeping you warm."),
   hormones: ln('Гормон сна мелатонин выделяется в темноте. Поэтому яркий экран перед сном мешает уснуть: мозг думает, что ещё день!', "The sleep hormone melatonin is released in the dark. That's why a bright screen before bed makes it hard to fall asleep: the brain thinks it's still daytime!"),
   spine: ln('Спинной мозг взрослого длиной около 45 сантиметров, а толщиной примерно с палец!', "An adult's spinal cord is about 45 centimeters long and about as thick as a finger!"),
@@ -444,6 +453,22 @@ const ORGQ = {
     { q: ln('Из чего сделаны волосы и ногти?', "What are hair and nails made of?"), o: [ln('Из кератина', "Keratin"), ln('Из кальция', "Calcium"), ln('Из жира', "Fat")], a: 0, why: ln('Волосы и ногти сделаны из белка кератина.', "Hair and nails are made of a protein called keratin.") },
     { q: ln('Почему стричься не больно?', "Why doesn’t a haircut hurt?"), o: [ln('Волос живой только у корня', "Hair is alive only at the root"), ln('Ножницы мягкие', "The scissors are soft"), ln('Голова спит', "The head is asleep")], a: 0, why: ln('Живая часть волоса — луковица под кожей. Сам волос уже не живой.', "The living part is the bulb under the skin. The hair itself is not alive.") },
     { q: ln('На сколько волосы вырастают за месяц?', "How much does hair grow in a month?"), o: [ln('Около 1 сантиметра', "About 1 centimeter"), ln('Около 10 сантиметров', "About 10 centimeters"), ln('Совсем не растут', "Not at all")], a: 0, why: ln('Волосы растут примерно на сантиметр в месяц.', "Hair grows about a centimeter a month.") } ],
+  cells: [
+    { q: ln('Из чего собрано тело?', "What is the body built from?"), o: [ln('Из клеток', "Cells"), ln('Из песка', "Sand"), ln('Из бумаги', "Paper")], a: 0, why: ln('Всё тело собрано из крошечных клеток.', "The whole body is built from tiny cells.") },
+    { q: ln('Почему ты растёшь?', "Why do you grow?"), o: [ln('Клетки делятся', "Cells divide"), ln('Кожа растягивается', "Skin stretches"), ln('Кости надуваются', "Bones inflate")], a: 0, why: ln('Клетки делятся: из одной получаются две.', "Cells divide: one becomes two.") },
+    { q: ln('Где у клетки «пульт управления»?', "Where is a cell’s “control panel”?"), o: [ln('В ядре', "In the nucleus"), ln('Снаружи', "Outside"), ln('Его нет', "It has none")], a: 0, why: ln('В ядре хранится инструкция, как клетке жить.', "The nucleus holds the instructions for how the cell lives.") } ],
+  dna: [
+    { q: ln('Что хранит ДНК?', "What does DNA store?"), o: [ln('Инструкцию, как построить тело', "Instructions for building the body"), ln('Воздух', "Air"), ln('Еду про запас', "Spare food")], a: 0, why: ln('ДНК — длинная инструкция, как построить и вырастить тебя.', "DNA is a long set of instructions for building and growing you.") },
+    { q: ln('С какой буквой в паре А?', "Which letter pairs with A?"), o: [ln('С Т', "With T"), ln('С Г', "With G"), ln('С Ц', "With C")], a: 0, why: ln('А всегда в паре с Т, а Г — с Ц.', "A always pairs with T, and G with C.") },
+    { q: ln('От кого у тебя ДНК?', "Where did your DNA come from?"), o: [ln('Половина от мамы, половина от папы', "Half from mom, half from dad"), ln('Только от мамы', "Only from mom"), ln('Из еды', "From food")], a: 0, why: ln('Половину ДНК ты получил от мамы, половину от папы.', "You got half your DNA from mom and half from dad.") } ],
+  growth: [
+    { q: ln('Когда ты растёшь больше всего?', "When do you grow the most?"), o: [ln('Во сне', "While you sleep"), ln('Во время обеда', "At lunch"), ln('Когда смотришь мультики', "Watching cartoons")], a: 0, why: ln('Ночью мозг выпускает гормон роста.', "At night the brain releases growth hormone.") },
+    { q: ln('Где у костей зоны роста?', "Where are the growth zones in bones?"), o: [ln('У концов длинных костей', "Near the ends of long bones"), ln('В середине черепа', "In the middle of the skull"), ln('В зубах', "In the teeth")], a: 0, why: ln('У концов длинных костей есть хрящевые зоны роста.', "Long bones have cartilage growth zones near their ends.") },
+    { q: ln('Когда люди растут быстрее всего?', "When do people grow the fastest?"), o: [ln('До года', "Before age one"), ln('В 40 лет', "At age 40"), ln('В старости', "In old age")], a: 0, why: ln('За первый год малыш вытягивается примерно на 25 сантиметров.', "In the first year a baby grows about 25 centimeters.") } ],
+  ages: [
+    { q: ln('Сколько весит новорождённый?', "How much does a newborn weigh?"), o: [ln('Около 3 кг', "About 3 kg"), ln('Около 30 кг', "About 30 kg"), ln('Около 300 г', "About 300 g")], a: 0, why: ln('Новорождённый весит около трёх килограммов.', "A newborn weighs about three kilograms.") },
+    { q: ln('Когда выпадают молочные зубы?', "When do baby teeth fall out?"), o: [ln('Лет с 6–7', "From about age 6–7"), ln('В год', "At age one"), ln('Никогда', "Never")], a: 0, why: ln('Лет с шести-семи молочные зубы меняются на постоянные.', "From about six or seven, baby teeth are replaced by adult teeth.") },
+    { q: ln('У кого голова больше по сравнению с телом?', "Who has a bigger head compared to the body?"), o: [ln('У малыша', "A baby"), ln('У взрослого', "An adult"), ln('Одинаково', "The same")], a: 0, why: ln('У малыша голова — четверть роста, у взрослого — восьмая часть.', "A baby’s head is a quarter of its height, an adult’s is an eighth.") } ],
   hormones: [
     { q: ln('Как гормоны попадают к органам?', "How do hormones reach the organs?"), o: [ln('По нервам', "Through nerves"), ln('С кровью', "With the blood"), ln('По воздуху', "Through the air")], a: 1, why: ln('Гормоны разносит кровь.', "Hormones are carried by the blood.") },
     { q: ln('Какой гормон выделяется, когда страшно?', "Which hormone is released when you are scared?"), o: [ln('Адреналин', "Adrenaline"), ln('Мелатонин', "Melatonin"), ln('Гормон роста', "Growth hormone")], a: 0, why: ln('Когда страшно, выделяется адреналин.', "When you are scared, your body releases adrenaline.") },
@@ -662,9 +687,9 @@ const bodyPath = g => { // единый силуэт: голова, шея, ту
 };
 // где органы на теле (центр и размер для касаний)
 const SPOT = { brain: [0, -402, 36, 26], lungs: [0, -282, 48, 46], heart: [12, -268, 22, 22], stomach: [14, -212, 28, 24], bones: [-28, -110, 24, 70],
-  muscles: [92, -262, 14, 34], eye: [15, -378, 10, 9], ear: [-42, -386, 9, 13], tongue: [0, -366, 13, 9], skin: [-92, -215, 14, 30], blood: [-36, -230, 16, 18], germs: [92, -178, 14, 12], lymph: [-9, -348, 8, 9], sneeze: [0, -381, 8, 7], spine: [0, -250, 7, 46], hormones: [0, -341, 10, 6], balance: [42, -386, 9, 12], tonsils: [12, -360, 8, 6], temp: [-62, -296, 7, 12], voice: [0, -343, 9, 7], hair: [-14, -431, 22, 8],
+  muscles: [92, -262, 14, 34], eye: [15, -378, 10, 9], ear: [-42, -386, 9, 13], tongue: [0, -366, 13, 9], skin: [-92, -215, 14, 30], blood: [-36, -230, 16, 18], germs: [92, -178, 14, 12], lymph: [-9, -348, 8, 9], sneeze: [0, -381, 8, 7], spine: [0, -250, 7, 46], hormones: [0, -341, 10, 6], balance: [42, -386, 9, 12], tonsils: [12, -360, 8, 6], temp: [-62, -296, 7, 12], voice: [0, -343, 9, 7], hair: [-14, -431, 22, 8], cells: [88, -205, 11, 11], dna: [-16, -275, 12, 12], growth: [-26, -62, 9, 18], ages: [26, -20, 12, 8],
   gut: [-2, -170, 26, 18], liver: [-22, -232, 20, 11], kidneys: [30, -190, 9, 12], joints: [28, -72, 12, 12], teeth: [0, -368, 12, 7], nerves: [-90, -262, 11, 30], sleep: [0, -380, 30, 10] };
-const SIDE = { brain: -1, lungs: -1, heart: 1, stomach: 1, bones: -1, muscles: 1, eye: 1, ear: -1, tongue: 1, skin: -1, blood: -1, germs: 1, lymph: -1, sneeze: 1, spine: 1, hormones: -1, balance: 1, tonsils: 1, temp: -1, voice: 1, hair: -1, gut: -1, liver: -1, kidneys: 1, joints: 1, teeth: -1, nerves: -1, sleep: 1 };
+const SIDE = { brain: -1, lungs: -1, heart: 1, stomach: 1, bones: -1, muscles: 1, eye: 1, ear: -1, tongue: 1, skin: -1, blood: -1, germs: 1, lymph: -1, sneeze: 1, spine: 1, hormones: -1, balance: 1, tonsils: 1, temp: -1, voice: 1, hair: -1, cells: 1, dna: -1, growth: -1, ages: 1, gut: -1, liver: -1, kidneys: 1, joints: 1, teeth: -1, nerves: -1, sleep: 1 };
 const FIGORG = ['lungs', 'heart', 'stomach', 'brain']; // нарисованы на фигуре в главе «Внутри», без кольца
 function drawBodyFigure(g, opts = {}) {
   piece(g, bodyPath, SKIN, { hl: false, sx: 4, sy: 6, blur: 7 });
@@ -727,6 +752,26 @@ const FACTS = {
     ln('Волосы растут примерно на <b>1 см в месяц</b>, ногти на руках — на 3 миллиметра. На ногах ногти растут медленнее.', "Hair grows about <b>1 cm a month</b>, fingernails about 3 millimeters. Toenails grow more slowly."),
     ln('На голове около <b>100 тысяч</b> волос. Каждый день несколько десятков выпадает, и на их месте вырастают новые.', "There are about <b>100,000</b> hairs on your head. A few dozen fall out every day, and new ones grow in their place."),
     ln('Ногти защищают кончики пальцев и помогают <b>брать мелкие вещи</b>. Без них трудно поднять монетку со стола.', "Nails protect your fingertips and help you <b>pick up small things</b>. Without them, it’s hard to lift a coin off a table.")],
+  cells: [ln('Всё тело собрано из крошечных <b>клеток</b>. Их десятки триллионов — столько не сосчитать и за всю жизнь.', "Your whole body is built from tiny <b>cells</b>. There are tens of trillions of them — you couldn’t count them in a lifetime."),
+    ln('Клетки бывают очень разные: <b>нервные</b> длинные, как провода, а клетки крови круглые, как монетки.', "Cells come in many kinds: <b>nerve</b> cells are long like wires, and blood cells are round like coins."),
+    ln('Ты растёшь, потому что клетки <b>делятся</b>: из одной получаются две, из двух — четыре.', "You grow because cells <b>divide</b>: one becomes two, two become four."),
+    ln('У каждой клетки есть <b>ядро</b> — её пульт управления. Там хранится инструкция, как ей жить.', "Every cell has a <b>nucleus</b>, its control panel. It holds the instructions for how the cell lives."),
+    ln('Клетки всё время обновляются: верхний слой кожи полностью меняется примерно <b>за месяц</b>.', "Cells are renewed all the time: the top layer of your skin is completely replaced in about <b>a month</b>.")],
+  dna: [ln('В ядре каждой клетки хранится <b>ДНК</b> — длинная инструкция, как построить и вырастить тебя.', "The nucleus of every cell holds <b>DNA</b>, a long set of instructions for building and growing you."),
+    ln('ДНК похожа на <b>скрученную лестницу</b>. Её ступеньки — пары буквочек-кирпичиков.', "DNA looks like a <b>twisted ladder</b>. Its steps are pairs of little letter-bricks."),
+    ln('Букв всего <b>четыре</b>: А, Т, Г и Ц. А всегда стоит в паре с Т, а Г — с Ц.', "There are just <b>four</b> letters: A, T, G and C. A always pairs with T, and G with C."),
+    ln('Половину ДНК ты получил от <b>мамы</b>, половину от папы. Поэтому ты похож на обоих.', "You got half your DNA from <b>mom</b> and half from dad. That’s why you look like both."),
+    ln('Цвет глаз и волос, форму носа и ушей записывают <b>гены</b> — кусочки ДНК.', "Eye and hair color, the shape of your nose and ears are written in <b>genes</b>, pieces of DNA.")],
+  growth: [ln('Ты растёшь, пока растут <b>кости</b>. У концов длинных костей есть зоны роста из хряща.', "You grow as long as your <b>bones</b> grow. Long bones have growth zones made of cartilage near their ends."),
+    ln('Больше всего ты растёшь <b>во сне</b>: ночью мозг выпускает гормон роста.', "You grow the most <b>while you sleep</b>: at night the brain releases growth hormone."),
+    ln('Быстрее всего люди растут <b>до года</b>: за первый год малыш вытягивается примерно на 25 сантиметров.', "People grow fastest <b>before age one</b>: in the first year a baby grows about 25 centimeters."),
+    ln('Ещё один рывок бывает у <b>подростков</b>: за год можно вырасти на 8–10 сантиметров.', "<b>Teenagers</b> have another growth spurt: you can grow 8–10 centimeters in a year."),
+    ln('Лет в <b>20–25</b> зоны роста закрываются, и рост останавливается.', "Around age <b>20–25</b> the growth zones close, and growing in height stops.")],
+  ages: [ln('Новорождённый весит около <b>3 кг</b> и спит почти весь день.', "A newborn weighs about <b>3 kg</b> and sleeps almost all day."),
+    ln('Малыш учится <b>ходить</b> примерно в год, тогда же говорит первые слова.', "A baby learns to <b>walk</b> at about one year old and says first words around then too."),
+    ln('У малыша голова большая: она занимает <b>четверть</b> роста. У взрослого — только восьмую часть.', "A baby’s head is big: it’s a <b>quarter</b> of its height. An adult’s is only an eighth."),
+    ln('Лет с <b>6–7</b> выпадают молочные зубы, и на их месте растут постоянные.', "From about <b>6–7</b>, baby teeth fall out and adult teeth grow in their place."),
+    ln('Тело растёт по очереди: сначала вытягиваются <b>руки и ноги</b>, а потом туловище.', "The body grows in turns: first the <b>arms and legs</b> stretch out, and then the trunk.")],
   temp: [ln('Обычная температура тела — около <b>36,6 градуса</b>. Тело держит её и в жару, и в мороз.', "Normal body temperature is about <b>36.6 degrees</b>. The body keeps it steady in the heat and in the frost."), ln('Термостат тела — в мозге. Отдел мозга <b>гипоталамус</b> следит за температурой, как кондиционер.', "The body’s thermostat is in the brain. A part of the brain called the <b>hypothalamus</b> watches the temperature like an air conditioner."), ln('Жарко — кожа краснеет и выделяет <b>пот</b>. Пот испаряется и охлаждает тело.', "When it’s hot, skin turns red and makes <b>sweat</b>. Sweat evaporates and cools the body."), ln('Холодно — мышцы мелко сокращаются, и ты <b>дрожишь</b>. Дрожь греет, а от «гусиной кожи» волоски встают дыбом.', "When it’s cold, muscles twitch quickly and you <b>shiver</b>. Shivering warms you up, and “goosebumps” make your little hairs stand up."), ln('При болезни мозг сам поднимает температуру: <b>жар</b> мешает микробам размножаться и помогает защите.', "When you’re sick, the brain raises the temperature on purpose: a <b>fever</b> stops germs from multiplying and helps your defenses.")],
   hormones: [ln('<b>Гормоны</b> — вещества-письма. Их делают <b>железы</b> и отправляют с кровью к нужным органам.', "<b>Hormones</b> are messenger substances, like letters. <b>Glands</b> make them and send them with the blood to the right organs."), ln('Нервы передают сигнал за доли секунды, а гормоны работают <b>медленнее, но дольше</b>: часами, днями и даже годами.', "Nerves pass a signal in a split second, but hormones work <b>slower but longer</b>: for hours, days and even years."), ln('Когда страшно, надпочечники выпускают <b>адреналин</b>: сердце бьётся чаще, и тело готово бежать или защищаться.', "When you’re scared, the adrenal glands release <b>adrenaline</b>: your heart beats faster, and your body is ready to run or defend itself."), ln('Гормон роста помогает тебе <b>расти</b>. Больше всего его выделяется ночью, во сне.', "Growth hormone helps you <b>grow</b>. Most of it is released at night, during sleep."), ln('<b>Щитовидная железа</b> на шее похожа на бабочку. Её гормоны решают, как быстро работает весь организм.', "The <b>thyroid gland</b> in your neck looks like a butterfly. Its hormones decide how fast your whole body works.")],
   spine: [ln('<b>Спинной мозг</b> — толстый пучок нервов внутри позвоночника. Он соединяет головной мозг со всем телом.', "The <b>spinal cord</b> is a thick bundle of nerves inside the spine. It connects the brain to the whole body."), ln('Его берегут <b>позвонки</b> — косточки позвоночника. В каждом есть дырочка, и через них, как через бусины, проходит спинной мозг.', "It is guarded by <b>vertebrae</b>, the little bones of the spine. Each one has a hole, and the spinal cord runs through them like a string through beads."), ln('Некоторые команды спинной мозг отдаёт <b>сам</b>, не спрашивая голову. Это <b>рефлексы</b>: например, отдёрнуть руку от горячего.', "Some commands the spinal cord gives <b>by itself</b>, without asking the head. These are <b>reflexes</b>: for example, pulling your hand away from something hot."), ln('Рефлекс срабатывает за <b>доли секунды</b> — раньше, чем ты успеешь почувствовать боль и подумать.', "A reflex works in a <b>split second</b>, before you even feel the pain and think."), ln('Врач стучит молоточком под коленку, и нога сама подпрыгивает. Это <b>коленный рефлекс</b>: так проверяют, хорошо ли работают нервы.', "The doctor taps under your knee with a little hammer, and your leg kicks by itself. That’s the <b>knee reflex</b>: it checks that your nerves work well.")],
@@ -947,7 +992,7 @@ function drawPage(t) {
   const k = rise(t / .85);
   ctx.save(); ctx.translate(cx, cy + 55 * s * .5); ctx.scale(s, s * k); ctx.translate(0, -55 * .5);
   if (cur === 'bones') { drawSkull(ctx, 0, -6, .9); }
-  else ({ lungs: drawLungs, heart: g => drawHeart(g, Math.max(0, Math.sin(now() / 1000 * 7.5)) ** 8), stomach: drawStomach, brain: drawBrain, muscles: drawMuscle, eye: g => drawEyeBig(g, .45 + Math.sin(now() / 1000 * 1.3) * .25), ear: drawEarBig, tongue: drawTongue, skin: drawSkin, blood: drawBlood, germs: g => drawGerms(g, now() / 1000), gut: drawGut, teeth: drawTeeth, nerves: g => drawNerves(g, now() / 1000), liver: drawLiver, kidneys: drawKidneys, joints: drawJoints, sleep: g => drawSleep(g, now() / 1000), lymph: g => { whiteCell(g, -16, 30, 16, now() / 1000); germ(g, 18, 26, 9, now() / 1000); }, sneeze: g => { germ(g, 0, 28, 12, now() / 1000); }, spine: g => { for (let i = 0; i < 6; i++) piece(g, gg => rr(gg, -14, i * 14, 28, 11, 4), BONE, { lw: 1.2 }); }, hormones: g => { piece(g, gg => rr(gg, -30, 10, 60, 40, 5), '#fff8ea', { lw: 1.3 }); }, balance: g => { for (const [x, y, r] of [[-12, 22, 12], [12, 26, 11], [0, 44, 10]]) { g.strokeStyle = '#c99f74'; g.lineWidth = 6; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); } }, tonsils: g => { piece(g, gg => gg.ellipse(-20, 30, 12, 18, 0, 0, 7), '#ec8f98', { lw: 1.3 }); piece(g, gg => gg.ellipse(20, 30, 12, 18, 0, 0, 7), '#ec8f98', { lw: 1.3 }); }, temp: g => { piece(g, gg => rr(gg, -8, 0, 16, 70, 8), '#fbf6ec', { lw: 1.3 }); piece(g, gg => gg.arc(0, 72, 13, 0, 7), '#e8574a', { lw: 1.3 }); }, voice: g => { piece(g, gg => { gg.moveTo(-24, 10); gg.lineTo(24, 10); gg.lineTo(14, 50); gg.lineTo(-14, 50); gg.closePath(); }, '#dde3dc', { lw: 1.3 }); g.strokeStyle = '#9cc6e2'; g.lineWidth = 4; for (const r of [14, 24]) { g.beginPath(); g.arc(0, 10, r, -2.4, -0.7); g.stroke(); } }, hair: g => { piece(g, gg => rr(gg, -30, 40, 60, 18, 6), '#eab48f', { lw: 1.3 }); g.strokeStyle = '#7a4a2a'; g.lineWidth = 4; for (const x of [-16, 0, 16]) { g.beginPath(); g.moveTo(x, 44); g.quadraticCurveTo(x + 6, 10, x + 2, -10); g.stroke(); } } })[cur](ctx);
+  else ({ lungs: drawLungs, heart: g => drawHeart(g, Math.max(0, Math.sin(now() / 1000 * 7.5)) ** 8), stomach: drawStomach, brain: drawBrain, muscles: drawMuscle, eye: g => drawEyeBig(g, .45 + Math.sin(now() / 1000 * 1.3) * .25), ear: drawEarBig, tongue: drawTongue, skin: drawSkin, blood: drawBlood, germs: g => drawGerms(g, now() / 1000), gut: drawGut, teeth: drawTeeth, nerves: g => drawNerves(g, now() / 1000), liver: drawLiver, kidneys: drawKidneys, joints: drawJoints, sleep: g => drawSleep(g, now() / 1000), lymph: g => { whiteCell(g, -16, 30, 16, now() / 1000); germ(g, 18, 26, 9, now() / 1000); }, sneeze: g => { germ(g, 0, 28, 12, now() / 1000); }, spine: g => { for (let i = 0; i < 6; i++) piece(g, gg => rr(gg, -14, i * 14, 28, 11, 4), BONE, { lw: 1.2 }); }, hormones: g => { piece(g, gg => rr(gg, -30, 10, 60, 40, 5), '#fff8ea', { lw: 1.3 }); }, balance: g => { for (const [x, y, r] of [[-12, 22, 12], [12, 26, 11], [0, 44, 10]]) { g.strokeStyle = '#c99f74'; g.lineWidth = 6; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); } }, tonsils: g => { piece(g, gg => gg.ellipse(-20, 30, 12, 18, 0, 0, 7), '#ec8f98', { lw: 1.3 }); piece(g, gg => gg.ellipse(20, 30, 12, 18, 0, 0, 7), '#ec8f98', { lw: 1.3 }); }, temp: g => { piece(g, gg => rr(gg, -8, 0, 16, 70, 8), '#fbf6ec', { lw: 1.3 }); piece(g, gg => gg.arc(0, 72, 13, 0, 7), '#e8574a', { lw: 1.3 }); }, voice: g => { piece(g, gg => { gg.moveTo(-24, 10); gg.lineTo(24, 10); gg.lineTo(14, 50); gg.lineTo(-14, 50); gg.closePath(); }, '#dde3dc', { lw: 1.3 }); g.strokeStyle = '#9cc6e2'; g.lineWidth = 4; for (const r of [14, 24]) { g.beginPath(); g.arc(0, 10, r, -2.4, -0.7); g.stroke(); } }, cells: g => { for (const [x, y, r] of [[-16, 20, 16], [16, 30, 14], [0, 52, 12]]) { piece(g, gg => gg.arc(x, y, r, 0, 7), '#f4b6c2', { lw: 1.3 }); piece(g, gg => gg.arc(x, y, r * .35, 0, 7), '#b85a78', { lw: 1 }); } }, dna: g => { g.lineWidth = 4; for (let i = 0; i < 9; i++) { const y = i * 8, a = Math.sin(i * .8) * 22; g.strokeStyle = ['#e8574a', '#f5c84a', '#7eba6e', '#5aa0d8'][i % 4]; g.beginPath(); g.moveTo(-a, y); g.lineTo(a, y); g.stroke(); } }, growth: g => { piece(g, gg => rr(gg, -7, 6, 14, 62, 6), '#f1e2c4', { lw: 1.3 }); piece(g, gg => gg.ellipse(0, 6, 14, 9, 0, 0, 7), '#f1e2c4', { lw: 1.3 }); piece(g, gg => gg.ellipse(0, 68, 14, 9, 0, 0, 7), '#f1e2c4', { lw: 1.3 }); }, ages: g => { for (const [x, h] of [[-26, 30], [0, 48], [26, 64]]) { piece(g, gg => rr(gg, x - 7, 70 - h, 14, h - 12, 6), '#f3a960', { lw: 1.2 }); piece(g, gg => gg.arc(x, 70 - h - 4, 8, 0, 7), '#eab48f', { lw: 1.2 }); } }, hair: g => { piece(g, gg => rr(gg, -30, 40, 60, 18, 6), '#eab48f', { lw: 1.3 }); g.strokeStyle = '#7a4a2a'; g.lineWidth = 4; for (const x of [-16, 0, 16]) { g.beginPath(); g.moveTo(x, 44); g.quadraticCurveTo(x + 6, 10, x + 2, -10); g.stroke(); } } })[cur](ctx);
   ctx.restore();
 }
 
@@ -1803,6 +1848,140 @@ GAMES.hair = {
   bot(g) { const L = this.lay(); let b = -1; for (let i = 0; i < g.N; i++) if (g.len[i] >= L.zone + .04 && (b < 0 || g.len[i] > g.len[b])) b = i; return b < 0 ? null : [this.sx(L, b), L.base - g.len[b] * (L.base - L.top) + 20]; },
 };
 
+// ── Клетки: подросшая клетка светится — тапни, и она поделится на две ──
+GAMES.cells = {
+  init() { const a = Array(30).fill(null); a[12] = { s: .95 }; a[17] = { s: .7 }; return { cols: 5, rows: 6, a, left: 40, early: 0, splits: 0, fx: [], hint: ln('Клетки растут. Когда клетка станет большой и засветится — тапни, и она поделится на две. Заполни всю ткань клетками!', "Cells keep growing. When a cell gets big and glows, tap it and it splits in two. Fill the whole tissue with cells!") }; },
+  lay(g) { const A = gArea(), cs = Math.min((VW - 40) / 5, (A.h - 150) / 6); return { cs, x0: VW / 2 - cs * 2.5, y0: A.top + 34 }; },
+  pos(L, i) { return [L.x0 + (i % 5 + .5) * L.cs, L.y0 + ((i / 5 | 0) + .5) * L.cs]; },
+  free(g, i) { let best = -1, bd = 1e9; const cx = i % 5, cy = i / 5 | 0; g.a.forEach((c, j) => { if (c) return; const d = Math.abs(j % 5 - cx) + Math.abs((j / 5 | 0) - cy) + Math.random() * .1; if (d < bd) { bd = d; best = j; } }); return best; },
+  step(g, dt) {
+    for (const f of g.fx) f.k += dt * 2.5; g.fx = g.fx.filter(f => f.k < 1);
+    const n = g.a.filter(Boolean).length; setScore(`${n}/30`); if (g.over || g.done) return;
+    g.left -= dt; for (const c of g.a) if (c) c.s = Math.min(1.12, c.s + dt * .2);
+    const fin = (st, msg) => { g.done = true; endGame(st, msg); };
+    if (n >= 30) return fin(g.left >= 14 && g.early <= 3 ? 3 : g.left >= 5 ? 2 : 1, ln(`Ткань готова, осталось <b>${Math.ceil(g.left)} с</b>, делений: ${g.splits}.<br>Так ты и растёшь: клетки делятся, и из одной получаются две.`, `Tissue complete with <b>${Math.ceil(g.left)} s</b> to spare, divisions: ${g.splits}.<br>That’s how you grow: cells divide, and one becomes two.`));
+    if (g.left <= 0) fin(n >= 21 ? 1 : 0, ln(`Клеток: <b>${n}</b> из 30.<br>Тапай клетку, как только она засветится: делятся только подросшие клетки.`, `Cells: <b>${n}</b> of 30.<br>Tap a cell as soon as it glows: only grown cells divide.`));
+  },
+  tapAt(g, x, y) {
+    if (g.over || g.done) return; const L = this.lay(g), cx = Math.floor((x - L.x0) / L.cs), cy = Math.floor((y - L.y0) / L.cs);
+    if (cx < 0 || cx > 4 || cy < 0 || cy > 5) return; const i = cy * 5 + cx, c = g.a[i]; if (!c) return;
+    if (c.s < 1) { g.early++; sfx.bad(); vib([30, 20, 30]); float(ln('Рано: клетка ещё растёт', "Too early: it’s still growing"), VW / 2, L.y0 - 14, '#a3341f'); return; }
+    const j = this.free(g, i); if (j < 0) return;
+    c.s = .45; g.a[j] = { s: .45 }; g.splits++; g.fx.push({ i, j, k: 0 }); sfx.ok(); vib(15);
+  },
+  draw(g) {
+    const L = this.lay(g), cs = L.cs, now = (g.t || 0);
+    piece(ctx, gg => tornRect(gg, L.x0 - 10, L.y0 - 10, cs * 5 + 20, cs * 6 + 20, 71, 1.5), '#fbe3e6', { lw: 1.2 });
+    ctx.strokeStyle = 'rgba(184,90,120,.18)'; ctx.lineWidth = 1.5; for (let i = 0; i < 30; i++) { const [x, y] = this.pos(L, i); ctx.beginPath(); ctx.arc(x, y, cs * .4, 0, 7); ctx.stroke(); }
+    g.a.forEach((c, i) => { if (!c) return; const [x, y] = this.pos(L, i), r = cs * .42 * Math.min(1, c.s), ready = c.s >= 1;
+      if (ready) { ctx.fillStyle = `rgba(255,201,59,${.35 + .25 * Math.sin(now * 8 + i)})`; ctx.beginPath(); ctx.arc(x, y, r + 7, 0, 7); ctx.fill(); }
+      piece(ctx, gg => gg.arc(x, y, r, 0, 7), ready ? '#f7a8b8' : '#f4c6cf', { lw: 1.2 }); ctx.fillStyle = '#b85a78'; ctx.beginPath(); ctx.arc(x, y, r * .34, 0, 7); ctx.fill(); });
+    for (const f of g.fx) { const [x0, y0] = this.pos(L, f.i), [x1, y1] = this.pos(L, f.j); ctx.globalAlpha = 1 - f.k; ctx.strokeStyle = '#b85a78'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + (x1 - x0) * f.k, y0 + (y1 - y0) * f.k); ctx.stroke(); ctx.globalAlpha = 1; }
+    text(ctx, ln(`⏱ ${Math.max(0, Math.ceil(g.left))} с`, `⏱ ${Math.max(0, Math.ceil(g.left))} s`), VW / 2, L.y0 + cs * 6 + 30, 16, INK, 'center', 900);
+  },
+  bot(g) { const L = this.lay(g); let b = -1; g.a.forEach((c, i) => { if (c && c.s >= 1.03 && b < 0) b = i; }); return b < 0 ? null : this.pos(L, b); },
+};
+
+// ── ДНК: ступеньки едут вниз — подбери каждой букве пару (А–Т, Г–Ц) ──
+const BASES = [ln('А', 'A'), ln('Т', 'T'), ln('Г', 'G'), ln('Ц', 'C')], PAIR = [1, 0, 3, 2], BCOL = ['#e8574a', '#f5c84a', '#7eba6e', '#5aa0d8'];
+GAMES.dna = {
+  init() { return { rungs: [], n: 0, N: 20, ok: 0, bad: 0, miss: 0, sp: .4, hint: ln('Собери лестницу ДНК! Слева на ступеньке буква — нажми внизу её пару: А — с Т, Г — с Ц. Успей, пока ступенька не проехала черту.', "Build the DNA ladder! Each step has a letter on the left — tap its partner below: A with T, G with C. Be quick, before the step passes the line.") }; },
+  lay() { const A = gArea(), bw = Math.min(86, (VW - 50) / 4); return { top: A.top + 10, line: A.bot - 150, bw, by: A.bot - 120, bx: VW / 2 - bw * 2 - 9 }; },
+  step(g, dt) {
+    const L = this.lay(), v = 52 + g.n * 2.2;
+    for (const r of g.rungs) { r.y += v * dt; if (!r.done && r.y > L.line) { r.done = -2; g.miss++; sfx.bad(); float(ln('Пропустил ступеньку', "Missed a step"), VW / 2, L.line - 30, '#a3341f'); } }
+    g.rungs = g.rungs.filter(r => r.y < L.line + 40);
+    setScore(`${g.ok}/${g.N}`); if (g.over || g.done) return;
+    g.sp -= dt; if (g.sp <= 0 && g.n < g.N) { g.n++; g.sp = Math.max(.95, 1.7 - g.n * .04); g.rungs.push({ b: Math.random() * 4 | 0, y: L.top, done: 0 }); }
+    if (g.n >= g.N && !g.rungs.some(r => !r.done)) { g.done = true; const p = g.ok / g.N; endGame(p >= .95 ? 3 : p >= .75 ? 2 : p >= .5 ? 1 : 0, ln(`Верных ступенек: <b>${g.ok}</b> из ${g.N}.<br>В настоящей ДНК миллиарды таких ступенек, и каждая буква стоит строго со своей парой.`, `Correct steps: <b>${g.ok}</b> of ${g.N}.<br>Real DNA has billions of these steps, and every letter stands only with its own partner.`)); }
+  },
+  tapAt(g, x, y) {
+    if (g.over || g.done) return; const L = this.lay(); if (y < L.by - 10) return;
+    const k = Math.floor((x - L.bx) / (L.bw + 6)); if (k < 0 || k > 3) return;
+    let r = null; for (const q of g.rungs) if (!q.done && (!r || q.y > r.y)) r = q; if (!r) return;
+    if (PAIR[r.b] === k) { r.done = 1; r.k = k; g.ok++; sfx.ok(); vib(12); } else { r.done = -1; r.k = k; g.bad++; sfx.bad(); vib([40, 30, 40]); float(ln(`${BASES[r.b]} дружит только с ${BASES[PAIR[r.b]]}`, `${BASES[r.b]} pairs only with ${BASES[PAIR[r.b]]}`), VW / 2, L.line - 30, '#a3341f'); }
+  },
+  draw(g) {
+    const L = this.lay(), cx = VW / 2, hw = 70, tt = g.t || 0;
+    ctx.lineWidth = 5; ctx.lineCap = 'round';
+    for (const s of [-1, 1]) { ctx.strokeStyle = s < 0 ? '#9c6bc2' : '#c98bd8'; ctx.beginPath(); for (let y = L.top - 10; y <= L.line + 30; y += 6) { const x = cx + s * hw + Math.sin(y * .02 - tt * 1.2) * 10 * s; y === L.top - 10 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); }
+    ctx.setLineDash([8, 6]); ctx.strokeStyle = 'rgba(163,52,31,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(30, L.line); ctx.lineTo(VW - 30, L.line); ctx.stroke(); ctx.setLineDash([]);
+    for (const r of g.rungs) { const w = Math.sin(r.y * .02 - tt * 1.2) * 10, xl = cx - hw - w, xr = cx + hw + w;
+      ctx.strokeStyle = '#d9c7a4'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(xl, r.y); ctx.lineTo(xr, r.y); ctx.stroke();
+      piece(ctx, gg => rr(gg, xl - 2, r.y - 15, 44, 30, 7), BCOL[r.b], { lw: 1.2 }); text(ctx, BASES[r.b], xl + 20, r.y + 1, 19, INK, 'center', 900);
+      if (r.done === 1) { piece(ctx, gg => rr(gg, xr - 42, r.y - 15, 44, 30, 7), BCOL[r.k], { lw: 1.2 }); text(ctx, BASES[r.k], xr - 20, r.y + 1, 19, INK, 'center', 900); }
+      else if (r.done) text(ctx, '✗', xr - 20, r.y + 1, 22, '#c8313d', 'center', 900);
+      else text(ctx, '?', xr - 20, r.y + 1, 20, '#a3341f', 'center', 900); }
+    for (let k = 0; k < 4; k++) { const x = L.bx + k * (L.bw + 6); piece(ctx, gg => tornRect(gg, x, L.by, L.bw, 64, 81 + k * 5, 1.5), BCOL[k], { lw: 1.3 }); text(ctx, BASES[k], x + L.bw / 2, L.by + 33, 28, INK, 'center', 900); }
+  },
+  bot(g) { const L = this.lay(); let r = null; for (const q of g.rungs) if (!q.done && (!r || q.y > r.y)) r = q; if (!r || r.y < L.line - 140) return null; const k = PAIR[r.b]; return [L.bx + k * (L.bw + 6) + L.bw / 2, L.by + 30]; },
+};
+
+// ── Рост: лови то, что помогает расти, а вредное пропускай ──
+const GROWF = [
+  { e: '🥛', name: ln('молоко', "milk"), good: 1 }, { e: '🥕', name: ln('морковка', "carrot"), good: 1 }, { e: '⚽', name: ln('спорт', "sport"), good: 1 },
+  { e: '🌙', name: ln('сон', "sleep"), good: 1 }, { e: '🐟', name: ln('рыба', "fish"), good: 1 }, { e: '🍎', name: ln('яблоко', "apple"), good: 1 },
+  { e: '🥤', name: ln('газировка', "soda"), good: 0 }, { e: '🍟', name: ln('чипсы', "chips"), good: 0 }, { e: '📱', name: ln('телефон ночью', "phone at night"), good: 0 },
+];
+GAMES.growth = {
+  init() { return { items: [], sp: .3, n: 0, N: 26, goodN: 0, ok: 0, bad: 0, miss: 0, grow: 0, hint: ln('Тапай то, что помогает расти: еду, спорт и сон. Газировку, чипсы и телефон ночью пропускай!', "Tap what helps you grow: good food, sport and sleep. Skip soda, chips and the phone at night!") }; },
+  lay() { const A = gArea(); return { top: A.top + 10, bot: A.bot - 40, kx: VW - 52 }; },
+  step(g, dt) {
+    const L = this.lay();
+    for (const o of g.items) { o.y += o.v * dt; o.ph += dt; }
+    for (let i = g.items.length - 1; i >= 0; i--) { const o = g.items[i]; if (o.y > L.bot + 20) { g.items.splice(i, 1); if (GROWF[o.k].good) { g.miss++; float(ln('Упустил: ', "Missed: ") + GROWF[o.k].name, VW / 2, L.top + 30, '#a3341f'); } } }
+    setScore(`${g.ok}/${g.goodN}`); if (g.over || g.done) return;
+    g.sp -= dt; if (g.sp <= 0 && g.n < g.N) { g.n++; g.sp = Math.max(.6, 1.15 - g.n * .02); const good = Math.random() < .66; if (good) g.goodN++; g.items.push({ k: good ? Math.random() * 6 | 0 : 6 + (Math.random() * 3 | 0), x: 40 + Math.random() * (VW - 150), y: L.top - 20, v: 120 + g.n * 4, ph: Math.random() * 6 }); }
+    if (g.n >= g.N && !g.items.length) { g.done = true; const p = Math.max(0, g.ok - g.bad) / Math.max(1, g.goodN); endGame(p >= .85 ? 3 : p >= .65 ? 2 : p >= .4 ? 1 : 0, ln(`Поймал полезного: <b>${g.ok}</b> из ${g.goodN}, вредного: ${g.bad}.<br>Для роста костям нужны кальций и белок из еды, движение и крепкий сон: ночью мозг выпускает гормон роста.`, `Good stuff caught: <b>${g.ok}</b> of ${g.goodN}, junk: ${g.bad}.<br>To grow, bones need calcium and protein from food, exercise and good sleep: at night the brain releases growth hormone.`)); }
+  },
+  tapAt(g, x, y) {
+    if (g.over || g.done) return; let best = null, bd = 40;
+    for (const o of g.items) { const d = Math.hypot(o.x - x, o.y - y); if (d < bd) { bd = d; best = o; } } if (!best) return;
+    g.items.splice(g.items.indexOf(best), 1);
+    if (GROWF[best.k].good) { g.ok++; g.grow = Math.min(1, g.grow + 1 / 18); sfx.ok(); vib(12); }
+    else { g.bad++; g.grow = Math.max(0, g.grow - 1 / 18); sfx.bad(); vib([40, 30, 40]); float(ln('Это расти не помогает', "That doesn’t help you grow"), VW / 2, this.lay().top + 30, '#a3341f'); }
+  },
+  draw(g) {
+    const L = this.lay(), hgt = 60 + g.grow * (L.bot - L.top - 140), fx = L.kx, fy = L.bot;
+    ctx.fillStyle = '#d9c7a4'; ctx.fillRect(fx + 26, L.top + 40, 6, L.bot - L.top - 40);
+    for (let y = L.bot; y > L.top + 40; y -= 24) ctx.fillRect(fx + 20, y, 12, 2);
+    piece(ctx, gg => rr(gg, fx - 13, fy - hgt * .82, 26, hgt * .82, 10), '#f3a960', { lw: 1.2 });
+    piece(ctx, gg => gg.arc(fx, fy - hgt * .82 - hgt * .1, hgt * .11 + 6, 0, 7), '#eab48f', { lw: 1.2 });
+    for (const o of g.items) { const s = 34 + Math.sin(o.ph * 4) * 2; text(ctx, GROWF[o.k].e, o.x, o.y, s, INK, 'center', 400); }
+  },
+  bot(g) { for (const o of g.items) if (GROWF[o.k].good && o.y > this.lay().top + 60) return [o.x, o.y + 10]; return null; },
+};
+
+// ── Взросление: тапай по порядку — от малыша ко взрослому ──
+const STAGES = [['👶', ln('малыш', "baby")], ['🧒', ln('дошкольник', "toddler")], ['🎒', ln('школьник', "schoolkid")], ['🧑', ln('подросток', "teen")], ['🧔', ln('взрослый', "adult")], ['👴', ln('дедушка', "grandpa")]];
+GAMES.ages = {
+  init() { const g = { round: 0, R: 5, bad: 0, cards: [], next: 0, wait: 0, hint: ln('Тапай по порядку: от самого маленького к самому взрослому. Пять раундов!', "Tap them in order, from the youngest to the oldest. Five rounds!") }; this.deal(g); return g; },
+  deal(g) { const pick = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - .5).slice(0, 4).sort((a, b) => a - b); const pos = [0, 1, 2, 3].sort(() => Math.random() - .5); g.cards = pick.map((s, i) => ({ s, p: pos[i], done: 0, shake: 0 })); g.next = 0; },
+  lay() { const A = gArea(), w = Math.min(170, (VW - 40) / 2), h = Math.min(170, (A.h - 120) / 2); return { w, h, x0: VW / 2 - w - 6, y0: A.top + 40 }; },
+  rect(L, p) { return [L.x0 + (p % 2) * (L.w + 12), L.y0 + (p >> 1) * (L.h + 12)]; },
+  step(g, dt) {
+    for (const c of g.cards) c.shake = Math.max(0, c.shake - dt);
+    setScore(ln(`Раунд ${Math.min(g.round + 1, g.R)}/${g.R}`, `Round ${Math.min(g.round + 1, g.R)}/${g.R}`)); if (g.over || g.done) return;
+    if (g.wait > 0) { g.wait -= dt; if (g.wait <= 0) { g.round++; if (g.round >= g.R) { g.done = true; endGame(g.bad === 0 ? 3 : g.bad <= 2 ? 2 : g.bad <= 5 ? 1 : 0, ln(`Ошибок: <b>${g.bad}</b>.<br>Человек растёт почти двадцать лет: сначала очень быстро, потом медленнее, а в подростковом возрасте — новый рывок.`, `Mistakes: <b>${g.bad}</b>.<br>People grow for almost twenty years: very fast at first, then slower, and then another spurt in the teenage years.`)); } else this.deal(g); } }
+  },
+  tapAt(g, x, y) {
+    if (g.over || g.done || g.wait > 0) return; const L = this.lay();
+    for (const c of g.cards) { const [rx, ry] = this.rect(L, c.p); if (x < rx || x > rx + L.w || y < ry || y > ry + L.h || c.done) continue;
+      if (c === g.cards[g.next]) { c.done = ++g.next; sfx.ok(); vib(12); if (g.next >= 4) { g.wait = .8; sfx.ok(); } }
+      else { g.bad++; c.shake = .4; sfx.bad(); vib([40, 30, 40]); float(ln('Не по порядку: кто младше?', "Out of order: who’s younger?"), VW / 2, L.y0 - 18, '#a3341f'); }
+      return; }
+  },
+  draw(g) {
+    const L = this.lay();
+    for (const c of g.cards) { const [rx, ry] = this.rect(L, c.p), dx = c.shake ? Math.sin(c.shake * 60) * 5 : 0;
+      piece(ctx, gg => tornRect(gg, rx + dx, ry, L.w, L.h, 91 + c.p * 3, 1.5), c.done ? '#d6ecbd' : '#fff8ea', { lw: 1.3 });
+      text(ctx, STAGES[c.s][0], rx + dx + L.w / 2, ry + L.h * .44, Math.min(64, L.h * .42), INK, 'center', 400);
+      text(ctx, STAGES[c.s][1], rx + dx + L.w / 2, ry + L.h * .82, 15, '#6b4a30', 'center', 800, L.w - 12);
+      if (c.done) text(ctx, String(c.done), rx + dx + 20, ry + 22, 20, '#3f6b33', 'center', 900); }
+  },
+  bot(g) { if (g.wait > 0) return null; const c = g.cards[g.next]; if (!c) return null; const L = this.lay(), [rx, ry] = this.rect(L, c.p); return [rx + L.w / 2, ry + L.h / 2]; },
+};
+
 // ── Кишечник: тапай полезное — оно уйдёт в кровь ──
 const NUTR = [
   { name: ln('сахар', "sugar"), good: 1, draw: (g, r) => blob(g, gg => rr(gg, -r * .75, -r * .75, r * 1.5, r * 1.5, 3), '#fffdf6') },
@@ -2156,6 +2335,6 @@ let toastTimer = 0;
 function toast3(s) { const el = document.getElementById('toast3'); el.textContent = s; el.classList.remove('hide'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hide'), 1800); }
 </script>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "papercraft/": "./papercraft/" } }</script>
-<script type="module" src="./pc-world.js?v=2.3.0"></script>
+<script type="module" src="./pc-world.js?v=2.4.0"></script>
 </body>
 </html>

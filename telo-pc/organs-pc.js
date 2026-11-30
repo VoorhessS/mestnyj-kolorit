@@ -600,7 +600,72 @@ function hair() {
   return { layers: [L(finger, 0, -1.0), L(scalp, 0, 0)], h: 15.6 };
 }
 
-const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine, hormones, balance, tonsils, temp, voice, hair };
+// ---------- клетки: большая клетка с ядром, за ней делящаяся «восьмёрка» ----------
+function cells() {
+  const pair = piece((g, ink) => {
+    stalk(g, ink, '#c98a9a', 1.0, 9.8, 1.4);
+    g.fillStyle = ink('#f7cfd7'); ell(g, -1.2, 11.6, 3.2, 3.0); ell(g, 3.6, 11.0, 3.0, 2.8); g.fillRect(-1.2, 9.6, 4.8, 3.2);
+    g.fillStyle = ink('#c46a86', 'print'); circ(g, -1.4, 11.8, 0.9); circ(g, 3.8, 11.0, 0.85);
+  }, 14, 15, 'pair', (P) => P.marks('dot', { color: '#b85a78', alpha: 0.14, size: 0.04, density: 0.5 }));
+  const big = piece((g, ink) => {
+    stalk(g, ink, '#c98a9a', 1.4, 4.0, -0.6);
+    g.fillStyle = ink('#f4b6c2'); fillPoly(g, Array.from({ length: 36 }, (_, i) => { const a = i / 36 * Math.PI * 2, r = 4.6 + Math.sin(i * 1.7) * 0.25; return [-0.6 + Math.cos(a) * r, 7.6 + Math.sin(a) * r * 0.92]; }));
+    g.fillStyle = ink('#b85a78', 'print'); circ(g, -0.2, 8.0, 1.7);
+    g.fillStyle = ink('#8f3f5c', 'print'); circ(g, 0.2, 8.4, 0.5);
+    g.fillStyle = ink('#e88aa0', 'print'); for (const [x, y] of [[-3.0, 6.2], [1.8, 5.6], [-2.4, 9.6], [2.6, 9.2]]) ell(g, x, y, 0.7, 0.35, x);
+  }, 11, 12.6, 'cell', (P) => P.marks('dab', { color: '#b85a78', alpha: 0.12, size: 0.05 }));
+  return { layers: [L(pair, 0, -1.0), L(big, 0, 0)], h: 15 };
+}
+
+// ---------- ДНК: скрученная лестница с разноцветными ступеньками ----------
+function dna() {
+  const helix = piece((g, ink) => {
+    stalk(g, ink, '#8a5aa8', 1.2, 2.6);
+    const xs = (y, s) => s * 2.6 * Math.sin((y - 2.2) * 0.62);
+    g.fillStyle = ink('#9c6bc2'); for (const s of [-1, 1]) fillPoly(g, tubePoly(Array.from({ length: 40 }, (_, i) => { const y = 2.2 + i * 0.33; return [xs(y, s), y]; }), 0.55, 0.55));
+    const cols = ['#e8574a', '#f5c84a', '#7eba6e', '#5aa0d8'];
+    for (let k = 0; k < 11; k++) { const y = 2.9 + k * 1.15, x = xs(y, 1); if (Math.abs(x) < 0.4) continue; g.fillStyle = ink(cols[k % 4]); g.fillRect(-Math.abs(x), y - 0.2, Math.abs(x), 0.4); g.fillStyle = ink(cols[(k + 2) % 4]); g.fillRect(0, y - 0.2, Math.abs(x), 0.4); }
+  }, 7.6, 15.6, 'helix', (P) => P.marks('dot', { color: '#5f3f7a', alpha: 0.12, size: 0.04, density: 0.4 }));
+  const nucleus = piece((g, ink) => {
+    stalk(g, ink, '#c98a9a', 0.9, 7.6, 3.4);
+    g.fillStyle = ink('#f4c6cf'); circ(g, 3.4, 10.4, 3.4);
+    g.fillStyle = ink('#b85a78', 'print'); circ(g, 3.4, 10.4, 1.9);
+  }, 15, 14.2, 'nucleus');
+  return { layers: [L(nucleus, 0, -1.0), L(helix, 0, 0)], h: 15.6 };
+}
+
+// ---------- рост: длинная кость с зонами роста, за ней линейка ----------
+function growth() {
+  const ruler = piece((g, ink) => {
+    stalk(g, ink, '#d9b156', 1.0, 2.4, 2.8);
+    g.fillStyle = ink('#f0d27f'); g.fillRect(1.8, 2.2, 2.2, 13.2);
+    g.fillStyle = ink('#8a6a2a', 'print'); for (let y = 2.8, i = 0; y < 15.2; y += 0.6, i++) g.fillRect(1.8, y, i % 5 ? 0.6 : 1.2, 0.1);
+  }, 10, 15.6, 'ruler');
+  const bone = piece((g, ink) => {
+    g.fillStyle = ink(C.boneD); g.fillRect(-1.6, 0, 1.4, 2.6);
+    g.fillStyle = ink(C.bone); tube(g, [[-0.9, 3.4], [-0.9, 12.6]], 1.7, 1.7);
+    ell(g, -2.0, 2.9, 1.6, 1.3); ell(g, 0.2, 2.9, 1.6, 1.3); ell(g, -2.0, 13.4, 1.6, 1.3); ell(g, 0.2, 13.4, 1.6, 1.3);
+    g.fillStyle = ink('#9fd3e8', 'print'); g.fillRect(-2.4, 4.2, 3.0, 0.45); g.fillRect(-2.4, 11.6, 3.0, 0.45);      // зоны роста (хрящ)
+    g.fillStyle = ink(C.boneL, 'print'); g.fillRect(-1.3, 5.2, 0.4, 5.6);
+  }, 9, 15, 'bone', (P) => P.marks('dab', { color: P2.shade(C.boneD, -0.3), alpha: 0.14, size: 0.05 }));
+  return { layers: [L(ruler, 0, -1.0), L(bone, 0, 0)], h: 15.6 };
+}
+
+// ---------- взросление: малыш, школьник и взрослый друг за другом ----------
+const person = (g, ink, x, h, col) => {
+  const head = h * (h < 7 ? 0.24 : 0.15);
+  g.fillStyle = ink(col); g.beginPath(); g.roundRect(x - h * 0.16, 2.4, h * 0.32, h - head * 2 + 0.4, h * 0.08); g.fill();
+  g.fillStyle = ink(C.skin); circ(g, x, 2.4 + h - head, head);
+  g.fillStyle = ink(C.skinD); g.fillRect(x - 0.3, 0, 0.6, 2.6);
+};
+function ages() {
+  const adult = piece((g, ink) => person(g, ink, 2.6, 12.6, '#5aa0d8'), 12, 15.4, 'adult');
+  const kid = piece((g, ink) => person(g, ink, -0.2, 9.0, '#7eba6e'), 9, 11.8, 'kid');
+  const baby = piece((g, ink) => person(g, ink, -2.8, 5.6, '#f3a960'), 13, 8.6, 'baby');
+  return { layers: [L(adult, 0, -1.4), L(kid, 0, -0.7), L(baby, 0, 0)], h: 15.4 };
+}
+
+const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine, hormones, balance, tonsils, temp, voice, hair, cells, dna, growth, ages };
 export const buildOrgan = (id) => BUILD[id]();
 // для плоских органов на фигуре: те же вырезки без ножек
 export const buildMini = (id) => { NOSTALK = true; try { return BUILD[id](); } finally { NOSTALK = false; } };

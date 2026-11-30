@@ -7,8 +7,8 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard, paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, buildMini, C as OC } from './organs-pc.js?v=2.3.0';
-import { buildProp } from './props.js?v=2.3.0';
+import { buildOrgan, buildMini, C as OC } from './organs-pc.js?v=2.4.0';
+import { buildProp } from './props.js?v=2.4.0';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
 const Q = new URLSearchParams(location.search);
@@ -239,7 +239,7 @@ H.onStep((t, dt) => {
 // ---------- оглавление: главы встают картонками ----------
 const TOC = new THREE.Group(); H.scene.add(TOC);
 let tocItems = [], tocEff = [];
-const ICON = { inside: 'heart', move: 'bones', senses: 'eye', guard: 'blood', control: 'sleep' };
+const ICON = { inside: 'heart', move: 'bones', senses: 'eye', guard: 'blood', control: 'sleep', grow: 'cells' };
 function tocCardPaint(i) {
   const isQuiz = i === CHAPTERS.length, c = CHAPTERS[i], W = 25, Hh = 6.4;
   let l1, l2, l3, bg = '#fff8ea', tab = isQuiz ? '#ffc93b' : c.tab;
@@ -263,7 +263,7 @@ function dropHinge(h) {
 function buildToc() {
   const n = CHAPTERS.length + 1;
   for (let i = 0; i < n; i++) {
-    const { W, Hh, paint, sig } = tocCardPaint(i), z = -13.5 + i * 5.6, it = tocItems[i];
+    const { W, Hh, paint, sig } = tocCardPaint(i), z = -13.5 + i * Math.min(5.6, 29 / (n - 1)), it = tocItems[i];   // 7 карточек (6 глав + тест) влезают до края страницы
     if (it && it.sig === sig) continue;
     if (tocEff[i] === undefined) tocEff[i] = H.sharpAt(0, z) ? 1 : 0;   // печать как при первой сборке
     const pts = [[-W / 2, 0], [W / 2, 0], [W / 2, Hh], [-W / 2, Hh]];
