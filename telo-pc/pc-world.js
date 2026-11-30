@@ -105,10 +105,14 @@ const floorTex = tex(floorCanvas('toc'));
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(PW, PD), paperMaterial({ map: floorTex, normalMap: H.paper.normalMap, normalScale: 0.4 }));
 floor.rotation.x = -Math.PI / 2; floor.position.y = PAGE_Y; floor.receiveShadow = true; book.add(floor);
 const floorCache = new Map();
-function setFloor(mode) {
+function warmFloor(mode) {
   const key = mode === 'toc' ? 'toc:' + totalStars()[0] : 'body:' + chap.id + ':' + chapStars(chap) + ':' + JSON.stringify(TABS);
   let c = floorCache.get(key);
   if (!c) { c = floorCanvas(mode); floorCache.set(key, c); if (floorCache.size > 8) floorCache.delete(floorCache.keys().next().value); }
+  return c;
+}
+function setFloor(mode) {
+  const c = warmFloor(mode);
   if (floorTex.image === c) return;
   floorTex.image = c; floorTex.needsUpdate = true;
 }
@@ -195,10 +199,22 @@ function tabCard(id) {      // хвостик: имя органа, цветна
   const grp = new THREE.Group(); grp.add(card); H.scene.add(grp);
   return { g: grp, k: -0.9, v: 0, target: 0, sig: st };
 }
+// вырезанные хвостики не выбрасываем, а прячем: при новом заходе в главу печатаем только те, где поменялись звёзды
+// (раньше каждый заход печатал все заново, а старые оставались в памяти видеокарты)
+const tabStore = {};
+function freeObj(root) {
+  root.traverse((o) => { if (!o.isMesh) return; o.geometry && o.geometry.dispose();
+    for (const m of [].concat(o.material)) { if (!m) continue; for (const key of ['map', 'emissiveMap']) { const t = m[key]; if (t && t.isCanvasTexture && t !== H.paper.map) t.dispose(); } m.dispose(); } });
+}
 function showTabs(on) {
   for (const id in tabCards) { const p = tabCards[id]; if (!on || !TABS[id] || p.sig !== (save.stars[id] || 0)) { H.scene.remove(p.g); delete tabCards[id]; } }
   if (!on) return;
-  for (const id of chap.pages) if (!tabCards[id]) tabCards[id] = tabCard(id);
+  for (const id of chap.pages) if (!tabCards[id]) {
+    let p = tabStore[id];
+    if (p && p.sig !== (save.stars[id] || 0)) { H.scene.remove(p.g); freeObj(p.g); p = null; }
+    if (!p) p = tabStore[id] = tabCard(id); else { H.scene.add(p.g); p.k = -0.9; p.v = 0; p.target = 0; }
+    tabCards[id] = p;
+  }
 }
 H.onStep((t, dt) => {
   for (const id in tabCards) { const p = tabCards[id], tb = TABS[id]; if (!tb) continue;
@@ -208,7 +224,7 @@ H.onStep((t, dt) => {
 
 // ---------- оглавление: главы встают картонками ----------
 const TOC = new THREE.Group(); H.scene.add(TOC);
-let tocItems = [], tocSig = '';
+let tocItems = [], tocEff = [];
 const ICON = { inside: 'heart', move: 'bones', senses: 'eye', guard: 'blood', control: 'sleep' };
 function tocCardPaint(i) {
   const isQuiz = i === CHAPTERS.length, c = CHAPTERS[i], W = 25, Hh = 6.4;
@@ -216,27 +232,32 @@ function tocCardPaint(i) {
   if (isQuiz) { const Qz = QUIZZES.find((q) => quizOpen(q) && !save.quiz[q.name]) || QUIZZES.find(quizOpen), done = QUIZZES.filter((q) => save.quiz[q.name]).length;
     l1 = ln('Проверь себя', 'Quiz yourself'); l2 = Qz ? (save.quiz[Qz.name] ? ln('Можно пройти ещё раз', 'You can take it again') : ln('Новый тест открыт — жми!', 'New test unlocked — tap!')) : ln('Тест откроется после трёх страниц', 'Unlocks after three pages'); l3 = ln(`Тесты: ${done} из ${QUIZZES.length}`, `Tests: ${done} of ${QUIZZES.length}`); bg = Qz ? '#ffe7a3' : '#ece2cc'; }
   else { l1 = c.name; l2 = c.sub; l3 = ln(`${c.pages.length} стр. · звёзд ${chapStars(c)}/${chapMax(c)}`, `${c.pages.length} pages · stars ${chapStars(c)}/${chapMax(c)}`); }
-  return { W, Hh, paint: (P) => { const { g } = P;
+  return { W, Hh, sig: JSON.stringify([l1, l2, l3, bg, tab]), paint: (P) => { const { g } = P;
     P.fill(bg);
     P.layer((gg) => { gg.fillRect(W / 2 - 1.6, -0.1, 1.7, Hh + 0.2); }, tab, {});
     P.draw(() => { const tx = (s, x, y, size, col, wt) => { g.save(); g.translate(x, y); g.scale(1, -1); g.font = `${wt} ${size}px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, 0, 0, W - 9.6); g.restore(); };
       tx(l1, -W / 2 + 7.4, Hh * 0.7, 1.45, C.ink, 900); tx(l2, -W / 2 + 7.4, Hh * 0.45, 0.78, '#6b4a30', 700); tx(l3, -W / 2 + 7.4, Hh * 0.22, 0.78, '#a3341f', 800); });
     P.marks('dot', { color: '#5a3418', alpha: 0.1, size: 0.03, density: 0.3 }); P.rim(); } };
 }
+// карточка оглавления меняется только текстом (звёзды, тесты): перевырезаем лишь изменившиеся карточки, без значков,
+// а старую выбрасываем из памяти (раньше после каждой звезды все 11 штук печатались заново, ~4 с на телефоне)
+function dropHinge(h) {
+  h.group.parent && h.group.parent.remove(h.group);
+  const k = H.hinges.indexOf(h); if (k >= 0) H.hinges.splice(k, 1);
+  freeObj(h.group);
+}
 function buildToc() {
-  const sig = JSON.stringify([save.stars, save.quiz]);
-  if (sig === tocSig && tocItems.length) return; tocSig = sig;
-  for (const it of tocItems) { for (const h of it.hs) TOC.remove(h.group); }
-  for (const it of tocItems) for (const h of it.hs) { h.group.parent && h.group.parent.remove(h.group); }
-  tocItems = [];
   const n = CHAPTERS.length + 1;
   for (let i = 0; i < n; i++) {
-    const { W, Hh, paint } = tocCardPaint(i), z = -13.5 + i * 5.6;
+    const { W, Hh, paint, sig } = tocCardPaint(i), z = -13.5 + i * 5.6, it = tocItems[i];
+    if (it && it.sig === sig) continue;
+    if (tocEff[i] === undefined) tocEff[i] = H.sharpAt(0, z) ? 1 : 0;   // печать как при первой сборке
     const pts = [[-W / 2, 0], [W / 2, 0], [W / 2, Hh], [-W / 2, Hh]];
-    const hs = [H.popup(pts, paint, { x: 0, z, yaw: (i % 2 ? 0.02 : -0.02), order: 1, level: true, res: 0.8 })];
-    const icon = i < CHAPTERS.length ? ICON[CHAPTERS[i].id] : null;
+    const card = H.popup(pts, paint, { x: 0, z, yaw: (i % 2 ? 0.02 : -0.02), order: 1, level: true, res: 0.8, effects: tocEff[i] });
+    if (it) { dropHinge(it.hs[0]); it.hs[0] = card; it.sig = sig; continue; }
+    const hs = [card], icon = i < CHAPTERS.length ? ICON[CHAPTERS[i].id] : null;
     if (icon) { const { layers, h } = buildMini(icon), l = layers[layers.length - 1], s = 4.6 / h; hs.push(H.popup(l.pts, l.paint, { x: -W / 2 + 3.6 - l.dx * s, z: z + 0.5, yaw: 0, scale: s, order: 1.1, level: true, res: 0.8 })); }
-    tocItems.push({ i, z, hs });
+    tocItems[i] = { i, z, hs, sig };
   }
 }
 function showToc(on) { tocItems.forEach((it, i) => it.hs.forEach((h, j) => H.fold(h, on, on ? 0.04 + i * 0.07 + j * 0.04 : 0))); }
@@ -315,7 +336,7 @@ document.addEventListener('click', (e) => {
 }, true);
 
 // ---------- смена сцен основного скрипта ----------
-let last = { scene: null, chap: null, cur: null }, openT = 0;
+let last = { scene: null, chap: null, cur: null }, openT = 0, resPre = false;
 function settled() {
   if (clock < cam.t0 + cam.dur) return false;
   if (Math.abs(book3.target - book3.th) > 0.02) return false;
@@ -340,7 +361,8 @@ function sync() {
     else if (want && !active && !sharp) { sharp = true; H.setPixelRatio(2); finalUntil = performance.now() + 120; if (transT0) { lastTrans = performance.now() - transT0; transT0 = 0; } }
   }
   H.paused = !want || (!active && performance.now() > finalUntil);
-  if (!chg) return;
+  if (!chg) { if (s === 'res' && !resPre && R3 && sceneT() > 1.4) { resPre = true; buildToc(); warmFloor('toc'); } return; }
+  resPre = false;
   wake(3.5); transT0 = performance.now();
   const prev = last.scene; last = { scene: s, chap: chap.id, cur };
   if (!want) return;          // игра, тест, итог — их рисует основной скрипт; мир ждёт на паузе
