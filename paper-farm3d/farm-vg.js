@@ -2,6 +2,7 @@
 // Движок papercraft (MIT): harness.js, lib/. Стиль: vg.js. Фермер — бумажная модель из примера движка, перекрашенная мазками.
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard } from 'papercraft/lib/paperkit-3d.js';
+import { boxHouse } from 'papercraft/examples/built-ground.js';
 import { createHarness } from './harness.js';
 import { VG, flow, strokes, outline, groundStrokes, impasto, OPT } from './vg.js';
 
@@ -21,10 +22,10 @@ const WHEAT = [{ x0: 34, x1: 46, z0: -38, z1: -26 }, { x0: -24, x1: -12, z0: 4, 
 const inWheat = (x, z, m = 0) => WHEAT.some((w) => x > w.x0 - m && x < w.x1 + m && z > w.z0 - m && z < w.z1 + m);
 const START = [10.5, -1.6];
 
-const H = createHarness({ ground: '#6f8f4a', view: { pitch: 60, dist: 80, target: [17.5, 1.5, -11], closer: 1.15, subjectY: 0.08 }, bounds: { x0: -48, x1: 52, z0: -48, z1: 24 },
-  play: true, walkArea: { x0: -40, x1: 46, z0: -42, z1: 18 }, camBox: { x0: 2, x1: 30, z0: -26, z1: 2 }, subject: [19, -12], focus: [19, 0.4, -12],
+const H = createHarness({ ground: '#6f8f4a', view: { yaw: 34, pitch: 44, dist: 70, target: [18, 1.5, -11], follow: [-2.4, -3.6] }, bounds: { x0: -48, x1: 52, z0: -48, z1: 24 },
+  play: true, walkArea: { x0: -40, x1: 46, z0: -42, z1: 18 }, camBox: { x0: 4, x1: 32, z0: -24, z1: 0 }, focus: [19, 0.4, -12],
   light: { key: '#fff1d6', fill: '#d6e2f2', leak: '#2a3a7a' },
-  lens: { greenDesat: 0, saturation: 1.04, contrast: 1.12, tint: [1.0, 1.0, 1.0], shadowTint: '#1a2460', aoTint: '#1f2a66', haze: '#bfd0e8', edgeLineColor: '#2a3570', focusBand: 0.42, ramp: 0.4, maxBlur: 12 } });
+  lens: { greenDesat: 0, saturation: 1.04, contrast: 1.12, tint: [1.0, 1.0, 1.0], shadowTint: '#1a2460', aoTint: '#1f2a66', haze: '#bfd0e8', edgeLineColor: '#2a3570', focusBand: 0.62, ramp: 0.5, maxBlur: 7 } });
 const { flags } = H;
 
 // ---- 2. печатная земля: мазки, завитки, тропинка, река, пшеница, светлые межи вокруг участков ----
@@ -89,7 +90,8 @@ const PAINT = {
     P.layer((g) => { D.poly(g, [[-0.95, 0.62], [-1.35, 0.52], [-0.95, 0.45]]); }, VG.chrome, { depth: 0.5 });
     P.layer((g) => { D.ell(g, -0.55, 0.75, 0.09, 0.09); }, VG.lemon, { depth: 0.5 }); outline(P, '#0c0f2a'); },
 };
-const piece = (k, x, z, o = {}) => H.popup(SH[k], PAINT[k], { x, z, ...o });
+const FACE = 34 * Math.PI / 180;   // плоские фигурки повёрнуты лицом к камере (она смотрит наискосок)
+const piece = (k, x, z, o = {}) => H.popup(SH[k], PAINT[k], { x, z, ...o, yaw: FACE + (o.yaw || 0) });
 
 // ---- 4. фермер: бумажная модель из примера движка, каждая деталь перекрашена мазками (impasto) ----
 const vgPaint = (paint) => (P) => { paint(P); impasto(P, { len: 0.13, width: 0.035, density: 1.4 }); };
@@ -219,11 +221,48 @@ const taken = [];
 const clear = (x, z, r) => !inPlot(x, z, r + 0.8) && Math.abs(x - pathX(z)) > 2.2 + r && Math.abs(x - riverX(z)) > 3.8 + r && taken.every(([tx, tz, tr]) => Math.hypot(x - tx, z - tz) > tr + r)
   && Math.hypot(x - START[0], z - START[1]) > 3 + r && x > H.bounds.x0 + 2 && x < H.bounds.x1 - 2 && z > H.bounds.z0 + 2 && z < H.bounds.z1 - 2;
 const put = (k, x, z, r, o = {}) => { if (!clear(x, z, r)) return null; taken.push([x, z, r]); return piece(k, x, z, o); };
+// объёмные постройки: коробка-складушка движка (стены, фронтоны, крыша), каждая грань расписана мазками
+const houseFront = (w, H0, barn) => (P) => {
+  if (barn) { P.fill(VG.rust); strokes(P, { colors: [VG.rust, '#9a3a1e', VG.orange, VG.ochre], flow: flow.flame(0.6), len: 0.45, width: 0.12, density: 1.4 });
+    P.layer((g) => { D.rect(g, -w * 0.28, 0, w * 0.56, H0 * 0.78); }, VG.ultra, { depth: 0.9 });
+    P.layer((g) => { g.lineWidth = 0.16; g.beginPath(); g.moveTo(-w * 0.26, 0.1); g.lineTo(w * 0.26, H0 * 0.74); g.moveTo(w * 0.26, 0.1); g.lineTo(-w * 0.26, H0 * 0.74); g.moveTo(0, 0); g.lineTo(0, H0 * 0.78); g.stroke(); }, VG.cream, { depth: 0.5 });
+    P.layer((g) => { D.ell(g, 0, H0 * 0.9, 0.35, 0.35); }, VG.lemon, { depth: 0.5 }); outline(P); return; }
+  P.fill(VG.cream); strokes(P, { colors: [VG.cream, VG.white, VG.lemon, '#e9d39a'], flow: flow.wave(2, 0.5), len: 0.4, width: 0.11, density: 1.3 });
+  P.layer((g) => { D.rect(g, -0.45, 0, 0.9, H0 * 0.6); }, VG.cobalt, { depth: 0.9 });
+  const win = (g) => { for (const x of [-w * 0.3, w * 0.3]) D.rect(g, x - 0.4, H0 * 0.42, 0.8, 0.8); };
+  P.layer(win, VG.lemon, { depth: 0.6 }); P.glow(win);   // окна светятся ночью
+  P.layer((g) => { for (const x of [-w * 0.3, w * 0.3]) { D.rect(g, x - 0.72, H0 * 0.38, 0.28, 0.9); D.rect(g, x + 0.44, H0 * 0.38, 0.28, 0.9); } }, VG.cobalt, { depth: 0.7 });
+  outline(P);
+};
+const houseGable = (H0, barn) => (P) => { const b = P.box;
+  P.fill(barn ? VG.rust : VG.cream);
+  strokes(P, { colors: barn ? [VG.rust, '#9a3a1e', VG.orange, VG.ochre] : [VG.cream, VG.white, VG.lemon, '#e9d39a'], flow: barn ? flow.flame(0.6) : flow.wave(2, 0.5), len: 0.4, width: 0.11, density: 1.3 });
+  const cx = (b.x0 + b.x1) / 2;
+  P.layer((g) => { if (barn) D.ell(g, cx, H0 + 0.7, 0.4, 0.4); else D.rect(g, cx - 0.35, H0 * 0.45, 0.7, 0.7); }, VG.lemon, { depth: 0.6 });
+  if (!barn) P.layer((g) => { D.rect(g, cx - 0.62, H0 * 0.42, 0.24, 0.76); D.rect(g, cx + 0.38, H0 * 0.42, 0.24, 0.76); }, VG.cobalt, { depth: 0.7 });
+  outline(P);
+};
+const houseRoof = (barn) => (P) => { P.fill(barn ? VG.ultra : VG.rust);
+  strokes(P, { colors: barn ? [VG.ultra, VG.cobalt, VG.night, VG.violet, VG.sky] : [VG.rust, VG.orange, '#8a3a1e', VG.ochre, VG.chrome], flow: flow.slope(0.15), len: 0.5, width: 0.13, density: 1.5, curl: 0.3 });
+  P.draw((g) => { g.strokeStyle = barn ? 'rgba(10,16,60,0.5)' : 'rgba(80,20,10,0.45)'; g.lineWidth = 0.07; for (let y = P.box.y0 + 0.45; y < P.box.y1; y += 0.55) { g.beginPath(); g.moveTo(P.box.x0, y); g.lineTo(P.box.x1, y + 0.05); g.stroke(); } });
+  outline(P); };
+function build(kind, x, z, r, { yaw = 0, w, d, wallH, roofH, seed }) {
+  if (!clear(x, z, r)) return null; taken.push([x, z, r]);
+  const barn = kind === 'barn';
+  const node = boxHouse({ w, d, wallH, roofH, seed, paper: H.paper, chimney: !barn, colors: { wall: VG.cream, roof: VG.rust, window: VG.lemon, door: VG.cobalt, ink: VG.ink },
+    paints: { front: houseFront(w, wallH, barn), gable: houseGable(wallH, barn), roof: houseRoof(barn), chimney: (P) => { P.fill(VG.rust); strokes(P, { colors: [VG.rust, VG.orange, VG.umber], flow: flow.flame(1), len: 0.2, width: 0.07 }); outline(P); } } });
+  const h = H.popup(null, null, { node, height: wallH + roofH, x, z, yaw, solid: Math.min(w, d) * 0.5 });
+  if (node.userData.chimneyTop) LIFE.chimneys.push(node.userData.chimneyTop);
+  H.glowing(h.group); return h;
+}
+const LIFE = { chimneys: [] };
 const S = 1.8;   // фигурки мира крупнее (как в пробнике)
-put('house', -3, -16, 3.2, { yaw: 0.1, scale: S, solid: 2.9 });
-put('house', -16, -28, 3.2, { yaw: 0.25, scale: S * 0.9, solid: 2.6 });
-put('house', 40, -16, 3.2, { yaw: -0.3, scale: S * 0.9, solid: 2.6 });
-put('house', 20, 6, 3.2, { yaw: -0.05, scale: S * 0.85, solid: 2.4 });
+build('house', -2, -15, 4.2, { yaw: 0.55, w: 5.2, d: 4.2, wallH: 3.6, roofH: 2.6, seed: 71 });
+build('barn', 0, -26, 5.4, { yaw: 0.35, w: 8, d: 5.6, wallH: 3.8, roofH: 2.8, seed: 81 });
+build('barn', 38.5, -14, 5.2, { yaw: -0.9, w: 7.4, d: 5.2, wallH: 3.6, roofH: 2.6, seed: 83 });
+build('house', -18, -30, 4, { yaw: 0.3, w: 4.8, d: 4, wallH: 3.4, roofH: 2.4, seed: 73 });
+build('house', 21, 7, 4, { yaw: 0.2, w: 4.6, d: 3.8, wallH: 3.3, roofH: 2.4, seed: 75 });
+build('house', 42, -32, 4, { yaw: -0.4, w: 4.8, d: 3.9, wallH: 3.4, roofH: 2.4, seed: 77 });
 const scatter = (k, n, r, o = () => ({}), where = () => true) => { let made = 0; for (let t = 0; t < n * 30 && made < n; t++) { const x = H.bounds.x0 + rng() * (H.bounds.x1 - H.bounds.x0), z = H.bounds.z0 + rng() * (H.bounds.z1 - H.bounds.z0); if (!where(x, z) || inWheat(x, z, r)) continue; if (put(k, x, z, r, o(x, z))) made++; } };
 // кипарисы стоят рядами вдоль межей и у домов — как на юге Франции
 for (const [x, z] of [[4.5, -24], [4.5, -18], [-7, -12], [-9, -18], [33.5, -20], [33.5, -8], [-20, -24], [36, -22]]) put('cypress', x, z, 1.4, { scale: S * (0.85 + rng() * 0.3), sway: 0.5 });
@@ -239,7 +278,7 @@ scatter('bush', 70, 1.5, () => ({ scale: S * (0.75 + rng() * 0.4), yaw: (rng() -
 // ---- 6. фермер, участки ----
 const doll = heroDoll(), heroH = popup(null, null, { node: doll, height: 3.1, x: START[0], z: START[1], sway: 0.2, scale: 1.9 });
 H.setHero(heroH, { stride: doll.userData.stride });
-const weedsOn = (p) => { p.weeds = [-2.3, -0.8, 0.8, 2.3].map((dx, k) => piece('weeds', p.x + dx + (rng() - 0.5) * 0.4, p.z + (k % 2 ? 0.9 : -0.6), { scale: 2.2 + rng() * 0.5, yaw: (rng() - 0.5) * 0.5, sway: 0.7 })); };
+const weedsOn = (p) => { p.weeds = [-2.3, -0.8, 0.8, 2.3].map((dx, k) => piece('weeds', p.x + dx + (rng() - 0.5) * 0.4, p.z + (k % 2 ? 0.9 : -0.6), { scale: 1.4 + rng() * 0.3, yaw: (rng() - 0.5) * 0.5, sway: 0.7 })); };
 for (const p of PLOTS) if (p !== HOME) weedsOn(p);
 
 H.noFoldTap = true;
@@ -327,6 +366,7 @@ function tapAt(nx, ny, r = H.renderer.domElement.getBoundingClientRect()) {
   F.target = p ? { x: p.x, z: p.z + PL.d / 2 + 0.9, p } : { x: hit.x, z: hit.z, p: null };
 }
 F.tapAt = tapAt; window.__H = H;
+setTimeout(() => $('hint')?.classList.add('gone'), 9000);   // подсказка уходит сама
 F.project = (x, y, z) => { tmp.set(x, y, z).project(H.camera); return [tmp.x, tmp.y]; };
 F.heroPos = () => { const q = H.hero.group.position; return [q.x, q.z]; };
 // ярлычки над участками: что дальше / прогресс
