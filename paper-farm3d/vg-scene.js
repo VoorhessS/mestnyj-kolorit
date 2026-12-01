@@ -1,7 +1,10 @@
 // Пробник стиля «ван Гог» для бумажной фермы: свои фигурки и печатная земля из мазков (vg.html).
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { createHarness } from './harness.js';
-import { VG, flow, strokes, outline, groundStrokes } from './vg.js';
+import { VG, flow, strokes, outline, groundStrokes, OPT } from './vg.js';
+const TONE = { bright: { saturation: 1.3, contrast: 1.2, exposure: 0.88 }, calm: { saturation: 0.78, contrast: 1.0, exposure: 0.84, tint: [1.03, 1.0, 0.95] } }[OPT.tone] || {};
+const LABEL = [{ 1.6: 'мазки крупнее', 0.6: 'мазки мельче' }[OPT.size], { bright: 'ярче', calm: 'спокойнее' }[OPT.tone]].filter(Boolean).join(' · ') || 'как было';
+document.getElementById('hint').textContent = 'ван Гог: ' + LABEL;
 
 const D = P2.draw2;
 const riverX = (z) => -17 - z * 0.45 + Math.sin(z * 0.2) * 2.2;
@@ -11,7 +14,7 @@ const WHEAT = { x0: 11, x1: 22, z0: -2, z1: 6 };
 
 const H = createHarness({ ground: '#6f8f4a', view: { pitch: 52, dist: 58, target: [0, 1.5, -5], closer: 1.25 }, bounds: { x0: -34, x1: 34, z0: -34, z1: 20 },
   subject: [2, -6], light: { key: '#fff1d6', fill: '#d6e2f2', leak: '#2a3a7a' },
-  lens: { greenDesat: 0, saturation: 1.04, contrast: 1.12, tint: [1.0, 1.0, 1.0], shadowTint: '#1a2460', aoTint: '#1f2a66', haze: '#bfd0e8', edgeLineColor: '#2a3570' } });
+  lens: { greenDesat: 0, saturation: 1.04, contrast: 1.12, tint: [1.0, 1.0, 1.0], shadowTint: '#1a2460', aoTint: '#1f2a66', haze: '#bfd0e8', edgeLineColor: '#2a3570', ...TONE } });
 
 // ---- земля: мазки во все стороны, завитки, тропинка, река, грядки, пшеница ----
 const SW = [[-20, -22, 7, 1], [6, -24, 8, -1], [22, -12, 6, 1], [-6, 10, 7, -1], [24, 12, 6, 1], [-26, 2, 6, -1], [8, 2, 9, 1]];

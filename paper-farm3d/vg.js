@@ -9,6 +9,10 @@ export const VG = {
   cream: '#f3e3b5', white: '#f8f1dc', umber: '#5a3a1e', violet: '#5b4a8c', lilac: '#8f7cc0', ink: '#1a2350',
 };
 
+// вариант кисти: ?brush=big|small (размер мазка), ?tone=bright|calm (насыщенность) — для сравнения
+const Q = new URLSearchParams(location.search);
+export const OPT = { size: { big: 1.6, small: 0.6 }[Q.get('brush')] || 1, tone: Q.get('tone') || '' };
+
 // поля направлений: угол мазка в точке (x, y)
 export const flow = {
   swirl: (cx, cy, dir = 1) => (x, y) => Math.atan2(y - cy, x - cx) + dir * Math.PI / 2,
@@ -20,7 +24,8 @@ export const flow = {
 };
 
 // мазки в прямоугольнике region (единицы фигурки) — цвета по слоям; relief: рельеф краски
-export function strokes(P, { colors, flow: fl, len = 0.38, width = 0.1, density = 1, curl = 0.5, jitter = 0.45, region = null, inside = null, relief = true, depth = 0.3, alpha = 1 }) {
+export function strokes(P, { colors, flow: fl, len: len0 = 0.38, width: width0 = 0.1, density = 1, curl = 0.5, jitter = 0.45, region = null, inside = null, relief = true, depth = 0.3, alpha = 1 }) {
+  const len = len0 * OPT.size, width = width0 * Math.sqrt(OPT.size);
   const b = region ? { x0: region.x0 ?? P.box.x0, x1: region.x1 ?? P.box.x1, y0: region.y0 ?? P.box.y0, y1: region.y1 ?? P.box.y1 } : P.box, r = P.r;
   const n = Math.round((b.x1 - b.x0) * (b.y1 - b.y0) / (len * width) * 0.85 * density);
   const by = colors.map(() => []);
@@ -43,7 +48,8 @@ export function strokes(P, { colors, flow: fl, len = 0.38, width = 0.1, density 
 export const outline = (P, color = VG.ink) => P.rim({ color, dark: color, width: 0.05, wobble: 0.6 });
 
 // мазки на печатной земле (пиксели листа: X, Z из printGround)
-export function groundStrokes({ g, X, Z, ppu, rnd }, { x0, x1, z0, z1, colors, flow: fl, len = 0.7, width = 0.2, density = 1, curl = 0.6, jitter = 0.4, inside = null, alpha = 1, shadow = true }) {
+export function groundStrokes({ g, X, Z, ppu, rnd }, { x0, x1, z0, z1, colors, flow: fl, len: len0 = 0.7, width: width0 = 0.2, density = 1, curl = 0.6, jitter = 0.4, inside = null, alpha = 1, shadow = true }) {
+  const len = len0 * OPT.size, width = width0 * OPT.size;
   const n = Math.round((x1 - x0) * (z1 - z0) / (len * width) * 0.8 * density);
   const by = colors.map(() => []);
   for (let i = 0; i < n; i++) {
