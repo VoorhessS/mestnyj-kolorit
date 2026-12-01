@@ -327,17 +327,20 @@ addEventListener('pointermove', (e) => {
     const rx = Math.cos(y), rz = -Math.sin(y), fx = -Math.sin(y), fz = -Math.cos(y);
     CAM.x -= rx * dx * k - fx * dy * k / Math.sin(pit); CAM.z -= rz * dx * k - fz * dy * k / Math.sin(pit); }
   else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], s = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) CAM.dist *= pinch0 / s; pinch0 = s; }
-  CAM.x = Math.max(BOUNDS.x0 + 8, Math.min(BOUNDS.x1 - 8, CAM.x)); CAM.z = Math.max(BOUNDS.z0 + 8, Math.min(BOUNDS.z1 - 8, CAM.z)); CAM.dist = Math.max(28, Math.min(110, CAM.dist));
+  CAM.x = Math.max(BOUNDS.x0 + 8, Math.min(BOUNDS.x1 - 8, CAM.x)); CAM.z = Math.max(BOUNDS.z0 + 8, Math.min(BOUNDS.z1 - 8, CAM.z)); CAM.dist = Math.max(28, Math.min(MAXD, CAM.dist));
 });
 const endPtr = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0; };
 addEventListener('pointerup', endPtr); addEventListener('pointercancel', endPtr);
-cv.addEventListener('wheel', (e) => { e.preventDefault(); CAM.dist = Math.max(28, Math.min(110, CAM.dist * Math.exp(e.deltaY * 0.001))); }, { passive: false });
-const pitchOf = (d) => 38 + (d - 28) / (110 - 28) * 22;   // ближе — ниже к земле, дальше — сверху
-H.setCameraController((t, dt, { camera, target, lights, fitShadow }) => {
+cv.addEventListener('wheel', (e) => { e.preventDefault(); CAM.dist = Math.max(28, Math.min(MAXD, CAM.dist * Math.exp(e.deltaY * 0.001))); }, { passive: false });
+const MAXD = 200;   // дальше — видна вся карта
+const pitchOf = (d) => (d <= 110 ? 38 + (d - 28) / (110 - 28) * 22 : 60 + (d - 110) / (MAXD - 110) * 14);   // ближе — ниже к земле, дальше — сверху
+H.setCameraController((t, dt, { camera, target, lights, fitShadow, post }) => {
   target.set(CAM.x, 1.2, CAM.z);
   const y = CAM.yaw * Math.PI / 180, p = pitchOf(CAM.dist) * Math.PI / 180;
   camera.position.set(target.x + Math.sin(y) * Math.cos(p) * CAM.dist, target.y + Math.sin(p) * CAM.dist, target.z + Math.cos(y) * Math.cos(p) * CAM.dist);
   camera.lookAt(target);
+  // издалека дымка отодвигается вместе с камерой, иначе вся карта тонет в тумане
+  const f = Math.max(1, CAM.dist / 100), po = post.o; post.grade.uniforms.uHazeP.value.set(po.hazeStart * f, po.hazeEnd * f, po.hazeAmount);
   if (target.distanceTo(lastFit) > 6) { lastFit.copy(target); fitShadow(lights, target); }
 });
 
@@ -389,6 +392,13 @@ const PLANT = {
 const UNIT = { ...ANIMAL, ...PLANT };
 const EMO = { wheat: '🌾', carrot: '🥕', cabbage: '🥬', pumpkin: '🎃', egg: '🥚', wool: '🧶', milk: '🥛', manure: '💩', flour: '🛍', bread: '🍞', cheese: '🧀', yarn: '🧵' };
 const SPOIL = { milk: 'портится за пару часов', egg: 'портятся за полдня', cabbage: 'портится за полдня', carrot: 'портится за полдня', pumpkin: 'лежит сутки', wheat: 'лежит долго', wool: 'не портится', manure: 'удобрение, не портится', flour: 'лежит долго', bread: 'черствеет за полдня', cheese: 'лежит долго', yarn: 'не портится' };
+// погода комнаты (как на сервере): меняется каждые 3 часа, прогноз — в плашке справа сверху
+const WX = {
+  sun: { name: 'ясно', emo: '☀️', rate: 1, tip: 'обычный рост' },
+  rain: { name: 'дождь', emo: '🌧', rate: 1.1, tip: 'поля поливаются сами и растут быстрее, урожай чуть дешевле' },
+  heat: { name: 'засуха', emo: '🔥', rate: 0.6, tip: 'политое сейчас растёт медленнее, зато урожай дороже' },
+  frost: { name: 'заморозки', emo: '❄️', rate: 0.35, tip: 'политое сейчас растёт втрое медленнее, урожай дорогой' },
+};
 const WORK = { buy: 0.3, clear: 2.5, plow: 3, fert: 1.5, sow: 2, water: 1.5, harvest: 2, build: 4, feed: 1.5, collect: 1.5 };
 const F = window.__farm = { tool: 'carrot', crows: [], plots: PLOTS, target: null, skin: 'day', cam: CAM, v: null, vAt: 0, placed: false };
 const $ = (id) => document.getElementById(id);
@@ -487,7 +497,7 @@ const est = (p) => { const s = PS(p), m = (performance.now() - (p.tAt || 0)) / 6
 // ---- действия: тап по участку — меню того, что тут можно; выбрал — фермер идёт и делает, сервер проверяет ----
 // сколько осталось до следующего события: роста до полива/урожая, загона/цеха до готовности
 const leftMs = (p) => { const s = PS(p), m = performance.now() - (p.tAt || 0);
-  if (s.st === 'grow' && !s.dry) return Math.max(0, ((s.g < 0.5 ? 0.5 : 1) - s.g) * CROP[s.crop].grow * 60e3 - m);
+  if (s.st === 'grow' && !s.dry) return Math.max(0, ((s.g < 0.5 ? 0.5 : 1) - s.g) * CROP[s.crop].grow * 60e3 / (s.rt || 1) - m);
   if (s.pen && s.ps === 'fed') return Math.max(0, (1 - (s.pp || 0)) * UNIT[s.pen].time * 60e3 - m);
   return -1; };
 const clock = (ms) => { if (ms <= 0) return '…'; const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = String(t % 60).padStart(2, '0');
@@ -517,7 +527,8 @@ function menuFor(p) {
     for (const [k, A] of Object.entries(ANIMAL)) add(A.emo, A.name, { type: 'build', kind: k }, A.cost, A.what);
     for (const [k, A] of Object.entries(PLANT)) add(A.emo, A.name, { type: 'build', kind: k }, A.cost, A.need + ' → ' + A.what);
   } else if (s.st === 'plowed' || s.st === 'fert') {
-    for (const [k, C] of Object.entries(CROP)) add(C.emo, C.name, { type: 'sow', crop: k }, C.seed, C.grow + ' мин');
+    const wr = WX[F.v?.weather?.now]?.rate || 1;
+    for (const [k, C] of Object.entries(CROP)) add(C.emo, C.name, { type: 'sow', crop: k }, C.seed, Math.round(C.grow / wr) + ' мин');
     if (s.st === 'plowed') add('💩', 'удобрить', { type: 'fert' }, me.store.manure >= 1 ? 0 : 3, me.store.manure >= 1 ? 'навоз со склада' : 'урожай ×1.5');
     info = `Земля ${Math.round((s.fy ?? 1) * 100)}%${s.fert ? ' · удобрено' : ''}`;
   } else if (s.st === 'sown') add('💧', 'полить', { type: 'water' }, 0, 'чтобы взошло');
@@ -608,7 +619,12 @@ function hud() {
   $('place').textContent = `${v.players.findIndex((x) => x.id === me.id) + 1}/${v.players.length}`;
   const owe = me.debt + (me.loan?.left || 0); $('owe').style.display = owe ? '' : 'none'; $('owev').textContent = owe;
   $('handOn').style.display = me.hand ? '' : 'none';
+  const w = v.weather; if (w) { const W = WX[w.now];
+    if (F.wxNow && F.wxNow !== w.now) say(`Погода: ${W.emo} ${W.name} — ${W.tip}`);
+    F.wxNow = w.now; $('wx').textContent = `${W.emo} ${clock(w.left - (performance.now() - F.vAt))}`; document.body.dataset.wx = w.now; }
 }
+$('wx').addEventListener('pointerdown', (e) => { e.stopPropagation(); const w = F.v?.weather; if (!w) return; const W = WX[w.now], N = WX[w.next];
+  say(`Сейчас ${W.emo} ${W.name}: ${W.tip}. Через ${clock(w.left - (performance.now() - F.vAt))} — ${N.emo} ${N.name}`); });
 
 // ---- окно: склад и рынок, банк, рейтинг, новости ----
 let tab = 'store';
@@ -729,6 +745,7 @@ H.onStep((t, dt) => {
   // раз в секунду: обновить строку меню; таймер своего участка дошёл до нуля — спросить сервер сразу, не ждать опроса
   F.sec = (F.sec || 0) + dt; if (F.sec >= 1) { F.sec = 0;
     if (F.menu) { const pe = menuEl.querySelector('p'), inf = menuFor(F.menu).info; if (pe && inf) pe.textContent = inf; }
+    if (F.v?.weather) $('wx').textContent = `${WX[F.v.weather.now].emo} ${clock(F.v.weather.left - (performance.now() - F.vAt))}`;
     if (F.v?.me && performance.now() - F.vAt > 2500 && PLOTS.some((p) => PS(p).mine && leftMs(p) === 0)) api('state'); }
 });
 
