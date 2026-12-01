@@ -44,26 +44,53 @@
   #skinBtn { right: calc(10px + env(safe-area-inset-right)) !important; }
   #meBtn { position: fixed; z-index: 12; left: calc(10px + env(safe-area-inset-left)); top: calc(62px + env(safe-area-inset-top)); border: 0; padding: 8px 10px; font-size: 18px; cursor: pointer; transform: rotate(1.5deg); }
   #bar { gap: 6px !important; } #bar button { padding: 6px 10px 4px !important; font-size: 20px !important; } #bar .sep { width: 10px; }
+  #menu { position: fixed; z-index: 12; left: calc(10px + env(safe-area-inset-left)); top: calc(114px + env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 8px; }
+  #menu button { border: 0; padding: 8px 10px; font-size: 18px; cursor: pointer; }
+  #hud.off { opacity: .55; } #hud.off::after { content: ' · нет связи'; font-size: 13px; color: #a8321a; }
+  #panel { position: fixed; z-index: 30; left: 50%; top: calc(8px + env(safe-area-inset-top)); bottom: calc(8px + env(safe-area-inset-bottom)); width: min(600px, 86vw); transform: translateX(-50%);
+           display: none; flex-direction: column; padding: 8px 10px; font-size: 14px; font-weight: 600; }
+  #panel.open { display: flex; }
+  #panel .tabs { display: flex; gap: 6px; flex-wrap: wrap; } #panel .tabs button { border: 0; padding: 6px 9px; font-size: 14px; cursor: pointer; } #panel .tabs button.on { background: #ffe19a; }
+  #panel .tabs .x { margin-left: auto; }
+  #pbody { overflow-y: auto; margin-top: 6px; -webkit-overflow-scrolling: touch; } #pbody p { margin: 6px 0; line-height: 1.35; }
+  #pbody table { border-collapse: collapse; width: 100%; } #pbody td, #pbody th { padding: 4px 4px; border-bottom: 1px dashed rgba(90,58,32,.25); text-align: left; vertical-align: middle; }
+  #pbody td small { display: block; font-size: 10px; color: #8a5a2a; font-weight: 600; } #pbody tr.me { background: #fff4c8; }
+  #pbody .sm { border: 0; padding: 5px 8px; margin: 2px 3px 2px 0; font-size: 13px; cursor: pointer; } #pbody .sm:disabled { opacity: .4; }
+  #pbody .note { font-size: 12px; color: #6a4a2a; font-weight: 500; } #pbody .warn { color: #a8321a; }
+  #pbody .up { color: #2f8a3a; font-style: normal; } #pbody .dn { color: #a8321a; font-style: normal; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 5px 0 2px; vertical-align: -1px; }
+  .tag.own { color: #fff; padding: 2px 5px; font-size: 10px; opacity: .85; }
+  #join { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; background: rgba(31,79,168,.55); }
+  #join.open { display: flex; }
+  #join .card { padding: 16px 20px; width: min(420px, 86vw); text-align: center; } #join h2 { margin: 0 0 8px; font-size: 20px; }
+  #join p { font-size: 14px; font-weight: 600; line-height: 1.35; margin: 0 0 10px; }
+  #join input { -webkit-user-select: text; user-select: text; font: 700 17px system-ui, sans-serif; padding: 8px 10px; width: 70%; border: 1px solid #b89a6a; border-radius: 3px; background: #fffaf0; }
+  #join button { border: 0; margin-left: 6px; padding: 9px 12px; font-size: 16px; cursor: pointer; background: #ffe19a; }
 </style>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "papercraft/": "./" } }</script>
 </head>
 <body>
-<div id="hud" class="paper">🪙 <b id="coins">25</b> &nbsp;·&nbsp; 🧺 <b id="harv">0</b> &nbsp;·&nbsp; 🗺 <b id="land">1/100</b></div>
-<div class="hint" id="hint">тапни участок — фермер сделает следующий шаг · внизу семена и загоны<br>тяни пальцем — ехать по карте · щипок — ближе/дальше · 📍 — к фермеру</div>
+<div id="hud" class="paper">🪙 <b id="coins">…</b> &nbsp;·&nbsp; 📦 <b id="stock">…</b> &nbsp;·&nbsp; 🏆 <b id="place">…</b><span id="owe" style="display:none"> &nbsp;·&nbsp; 🏦 −<b id="owev">0</b></span></div>
+<div class="hint" id="hint">тапни участок — фермер сделает следующий шаг · внизу семена, удобрение и загоны<br>урожай едет на склад 📦, там же рынок · 🏦 банк · 🏆 рейтинг комнаты</div>
 <div id="toast" class="paper"></div>
 <button id="fsBtn" class="paper" title="На весь экран">⛶</button>
 <div id="turn"><div class="ph">📱</div>Поверни телефон боком —<br>ферма только в альбомном виде</div>
 <button id="meBtn" class="paper" title="К фермеру">📍</button>
 <button id="skinBtn" class="paper" title="Скины">🎨</button>
 <div id="skins"></div>
+<div id="menu"><button class="paper" data-open="store" title="Склад и рынок">📦</button><button class="paper" data-open="bank" title="Банк">🏦</button><button class="paper" data-open="top" title="Рейтинг">🏆</button></div>
+<div id="panel" class="paper"><div class="tabs"><button class="paper" data-t="store">📦 Склад</button><button class="paper" data-t="bank">🏦 Банк</button><button class="paper" data-t="top">🏆 Рейтинг</button><button class="paper" data-t="news">📰 Новости</button><button class="paper x">✕</button></div><div id="pbody"></div></div>
+<div id="join"><div class="card paper"><h2>Бумажная ферма · онлайн</h2><p id="jmsg"></p><input id="jname" maxlength="16" placeholder="Как тебя зовут?" autocomplete="off"><button id="jgo" class="paper">Войти в комнату</button></div></div>
 <div id="bar">
-  <button class="paper" data-s="carrot">🥕<small>2</small></button>
-  <button class="paper" data-s="cabbage">🥬<small>4</small></button>
-  <button class="paper" data-s="pumpkin">🎃<small>6</small></button>
+  <button class="paper" data-s="wheat">🌾<small>1</small></button>
+  <button class="paper" data-s="carrot">🥕<small>1</small></button>
+  <button class="paper" data-s="cabbage">🥬<small>2</small></button>
+  <button class="paper" data-s="pumpkin">🎃<small>4</small></button>
+  <button class="paper" data-s="fert">💩<small>3</small></button>
   <i class="sep"></i>
-  <button class="paper" data-s="chicken">🐔<small>15</small></button>
-  <button class="paper" data-s="sheep">🐑<small>25</small></button>
-  <button class="paper" data-s="cow">🐄<small>35</small></button>
+  <button class="paper" data-s="chicken">🐔<small>40</small></button>
+  <button class="paper" data-s="sheep">🐑<small>70</small></button>
+  <button class="paper" data-s="cow">🐄<small>110</small></button>
 </div>
 <!-- Бумажная ферма: движок papercraft (MIT, xikhar/papercraft) — harness.js, lib/, examples/; ферма — scene.js, раздел 7 -->
 <script>
