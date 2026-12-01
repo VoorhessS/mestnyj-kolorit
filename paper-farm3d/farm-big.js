@@ -1,4 +1,4 @@
-// Бумажная ферма 0.9 онлайн (стиль ван Гога): комната на 6 фермеров, мир и экономика на сервере (server/), карта на 100 участков.
+// Бумажная ферма 0.10 онлайн (стиль ван Гога): комната на 6 фермеров, мир и экономика на сервере (server/), карта на 100 участков.
 // Движок papercraft (MIT): harness.js, lib/. Стиль: vg.js. Одинаковые фигурки печатаются один раз (materials) и копируются.
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard } from 'papercraft/lib/paperkit-3d.js';
@@ -484,47 +484,99 @@ const est = (p) => { const s = PS(p), m = (performance.now() - (p.tAt || 0)) / 6
   if (s.ps === 'fed') return Math.min(0.99, (s.pp || 0) + m / UNIT[s.pen].time);
   return 0; };
 
-// ---- действия: фермер подходит, работает, сервер проверяет и записывает ----
-const next = (p) => { const s = PS(p);
-  if (!s.mine) return buyable(p) ? 'buy' : null;
-  if (s.pen) return s.ps === 'hungry' ? 'feed' : s.ps === 'ready' ? 'collect' : null;
-  if (s.st === 'wild') return 'clear';
-  if (s.st === 'cleared') return UNIT[F.tool] ? 'build' : 'plow';
-  if (s.st === 'plowed') return F.tool === 'fert' ? 'fert' : 'sow';
-  return { fert: 'sow', sown: 'water', grow: s.dry ? 'water' : null, ripe: 'harvest' }[s.st] || null; };
-const LABEL = { buy: () => `🔒 ${F.v?.me?.land ?? '?'}🪙`, clear: () => '🌿 чистить', plow: () => '⛏ пахать', fert: () => '💩 удобрить', sow: () => '🌱 сеять', water: () => '💧 полить', harvest: () => '🧺 собрать',
-  build: () => `${UNIT[F.tool].emo} строить`, feed: (p) => (PLANT[PS(p).pen] ? `⚙ ${PLANT[PS(p).pen].need}` : '🌾 кормить'), collect: (p) => `${UNIT[PS(p).pen].prod} забрать` };
-function idleMsg(p) { const s = PS(p);
-  if (!s.mine) return s.o >= 0 ? `Участок фермера ${seatName(s.o)}` : 'Ничья земля. Покупать можно рядом со своей';
-  if (PLANT[s.pen]) return `${PLANT[s.pen].name}: делается ${PLANT[s.pen].what}… ${Math.round(est(p) * 100)}%`;
-  if (s.pen) return `${ANIMAL[s.pen].emo} едят и растят ${ANIMAL[s.pen].what}… ${Math.round(est(p) * 100)}%`;
-  if (s.st === 'grow') return `${CROP[s.crop].emo} растёт… ${Math.round(est(p) * 100)}%`;
-  return 'Тут пока нечего делать'; }
-function start(p) {
+// ---- действия: тап по участку — меню того, что тут можно; выбрал — фермер идёт и делает, сервер проверяет ----
+// сколько осталось до следующего события: роста до полива/урожая, загона/цеха до готовности
+const leftMs = (p) => { const s = PS(p), m = performance.now() - (p.tAt || 0);
+  if (s.st === 'grow' && !s.dry) return Math.max(0, ((s.g < 0.5 ? 0.5 : 1) - s.g) * CROP[s.crop].grow * 60e3 - m);
+  if (s.pen && s.ps === 'fed') return Math.max(0, (1 - (s.pp || 0)) * UNIT[s.pen].time * 60e3 - m);
+  return -1; };
+const clock = (ms) => { if (ms <= 0) return '…'; const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = String(t % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`; };
+// короткий ярлык над участком (без кнопок внизу ярлык подсказывает, что тут дальше)
+function tagText(p) { const s = PS(p);
+  if (p.work) return `⏳ ${Math.min(99, Math.round(p.work.t / WORK[p.work.a] * 100))}%`;
+  const qk = F.queue.findIndex((q) => q.p === p); if (qk >= 0 || F.target?.p === p) return qk >= 0 ? `🕐 очередь ${qk + 1}` : '🚶 иду';
+  if (!s.mine) return buyable(p) ? `🔒${F.v?.me?.land ?? ''}` : '';
+  if (F.crows.some((c) => c.pl === p && c.st === 'peck')) return '🐦 ворона!';
+  if (s.pen) { const U = UNIT[s.pen]; return s.ps === 'fed' ? `${U.prod} ${clock(leftMs(p))}` : s.ps === 'ready' ? `${U.prod} готово` : PLANT[s.pen] ? '⚙ загрузить' : '🌾 покормить'; }
+  if (s.st === 'grow') return s.dry ? '💧 полить' : `${CROP[s.crop].emo} ${clock(leftMs(p))}${s.g < 0.5 ? ' 💧' : ''}`;
+  return { wild: '🌿', cleared: '⛏ / 🐔 / 🏭', plowed: '🌱 сеять', fert: '🌱 сеять', sown: '💧 полить', ripe: '🧺 собрать' }[s.st] || ''; }
+// пункты меню участка: только то, что можно сделать здесь и сейчас
+function menuFor(p) {
+  const s = PS(p), me = F.v?.me || { coins: 0, store: {} }, o = []; let info = '';
+  const add = (emo, name, a, cost, sub) => o.push({ emo, name, a: { i: p.i, ...a }, cost, sub, off: cost > me.coins });
+  if (!s.mine) {
+    if (buyable(p)) { add('🔒', 'купить', { type: 'buy' }, me.land); info = 'Ничья земля рядом с твоей'; }
+    else info = s.o >= 0 ? `Участок фермера ${seatName(s.o)}` : 'Ничья земля. Купить можно рядом со своей';
+  } else if (s.pen) { const U = UNIT[s.pen], pl = PLANT[s.pen]; info = `${U.emo} ${U.name}`;
+    if (s.ps === 'hungry') pl ? add('⚙', 'загрузить', { type: 'feed' }, 0, pl.need) : add('🌾', 'покормить', { type: 'feed' }, 0, 'со склада или за 🪙');
+    else if (s.ps === 'ready') add(U.prod, 'забрать', { type: 'collect' }, 0, U.what);
+    else info += ` · ${pl ? 'делается' : 'растят'} ${U.what} · осталось ${clock(leftMs(p))}`;
+  } else if (s.st === 'wild') { add('🌿', 'расчистить', { type: 'clear' }); info = 'Заросший участок';
+  } else if (s.st === 'cleared') { add('⛏', 'вспахать', { type: 'plow' }, 0, 'под посев');
+    for (const [k, A] of Object.entries(ANIMAL)) add(A.emo, A.name, { type: 'build', kind: k }, A.cost, A.what);
+    for (const [k, A] of Object.entries(PLANT)) add(A.emo, A.name, { type: 'build', kind: k }, A.cost, A.need + ' → ' + A.what);
+  } else if (s.st === 'plowed' || s.st === 'fert') {
+    for (const [k, C] of Object.entries(CROP)) add(C.emo, C.name, { type: 'sow', crop: k }, C.seed, C.grow + ' мин');
+    if (s.st === 'plowed') add('💩', 'удобрить', { type: 'fert' }, me.store.manure >= 1 ? 0 : 3, me.store.manure >= 1 ? 'навоз со склада' : 'урожай ×1.5');
+    info = `Земля ${Math.round((s.fy ?? 1) * 100)}%${s.fert ? ' · удобрено' : ''}`;
+  } else if (s.st === 'sown') add('💧', 'полить', { type: 'water' }, 0, 'чтобы взошло');
+  else if (s.st === 'grow') { const C = CROP[s.crop]; info = `${C.emo} ${C.name}`;
+    if (s.dry) add('💧', 'полить', { type: 'water' }, 0, 'засохло на полпути'); else info += ` · ${clock(leftMs(p))} до ${s.g < 0.5 ? 'полива' : 'урожая'}`; }
+  else if (s.st === 'ripe') add('🧺', 'собрать', { type: 'harvest' }, 0, CROP[s.crop]?.name);
+  return { o, info };
+}
+const menuEl = $('pmenu');
+function openMenu(p) {
+  closeAll(); const { o, info } = menuFor(p); F.menu = p;
+  menuEl.innerHTML = (info ? `<p>${esc(info)}</p>` : '') + (o.length ? `<div class="grid" style="grid-template-columns:repeat(${Math.min(4, o.length)},76px)">${o.map((x, k) => `<button class="paper" data-k="${k}" ${x.off ? 'disabled' : ''}><b>${x.emo}</b><span>${esc(x.name)}</span>${x.cost || x.sub ? `<small>${x.cost ? x.cost + '🪙' : ''}${x.cost && x.sub ? ' · ' : ''}${esc(x.sub || '')}</small>` : ''}</button>`).join('')}</div>` : '');
+  menuEl._o = o; menuEl.classList.add('open'); placeMenu();
+}
+function closeMenu() { F.menu = null; menuEl.classList.remove('open'); }
+function placeMenu() {
+  const p = F.menu; if (!p) return; const r = cv.getBoundingClientRect();
+  tmp.set(p.x, 0.8, p.z - PL.d / 2).project(H.camera);
+  const w = menuEl.offsetWidth, h = menuEl.offsetHeight;
+  let x = r.left + (tmp.x + 1) / 2 * r.width - w / 2, y = r.top + (1 - tmp.y) / 2 * r.height - h - 8;
+  if (y < 6) y = r.top + (1 - tmp.y) / 2 * r.height + 40;          // сверху не влезло — под участком
+  x = Math.max(6, Math.min(innerWidth - w - 6, x)); y = Math.max(6, Math.min(innerHeight - h - 6, y));
+  menuEl.style.left = x + 'px'; menuEl.style.top = y + 'px';
+}
+menuEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+menuEl.addEventListener('click', (e) => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; const x = menuEl._o[+b.dataset.k], p = F.menu; closeMenu();
+  if (p) enqueue(p, x.a); });
+// очередь дел: фермер занят — дело встаёт в очередь, он обойдёт участки по порядку
+F.queue = [];
+const busy = () => !!(F.target?.act || PLOTS.some((q) => q.work));
+function enqueue(p, act) {
+  if (F.queue.some((q) => q.p === p) || p.work || F.target?.p === p) return say('Это дело уже в очереди');
+  if (!busy() && !F.queue.length) { F.target = { x: p.x, z: p.z + PL.d / 2 + 0.8, p, act }; return; }
+  if (F.queue.length >= 8) return say('В очереди уже 8 дел — подожди');
+  F.queue.push({ p, act }); say(`В очереди: ${F.queue.length} · фермер сделает по порядку`);
+}
+function nextInQueue() { if (busy() || !F.queue.length) return; const n = F.queue.shift(); F.target = { x: n.p.x, z: n.p.z + PL.d / 2 + 0.8, p: n.p, act: n.act }; }
+// окна не перекрывают друг друга: открыто только одно
+function closeAll() { closeMenu(); $('panel').classList.remove('open'); $('skins').classList.remove('open'); }
+function start(p, act) {
   const me = F.v?.me; if (!me || me.gone) return showJoin();
-  const a = next(p); if (!a) return say(idleMsg(p));
-  if (a === 'buy' && me.coins < me.land) return say(`Участок стоит ${me.land} 🪙 — не хватает. Банк даст кредит 🏦`);
-  if (a === 'sow') { if (!CROP[F.tool]) return say(UNIT[F.tool] ? 'Строят на расчищенном участке' : 'Выбери внизу семена 🌾🥕🥬🎃'); if (me.coins < CROP[F.tool].seed) return say(`Не хватает 🪙 на семена: ${CROP[F.tool].name}`); }
-  if (a === 'build' && me.coins < UNIT[F.tool].cost) return say(`${UNIT[F.tool].name} стоит ${UNIT[F.tool].cost} 🪙 — банк даст кредит 🏦`);
-  if (a === 'fert' && !(me.store.manure >= 1) && me.coins < 3) return say('Удобрение стоит 3 🪙 (или 💩 со склада)');
-  const act = { type: a, i: p.i }; if (a === 'sow') act.crop = F.tool; if (a === 'build') act.kind = F.tool;
-  p.work = { a, t: 0, tool: F.tool, req: api('act', { a: act }) };
+  if (p.work) return;
+  p.work = { a: act.type, t: 0, act, req: api('act', { a: act }) };
 }
 function okMsg(w, r, p) {
-  const lost = r.lost > 0 ? ` (склад полон — ${r.lost} пропало)` : '';
+  const lost = r.lost > 0 ? ` (склад полон — ${r.lost} пропало)` : '', k = w.act.kind, c = w.act.crop;
   switch (w.a) {
-    case 'buy': return 'Участок твой! Расчисти его';
-    case 'clear': return 'Расчищено. Семена внизу — пахать, животные — строить загон';
-    case 'plow': return 'Вспахано. Можно удобрить 💩 или сразу сеять';
+    case 'buy': return 'Участок твой! Тапни его — расчистить';
+    case 'clear': return 'Расчищено. Тапни: вспахать, загон или цех';
+    case 'plow': return 'Вспахано. Тапни: семена или удобрение';
     case 'fert': return 'Удобрено: урожай будет больше';
-    case 'sow': return `Посеяно: ${CROP[w.tool].name} ${CROP[w.tool].emo}. Теперь полей`;
+    case 'sow': return `Посеяно: ${CROP[c].name} ${CROP[c].emo}. Теперь полей`;
     case 'water': return 'Полито 💧';
-    case 'harvest': return `+${r.got} ${EMO[PS(p).crop] || '🧺'} на склад${lost}. Продать — 📦`;
-    case 'build': return PLANT[w.tool] ? `Готово: ${PLANT[w.tool].name} ${PLANT[w.tool].emo}! Загрузи: ${PLANT[w.tool].need}` : `Построен ${ANIMAL[w.tool].name} ${ANIMAL[w.tool].emo}! Покорми`;
+    case 'harvest': return `+${r.got} на склад${lost}. Продать — 📦`;
+    case 'build': return PLANT[k] ? `Готово: ${PLANT[k].name} ${PLANT[k].emo}! Загрузи: ${PLANT[k].need}` : `Построен ${ANIMAL[k].name} ${ANIMAL[k].emo}! Покорми`;
     case 'feed': return PLANT[PS(p).pen] ? `Загружено — ${PLANT[PS(p).pen].name} работает` : 'Накормлены — корм взят со склада или куплен';
     case 'collect': return PLANT[PS(p).pen] ? `+${r.got} ${PLANT[PS(p).pen].prod} на склад${lost}` : `+${r.got} на склад${lost} и 💩 навоз`;
   } return 'Готово'; }
-// тап: ворона рядом — прогнать; участок — идти туда работать (тап, а не протяжка камеры)
+// тап: ворона рядом — прогнать; участок — меню; пустое место — фермер идёт туда (тап, а не протяжка камеры)
 const ray = new H.THREE.Raycaster(), ground = new H.THREE.Plane(new H.THREE.Vector3(0, 1, 0), 0), hit = new H.THREE.Vector3(), tmp = new H.THREE.Vector3();
 let down = null;
 cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
@@ -532,14 +584,16 @@ cv.addEventListener('pointerup', (e) => { if (!down || moved > 10 || Math.hypot(
   const r = cv.getBoundingClientRect(); tapAt((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1, r); });
 function tapAt(nx, ny, r = cv.getBoundingClientRect()) {
   for (const c of F.crows) { if (c.st === 'flee') continue; tmp.copy(c.h.group.position); tmp.y += 1; tmp.project(H.camera);
-    if (Math.hypot((tmp.x - nx) * r.width / 2, (tmp.y - ny) * r.height / 2) < 46) { c.st = 'flee'; say('Кыш!'); } }
+    if (Math.hypot((tmp.x - nx) * r.width / 2, (tmp.y - ny) * r.height / 2) < 46) { c.st = 'flee'; say('Кыш!'); return; } }
   ray.setFromCamera({ x: nx, y: ny }, H.camera); if (!ray.ray.intersectPlane(ground, hit)) return;
   const p = PLOTS.find((q) => Math.abs(hit.x - q.x) < PL.w / 2 + 0.4 && Math.abs(hit.z - q.z) < PL.d / 2 + 0.4);
-  if (p && p.work) return;
-  for (const q of PLOTS) if (q.work && q !== p && !q.work.fin) { q.work = null; }
-  F.target = p ? { x: p.x, z: p.z + PL.d / 2 + 0.8, p } : { x: hit.x, z: hit.z, p: null };
+  if (p) { if (F.menu === p) return closeMenu(); return openMenu(p); }
+  if (F.menu || $('panel').classList.contains('open') || $('skins').classList.contains('open')) return closeAll();
+  if (F.queue.length) { F.queue = []; say('Очередь дел сброшена'); }
+  F.target = { x: hit.x, z: hit.z, p: null };
 }
-F.tapAt = tapAt; window.__H = H;
+F.tapAt = tapAt; window.__H = H; F.menuFor = menuFor;
+F.choose = (i, k) => { openMenu(PLOTS[i]); menuEl.querySelector(`button[data-k="${k}"]`)?.click(); };
 F.project = (x, y, z) => { tmp.set(x, y, z).project(H.camera); return [tmp.x, tmp.y]; };
 F.heroPos = () => { const q = H.hero.group.position; return [q.x, q.z]; };
 F.look = (x, z, d) => { CAM.x = x; CAM.z = z; if (d) CAM.dist = d; };
@@ -547,24 +601,18 @@ F.api = api;
 $('meBtn')?.addEventListener('pointerdown', (e) => { e.stopPropagation(); const q = H.hero.group.position; CAM.x = q.x + 4; CAM.z = q.z - 6; });
 setTimeout(() => $('hint')?.classList.add('gone'), 9000);
 
-// ---- верхняя плашка и инструменты ----
+// ---- верхняя плашка ----
 function hud() {
   const v = F.v, me = v?.me; if (!me) return;
   $('coins').textContent = me.coins; $('stock').textContent = `${me.used}/${me.cap}`;
   $('place').textContent = `${v.players.findIndex((x) => x.id === me.id) + 1}/${v.players.length}`;
   const owe = me.debt + (me.loan?.left || 0); $('owe').style.display = owe ? '' : 'none'; $('owev').textContent = owe;
+  $('handOn').style.display = me.hand ? '' : 'none';
 }
-const toolUI = () => { for (const b of document.querySelectorAll('#bar button')) b.classList.toggle('on', b.dataset.s === F.tool); };
-const toolUI2 = () => { $('plantBtn').classList.toggle('on', !!PLANT[F.tool]); };
-for (const b of document.querySelectorAll('[data-s]')) b.addEventListener('pointerdown', (e) => { e.stopPropagation(); F.tool = b.dataset.s; toolUI(); toolUI2(); $('plants').classList.remove('open');
-  if (b.dataset.s === 'fert') say('💩 Удобрение: тапни вспаханный участок. Навоз со склада бесплатно, иначе 3 🪙');
-  if (PLANT[b.dataset.s]) say(`${PLANT[b.dataset.s].name}: строится на расчищенном участке, загружается ${PLANT[b.dataset.s].need}`); });
-$('plantBtn').addEventListener('pointerdown', (e) => { e.stopPropagation(); $('plants').classList.toggle('open'); });
-toolUI();
 
 // ---- окно: склад и рынок, банк, рейтинг, новости ----
 let tab = 'store';
-const openPanel = (t) => { tab = t; $('panel').classList.add('open'); renderPanel(); };
+const openPanel = (t) => { const same = $('panel').classList.contains('open') && tab === t; closeAll(); if (same) return; tab = t; $('panel').classList.add('open'); renderPanel(); };
 for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('pointerdown', (e) => { e.stopPropagation(); openPanel(b.dataset.open); });
 $('panel').addEventListener('pointerdown', (e) => e.stopPropagation());
 $('panel').addEventListener('click', async (e) => {
@@ -578,6 +626,8 @@ $('panel').addEventListener('click', async (e) => {
     else if (a.type === 'loan') say(`Банк выдал ${a.amount} 🪙. Вернуть за 3 суток`);
     else if (a.type === 'repay') say(`Вернул банку ${r.pay} 🪙`);
     else if (a.type === 'barn') say('Амбар больше: +40 мест');
+    else if (a.type === 'hire') say('👨‍🌾 Батрак нанят: уход за фермой на нём');
+    else if (a.type === 'fire') say('Батрак уволен');
     renderPanel(); }
 });
 const btn = (label, a, off) => `<button class="paper sm" ${off ? 'disabled' : ''} data-a='${esc(JSON.stringify(a))}'>${label}</button>`;
@@ -587,9 +637,9 @@ function renderPanel() {
   const since = performance.now() - F.vAt; let h = '';
   if (tab === 'store') {
     h += `<p>Склад: <b>${me.used}/${me.cap}</b> мест ${btn(`Амбар +40 — ${60 * (me.barn + 1)} 🪙`, { type: 'barn' }, me.coins < 60 * (me.barn + 1))}</p>`;
-    h += '<table><tr><th></th><th>есть</th><th>цена</th><th></th></tr>';
-    for (const [k, m] of Object.entries(v.market)) { const n = me.store[k] || 0, tr = m.price >= m.base * 1.05 ? '<i class="up">▲</i>' : m.price <= m.base * 0.95 ? '<i class="dn">▼</i>' : '';
-      h += `<tr><td>${EMO[k]} ${m.name}<small>${SPOIL[k]}</small></td><td>${n ? n : '—'}</td><td>${m.price} ${tr}</td><td>${btn('продать 1', { type: 'sell', item: k, n: 1 }, n < 1)}${btn('всё', { type: 'sell', item: k, n: Math.floor(n) }, n < 1)}</td></tr>`; }
+    h += '<table><tr><th></th><th>есть</th><th>цена</th><th>продать</th></tr>';
+    for (const [k, m] of Object.entries(v.market).sort((a, b) => (me.store[b[0]] ? 1 : 0) - (me.store[a[0]] ? 1 : 0))) { const n = me.store[k] || 0, tr = m.price >= m.base * 1.05 ? '<i class="up">▲</i>' : m.price <= m.base * 0.95 ? '<i class="dn">▼</i>' : '';
+      h += `<tr><td>${EMO[k]} ${m.name}<small>${SPOIL[k]}</small></td><td>${n ? n : '—'}</td><td>${m.price} ${tr}</td><td>${btn('−1', { type: 'sell', item: k, n: 1 }, n < 1)}${btn('всё', { type: 'sell', item: k, n: Math.floor(n) }, n < 1)}</td></tr>`; }
     h += '</table>';
     h += `<p>${btn(`Купить 5 🌾 на корм — ${Math.ceil(v.market.wheat.buy * 5)} 🪙`, { type: 'buyItem', item: 'wheat', n: 5 }, me.coins < v.market.wheat.buy * 5)}</p>`;
     h += '<p class="note">Цены ставит государство. Когда все продают одно и то же, цена падает, потом сама восстанавливается. Спрос меняется каждый час. Животные едят 🌾🥬🥕 со склада, иначе корм покупается. Переработка дороже сырья: 🌀 мельница 4 🌾 → 2 🛍 мука, 🍞 пекарня 2 🛍 + 2 🥚 → 3 хлеба, 🧀 сыроварня 4 🥛 → 2 сыра, 🧵 прядильня 3 🧶 → 2 пряжи (кнопка 🏭 внизу).</p>';
@@ -601,6 +651,8 @@ function renderPanel() {
     h += left ? `<p>Кредит: <b>${left} 🪙</b>, вернуть через <b>${fmt(me.loan.due - (v.now + since))}</b></p>` : '<p>Кредита нет</p>';
     h += `<p>Банк даст ещё: <b>${room} 🪙</b></p><p>${[50, 150, 400].map((x) => btn(`Взять ${x}`, { type: 'loan', amount: x }, x > room)).join('')}</p>`;
     if (left) h += `<p>${btn('Вернуть 50', { type: 'repay', amount: 50 }, me.coins < 1)}${btn(`Вернуть всё (${left})`, { type: 'repay', amount: left }, me.coins < 1)}</p>`;
+    h += `<p><b>👨‍🌾 Батрак</b> — поливает, собирает урожай и продукцию, кормит животных и загружает цеха, даже когда тебя нет. Сеет и строит — ты. Зарплата ${me.wage} 🪙 в сутки, нечем платить — уйдёт.</p>`;
+    h += me.hand ? `<p>Работает · сделал дел: <b>${me.handDone}</b> ${btn('Уволить', { type: 'fire' })}</p>` : `<p>${btn(`Нанять — ${me.wage} 🪙`, { type: 'hire' }, me.coins < me.wage)}</p>`;
     h += '<p class="note">Кредит: 10% в сутки, срок 3 суток. Просрочка больше суток или долги больше всего имущества — банкротство: ферму забирает государство, и ты выбываешь из комнаты.</p>';
   } else if (tab === 'top') {
     h += `<p>Сезон ${v.season.n} · до конца <b>${fmt(v.season.left - since)}</b>. Топ-3 недели получают репутацию.</p><table>`;
@@ -640,11 +692,7 @@ function updateTags() {
     if (tmp.z > 1 || Math.abs(tmp.x) > 1.05 || Math.abs(tmp.y) > 1.05) { el.style.display = 'none'; return; }
     let t, own = false;
     if (!s.mine && !buy) { own = true; t = seatName(s.o).replace(/^Бот /, '').slice(0, 1); }
-    else if (p.work) t = `⏳ ${Math.min(99, Math.round(p.work.t / WORK[p.work.a] * 100))}%`;
-    else if (F.crows.some((c) => c.pl === p && c.st === 'peck')) t = '🐦 ворона!';
-    else if (s.pen && s.ps === 'fed') t = `${UNIT[s.pen].prod} ${Math.round(est(p) * 100)}%`;
-    else if (s.st === 'grow' && !s.dry) t = `${CROP[s.crop].emo} ${Math.round(est(p) * 100)}%`;
-    else { const a = next(p); t = a ? LABEL[a](p) : ''; }
+    else t = tagText(p);
     el.style.display = t ? 'block' : 'none'; if (el.textContent !== t) el.textContent = t; el.classList.toggle('mine', !!s.mine); el.classList.toggle('own', own);
     el.style.background = own ? (F.v.seats[s.o]?.color || '#888') : '';
     el.style.left = (r.left + (tmp.x + 1) / 2 * r.width) + 'px'; el.style.top = (r.top + (1 - tmp.y) / 2 * r.height) + 'px'; });
@@ -654,7 +702,7 @@ H.onStep((t, dt) => {
   if (F.target && H.hero) { const q = H.hero.group.position, dx = F.target.x - q.x, dz = F.target.z - q.z, d = Math.hypot(dx, dz);
     F.target.tries = (F.target.tries || 0) + dt;
     if (d > 1.0 && F.target.tries < 25 && !(d < 1.8 && F.target.tries > 3)) window.__papercraft.steer(dx, dz);
-    else { window.__papercraft.steer(null); if (F.target.p && d < 3) start(F.target.p); F.target = null; } }
+    else { window.__papercraft.steer(null); if (F.target.p && F.target.act && d < 3) start(F.target.p, F.target.act); F.target = null; } }
   let working = false;
   for (const p of PLOTS) if (p.work) { working = true; p.work.t += dt;
     if (p.work.t >= WORK[p.work.a] && !p.work.fin) { const w = p.work; w.fin = true;
@@ -677,7 +725,11 @@ H.onStep((t, dt) => {
     else { g.x += 11 * dt; g.z -= 7 * dt; c.y += 6 * dt; }
     g.y = c.y; }
   for (const c of F.crows.filter((c) => c.st === 'flee' && c.y > 12)) { drop(c.h); F.crows.splice(F.crows.indexOf(c), 1); }
-  updateTags();
+  nextInQueue(); updateTags(); placeMenu();
+  // раз в секунду: обновить строку меню; таймер своего участка дошёл до нуля — спросить сервер сразу, не ждать опроса
+  F.sec = (F.sec || 0) + dt; if (F.sec >= 1) { F.sec = 0;
+    if (F.menu) { const pe = menuEl.querySelector('p'), inf = menuFor(F.menu).info; if (pe && inf) pe.textContent = inf; }
+    if (F.v?.me && performance.now() - F.vAt > 2500 && PLOTS.some((p) => PS(p).mine && leftMs(p) === 0)) api('state'); }
 });
 
 // ---- 10. скины ----
@@ -700,5 +752,5 @@ const skinBox = $('skins');
 function skinUI() { for (const b of skinBox.querySelectorAll('button')) b.classList.toggle('on', b.dataset.k === F.skin); }
 for (const [k, s] of Object.entries(SKINS)) { const b = document.createElement('button'); b.className = 'paper'; b.dataset.k = k; b.textContent = s.name;
   b.addEventListener('pointerdown', (e) => { e.stopPropagation(); setSkin(k); skinBox.classList.remove('open'); }); skinBox.appendChild(b); }
-$('skinBtn').addEventListener('pointerdown', (e) => { e.stopPropagation(); skinBox.classList.toggle('open'); });
+$('skinBtn').addEventListener('pointerdown', (e) => { e.stopPropagation(); const was = skinBox.classList.contains('open'); closeAll(); if (!was) skinBox.classList.add('open'); });
 skinUI();

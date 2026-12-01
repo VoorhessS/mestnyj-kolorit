@@ -71,12 +71,32 @@
   #plants button { border: 0; padding: 7px 12px; font: 800 15px/1.1 'Segoe UI', Rubik, system-ui, sans-serif; text-align: left; cursor: pointer; }
   #plants button small { display: block; font-size: 11px; color: #8a5a2a; margin-top: 2px; }
   #plants button.on { background: #ffe19a; }
+  /* 0.10: компактный интерфейс — кнопки мельче, окно сбоку, меню участка вместо нижней панели */
+  #hud { left: calc(52px + env(safe-area-inset-left)) !important; transform: rotate(-1deg) !important; padding: 6px 12px !important; font-size: 14px !important; } #hud b { font-size: 16px !important; }
+  #fsBtn, #meBtn, #skinBtn, #menu button { padding: 5px 7px !important; font-size: 15px !important; }
+  #fsBtn { top: calc(8px + env(safe-area-inset-top)) !important; } #meBtn { top: calc(46px + env(safe-area-inset-top)) !important; }
+  #menu { top: calc(84px + env(safe-area-inset-top)) !important; gap: 6px !important; }
+  #skinBtn { top: calc(8px + env(safe-area-inset-top)) !important; } #skins { top: calc(46px + env(safe-area-inset-top)) !important; } #skins button { padding: 6px 10px !important; font-size: 13px !important; }
+  #toast { bottom: calc(14px + env(safe-area-inset-bottom)) !important; font-size: 13px !important; padding: 7px 11px !important; }
+  #panel { left: auto !important; right: calc(8px + env(safe-area-inset-right)) !important; transform: none !important; width: min(330px, 42vw) !important; font-size: 12px !important; padding: 6px 8px !important; }
+  #panel .tabs button { padding: 4px 6px !important; font-size: 12px !important; }
+  #pbody .sm { padding: 3px 6px !important; font-size: 11.5px !important; } #pbody td, #pbody th { padding: 3px 3px !important; } #pbody p { margin: 4px 0 !important; }
+  #panel .tabs { flex-wrap: nowrap !important; gap: 4px !important; } #panel .tabs button { white-space: nowrap; }
+  #pmenu { position: fixed; z-index: 25; display: none; padding: 6px; max-width: min(330px, 92vw); font-size: 12px; }
+  #pmenu.open { display: block; }
+  #pmenu p { margin: 1px 3px 5px; font-size: 12px; font-weight: 700; color: #6a4a2a; }
+  #pmenu p:last-child { margin-bottom: 1px; }
+  #pmenu .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 5px; }
+  #pmenu button { border: 0; padding: 4px 4px 3px; cursor: pointer; text-align: center; font: 700 11px/1.15 'Segoe UI', Rubik, system-ui, sans-serif; background: #fff4c8; }
+  #pmenu button b { display: block; font-size: 19px; line-height: 1.1; }
+  #pmenu button small { display: block; font-size: 9.5px; color: #8a5a2a; font-weight: 600; }
+  #pmenu button:disabled { opacity: .45; }
 </style>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "papercraft/": "./" } }</script>
 </head>
 <body>
-<div id="hud" class="paper">🪙 <b id="coins">…</b> &nbsp;·&nbsp; 📦 <b id="stock">…</b> &nbsp;·&nbsp; 🏆 <b id="place">…</b><span id="owe" style="display:none"> &nbsp;·&nbsp; 🏦 −<b id="owev">0</b></span></div>
-<div class="hint" id="hint">тапни участок — фермер сделает следующий шаг · внизу семена, удобрение и загоны<br>урожай едет на склад 📦, там же рынок · 🏦 банк · 🏆 рейтинг комнаты</div>
+<div id="hud" class="paper">🪙 <b id="coins">…</b> &nbsp;·&nbsp; 📦 <b id="stock">…</b> &nbsp;·&nbsp; 🏆 <b id="place">…</b><span id="handOn" style="display:none"> &nbsp;·&nbsp; 👨‍🌾</span><span id="owe" style="display:none"> &nbsp;·&nbsp; 🏦 −<b id="owev">0</b></span></div>
+<div class="hint" id="hint">тапни участок — меню, что там можно сделать · тяни — карта · щипок — ближе/дальше<br>урожай едет на склад 📦, там же рынок · 🏦 банк · 🏆 рейтинг комнаты</div>
 <div id="toast" class="paper"></div>
 <button id="fsBtn" class="paper" title="На весь экран">⛶</button>
 <div id="turn"><div class="ph">📱</div>Поверни телефон боком —<br>ферма только в альбомном виде</div>
@@ -84,21 +104,9 @@
 <button id="skinBtn" class="paper" title="Скины">🎨</button>
 <div id="skins"></div>
 <div id="menu"><button class="paper" data-open="store" title="Склад и рынок">📦</button><button class="paper" data-open="bank" title="Банк">🏦</button><button class="paper" data-open="top" title="Рейтинг">🏆</button></div>
-<div id="panel" class="paper"><div class="tabs"><button class="paper" data-t="store">📦 Склад</button><button class="paper" data-t="bank">🏦 Банк</button><button class="paper" data-t="top">🏆 Рейтинг</button><button class="paper" data-t="news">📰 Новости</button><button class="paper x">✕</button></div><div id="pbody"></div></div>
+<div id="panel" class="paper"><div class="tabs"><button class="paper" data-t="store">📦 Склад</button><button class="paper" data-t="bank">🏦 Банк</button><button class="paper" data-t="top">🏆 Топ</button><button class="paper" data-t="news">📰</button><button class="paper x">✕</button></div><div id="pbody"></div></div>
 <div id="join"><div class="card paper"><h2>Бумажная ферма · онлайн</h2><p id="jmsg"></p><input id="jname" maxlength="16" placeholder="Как тебя зовут?" autocomplete="off"><button id="jgo" class="paper">Войти в комнату</button></div></div>
-<div id="bar">
-  <button class="paper" data-s="wheat">🌾<small>1</small></button>
-  <button class="paper" data-s="carrot">🥕<small>1</small></button>
-  <button class="paper" data-s="cabbage">🥬<small>2</small></button>
-  <button class="paper" data-s="pumpkin">🎃<small>4</small></button>
-  <button class="paper" data-s="fert">💩<small>3</small></button>
-  <i class="sep"></i>
-  <button class="paper" data-s="chicken">🐔<small>40</small></button>
-  <button class="paper" data-s="sheep">🐑<small>70</small></button>
-  <button class="paper" data-s="cow">🐄<small>110</small></button>
-  <button class="paper" id="plantBtn">🏭<small>80+</small></button>
-</div>
-<div id="plants"><button class="paper" data-s="mill">🌀 мельница<small>80 · 🌾→мука</small></button><button class="paper" data-s="bakery">🍞 пекарня<small>120 · мука+🥚→хлеб</small></button><button class="paper" data-s="dairy">🧀 сыроварня<small>100 · 🥛→сыр</small></button><button class="paper" data-s="spinning">🧵 прядильня<small>90 · 🧶→пряжа</small></button></div>
+<div id="pmenu" class="paper"></div>
 <!-- Бумажная ферма: движок papercraft (MIT, xikhar/papercraft) — harness.js, lib/, examples/; ферма — scene.js, раздел 7 -->
 <script>
   // на весь экран + альбомная ориентация там, где браузер это умеет (Android); на iPhone — «На экран Домой»
