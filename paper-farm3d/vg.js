@@ -11,7 +11,7 @@ export const VG = {
 
 // вариант кисти: ?brush=big|small (размер мазка), ?tone=bright|calm (насыщенность) — для сравнения
 const Q = new URLSearchParams(location.search);
-export const OPT = { size: { big: 1.6, small: 0.6 }[Q.get('brush')] || 1, tone: Q.get('tone') || '' };
+export const OPT = { size: { big: 1.6, small: 0.6, mid: 1 }[Q.get('brush')] || (Q.has('vgdemo') ? 1 : 0.6), tone: Q.get('tone') || '' };   // выбор друга: мелкие мазки
 
 // поля направлений: угол мазка в точке (x, y)
 export const flow = {
@@ -69,4 +69,27 @@ export function groundStrokes({ g, X, Z, ppu, rnd }, { x0, x1, z0, z1, colors, f
     pass(c, width, 0, 0, alpha);
   });
   g.restore();
+}
+
+// «импасто» поверх ЛЮБОЙ готовой печати: мазки цвета того места, где лежат (светлее/темнее, изредка с синим или жёлтым
+// отблеском), с тенью — так фермер, вороны и урожай из обычных деталей становятся «ван Гогом», не теряя рисунка
+export function impasto(P, { len: len0 = 0.2, width: width0 = 0.055, density = 1.3, flow: fl = flow.wave(4, 0.7), vary = 0.16, accent = 0.1, shadow = true } = {}) {
+  const g = P.g, W = g.canvas.width, Hh = g.canvas.height, b = P.box, k = W / b.w, r = P.r;
+  const d = g.getImageData(0, 0, W, Hh).data;
+  const len = len0 * OPT.size ** 0.7, width = width0 * OPT.size ** 0.5;
+  const n = Math.round(b.w * b.h / (len * width) * 0.8 * density), out = [];
+  const ACC = [[39, 70, 160], [242, 194, 48], [47, 138, 90]];
+  for (let i = 0; i < n; i++) {
+    const x = b.x0 + r() * b.w, y = b.y0 + r() * b.h, px = Math.min(W - 1, Math.floor((x - b.x0) * k)), py = Math.min(Hh - 1, Math.floor((b.y1 - y) * k)), o = (py * W + px) * 4;
+    if (d[o + 3] < 128) continue;
+    let R = d[o], G = d[o + 1], B = d[o + 2]; const f = 1 + (r() - 0.5) * 2 * vary;
+    if (r() < accent) { const A = ACC[Math.floor(r() * 3)]; R = R * 0.7 + A[0] * 0.3; G = G * 0.7 + A[1] * 0.3; B = B * 0.7 + A[2] * 0.3; }
+    out.push([x, y, fl(x, y) + (r() - 0.5) * 0.6, len * (0.6 + r() * 0.8), (r() - 0.5) * 0.7, `rgb(${Math.min(255, R * f) | 0},${Math.min(255, G * f) | 0},${Math.min(255, B * f) | 0})`]);
+  }
+  P.draw((gg) => {
+    gg.lineCap = 'round';
+    const line = ([x, y, a, L, cu], ox = 0, oy = 0) => { const dx = Math.cos(a) * L / 2, dy = Math.sin(a) * L / 2; gg.beginPath(); gg.moveTo(x - dx + ox, y - dy + oy); gg.quadraticCurveTo(x - dy * cu * 2 + ox, y + dx * cu * 2 + oy, x + dx + ox, y + dy + oy); gg.stroke(); };
+    if (shadow) { gg.strokeStyle = 'rgba(20,24,70,0.28)'; gg.lineWidth = width * 1.1; for (const s of out) line(s, width * 0.35, -width * 0.45); }
+    gg.lineWidth = width; for (const s of out) { gg.strokeStyle = s[5]; line(s); }
+  });
 }
