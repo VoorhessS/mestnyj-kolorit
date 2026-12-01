@@ -66,6 +66,11 @@
   #join p { font-size: 14px; font-weight: 600; line-height: 1.35; margin: 0 0 10px; }
   #join input { -webkit-user-select: text; user-select: text; font: 700 17px system-ui, sans-serif; padding: 8px 10px; width: 70%; border: 1px solid #b89a6a; border-radius: 3px; background: #fffaf0; }
   #join button { border: 0; margin-left: 6px; padding: 9px 12px; font-size: 16px; cursor: pointer; background: #ffe19a; }
+  #plants { position: fixed; z-index: 13; right: calc(12px + env(safe-area-inset-right)); bottom: calc(76px + env(safe-area-inset-bottom)); display: none; flex-direction: column; gap: 6px; }
+  #plants.open { display: flex; }
+  #plants button { border: 0; padding: 7px 12px; font: 800 15px/1.1 'Segoe UI', Rubik, system-ui, sans-serif; text-align: left; cursor: pointer; }
+  #plants button small { display: block; font-size: 11px; color: #8a5a2a; margin-top: 2px; }
+  #plants button.on { background: #ffe19a; }
 </style>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "papercraft/": "./" } }</script>
 </head>
@@ -91,7 +96,9 @@
   <button class="paper" data-s="chicken">🐔<small>40</small></button>
   <button class="paper" data-s="sheep">🐑<small>70</small></button>
   <button class="paper" data-s="cow">🐄<small>110</small></button>
+  <button class="paper" id="plantBtn">🏭<small>80+</small></button>
 </div>
+<div id="plants"><button class="paper" data-s="mill">🌀 мельница<small>80 · 🌾→мука</small></button><button class="paper" data-s="bakery">🍞 пекарня<small>120 · мука+🥚→хлеб</small></button><button class="paper" data-s="dairy">🧀 сыроварня<small>100 · 🥛→сыр</small></button><button class="paper" data-s="spinning">🧵 прядильня<small>90 · 🧶→пряжа</small></button></div>
 <!-- Бумажная ферма: движок papercraft (MIT, xikhar/papercraft) — harness.js, lib/, examples/; ферма — scene.js, раздел 7 -->
 <script>
   // на весь экран + альбомная ориентация там, где браузер это умеет (Android); на iPhone — «На экран Домой»

@@ -1,4 +1,4 @@
-// Бумажная ферма 0.8 онлайн (стиль ван Гога): комната на 6 фермеров, мир и экономика на сервере (server/), карта на 100 участков.
+// Бумажная ферма 0.9 онлайн (стиль ван Гога): комната на 6 фермеров, мир и экономика на сервере (server/), карта на 100 участков.
 // Движок papercraft (MIT): harness.js, lib/. Стиль: vg.js. Одинаковые фигурки печатаются один раз (materials) и копируются.
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard } from 'papercraft/lib/paperkit-3d.js';
@@ -379,8 +379,16 @@ const ANIMAL = {
   sheep: { name: 'овчарня', emo: '🐑', cost: 70, n: 3, time: 14, prod: '🧶', what: 'шерсть', scale: 1.6, sp: 0.8 },
   cow: { name: 'коровник', emo: '🐄', cost: 110, n: 2, time: 20, prod: '🥛', what: 'молоко', scale: 1.5, sp: 0.5 },
 };
-const EMO = { wheat: '🌾', carrot: '🥕', cabbage: '🥬', pumpkin: '🎃', egg: '🥚', wool: '🧶', milk: '🥛', manure: '💩' };
-const SPOIL = { milk: 'портится за пару часов', egg: 'портятся за полдня', cabbage: 'портится за полдня', carrot: 'портится за полдня', pumpkin: 'лежит сутки', wheat: 'лежит долго', wool: 'не портится', manure: 'удобрение, не портится' };
+// переработка: загрузил сырьё со склада — через time минут забираешь товар дороже сырья
+const PLANT = {
+  mill: { name: 'мельница', emo: '🌀', cost: 80, time: 6, prod: '🛍', what: 'мука', need: '4 🌾', wall: VG.cream, wallC: [VG.cream, VG.white, VG.lemon, '#e9d39a'], roof: VG.ultra, roofC: [VG.ultra, VG.cobalt, VG.night, VG.sky], sym: VG.umber },
+  bakery: { name: 'пекарня', emo: '🍞', cost: 120, time: 10, prod: '🍞', what: 'хлеб', need: '2 🛍 + 2 🥚', wall: VG.orange, wallC: [VG.orange, VG.ochre, VG.chrome, VG.lemon], roof: VG.rust, roofC: [VG.rust, '#8a3a1e', VG.orange, VG.umber], sym: VG.lemon, chimney: true },
+  dairy: { name: 'сыроварня', emo: '🧀', cost: 100, time: 15, prod: '🧀', what: 'сыр', need: '4 🥛', wall: VG.white, wallC: [VG.white, VG.ice, VG.cream, VG.sky], roof: VG.cobalt, roofC: [VG.cobalt, VG.ultra, VG.sky, VG.ice], sym: VG.chrome, chimney: true },
+  spinning: { name: 'прядильня', emo: '🧵', cost: 90, time: 12, prod: '🧵', what: 'пряжа', need: '3 🧶', wall: VG.lilac, wallC: [VG.lilac, VG.violet, VG.cream, VG.sky], roof: VG.violet, roofC: [VG.violet, VG.night, VG.ultra, VG.lilac], sym: VG.cream },
+};
+const UNIT = { ...ANIMAL, ...PLANT };
+const EMO = { wheat: '🌾', carrot: '🥕', cabbage: '🥬', pumpkin: '🎃', egg: '🥚', wool: '🧶', milk: '🥛', manure: '💩', flour: '🛍', bread: '🍞', cheese: '🧀', yarn: '🧵' };
+const SPOIL = { milk: 'портится за пару часов', egg: 'портятся за полдня', cabbage: 'портится за полдня', carrot: 'портится за полдня', pumpkin: 'лежит сутки', wheat: 'лежит долго', wool: 'не портится', manure: 'удобрение, не портится', flour: 'лежит долго', bread: 'черствеет за полдня', cheese: 'лежит долго', yarn: 'не портится' };
 const WORK = { buy: 0.3, clear: 2.5, plow: 3, fert: 1.5, sow: 2, water: 1.5, harvest: 2, build: 4, feed: 1.5, collect: 1.5 };
 const F = window.__farm = { tool: 'carrot', crows: [], plots: PLOTS, target: null, skin: 'day', cam: CAM, v: null, vAt: 0, placed: false };
 const $ = (id) => document.getElementById(id);
@@ -428,15 +436,34 @@ function buildPen(p, kind, few) {
   p.pen = { kind, ps: 'hungry', hs, animals };
 }
 function removePen(p) { if (!p.pen) return; p.pen.hs.forEach(drop); p.pen.animals.forEach((a) => drop(a.h)); p.pen = null; }
+// цех: объёмный домик-складушка своего цвета, печатается один раз на вид и дальше копируется
+const PLANT_BASE = {};
+const plantFront = (w, H0, L, kind) => (P) => { P.fill(L.wall); strokes(P, { colors: L.wallC, flow: flow.wave(2, 0.5), len: 0.4, width: 0.11, density: 1.3 });
+  P.layer((g) => { D.rect(g, -0.5, 0, 1.0, H0 * 0.55); }, VG.umber, { depth: 0.9 });
+  P.layer((g) => { const y = H0 * 0.78;
+    if (kind === 'mill') for (let k = 0; k < 4; k++) { g.save(); g.translate(0, y); g.rotate(k * Math.PI / 2 + 0.4); D.rect(g, -0.14, 0, 0.28, H0 * 0.42); g.restore(); }
+    else if (kind === 'bakery') D.ell(g, 0, y, 0.7, 0.45);
+    else if (kind === 'dairy') { D.ell(g, -w * 0.28, y - 0.2, 0.42, 0.42); D.ell(g, w * 0.28, y - 0.2, 0.42, 0.42); }
+    else for (let k = 0; k < 3; k++) D.rect(g, -w * 0.32, y - 0.5 + k * 0.42, w * 0.64, 0.14); }, L.sym, { depth: 0.6 });
+  outline(P); };
+const plantSide = (L) => (P) => { P.fill(L.wall); strokes(P, { colors: L.wallC, flow: flow.wave(2, 0.5), len: 0.4, width: 0.11, density: 1.3 }); outline(P); };
+const plantRoof = (L) => (P) => { P.fill(L.roof); strokes(P, { colors: L.roofC, flow: flow.slope(0.15), len: 0.5, width: 0.13, density: 1.5, curl: 0.3 }); outline(P); };
+function buildPlant(p, kind) {
+  const L = PLANT[kind], w = 4.4, d = 3.2, wallH = 2.6, roofH = 1.6;
+  if (!PLANT_BASE[kind]) PLANT_BASE[kind] = boxHouse({ w, d, wallH, roofH, seed: 90 + kind.length, paper: H.paper, chimney: !!L.chimney, colors: { wall: L.wall, roof: L.roof, window: VG.lemon, door: VG.umber, ink: VG.ink },
+    paints: { front: plantFront(w, wallH, L, kind), gable: plantSide(L), roof: plantRoof(L), chimney: (P) => { P.fill(VG.rust); strokes(P, { colors: [VG.rust, VG.orange, VG.umber], flow: flow.flame(1), len: 0.2, width: 0.07 }); outline(P); } } });
+  const h = H.popup(null, null, { node: PLANT_BASE[kind].clone(), height: wallH + roofH, x: p.x, z: p.z - 0.3, yaw: 0.25 }); H.fold(h, true, 0.1);
+  p.pen = { kind, ps: 'hungry', hs: [h], animals: [] };
+}
 function syncPlot(p) {
   if (p.work) return;              // фермер ещё работает тут — покажем, когда закончит
   const s = PS(p); p.tAt = performance.now();
-  const soil = s.pen ? 'pasture' : ({ wild: null, cleared: 'cleared', plowed: 'plowed', fert: 'fert', sown: 'sown', grow: s.dry ? 'sown' : 'wet', ripe: 'plowed' })[s.st] ?? null;
+  const soil = s.pen ? (PLANT[s.pen] ? 'cleared' : 'pasture') : ({ wild: null, cleared: 'cleared', plowed: 'plowed', fert: 'fert', sown: 'sown', grow: s.dry ? 'sown' : 'wet', ripe: 'plowed' })[s.st] ?? null;
   const items = s.pen ? 'pen:' + s.pen : s.st === 'grow' ? 'sprout' : s.st === 'ripe' ? 'crop:' + s.crop : '', few = !s.mine;
   if (p.vSoil !== soil) { setSoil(p, soil); p.vSoil = soil; }
   if (p.vItems !== items || p.vFew !== few) {
     clearCrop(p); removePen(p);
-    if (items === 'sprout') p.hs = rows(p, 'sprout', few); else if (s.st === 'ripe') p.hs = rows(p, s.crop, few); else if (s.pen) buildPen(p, s.pen, few);
+    if (items === 'sprout') p.hs = rows(p, 'sprout', few); else if (s.st === 'ripe') p.hs = rows(p, s.crop, few); else if (PLANT[s.pen]) buildPlant(p, s.pen); else if (s.pen) buildPen(p, s.pen, few);
     p.vItems = items; p.vFew = few;
   }
   if (p.pen) p.pen.ps = s.ps;
@@ -454,7 +481,7 @@ function applyView(v) {
 // оценка роста между опросами сервера (сервер — главный, клиент только тянет проценты)
 const est = (p) => { const s = PS(p), m = (performance.now() - (p.tAt || 0)) / 60e3;
   if (s.st === 'grow') return s.dry ? s.g : Math.min((s.g < 0.5 ? 0.5 : 1) - 0.01, s.g + m / CROP[s.crop].grow);
-  if (s.ps === 'fed') return Math.min(0.99, (s.pp || 0) + m / ANIMAL[s.pen].time);
+  if (s.ps === 'fed') return Math.min(0.99, (s.pp || 0) + m / UNIT[s.pen].time);
   return 0; };
 
 // ---- действия: фермер подходит, работает, сервер проверяет и записывает ----
@@ -462,13 +489,14 @@ const next = (p) => { const s = PS(p);
   if (!s.mine) return buyable(p) ? 'buy' : null;
   if (s.pen) return s.ps === 'hungry' ? 'feed' : s.ps === 'ready' ? 'collect' : null;
   if (s.st === 'wild') return 'clear';
-  if (s.st === 'cleared') return ANIMAL[F.tool] ? 'build' : 'plow';
+  if (s.st === 'cleared') return UNIT[F.tool] ? 'build' : 'plow';
   if (s.st === 'plowed') return F.tool === 'fert' ? 'fert' : 'sow';
   return { fert: 'sow', sown: 'water', grow: s.dry ? 'water' : null, ripe: 'harvest' }[s.st] || null; };
 const LABEL = { buy: () => `🔒 ${F.v?.me?.land ?? '?'}🪙`, clear: () => '🌿 чистить', plow: () => '⛏ пахать', fert: () => '💩 удобрить', sow: () => '🌱 сеять', water: () => '💧 полить', harvest: () => '🧺 собрать',
-  build: () => `${ANIMAL[F.tool].emo} строить`, feed: () => '🌾 кормить', collect: (p) => `${ANIMAL[PS(p).pen].prod} собрать` };
+  build: () => `${UNIT[F.tool].emo} строить`, feed: (p) => (PLANT[PS(p).pen] ? `⚙ ${PLANT[PS(p).pen].need}` : '🌾 кормить'), collect: (p) => `${UNIT[PS(p).pen].prod} забрать` };
 function idleMsg(p) { const s = PS(p);
   if (!s.mine) return s.o >= 0 ? `Участок фермера ${seatName(s.o)}` : 'Ничья земля. Покупать можно рядом со своей';
+  if (PLANT[s.pen]) return `${PLANT[s.pen].name}: делается ${PLANT[s.pen].what}… ${Math.round(est(p) * 100)}%`;
   if (s.pen) return `${ANIMAL[s.pen].emo} едят и растят ${ANIMAL[s.pen].what}… ${Math.round(est(p) * 100)}%`;
   if (s.st === 'grow') return `${CROP[s.crop].emo} растёт… ${Math.round(est(p) * 100)}%`;
   return 'Тут пока нечего делать'; }
@@ -476,8 +504,8 @@ function start(p) {
   const me = F.v?.me; if (!me || me.gone) return showJoin();
   const a = next(p); if (!a) return say(idleMsg(p));
   if (a === 'buy' && me.coins < me.land) return say(`Участок стоит ${me.land} 🪙 — не хватает. Банк даст кредит 🏦`);
-  if (a === 'sow') { if (!CROP[F.tool]) return say(ANIMAL[F.tool] ? 'Загон строят на расчищенном участке' : 'Выбери внизу семена 🌾🥕🥬🎃'); if (me.coins < CROP[F.tool].seed) return say(`Не хватает 🪙 на семена: ${CROP[F.tool].name}`); }
-  if (a === 'build' && me.coins < ANIMAL[F.tool].cost) return say(`${ANIMAL[F.tool].name} стоит ${ANIMAL[F.tool].cost} 🪙 — банк даст кредит 🏦`);
+  if (a === 'sow') { if (!CROP[F.tool]) return say(UNIT[F.tool] ? 'Строят на расчищенном участке' : 'Выбери внизу семена 🌾🥕🥬🎃'); if (me.coins < CROP[F.tool].seed) return say(`Не хватает 🪙 на семена: ${CROP[F.tool].name}`); }
+  if (a === 'build' && me.coins < UNIT[F.tool].cost) return say(`${UNIT[F.tool].name} стоит ${UNIT[F.tool].cost} 🪙 — банк даст кредит 🏦`);
   if (a === 'fert' && !(me.store.manure >= 1) && me.coins < 3) return say('Удобрение стоит 3 🪙 (или 💩 со склада)');
   const act = { type: a, i: p.i }; if (a === 'sow') act.crop = F.tool; if (a === 'build') act.kind = F.tool;
   p.work = { a, t: 0, tool: F.tool, req: api('act', { a: act }) };
@@ -492,9 +520,9 @@ function okMsg(w, r, p) {
     case 'sow': return `Посеяно: ${CROP[w.tool].name} ${CROP[w.tool].emo}. Теперь полей`;
     case 'water': return 'Полито 💧';
     case 'harvest': return `+${r.got} ${EMO[PS(p).crop] || '🧺'} на склад${lost}. Продать — 📦`;
-    case 'build': return `Построен ${ANIMAL[w.tool].name} ${ANIMAL[w.tool].emo}! Покорми`;
-    case 'feed': return 'Накормлены — корм взят со склада или куплен';
-    case 'collect': return `+${r.got} на склад${lost} и 💩 навоз`;
+    case 'build': return PLANT[w.tool] ? `Готово: ${PLANT[w.tool].name} ${PLANT[w.tool].emo}! Загрузи: ${PLANT[w.tool].need}` : `Построен ${ANIMAL[w.tool].name} ${ANIMAL[w.tool].emo}! Покорми`;
+    case 'feed': return PLANT[PS(p).pen] ? `Загружено — ${PLANT[PS(p).pen].name} работает` : 'Накормлены — корм взят со склада или куплен';
+    case 'collect': return PLANT[PS(p).pen] ? `+${r.got} ${PLANT[PS(p).pen].prod} на склад${lost}` : `+${r.got} на склад${lost} и 💩 навоз`;
   } return 'Готово'; }
 // тап: ворона рядом — прогнать; участок — идти туда работать (тап, а не протяжка камеры)
 const ray = new H.THREE.Raycaster(), ground = new H.THREE.Plane(new H.THREE.Vector3(0, 1, 0), 0), hit = new H.THREE.Vector3(), tmp = new H.THREE.Vector3();
@@ -527,8 +555,11 @@ function hud() {
   const owe = me.debt + (me.loan?.left || 0); $('owe').style.display = owe ? '' : 'none'; $('owev').textContent = owe;
 }
 const toolUI = () => { for (const b of document.querySelectorAll('#bar button')) b.classList.toggle('on', b.dataset.s === F.tool); };
-for (const b of document.querySelectorAll('#bar button')) b.addEventListener('pointerdown', (e) => { e.stopPropagation(); F.tool = b.dataset.s; toolUI();
-  if (b.dataset.s === 'fert') say('💩 Удобрение: тапни вспаханный участок. Навоз со склада бесплатно, иначе 3 🪙'); });
+const toolUI2 = () => { $('plantBtn').classList.toggle('on', !!PLANT[F.tool]); };
+for (const b of document.querySelectorAll('[data-s]')) b.addEventListener('pointerdown', (e) => { e.stopPropagation(); F.tool = b.dataset.s; toolUI(); toolUI2(); $('plants').classList.remove('open');
+  if (b.dataset.s === 'fert') say('💩 Удобрение: тапни вспаханный участок. Навоз со склада бесплатно, иначе 3 🪙');
+  if (PLANT[b.dataset.s]) say(`${PLANT[b.dataset.s].name}: строится на расчищенном участке, загружается ${PLANT[b.dataset.s].need}`); });
+$('plantBtn').addEventListener('pointerdown', (e) => { e.stopPropagation(); $('plants').classList.toggle('open'); });
 toolUI();
 
 // ---- окно: склад и рынок, банк, рейтинг, новости ----
@@ -561,7 +592,7 @@ function renderPanel() {
       h += `<tr><td>${EMO[k]} ${m.name}<small>${SPOIL[k]}</small></td><td>${n ? n : '—'}</td><td>${m.price} ${tr}</td><td>${btn('продать 1', { type: 'sell', item: k, n: 1 }, n < 1)}${btn('всё', { type: 'sell', item: k, n: Math.floor(n) }, n < 1)}</td></tr>`; }
     h += '</table>';
     h += `<p>${btn(`Купить 5 🌾 на корм — ${Math.ceil(v.market.wheat.buy * 5)} 🪙`, { type: 'buyItem', item: 'wheat', n: 5 }, me.coins < v.market.wheat.buy * 5)}</p>`;
-    h += '<p class="note">Цены ставит государство. Когда все продают одно и то же, цена падает, потом сама восстанавливается. Спрос меняется каждый час. Животные едят 🌾🥬🥕 со склада, иначе корм покупается.</p>';
+    h += '<p class="note">Цены ставит государство. Когда все продают одно и то же, цена падает, потом сама восстанавливается. Спрос меняется каждый час. Животные едят 🌾🥬🥕 со склада, иначе корм покупается. Переработка дороже сырья: 🌀 мельница 4 🌾 → 2 🛍 мука, 🍞 пекарня 2 🛍 + 2 🥚 → 3 хлеба, 🧀 сыроварня 4 🥛 → 2 сыра, 🧵 прядильня 3 🧶 → 2 пряжи (кнопка 🏭 внизу).</p>';
   } else if (tab === 'bank') {
     const left = me.loan?.left || 0, room = Math.max(0, me.loanMax - left);
     h += `<p>Деньги: <b>${me.coins} 🪙</b> · капитал: <b>${me.nw} 🪙</b></p>`;
@@ -611,7 +642,7 @@ function updateTags() {
     if (!s.mine && !buy) { own = true; t = seatName(s.o).replace(/^Бот /, '').slice(0, 1); }
     else if (p.work) t = `⏳ ${Math.min(99, Math.round(p.work.t / WORK[p.work.a] * 100))}%`;
     else if (F.crows.some((c) => c.pl === p && c.st === 'peck')) t = '🐦 ворона!';
-    else if (s.pen && s.ps === 'fed') t = `${ANIMAL[s.pen].prod} ${Math.round(est(p) * 100)}%`;
+    else if (s.pen && s.ps === 'fed') t = `${UNIT[s.pen].prod} ${Math.round(est(p) * 100)}%`;
     else if (s.st === 'grow' && !s.dry) t = `${CROP[s.crop].emo} ${Math.round(est(p) * 100)}%`;
     else { const a = next(p); t = a ? LABEL[a](p) : ''; }
     el.style.display = t ? 'block' : 'none'; if (el.textContent !== t) el.textContent = t; el.classList.toggle('mine', !!s.mine); el.classList.toggle('own', own);
