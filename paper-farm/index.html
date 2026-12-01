@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#e9d9bd">
+<title>Бумажная ферма — демо</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1e1a16; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+'use strict';
+// Бумажная ферма — демо. Ферма в реальном времени: сажай, собирай, гони вредителей. Шесть бумажных скинов.
+const VER = 'demo 0.1';
+const W = 400; let H = 780, K = 1, DPR = 1;
+const cv = document.getElementById('c'); let g = cv.getContext('2d');
+function fit() {
+  const vw = innerWidth, vh = innerHeight;
+  H = Math.max(700, Math.min(900, vh / vw * W));
+  K = Math.min(vw / W, vh / H); DPR = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(W * K * DPR); cv.height = Math.round(H * K * DPR);
+  cv.style.width = W * K + 'px'; cv.style.height = H * K + 'px';
+  bgCache = {}; layout();
+}
+// ---------- случайность с семенем (форма бумажек не дрожит от кадра к кадру) ----------
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const R = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+const C = (x, y, r, n = 16) => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * 6.283) * r, y + Math.sin(i / n * 6.283) * r]);
+const T = (x, y, w, h) => [[x, y + h], [x + w / 2, y], [x + w, y + h]];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------- скины ----------
+const SKINS = [
+  { id: 'card', name: 'Цветной картон', bg: '#e9d9bd', ui: '#3d1a14', accent: '#a3341f' },
+  { id: 'grid', name: 'Чернила в клетку', bg: '#fbfbf6', ui: '#1f3f9a', accent: '#d23c3c' },
+  { id: 'origami', name: 'Оригами', bg: '#e8e3d8', ui: '#2b2b2b', accent: '#c8453a' },
+  { id: 'news', name: 'Газетный коллаж', bg: '#e6dfcf', ui: '#111111', accent: '#8a1c1c' },
+  { id: 'kraft', name: 'Крафт и штампы', bg: '#c49a6c', ui: '#24508f', accent: '#b8322a' },
+  { id: 'shadow', name: 'Театр теней', bg: '#f3c27a', ui: '#1a0f08', accent: '#5a2a10' },
+];
+const COL = {
+  soil: '#8b5a3c', pumpkin: '#f08a3c', leaf: '#6fae4f', carrot: '#f2862f', cabbage: '#9ccc6e', cabbage2: '#c6e39a', wall: '#f3d9a4', roof: '#d8343f',
+  door: '#8b5a3c', window: '#8fc6e8', barn: '#c8453a', roof2: '#7a2a24', cross: '#f6e6c8', fence: '#e9c98f', trunk: '#8b5a3c', tree: '#5f9a48',
+  face: '#f6cfae', hat: '#e0a42c', cloth: '#5aa0d8', crow: '#2f2a2a', eye: '#ffd84a', mound: '#7a4a2a', mole: '#5a4a44', dog: '#c98a4a', dogD: '#8a5a2a',
+  sun: '#ffcf5a', grass: '#a3c46a', yard: '#cfe2a0', nose: '#2a1a10', sprout: '#7cc35a',
+};
+const RED = { pumpkin: 1, carrot: 1, roof: 1, barn: 1, door: 1, hat: 1 };
+let skinI = 0; try { skinI = clamp(+localStorage.getItem('pfarm-skin') || 0, 0, 5); } catch (e) {}
+let S = SKINS[skinI];
+function setSkin(i) { skinI = i; S = SKINS[i]; try { localStorage.setItem('pfarm-skin', i); } catch (e) {} for (const o of objs()) o.k = 0; unfoldT = 0; sfx('fold'); }
+
+// ---------- звук (бумажный шорох и щелчки, без файлов) ----------
+let ac = null;
+function audio() { if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} if (ac && ac.state === 'suspended') ac.resume(); }
+function sfx(k) {
+  if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), v = ac.createGain(); o.connect(v); v.connect(ac.destination);
+  const P = { coin: [880, 1320, .12, 'triangle', .08], plant: [300, 180, .1, 'sine', .1], bad: [180, 90, .25, 'sawtooth', .05], shoo: [600, 300, .15, 'square', .03], fold: [220, 440, .18, 'triangle', .05], buy: [520, 780, .15, 'triangle', .07] }[k] || [440, 440, .1, 'sine', .05];
+  o.type = P[3]; o.frequency.setValueAtTime(P[0], t); o.frequency.exponentialRampToValueAtTime(P[1], t + P[2]); v.gain.setValueAtTime(P[4], t); v.gain.exponentialRampToValueAtTime(.001, t + P[2] + .05); o.start(t); o.stop(t + P[2] + .08);
+}
+
+// ---------- фон каждого скина (кешируется) ----------
+let bgCache = {};
+function mk(w, h) { const c = document.createElement('canvas'); c.width = Math.round(w * K * DPR); c.height = Math.round(h * K * DPR); const x = c.getContext('2d'); x.scale(K * DPR, K * DPR); return [c, x]; }
+let newsTex = null, speckTex = null;
+function textures() {
+  if (newsTex) return; const WORDS = 'Урожай года Сельские вести Погода на неделю Колхоз Новости района Объявления Продам корову Куплю семена Тыква-рекордсмен Ярмарка в субботу Дожди Сенокос'.split(' ');
+  let x; [newsTex, x] = mk(W, 900); x.fillStyle = '#f4f0e4'; x.fillRect(0, 0, W, 900); x.fillStyle = 'rgba(20,20,20,.5)'; x.font = '700 5.5px Georgia, serif';
+  seed = 5; for (let y = 6; y < 900; y += 6.5) { let px = -rnd() * 30; while (px < W) { const w = WORDS[(rnd() * WORDS.length) | 0]; x.fillText(w, px, y); px += x.measureText(w).width + 3; } }
+  [speckTex, x] = mk(W, 900); for (let i = 0; i < 2600; i++) { x.fillStyle = '#c49a6c'; x.globalAlpha = rnd() * .55; x.fillRect(rnd() * W, rnd() * 900, rnd() * 4 + 1, rnd() * 2 + .5); }
+}
+function background() {
+  if (bgCache[S.id]) return bgCache[S.id];
+  const [c, x] = mk(W, H); seed = 3; const gg = g; g = x;   // рисуем фон теми же функциями
+  x.fillStyle = S.bg; x.fillRect(0, 0, W, H);
+  if (S.id === 'grid') { x.strokeStyle = 'rgba(80,130,200,.28)'; x.lineWidth = .7; for (let i = 0; i < W; i += 14) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); } for (let i = 0; i < H; i += 14) { x.beginPath(); x.moveTo(0, i); x.lineTo(W, i); x.stroke(); } x.strokeStyle = 'rgba(214,60,60,.5)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(28, 0); x.lineTo(28, H); x.stroke(); }
+  if (S.id === 'shadow') { const gr = x.createRadialGradient(W / 2, H * .42, 40, W / 2, H * .45, H * .7); gr.addColorStop(0, '#ffe2a6'); gr.addColorStop(.6, '#f0a85a'); gr.addColorStop(1, '#7a3c1c'); x.fillStyle = gr; x.fillRect(0, 0, W, H); x.fillStyle = '#120c08'; x.fillRect(0, L.fenceY + 26, W, 3); }
+  if (S.id === 'kraft') { for (let i = 0; i < 5000; i++) { x.fillStyle = rnd() < .5 ? 'rgba(90,55,25,.12)' : 'rgba(255,235,200,.10)'; x.fillRect(rnd() * W, rnd() * H, rnd() * 3 + .5, .8); } x.strokeStyle = 'rgba(60,30,10,.5)'; x.setLineDash([6, 5]); x.lineWidth = 1.5; x.strokeRect(10, L.yardY - 8, W - 20, L.fieldB - L.yardY + 20); x.setLineDash([]); }
+  if (S.id === 'news') { x.fillStyle = 'rgba(0,0,0,.05)'; for (let y = 0; y < H; y += 9) for (let px = 0; px < W;) { const w = 8 + rnd() * 30; x.fillRect(px, y, w, 3); px += w + 4; } }
+  if (S.id === 'card' || S.id === 'origami') { for (let i = 0; i < 2500; i++) { x.fillStyle = `rgba(90,60,30,${rnd() * .06})`; x.fillRect(rnd() * W, rnd() * H, 1.5, 1.5); } }
+  const yard = R(0, L.yardY, W, L.fenceY - L.yardY + 30), field = R(0, L.fenceY + 30, W, H - L.fenceY - 30 - 96);
+  if (S.id === 'card') { paint(prep(yard, 2), 'yard', 2); paint(prep(field, 2), 'grass', 2); }
+  if (S.id === 'origami') { paint(prep(yard, 0), 'yard'); paint(prep(field, 0), 'grass'); }
+  g = gg; bgCache[S.id] = c; return c;
+}
+
+// ---------- примитивы стилей ----------
+function prep(pts, wob) { return pts.map(([x, y]) => [x, y, (rnd() - .5) * wob, (rnd() - .5) * wob]); }   // точка + её «дрожь» руки
+function path(P, sx = 1) { g.beginPath(); P.forEach(([x, y, jx, jy], i) => { const px = x + jx * sx, py = y + jy * sx; i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.closePath(); }
+function shade(hex, k) { const n = parseInt(hex.slice(1), 16); return `rgb(${Math.min(255, (n >> 16) * k) | 0},${Math.min(255, ((n >> 8) & 255) * k) | 0},${Math.min(255, (n & 255) * k) | 0})`; }
+function hatch(P, ang, gap, col) {
+  g.save(); path(P, 0); g.clip(); g.strokeStyle = col; g.lineWidth = .8; const ca = Math.cos(ang), sa = Math.sin(ang);
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rr = Math.hypot(x1 - x0, y1 - y0) / 2 + 2;
+  for (let d = -rr; d < rr; d += gap) { g.beginPath(); g.moveTo(cx - ca * rr - sa * d, cy - sa * rr + ca * d); g.lineTo(cx + ca * rr - sa * d, cy + sa * rr + ca * d); g.stroke(); } g.restore();
+}
+const HATCH = { soil: [.8, 5], roof: [-.9, 4], roof2: [-.9, 4], barn: [.7, 6], crow: [.3, 2.5], mound: [.5, 4], door: [1.4, 4], tree: [.9, 6], hat: [0, 4], trunk: [1.57, 3], mole: [.4, 3], dog: [1, 5], pumpkin: [.6, 5], cloth: [-.6, 4] };
+const NEWS_TINT = { pumpkin: '#f6d2a8', carrot: '#f6d2a8', roof: '#f0c8c0', barn: '#efc4bb', roof2: '#e3b8a8', leaf: '#d8e8c4', tree: '#d0e4bc', cabbage: '#d8e8c4', cabbage2: '#e4f0d4', sprout: '#d8e8c4', sun: '#f6e6a8', window: '#d4e4f0', crow: '#a9a6a0', mole: '#bdb4ac', dog: '#ead6be', soil: '#d8c8b0', grass: '#e4ead0', yard: '#eef0dc', hat: '#f0dca0', cloth: '#d4e0ee' };
+// одна бумажная деталь в текущем скине
+function paint(P, role, sh = 3) {
+  const col = COL[role] || '#ccc';
+  switch (S.id) {
+    case 'card': g.fillStyle = 'rgba(40,20,10,.26)'; g.save(); g.translate(sh, sh); path(P); g.fill(); g.restore(); g.fillStyle = col; path(P); g.fill(); g.strokeStyle = 'rgba(61,26,20,.3)'; g.lineWidth = .8; path(P); g.stroke(); return;
+    case 'origami': { let cx = 0, cy = 0; for (const p of P) { cx += p[0]; cy += p[1]; } cx /= P.length; cy /= P.length;
+      for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; g.fillStyle = shade(col, .78 + (i * 37 % 5) * .07); g.beginPath(); g.moveTo(cx, cy); g.lineTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.closePath(); g.fill(); }
+      g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = .6; if (P.length < 8) for (const [x, y] of P) { g.beginPath(); g.moveTo(cx, cy); g.lineTo(x, y); g.stroke(); } return; }
+    case 'grid': g.strokeStyle = S.ui; g.lineWidth = 1.5; g.lineJoin = 'round'; path(P, 1); g.stroke(); g.globalAlpha = .5; g.lineWidth = .8; path(P, -.7); g.stroke(); g.globalAlpha = 1;
+      if (HATCH[role]) hatch(P, HATCH[role][0], HATCH[role][1], 'rgba(31,63,154,.55)'); return;
+    case 'news': g.save(); g.fillStyle = 'rgba(0,0,0,.2)'; g.translate(2, 3); path(P); g.fill(); g.restore();
+      g.save(); path(P); g.clip(); g.drawImage(newsTex, 0, 0, W, 900); g.fillStyle = NEWS_TINT[role] || 'rgba(255,255,255,0)'; g.globalAlpha = .55; g.fillRect(0, 0, W, H); g.restore(); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = .6; path(P); g.stroke(); return;
+    case 'kraft': { const c = RED[role] ? '#b8322a' : /leaf|cabbage|tree|sprout/.test(role) ? '#2f7a3a' : /crow|mole|trunk|nose/.test(role) ? '#2a1a10' : role === 'eye' ? '#f0d27f' : '#24508f';
+      if (role === 'soil') { g.strokeStyle = '#24508f'; g.lineWidth = 1.6; g.setLineDash([5, 3]); path(P); g.stroke(); g.setLineDash([]); return; }
+      g.save(); path(P); g.clip(); g.fillStyle = c; g.globalAlpha = .86; g.fillRect(0, 0, W, H); g.globalAlpha = 1; g.drawImage(speckTex, 0, 0, W, 900); g.restore(); g.strokeStyle = c; g.lineWidth = 1.3; path(P); g.stroke(); return; }
+    case 'shadow': if (role === 'soil') { let x0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } g.fillStyle = S.ui; g.fillRect(x0 - 3, y1 - 8, x1 - x0 + 6, 8); return; }
+      g.fillStyle = role === 'window' ? '#ffd27a' : role === 'eye' ? '#ffcf5a' : S.ui; path(P, .3); g.fill(); return;
+  }
+}
+
+// ---------- объекты: детали в локальных координатах (низ = 0, вверх — минус), k — раскрытие ----------
+const SHAPES = {
+  house: () => [[R(-55, -92, 110, 92), 'wall'], [T(-65, -156, 130, 66), 'roof'], [R(-21, -54, 34, 54), 'door'], [R(20, -74, 24, 22), 'window']],
+  barn: () => [[R(-64, -102, 128, 102), 'barn'], [[[-74, -100], [0, -156], [74, -100]], 'roof2'], [R(-26, -62, 52, 62), 'door'], [[[-24, -60], [24, -2], [20, 0], [-28, -58]], 'cross'], [[[24, -60], [-24, -2], [-28, -4], [20, -62]], 'cross']],
+  tree: () => [[R(-6, -60, 12, 60), 'trunk'], [C(0, -84, 34, 16), 'tree']],
+  fence: () => { const a = []; for (let i = 0; i < 10; i++) a.push([R(-195 + i * 42, -40, 9, 40), 'fence']); a.push([R(-196, -32, 392, 7), 'fence'], [R(-196, -15, 392, 7), 'fence']); return a; },
+  sun: () => [[C(0, 0, 14, 18), 'sun']],
+  scarecrow: () => [[R(-3, -86, 6, 86), 'trunk'], [R(-28, -66, 56, 5), 'trunk'], [[[-14, -70], [14, -70], [18, -30], [-18, -30]], 'cloth'], [C(0, -80, 11, 12), 'face'], [T(-17, -106, 34, 20), 'hat']],
+  dog: () => [[R(-20, -24, 40, 18), 'dog'], [R(-18, -8, 6, 8), 'dogD'], [R(12, -8, 6, 8), 'dogD'], [C(24, -28, 11, 12), 'dog'], [T(16, -46, 10, 12), 'dogD'], [C(33, -27, 2.5, 6), 'nose'], [[[-20, -22], [-32, -36], [-28, -38], [-17, -24]], 'dogD']],
+  crow: (o) => { const f = Math.sin(o.ph * 14) > 0 || o.st === 'eat'; return [[[[-18, -6], [0, -14], [18, -6], [4, 0], [16, 8], [-6, 4]].map(([x, y]) => [x, f && Math.abs(x) > 10 ? y - 8 : y]), 'crow'], [C(-11, -8, 2.2, 8), 'eye']]; },
+  mole: (o) => [[C(0, 0, 22, 16), 'mound'], [C(0, -12 * Math.min(1, o.up), 10, 14), 'mole'], [C(-4, -16 * Math.min(1, o.up), 1.8, 6), 'eye'], [C(4, -16 * Math.min(1, o.up), 1.8, 6), 'eye']],
+};
+const CROPS = {
+  carrot: { name: 'Морковь', emo: '🥕', cost: 2, gain: 6, grow: 7 },
+  cabbage: { name: 'Капуста', emo: '🥬', cost: 4, gain: 11, grow: 10 },
+  pumpkin: { name: 'Тыква', emo: '🎃', cost: 6, gain: 18, grow: 14 },
+};
+function cropParts(type, gr) {   // gr 0..1 — рост; 1 — пора собирать
+  const a = [], s = .45 + .55 * gr;
+  for (let k = -1; k <= 1; k++) { const x = k * 30;
+    if (gr < .35) { a.push([T(x - 5, -14 * s, 10, 14 * s), 'sprout']); continue; }
+    if (type === 'carrot') { a.push([T(x - 8, -30 * s, 16, 18 * s), 'leaf']); if (gr >= 1) a.push([[[x - 5, -12], [x + 5, -12], [x, 8]], 'carrot']); }
+    if (type === 'cabbage') { a.push([C(x, -10 * s, 13 * s, 12), 'cabbage'], [C(x, -10 * s, 6 * s, 10), 'cabbage2']); }
+    if (type === 'pumpkin') { a.push([C(x, -9 * s, 11 * s, 14), gr >= 1 ? 'pumpkin' : 'leaf'], [R(x - 1.5, -22 * s, 3, 6), 'leaf']); }
+  }
+  return a;
+}
+// перевести детали объекта в мировые точки (с раскрытием по вертикали) и закешировать «дрожь»
+function partsOf(o, list) {
+  const ck = o.key + S.id; if (!o.cache || o.cacheKey !== ck) { seed = o.seed; o.cache = list.map(([p, r]) => [prep(p, S.id === 'grid' ? 1.8 : S.id === 'card' || S.id === 'news' ? 1.2 : 0), r]); o.cacheKey = ck; }
+  return o.cache;
+}
+function drawObj(o, list, flat) {
+  const P = partsOf(o, list), k = flat ? 1 : easeBack(clamp(o.k, 0, 1));
+  if (k <= .01) return;
+  if (!flat && S.id !== 'grid' && S.id !== 'shadow') {   // клапан-подставка: видно, что фигура встала из листа
+    let x0 = 1e9, x1 = -1e9; for (const [p] of P) for (const [x] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+    g.fillStyle = `rgba(40,20,10,${.18 * k})`; g.beginPath(); g.moveTo(o.x + x0 + 3, o.y); g.lineTo(o.x + x1 - 3, o.y); g.lineTo(o.x + x1 - 12, o.y + 8 * k); g.lineTo(o.x + x0 + 12, o.y + 8 * k); g.closePath(); g.fill(); }
+  for (const [p, role] of P) paint(p.map(([x, y, jx, jy]) => [o.x + x * (o.fl || 1), o.y + y * k, jx, jy * k]), role, 3 * k);
+}
+const easeBack = t => t <= 0 ? 0 : t >= 1 ? 1 : 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2);
+
+// ---------- раскладка и состояние ----------
+const L = {};
+function layout() {
+  L.hud = 92; L.yardY = 104; L.houseY = L.yardY + 190; L.fenceY = L.houseY + 22;
+  L.bw = 116; L.bh = Math.min(76, Math.floor((H - 100 - (L.fenceY + 46)) / 3) - 8); L.bx = W / 2 - (L.bw * 3 + 16) / 2; L.by = L.fenceY + 46; L.fieldB = L.by + 3 * (L.bh + 8);
+  L.toolY = H - 92;
+  for (const o of decor) Object.assign(o, o.at());
+  beds.forEach((b, i) => { b.x = L.bx + (i % 3) * (L.bw + 8); b.y = L.by + (i / 3 | 0) * (L.bh + 8); });
+}
+const decor = [
+  { kind: 'house', at: () => ({ x: 84, y: L.houseY }), seed: 21, delay: .1 },
+  { kind: 'barn', at: () => ({ x: 300, y: L.houseY }), seed: 22, delay: .25 },
+  { kind: 'tree', at: () => ({ x: 190, y: L.houseY - 8 }), seed: 23, delay: .4 },
+  { kind: 'fence', at: () => ({ x: W / 2, y: L.fenceY + 20 }), seed: 24, delay: .55 },
+  { kind: 'sun', at: () => ({ x: 360, y: L.yardY + 26 }), seed: 25, delay: 0, flat: 1 },
+];
+decor.forEach(o => { o.k = 0; o.key = o.kind; });
+const beds = Array.from({ length: 9 }, (_, i) => ({ i, crop: null, gr: 0, k: 0, seed: 100 + i, scare: false }));
+let coins = 12, harvest = 0, goal = 150, won = false, tool = 'carrot', dog = null, crows = [], moles = [], fx = [], toast = null, menu = false, help = true;
+let tNow = 0, unfoldT = 0, crowT = 5, moleT = 14, dayT = 0, startT = 0;
+const DAY = 60;
+function objs() { return [...decor, ...beds, ...(dog ? [dog] : [])]; }
+const TOOLS = [
+  { id: 'carrot', label: '🥕 2', sub: 'морковь' }, { id: 'cabbage', label: '🥬 4', sub: 'капуста' }, { id: 'pumpkin', label: '🎃 6', sub: 'тыква' },
+  { id: 'scare', label: 'Пугало', sub: '15 🪙', cost: 15 }, { id: 'dog', label: '🐕 30', sub: 'собака', cost: 30 },
+];
+function say(s, t = 2.2) { toast = { s, t }; }
+function float(s, x, y, col) { fx.push({ s, x, y, t: 0, col: col || S.ui }); }
+function bedAt(x, y) { return beds.find(b => x >= b.x && x <= b.x + L.bw && y >= b.y && y <= b.y + L.bh); }
+function scaredAt(x, y) { return beds.some(b => b.scare && Math.hypot(b.x + L.bw / 2 - x, b.y + L.bh / 2 - y) < 150); }
+
+// ---------- логика ----------
+function step(dt) {
+  tNow += dt; unfoldT += dt; dayT = (dayT + dt) % DAY;
+  for (const o of objs()) { const target = (o.delay || 0) + (o.i !== undefined ? .7 + o.i * .05 : 0); if (unfoldT > target) o.k = Math.min(1.2, o.k + dt * 2.2); }
+  for (const b of beds) if (b.crop && b.gr < 1) { const was = b.gr; b.gr = Math.min(1, b.gr + dt / CROPS[b.crop].grow); if ((was < .35) !== (b.gr < .35) || b.gr === 1) b.key = b.crop + (b.gr < .35 ? 0 : b.gr < 1 ? 1 : 2); }
+  const night = dayT > DAY * .75;
+  // вороны прилетают днём к грядкам с урожаем
+  crowT -= dt; if (crowT <= 0 && !night && !won) { crowT = 6 + Math.random() * 6 - Math.min(3, tNow / 60); const pool = beds.filter(b => b.crop && !scaredAt(b.x + L.bw / 2, b.y + L.bh / 2));
+    if (pool.length) { const b = pool[Math.random() * pool.length | 0], left = Math.random() < .5; crows.push({ x: left ? -30 : W + 30, y: L.yardY + 20 + Math.random() * 60, tx: b.x + L.bw / 2 + (Math.random() - .5) * 40, ty: b.y + L.bh / 2, bed: b, st: 'fly', t: 0, ph: Math.random() * 6, fl: left ? -1 : 1, seed: 300 + (Math.random() * 99 | 0), k: 1, key: 'crow' }); } }
+  for (const c of crows) { c.ph += dt; c.t += dt;
+    if (c.st === 'fly') { const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy); c.fl = dx < 0 ? 1 : -1; if (d < 4) { c.st = 'eat'; c.t = 0; } else { c.x += dx / d * 80 * dt; c.y += dy / d * 80 * dt; } if (scaredAt(c.x, c.y) && d < 160) { c.st = 'flee'; float('Пугало!', c.x, c.y - 20, S.accent); } }
+    else if (c.st === 'eat') { if (!c.bed.crop) { c.st = 'flee'; } else if (c.t > 3) { c.bed.crop = null; c.bed.gr = 0; c.bed.key = 'empty'; c.st = 'flee'; float('Склевала!', c.x, c.y - 24, S.accent); sfx('bad'); } }
+    else { c.y -= 160 * dt; c.x += c.fl * -140 * dt; } }
+  crows = crows.filter(c => c.y > -60 && c.x > -80 && c.x < W + 80);
+  // кроты ночью чаще
+  moleT -= dt; if (moleT <= 0 && !won) { moleT = (night ? 6 : 15) + Math.random() * 6; const pool = beds.filter(b => b.crop && !moles.some(m => m.bed === b));
+    if (pool.length) { const b = pool[Math.random() * pool.length | 0]; moles.push({ bed: b, x: b.x + L.bw / 2, y: b.y + L.bh - 6, up: 0, t: 0, st: 'up', seed: 400 + b.i, k: 1, key: 'mole' }); } }
+  for (const m of moles) { m.t += dt; if (m.st === 'up') { m.up = Math.min(1, m.up + dt * 3); if (m.t > 4.5) { if (m.bed.crop) { m.bed.crop = null; m.bed.gr = 0; m.bed.key = 'empty'; float('Крот утащил!', m.x, m.y - 30, S.accent); sfx('bad'); } m.st = 'down'; } } else m.up -= dt * 3; }
+  moles = moles.filter(m => m.up > -0.05 || m.st === 'up');
+  // собака бегает к ближайшему вредителю на земле
+  if (dog) { const pests = [...crows.filter(c => c.st === 'eat'), ...moles.filter(m => m.st === 'up')]; let best = null, bd = 1e9;
+    for (const p of pests) { const d = Math.hypot(p.x - dog.x, p.y - dog.y); if (d < bd) { bd = d; best = p; } }
+    const tx = best ? best.x : dog.hx, ty = best ? best.y + 10 : dog.hy, dx = tx - dog.x, dy = ty - dog.y, d = Math.hypot(dx, dy);
+    if (d > 3) { dog.x += dx / d * Math.min(d, 150 * dt); dog.y += dy / d * Math.min(d, 150 * dt); dog.fl = dx < 0 ? -1 : 1; }
+    if (best && bd < 22) { if (best.st === 'eat') { best.st = 'flee'; float('Гав!', dog.x, dog.y - 50, S.accent); } else { best.st = 'down'; float('Гав!', dog.x, dog.y - 50, S.accent); } sfx('shoo'); } }
+  for (const f of fx) f.t += dt; fx = fx.filter(f => f.t < 1.2);
+  if (toast) { toast.t -= dt; if (toast.t <= 0) toast = null; }
+  if (!won && coins >= goal) { won = true; sfx('coin'); }
+}
+function tap(x, y) {
+  audio();
+  if (help) { help = false; return; }
+  if (won && y > H / 2 + 40 && y < H / 2 + 100) { won = false; goal += 150; return; }
+  if (won) return;
+  if (menu) { const i = Math.floor((y - (H / 2 - 170)) / 52); if (x > 40 && x < W - 40 && i >= 0 && i < 6) setSkin(i); menu = false; return; }
+  if (y < L.hud) { if (x > W - 112) { menu = true; sfx('fold'); } return; }
+  if (y > L.toolY) { const i = Math.floor((x - 6) / ((W - 12) / 5)); const t = TOOLS[clamp(i, 0, 4)];
+    if (t.id === 'dog') { if (dog) return say('Собака уже сторожит'); if (coins < 30) return say('Нужно 30 🪙 на собаку'); coins -= 30; const hy = Math.min(L.fieldB + 40, L.toolY - 6); dog = { kind: 'dog', x: 60, y: hy, hx: 60, hy, k: 0, seed: 77, key: 'dog', fl: 1 }; sfx('buy'); say('Собака гоняет ворон и кротов'); return; }
+    tool = t.id; sfx('plant'); return; }
+  // вредители — тап по ним прогоняет
+  for (const c of crows) if (c.st !== 'flee' && Math.hypot(c.x - x, c.y - y) < 30) { c.st = 'flee'; sfx('shoo'); float('Кыш!', c.x, c.y - 20); return; }
+  for (const m of moles) if (m.st === 'up' && Math.hypot(m.x - x, m.y - 12 - y) < 30) { m.st = 'down'; sfx('shoo'); float('Бац!', m.x, m.y - 30); return; }
+  const b = bedAt(x, y); if (!b) return;
+  if (b.scare) return say('Тут стоит пугало');
+  if (b.crop && b.gr >= 1) { const c = CROPS[b.crop]; coins += c.gain; harvest++; float(`+${c.gain} 🪙`, b.x + L.bw / 2, b.y + 10, '#3f7a2a'); b.crop = null; b.gr = 0; b.key = 'empty'; sfx('coin'); return; }
+  if (b.crop) return say('Ещё растёт — подожди');
+  if (tool === 'scare') { if (coins < 15) return say('Нужно 15 🪙 на пугало'); coins -= 15; b.scare = true; b.k = 0; b.key = 'scare'; sfx('buy'); say('Пугало отгоняет ворон рядом'); return; }
+  const c = CROPS[tool]; if (coins < c.cost) return say(`Не хватает 🪙 на ${c.name.toLowerCase()}`);
+  coins -= c.cost; b.crop = tool; b.gr = 0; b.k = 0; b.key = tool + 0; sfx('plant'); float(`−${c.cost} 🪙`, b.x + L.bw / 2, b.y + 10, S.accent);
+}
+
+// ---------- рисование ----------
+function font(size, wt = 900) { return `${wt} ${size}px ${S.id === 'grid' ? '"Comic Sans MS", "Segoe Print", cursive' : S.id === 'news' ? 'Georgia, "Times New Roman", serif' : 'Rubik, "Segoe UI", system-ui, sans-serif'}`; }
+function label(s, x, y, size, col, al = 'center', wt = 900) { g.font = font(size, wt); g.textAlign = al; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, x, y); }
+const chipCache = {};
+function chip(x, y, w, h, on) {
+  const key = S.id + [x, y, w, h].join(','); seed = (x * 7 + y * 13) | 0; const P = chipCache[key] || (chipCache[key] = prep(R(x, y, w, h), S.id === 'grid' ? 1.6 : 1));
+  if (S.id === 'grid') { g.strokeStyle = S.ui; g.lineWidth = on ? 2.6 : 1.4; path(P); g.stroke(); if (on) hatch(P, .8, 7, 'rgba(31,63,154,.18)'); return S.ui; }
+  if (S.id === 'shadow') { g.fillStyle = on ? 'rgba(90,40,10,.9)' : 'rgba(18,12,8,.85)'; path(P); g.fill(); return '#ffd89a'; }
+  if (S.id === 'news') { g.save(); path(P); g.clip(); g.drawImage(newsTex, 0, 0, W, 900); g.restore(); g.fillStyle = on ? 'rgba(255,240,200,.92)' : 'rgba(255,253,244,.85)'; g.fillRect(x + 5, y + 5, w - 10, h - 10); return '#111'; }
+  if (S.id === 'kraft') { g.fillStyle = on ? '#f3dcb6' : '#e6c9a0'; path(P); g.fill(); g.strokeStyle = on ? '#b8322a' : '#24508f'; g.setLineDash([3, 2]); g.lineWidth = 1.4; path(P); g.stroke(); g.setLineDash([]); return '#24508f'; }
+  if (S.id === 'origami') { const cx = x + w / 2, cy = y + h / 2, c = on ? '#ffe7a8' : '#fbf6ec'; for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4]; g.fillStyle = shade(c.startsWith('#') ? c : '#fbf6ec', .86 + i * .05); g.beginPath(); g.moveTo(cx, cy); g.lineTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.closePath(); g.fill(); } return '#2b2b2b'; }
+  g.fillStyle = 'rgba(40,20,10,.25)'; g.save(); g.translate(2, 2); path(P); g.fill(); g.restore(); g.fillStyle = on ? '#ffe7a8' : '#fff8ea'; path(P); g.fill(); return '#3d1a14';
+}
+function frame() {
+  g.setTransform(K * DPR, 0, 0, K * DPR, 0, 0);
+  g.drawImage(background(), 0, 0, W, H);
+  // солнце/луна ходит по небу
+  const sunO = decor[4], a = dayT / DAY; sunO.x = 40 + a * (W - 80); sunO.y = L.yardY + 22 - Math.sin(a * Math.PI) * 12;
+  drawObj(sunO, SHAPES.sun(), true);
+  for (const o of decor.slice(0, 4)) drawObj(o, SHAPES[o.kind](o));
+  // грядки
+  for (const b of beds) {
+    const soil = { seed: b.seed, key: 'soil', x: b.x, y: b.y }; b.soil = b.soil || soil; b.soil.x = b.x; b.soil.y = b.y;
+    drawObj(b.soil, [[R(0, 0, L.bw, L.bh), 'soil']], true);
+    if (b.scare) continue;
+    if (b.crop) { const ox = b.x, oy = b.y; const view = b.view || (b.view = { seed: b.seed + 50, k: 0 }); view.x = b.x + L.bw / 2; view.y = b.y + L.bh - 20; view.k = b.k; view.key = b.crop + (b.gr * 10 | 0); drawObj(view, cropParts(b.crop, b.gr));
+      if (b.gr < 1) { g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(b.x + 12, b.y + L.bh - 9, L.bw - 24, 4); g.fillStyle = S.id === 'shadow' ? '#ffd27a' : '#6fae4f'; g.fillRect(b.x + 12, b.y + L.bh - 9, (L.bw - 24) * b.gr, 4); }
+      else if (Math.sin(tNow * 6 + b.i) > 0) label('✋', b.x + L.bw - 14, b.y + 14, 14, S.ui); }
+  }
+  for (const b of beds) if (b.scare) { const v = b.sv || (b.sv = { seed: b.seed + 70, k: 0, key: 'scare' }); v.x = b.x + L.bw / 2; v.y = b.y + L.bh - 8; v.k = b.k; drawObj(v, SHAPES.scarecrow()); }
+  for (const m of moles) { m.cache = null; drawObj(m, SHAPES.mole(m), true); }
+  if (dog) drawObj(dog, SHAPES.dog());
+  for (const c of crows) { c.cache = null; drawObj(c, SHAPES.crow(c), true); }
+  // ночь
+  const nk = dayT > DAY * .75 ? Math.min(1, (dayT - DAY * .75) / 3, (DAY - dayT) / 3) : 0;
+  if (nk > 0) { g.fillStyle = S.id === 'shadow' ? `rgba(40,10,0,${.45 * nk})` : `rgba(20,30,70,${.35 * nk})`; g.fillRect(0, 0, W, H); }
+  // HUD
+  let c = chip(8, 12, 118, 40); label(`🪙 ${coins}`, 67, 33, 18, c);
+  c = chip(132, 12, 118, 40); label(`🧺 ${harvest}`, 191, 33, 18, c);
+  c = chip(W - 144, 12, 136, 40, menu); label('🎨 Скин', W - 76, 33, 16, c);
+  label(`Цель: ${goal} 🪙 · ${S.name}`, W / 2, 70, 13, S.id === 'shadow' ? '#2a1408' : S.accent, 'center', 800);
+  // панель инструментов
+  const tw = (W - 12) / 5;
+  TOOLS.forEach((t, i) => { const on = tool === t.id && t.id !== 'dog', x = 6 + i * tw; const col = chip(x + 3, L.toolY + 8, tw - 6, 64, on);
+    label(t.label, x + tw / 2, L.toolY + 32, t.label.length > 5 ? 15 : 18, col); label(t.sub, x + tw / 2, L.toolY + 55, 11, col, 'center', 700); });
+  for (const f of fx) { g.globalAlpha = 1 - f.t / 1.2; label(f.s, f.x, f.y - f.t * 30, 16, f.col); g.globalAlpha = 1; }
+  if (toast) { const col = chip(30, L.toolY - 52, W - 60, 40); label(toast.s, W / 2, L.toolY - 32, 14, col, 'center', 800); }
+  if (menu) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, W, H); label('Выбери скин', W / 2, H / 2 - 200, 22, '#fff');
+    SKINS.forEach((s, i) => { const y = H / 2 - 170 + i * 52, cc = chip(40, y + 4, W - 80, 44, i === skinI); label(s.name, W / 2, y + 27, 17, cc); }); }
+  if (help) { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, W, H); const cc = chip(24, H / 2 - 150, W - 48, 300);
+    const lines = ['🌾 Бумажная ферма', '', 'Выбери семена внизу и тапни грядку.', 'Выросло — тапни ещё раз: урожай!', 'Ворон и кротов гони тапом.', 'Пугало и собака сторожат сами.', `Собери ${goal} 🪙.`, '', '🎨 — сменить скин', 'Тапни, чтобы начать'];
+    lines.forEach((s, i) => label(s, W / 2, H / 2 - 122 + i * 27, i === 0 ? 22 : 15, cc, 'center', i === 0 ? 900 : 700)); }
+  if (won) { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, W, H); const cc = chip(30, H / 2 - 110, W - 60, 220);
+    label('🏆 Урожай собран!', W / 2, H / 2 - 70, 24, cc); label(`${coins} 🪙 · ${harvest} грядок собрано`, W / 2, H / 2 - 30, 16, cc, 'center', 700); label('Это демо. Дальше — новые поля и звери.', W / 2, H / 2 + 4, 13, cc, 'center', 700);
+    const c2 = chip(W / 2 - 100, H / 2 + 40, 200, 56, true); label('Играть дальше ▶', W / 2, H / 2 + 68, 17, c2); }
+  label(VER, W - 6, H - 6, 9, 'rgba(0,0,0,.35)', 'right', 700);
+}
+let last = performance.now();
+function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!help && !menu) step(dt); else { unfoldT += dt; for (const o of objs()) if (unfoldT > (o.delay || 0) + (o.i !== undefined ? .7 + o.i * .05 : 0)) o.k = Math.min(1.2, o.k + dt * 2.2); } frame(); requestAnimationFrame(loop); }
+cv.addEventListener('pointerdown', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); tap((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H); });
+addEventListener('resize', fit);
+textures(); fit(); requestAnimationFrame(loop);
+window.__farm = { get st() { return { coins, harvest, crows: crows.length, moles: moles.length, dog: !!dog, won, skin: S.id, help, menu }; }, tap, setSkin, beds, L, get W() { return W; }, get H() { return H; }, crows: () => crows, moles: () => moles };
+</script>
+</body>
+</html>
