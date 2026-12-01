@@ -25,7 +25,7 @@ const HERO_AT = [pathX(3) + 0.2, 3];   // where the hero starts: the subject a f
 // one diorama: the hero walks anywhere the overview shows (walkArea), the camera drifts a few units with him (camBox),
 // and the fill covers every frame that walk can bring (H.inReach), so he never finds bare page. The view is authored
 // for 16:9; ?size=1080x1920 (a Reel) or ?aspect=1:1 renders the same world in another format (references/formats.md)
-const H = createHarness({ ground: C.ground, view: { pitch: 50, dist: 58, target: [19.3, 1.5, -4.5], closer: 1.45 }, focus: [20, 0.4, -4.5], bounds: { x0: -64, x1: 64, z0: -62, z1: 38 }, play: true,
+const H = createHarness({ ground: C.ground, view: { pitch: 56, dist: 84, target: [19.3, 1.5, -4.5], closer: 1.1, subjectY: 0.02 }, focus: [20, 0.4, -4.5], bounds: { x0: -64, x1: 64, z0: -62, z1: 38 }, play: true,
   walkArea: { x0: -18, x1: 30, z0: -24, z1: 7 }, camBox: { x0: 10, x1: 24, z0: -9, z1: -2 }, subject: [20, -4] });
 const { walk, flags } = H;
 let RES = 1;   // print resolution of the fill (popup res): the ring past the overview prints a little coarser
@@ -450,7 +450,8 @@ function buildWorld() {
   fillGroups(H.inFrame);
   // small fillers between the groups (tufts, flowers, mushrooms, stones), never in the clearings: the sharp band of the
   // shipped frames is ~45-55 % open ground (measure.py barePct)
-  const fillSmall = (see, z0 = -30, x0 = 40) => { for (let gz = z0; gz <= 12; gz += 2.0) for (let gx = -x0; gx <= x0; gx += 2.0) {
+  const SM = flags.LITE ? 3.4 : 2.0;   // лёгкий режим: мелочи между группами реже (меньше текстур в памяти телефона)
+  const fillSmall = (see, z0 = -30, x0 = 40) => { for (let gz = z0; gz <= 12; gz += SM) for (let gx = -x0; gx <= x0; gx += SM) {
     rnd = P2.rng(cellSeed(gx, gz, 69));
     const x = gx + (rnd() - 0.5) * 1.6, z = gz + (rnd() - 0.5) * 1.6, l = lush(x, z);
     if (!see(x, z, 0.05, 1) || l < 0.26 || !free(x, z, 0.4) || placed.some(([px, pz]) => Math.hypot(x - px, z - pz) < 1.8)) continue;
@@ -472,7 +473,7 @@ function buildWorld() {
   // the ring the walk can bring into view (after the overview, so the overview's own draws never change)
   // (the overview's own margin already covers most of the drift: the ring is what the drift shows beyond it)
   const ring = (x, z, m, y) => H.inReach(x, z, 0.02, y) && !H.inFrame(x, z, m, y);
-  RES = 0.75; fillGroups(ring); fillSmall(ring, -36, 44); RES = 1;
+  RES = flags.LITE ? 0.6 : 0.75; fillGroups(ring); if (!flags.LITE) fillSmall(ring, -36, 44); RES = 1;
 }
 
 H.noFoldTap = true;   // тап по миру — действие фермы, а не «сложить мир»
@@ -529,7 +530,7 @@ function tapAt(nx, ny, r = H.renderer.domElement.getBoundingClientRect()) {
   const pl = PLOTS.find((p) => Math.abs(hit.x - p.x) < PLOT.w / 2 + 0.3 && Math.abs(hit.z - p.z) < PLOT.d / 2 + 0.3);
   F.target = pl ? { x: pl.x, z: pl.z + PLOT.d / 2 + 0.7, pl } : { x: hit.x, z: hit.z, pl: null };
 }
-F.tapAt = tapAt;
+F.tapAt = tapAt; window.__H = H;
 F.project = (x, y, z) => { tmp.set(x, y, z).project(H.camera); return [tmp.x, tmp.y]; };
 F.heroPos = () => { const q = H.hero.group.position; return [q.x, q.z]; };
 let crowT = 20;
