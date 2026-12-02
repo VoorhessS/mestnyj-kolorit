@@ -2335,6 +2335,6 @@ let toastTimer = 0;
 function toast3(s) { const el = document.getElementById('toast3'); el.textContent = s; el.classList.remove('hide'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hide'), 1800); }
 </script>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "papercraft/": "./papercraft/" } }</script>
-<script type="module" src="./pc-world.js?v=2.4.0"></script>
+<script type="module" src="./pc-world.js?v=2.4.1"></script>
 </body>
 </html>

@@ -27,7 +27,7 @@ const cv = H.renderer.domElement; cv.style.touchAction = 'none';
 document.getElementById('cv3').replaceWith(cv); cv.id = 'cv3'; cv.classList.add('hide');
 cv3 = cv;                       // основной скрипт показывает/прячет cv3 по сцене (use3D)
 H.paused = true;
-let activeUntil = 0, sharp = true, finalUntil = 0, settleT = 0, transT0 = 0, lastTrans = 0;
+let activeUntil = 0, keepSharp = false, sharp = true, finalUntil = 0, settleT = 0, transT0 = 0, lastTrans = 0;
 if (Q.has('fps')) {   // ?fps: счётчик кадров для проверки на телефоне
   const el = document.createElement('div'); el.style.cssText = 'position:fixed;left:6px;top:6px;z-index:99;background:rgba(0,0,0,.65);color:#fff;font:600 12px/1.35 monospace;padding:4px 7px;border-radius:6px;pointer-events:none;white-space:pre';
   document.body.appendChild(el); let f0 = 0, t0 = performance.now(), fps = 0;
@@ -371,24 +371,27 @@ function sync() {
   }
   const active = want && performance.now() <= activeUntil;
   if (MOBILE) {
-    if (active && sharp) { sharp = false; H.setPixelRatio(LOW_PR); }
-    else if (want && !active && !sharp) { sharp = true; H.setPixelRatio(2); finalUntil = performance.now() + 120; if (transT0) { lastTrans = performance.now() - transT0; transT0 = 0; } }
+    // пока камера едет, кадр рисуется грубее (плавность); на возвратах к оглавлению и к телу — нет: там это видно как мыло
+    const lo = active && !keepSharp;
+    if (lo && sharp) { sharp = false; H.setPixelRatio(LOW_PR); }
+    else if (want && !lo && !sharp) { sharp = true; H.setPixelRatio(2); finalUntil = performance.now() + 120; }
+    if (want && !active && transT0) { lastTrans = performance.now() - transT0; transT0 = 0; }
   }
   H.paused = !want || (!active && performance.now() > finalUntil);
   if (!chg) { if (s === 'res' && !resPre && R3 && sceneT() > 1.4) { resPre = true; buildToc(); warmFloor('toc'); } return; }
   resPre = false;
   wake(3.5); transT0 = performance.now();
-  const prev = last.scene; last = { scene: s, chap: chap.id, cur };
+  const prev = last.scene; last = { scene: s, chap: chap.id, cur }; keepSharp = s === 'toc' || s === 'body';
   if (!want) return;          // игра, тест, итог — их рисует основной скрипт; мир ждёт на паузе
   if (s === 'cover') { book3.target = 0; showToc(false); FIG.visible = false; showTabs(false); setOrgan(null); shot('cover', prev ? 1.4 : 0.01); }
   else if (s === 'open') { book3.target = 1.75; openT = clock; shot('toc', 1.6); setFloor('toc'); buildToc(); }
-  else if (s === 'toc') { book3.target = 1.75; setFloor('toc'); FIG.visible = false; showTabs(false); setOrgan(null); buildToc(); showToc(true); shot('toc', prev === 'open' ? 0.8 : 1.1); }
+  else if (s === 'toc') { book3.target = 1.75; setFloor('toc'); FIG.visible = false; showTabs(false); setOrgan(null); buildToc(); showToc(true); shot('toc', prev === 'open' ? 0.8 : 0.75); }
   else if (s === 'body' || s === 'page') {
     book3.target = 1.75; showToc(false);
     layoutTabs(); setFloor('body'); FIG.visible = true; MINIS.visible = chap.id === 'inside';
     RINGS.children.forEach((r) => { r.visible = chap.pages.includes(r.userData.id) && !(chap.id === 'inside' && ['lungs', 'heart', 'stomach', 'brain'].includes(r.userData.id)); });
     showTabs(true);
-    if (s === 'body') { setOrgan(null); shot('body', 1.5); }
+    if (s === 'body') { setOrgan(null); shot('body', 0.85); }
     else { setOrgan(cur); shot(organShot(cur), 1.7, 0.4); }
   }
 }
