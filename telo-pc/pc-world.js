@@ -136,6 +136,17 @@ function factLayout(id) {
   }
   factCache.set(key, best); return best;
 }
+function whereInBody(g, id, cx, footY, hgt, u) {   // «паспорт»: человечек, где этот орган обведён
+  const sp = SPOT[id]; if (!sp || typeof drawBodyFigure !== 'function') return;
+  const k = hgt / 450;
+  g.save(); g.fillStyle = 'rgba(255,250,236,.7)'; g.strokeStyle = 'rgba(74,46,28,.35)'; g.lineWidth = 0.07 * u; g.beginPath(); g.roundRect(cx - 5.4 * u, footY - hgt - 1.9 * u, 10.8 * u, hgt + 2.4 * u, 0.5 * u); g.fill(); g.stroke(); g.restore();
+  ctext(g, ln('где в теле', 'where it is'), cx, footY - hgt - 0.9 * u, 0.72 * u, '#6b4a30', 800);
+  g.save(); g.setTransform(k, 0, 0, k, cx, footY); try { drawBodyFigure(g); } catch (e) {} g.restore();
+  const [sx, sy, rx, ry] = sp, px = cx + sx * k, py = footY + sy * k;
+  const ex = Math.max(1.1 * u, rx * k + 0.4 * u), ey = Math.max(1.1 * u, ry * k + 0.4 * u);
+  g.save(); g.lineWidth = 0.42 * u; g.strokeStyle = 'rgba(255,250,236,.85)'; g.beginPath(); g.ellipse(px, py, ex, ey, 0, 0, 7); g.stroke();   // светлая подложка, чтобы кольцо читалось на рисунке
+  g.lineWidth = 0.22 * u; g.strokeStyle = '#d0301f'; g.beginPath(); g.ellipse(px, py, ex, ey, 0, 0, 7); g.stroke(); g.restore();
+}
 function drawFacts(g, id, side, u) {
   const lay = factLayout(id), ch = chapOf(id);
   for (const c of lay[side]) {
@@ -156,6 +167,12 @@ function drawFacts(g, id, side, u) {
       ty += c.lh * u;
     }
     g.restore();
+  }
+  const lst = lay[side][lay[side].length - 1], free = FACT_END + 2.2 - (lst ? lst.y0 + lst.h : FACT_Y[side]);
+  if (free > 4.2) {
+    const sz = Math.min(free - 1.2, 8.5), y = (FACT_END + 2.2 - free / 2) * u, x0 = FACT_X[side][0] * u, w = FACT_X[side][1] * u;
+    drawArt(g, id, x0 + w * (side === 'L' ? 0.3 : 0.7), y, sz * u, sz * u, side === 'L' ? -0.12 : 0.12);
+    g.fillStyle = ch.tab; g.globalAlpha = 0.5; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(x0 + w * (side === 'L' ? 0.52 + i * 0.09 : 0.08 + i * 0.09), y + Math.sin(i * 1.7) * 0.8 * u, (0.35 + (i % 2) * 0.2) * u, 0, 7); g.fill(); } g.globalAlpha = 1;
   }
 }
 
@@ -217,8 +234,9 @@ function floorCanvas(k) {
     const r = P2.rng(spreadIdx(k) * 13 + 3); g.fillStyle = ch.tab;
     for (let i = 0; i < 14; i++) { const x = (2 + r() * (PW - 4)) * u, y = (1.5 + r() * (FACT_Y.R - 3)) * u; if (x < 15 * u) continue; g.globalAlpha = 0.28; g.beginPath(); g.arc(x, y, (0.25 + r() * 0.45) * u, 0, 7); g.fill(); }
     g.globalAlpha = 1;
-    const st = save.stars[id] || 0; starsAt(g, W - 7.6 * u, 2.6 * u, 0.62 * u, st);
-    ctext(g, '▶ ' + ORG[id].game, W - 2.2 * u, 4.7 * u, 0.95 * u, '#6b4a30', 800, 'right', 16 * u);
+    const st = save.stars[id] || 0; starsAt(g, W - 20.6 * u, 2.4 * u, 0.62 * u, st);
+    ctext(g, '▶ ' + ORG[id].game, W - 21.4 * u, 4.5 * u, 0.95 * u, '#6b4a30', 800, 'left', 11 * u);
+    whereInBody(g, id, W - 6.2 * u, 14.6 * u, 12.6 * u, u);
     drawFacts(g, id, 'R', u);
   }
   ctext(g, String(pageNo(k, false)), c.width - 2 * u, c.height - 1.6 * u, 1.0 * u, '#6b4a30', 800);
@@ -392,7 +410,7 @@ function propOn(id, i) {
   const key = id + ':' + i; if (props[key]) return props[key];
   const o = buildOn(id), col = chapOf(id)?.tab || '#a3341f', { pts, paint, size } = buildProp(id, i, FACTS[id][i], P2.shade(col, -0.15));
   let y1 = 0, x0 = 1e9, x1 = -1e9; for (const [px, py] of pts) { y1 = Math.max(y1, py); x0 = Math.min(x0, px); x1 = Math.max(x1, px); }
-  const k = size / y1, side = 1, half = (x1 - x0) / 2 * k;
+  const k = size / y1, side = factLayout(id).L.some((c) => c.kind === 'fact' && c.i === i) ? -1 : 1, half = (x1 - x0) / 2 * k;   // штука встаёт с той стороны, где напечатан её факт
   const x = o.x + side * (o.half * 0.55 + half * 0.85), z = o.z + 3.4;
   const h = H.popup(pts, paint, { x: x - (x0 + x1) / 2 * k, z, yaw: -side * 0.12, scale: k, order: 1.6, level: true, res: 0.7 });
   return (props[key] = { h, x, z, top: size, half });
@@ -417,9 +435,13 @@ const spreadShot = () => { const a = H.frame?.aspect || H.camera.aspect, t = Mat
   return a < 0.8 ? { tgt: [0, 0, 1], dist: (PW + 2.6) / (t * a), pitch: 62, azim: 0, lift: 0.1 } : { tgt: [0, 0, 1.5], dist: Math.max(a < 1.2 ? 150 : 118, (PW + 3) / (t * a)), pitch: 60, azim: 0, lift: 0.1 }; };
 const factWorld = (c) => ({ x: (c.side === 'L' ? c.x0 - PW : c.x0) + c.w / 2, z: c.y0 + c.h / 2 - PD / 2 });
 function factShot(c) { const a = H.frame?.aspect || H.camera.aspect, t = Math.tan(THREE.MathUtils.degToRad(H.camera.fov / 2)), p = factWorld(c);
-  if (a >= 0.8) return { tgt: [c.side === 'L' ? -PW / 2 : PW / 2, 0, 1], dist: Math.max((PD + 3) / 2 / t / 0.92, (PW + 3) / 2 / (t * a)), pitch: 70, azim: 0, lift: 0.08 };   // широкий экран: страница целиком
-  const d = Math.max((c.w + 2.4) / 2 / (t * a), (c.h + 4) / 2 / t / 0.6);
-  return { tgt: [p.x, 0, p.z], dist: d, pitch: 74, azim: 0, lift: 0.14 }; }
+  const o = buildOn(cur), pr = c.kind === 'fact' ? propOn(cur, c.i) : null, cx0 = c.side === 'L' ? c.x0 - PW : c.x0;
+  let x0 = Math.min(cx0, o.x - o.half), x1 = Math.max(cx0 + c.w, o.x + o.half);
+  if (pr) { x0 = Math.min(x0, pr.x - pr.half); x1 = Math.max(x1, pr.x + pr.half); }
+  const zTop = o.z - 1, zBot = c.y0 + c.h - PD / 2 + 0.6, P = 62, sp = Math.sin(THREE.MathUtils.degToRad(P)), cp = Math.cos(THREE.MathUtils.degToRad(P));
+  const hv = (zBot - zTop) * sp + o.top * cp + 2;     // высота кадра: от верха органа до низа карточки
+  const d = Math.max((x1 - x0 + 5) / 2 / (t * a), hv / 2 / t / 0.7);
+  return { tgt: [(x0 + x1) / 2, o.top * 0.25, (zTop + zBot) / 2], dist: d, pitch: P, azim: 0, lift: a < 0.8 ? 0.12 : 0.08 }; }
 const organShot = (id) => { const o = buildOn(id); return { tgt: [o.x, o.top * 0.5, o.z], dist: H.frame.aspect < 0.8 ? 44 : 64, pitch: 34, azim: 0, lift: 0.4 }; };
 const cam = { from: coverShot(), to: coverShot(), t0: 0, dur: 1, now: coverShot() };
 const ease = (u) => (u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u));
