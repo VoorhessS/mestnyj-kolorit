@@ -29,7 +29,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 .fact b{color:#a3341f}
 .fact:nth-child(2n){transform:rotate(.6deg)}
 .fact:nth-child(2n+1){transform:rotate(-.5deg)}
-@keyframes pop{0%{transform:perspective(600px) rotateX(-92deg)}100%{transform:perspective(600px) rotateX(0)}}
+@keyframes pop{0%{opacity:0;transform:perspective(600px) rotateX(-92deg)}30%{opacity:1}100%{opacity:1;transform:perspective(600px) rotateX(0)}}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .btn{font:inherit;font-weight:900;font-size:18px;color:var(--ink);padding:11px 20px;background:#ffd36b;cursor:pointer;transition:transform .08s}
 .btn:active{transform:translate(2px,3px);box-shadow:1px 1px 0 var(--sh)}
@@ -131,7 +131,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bLang"></button>
 <div id="fsHelp" class="hide"><div class="paper" data-en="<div style=&quot;font-weight:900;font-size:19px;margin-bottom:8px&quot;>Full screen on iPhone</div>Safari can’t go full screen with a button, but it can do this:<br>1. Tap <b>Share</b> at the bottom (the square with an arrow up).<br>2. Choose <b>Add to Home Screen</b> and tap <b>Add</b>.<br>3. A book icon appears on your home screen. Open the book from it: no address bar, full screen.<div style=&quot;margin-top:12px;text-align:center;font-weight:900&quot;>Got it</div>"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b data-en="Paper Body">Бумажное тело</b><div class="bar"><i></i></div><p data-en="Cutting out organs…">Вырезаем органы…</p></div>
-<div id="ver">papercraft 2.6.1</div>
+<div id="ver">papercraft 2.7.0</div>
 
 <script>
 'use strict';
@@ -2447,6 +2447,6 @@ let toastTimer = 0;
 function toast3(s) { const el = document.getElementById('toast3'); el.textContent = s; el.classList.remove('hide'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hide'), 1800); }
 </script>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "papercraft/": "./papercraft/" } }</script>
-<script type="module" src="./pc-world.js?v=2.6.1"></script>
+<script type="module" src="./pc-world.js?v=2.7.0"></script>
 </body>
 </html>

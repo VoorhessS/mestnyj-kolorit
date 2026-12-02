@@ -37,7 +37,7 @@ if (Q.has('fps')) {   // ?fps: счётчик кадров для проверк
 }
 const LOW_PR = 1.0;
 const wake = (sec = 3) => { activeUntil = Math.max(activeUntil, performance.now() + sec * 1000); };
-addEventListener('resize', () => { wake(1); if (scene === 'cover') shot(coverShot(), 0.01); else if (scene === 'toc' || scene === 'body') shot(pageShot(), 0.01); });
+addEventListener('resize', () => { wake(1); if (scene === 'cover') shot(coverShot(), 0.01); else if (scene === 'toc' || scene === 'body') shot(pageShot(), 0.01); else if (scene === 'page' && pageView.over) shot(spreadShot(), 0.01); });
 if (MOBILE) H.maxFps = 40;      // телефон: не гоним 60 кадров, меньше греется
 
 // ---------- размеры: страница PW×PD, под ней блок страниц толщиной T, стол ниже ----------
@@ -83,6 +83,81 @@ function artImg(id) {
 function drawArt(g, id, cx, cy, w, h, rot = 0) { const a = artImg(id); if (!a) return; const k = Math.min(w / a.width, h / a.height); g.save(); g.translate(cx, cy); g.rotate(rot); g.drawImage(a, -a.width * k / 2, -a.height * k / 2, a.width * k, a.height * k); g.restore(); }
 function starsAt(g, x, y, r, n, of = 3) { for (let i = 0; i < of; i++) { const cx = x + i * r * 2.3, cy = y; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr0 = k % 2 ? r * 0.45 : r; k ? g.lineTo(cx + Math.cos(a) * rr0, cy + Math.sin(a) * rr0) : g.moveTo(cx + Math.cos(a) * rr0, cy + Math.sin(a) * rr0); } g.closePath(); g.fillStyle = i < n ? '#ffc93b' : '#e8dcc2'; g.fill(); g.strokeStyle = C.ink; g.lineWidth = r * 0.14; g.stroke(); } }
 function leader(g, x0, x1, y, u) { g.fillStyle = 'rgba(74,46,28,.45)'; for (let x = x0; x < x1; x += 0.55 * u) { g.beginPath(); g.arc(x, y, 0.07 * u, 0, 7); g.fill(); } }
+
+// ---------- факты, напечатанные на развороте органа: слева первые, справа остальные и супер-факт ----------
+const ORG_TOP = 9.5;                       // орган стоит в сгибе у дальнего края разворота (в единицах от верха страницы)
+const FACT_Y = { L: 11.6, R: 16.2 }, FACT_END = PD - 3.4;
+const FACT_X = { L: [1.8, PW - 5.4], R: [3.0, PW - 5.0] };   // [x0, ширина] карточки
+function richRuns(html) {   // «<b>…</b>» → слова с пометкой «жирное»
+  const d = document.createElement('div'); d.innerHTML = html; const out = [];
+  const walk = (n, b) => { for (const ch of n.childNodes) { if (ch.nodeType === 3) for (const w of ch.textContent.split(/(\s+)/)) { if (w && !/^\s+$/.test(w)) out.push({ t: w, b, sp: false }); else if (w) out.push({ sp: true }); } else walk(ch, b || /^(B|STRONG)$/.test(ch.nodeName)); } };
+  walk(d, false); return out;
+}
+const mg = document.createElement('canvas').getContext('2d');
+const rfont = (b, size) => `${b ? 800 : 600} ${size * PPU}px ${FONT}`;
+function wrapRich(runs, maxW, size) {   // → строки из кусочков {t, b, x}; размеры — в единицах страницы
+  const lines = []; let line = [], x = 0, gap = false;
+  mg.font = rfont(false, size); const spW = mg.measureText(' ').width / PPU;
+  for (const r of runs) {
+    if (r.sp) { gap = true; continue; }
+    mg.font = rfont(r.b, size); const w = mg.measureText(r.t).width / PPU, nx = x + (gap && line.length ? spW : 0);
+    if (line.length && nx + w > maxW) { lines.push(line); line = []; x = 0; } else x = nx;
+    line.push({ t: r.t, b: r.b, x }); x += w; gap = false;
+  }
+  if (line.length) lines.push(line); return lines;
+}
+const factCache = new Map();
+function factLayout(id) {
+  const key = id + ':' + ln('ru', 'en') + ':' + (save.sup[id] ? 1 : 0); if (factCache.has(key)) return factCache.get(key);
+  const facts = FACTS[id], n = facts.length;
+  const tail = save.sup[id] ? { kind: 'super', html: SUPER[id], head: ln('⭐ Супер-факт', '⭐ Super fact') } : { kind: 'lock', html: ln('🔒 Супер-факт откроется, если пройдёшь тест без ошибок', '🔒 Pass the test with no mistakes to unlock the super fact') };
+  const items = facts.map((html, i) => ({ kind: 'fact', i, html })).concat([tail]);
+  const card = (it, side, size) => {
+    const [x0, w] = FACT_X[side], pad = 0.62, ind = it.kind === 'fact' ? 2.3 : 0, lh = size * 1.38;
+    const lines = wrapRich(richRuns(it.html), w - pad * 2 - ind, size), head = it.head ? size * 1.5 : 0;
+    return { ...it, side, size, x0, w, ind, pad, lh, lines, head, h: pad * 2 + head + lines.length * lh };
+  };
+  const GAP = 0.75;
+  const fits = (list, side) => list.reduce((a, c) => a + c.h, 0) + GAP * (list.length - 1) <= FACT_END - FACT_Y[side];
+  let best = null;
+  for (const size of [1.34, 1.26, 1.18, 1.1, 1.02, 0.95, 0.88, 0.8]) {
+    const k0 = Math.ceil(n / 2);
+    for (const k of [k0, k0 - 1, k0 + 1, k0 - 2, k0 + 2]) {
+      if (k < 1 || k > n) continue;
+      const L = items.slice(0, k).map((it) => card(it, 'L', size)), R = items.slice(k).map((it) => card(it, 'R', size));
+      if (fits(L, 'L') && fits(R, 'R')) { best = { L, R, size }; break; }
+    }
+    if (best) break;
+  }
+  if (!best) { const k = Math.ceil(n / 2); best = { L: items.slice(0, k).map((it) => card(it, 'L', 0.8)), R: items.slice(k).map((it) => card(it, 'R', 0.8)), size: 0.8 }; }
+  for (const side of ['L', 'R']) {   // карточки раздвигаем по высоте страницы равномерно
+    const list = best[side], sum = list.reduce((a, c) => a + c.h, 0), free = FACT_END - FACT_Y[side] - sum, gap = list.length > 1 ? Math.min(2.2, Math.max(GAP, free / (list.length - 1))) : 0;
+    let y = FACT_Y[side]; for (const c of list) { c.y0 = y; y += c.h + gap; }
+  }
+  factCache.set(key, best); return best;
+}
+function drawFacts(g, id, side, u) {
+  const lay = factLayout(id), ch = chapOf(id);
+  for (const c of lay[side]) {
+    const x = c.x0 * u, y = c.y0 * u, w = c.w * u, h = c.h * u;
+    g.save();
+    g.fillStyle = 'rgba(74,46,28,.13)'; g.beginPath(); g.roundRect(x + 0.18 * u, y + 0.22 * u, w, h, 0.5 * u); g.fill();
+    g.fillStyle = c.kind === 'super' ? '#ffe7a3' : c.kind === 'lock' ? '#eadfc6' : '#fffaf0'; g.strokeStyle = c.kind === 'super' ? '#c98a1a' : 'rgba(74,46,28,.42)'; g.lineWidth = 0.08 * u;
+    g.beginPath(); g.roundRect(x, y, w, h, 0.5 * u); g.fill(); g.stroke();
+    if (c.kind === 'fact') {   // номер факта в кружке цвета главы
+      g.fillStyle = ch.tab; g.beginPath(); g.arc(x + (c.pad + 0.95) * u, y + (c.pad + c.lh / 2) * u, 0.95 * u, 0, 7); g.fill();
+      ctext(g, String(c.i + 1), x + (c.pad + 0.95) * u, y + (c.pad + c.lh / 2 + 0.04) * u, 1.15 * u, C.ink, 900);
+    }
+    let ty = y + (c.pad + c.lh / 2) * u;
+    if (c.head) { ctext(g, c.head, x + c.pad * u, ty, c.size * 1.05 * u, '#a3341f', 900, 'left'); ty += c.head * u; }
+    g.textBaseline = 'middle'; g.textAlign = 'left';
+    for (const line of c.lines) {
+      for (const r of line) { g.font = rfont(r.b, c.size).replace(`${c.size * PPU}px`, `${c.size * u}px`); g.fillStyle = r.b ? '#a3341f' : (c.kind === 'lock' ? '#7a5a3a' : C.ink); g.fillText(r.t, x + (c.pad + c.ind + r.x) * u, ty); }
+      ty += c.lh * u;
+    }
+    g.restore();
+  }
+}
 
 // ---------- печатные страницы ----------
 function pageBase(g, c, seed = 5) {
@@ -138,12 +213,13 @@ function floorCanvas(k) {
   } else {
     const id = k.slice(2), ch = chapOf(id);
     g.fillStyle = ch.tab; g.fillRect(W - 0.8 * u, 0, 0.8 * u, c.height);   // цветной обрез главы — у внешнего края
-    ctext(g, ORG[id].name, W / 2, 3.0 * u, 2.2 * u, C.ink, 900, 'center', (PW - 4) * u);
-    ctext(g, ch.name, W / 2, 5.1 * u, 0.95 * u, '#6b4a30', 800);
-    g.save(); g.globalAlpha = 0.13; g.fillStyle = ch.tab; g.beginPath(); g.ellipse(0, 24 * u, 13 * u, 7 * u, 0, 0, 7); g.fill(); g.restore();   // пятно, на котором стоит орган
+    g.save(); g.globalAlpha = 0.13; g.fillStyle = ch.tab; g.beginPath(); g.ellipse(0, ORG_TOP * u, 13 * u, 5.5 * u, 0, 0, 7); g.fill(); g.restore();   // пятно, на котором стоит орган
     const r = P2.rng(spreadIdx(k) * 13 + 3); g.fillStyle = ch.tab;
-    for (let i = 0; i < 18; i++) { const x = (2 + r() * (PW - 4)) * u, y = (8 + r() * (PD - 12)) * u; if (x < 15 * u && Math.abs(y - 24 * u) < 9 * u) continue; g.globalAlpha = 0.28; g.beginPath(); g.arc(x, y, (0.25 + r() * 0.45) * u, 0, 7); g.fill(); }
+    for (let i = 0; i < 14; i++) { const x = (2 + r() * (PW - 4)) * u, y = (1.5 + r() * (FACT_Y.R - 3)) * u; if (x < 15 * u) continue; g.globalAlpha = 0.28; g.beginPath(); g.arc(x, y, (0.25 + r() * 0.45) * u, 0, 7); g.fill(); }
     g.globalAlpha = 1;
+    const st = save.stars[id] || 0; starsAt(g, W - 7.6 * u, 2.6 * u, 0.62 * u, st);
+    ctext(g, '▶ ' + ORG[id].game, W - 2.2 * u, 4.7 * u, 0.95 * u, '#6b4a30', 800, 'right', 16 * u);
+    drawFacts(g, id, 'R', u);
   }
   ctext(g, String(pageNo(k, false)), c.width - 2 * u, c.height - 1.6 * u, 1.0 * u, '#6b4a30', 800);
   paperMul(g, c); return c;
@@ -176,8 +252,9 @@ function wallCanvas(k) {
   } else {
     const id = k.slice(2), ch = chapOf(id);
     g.fillStyle = ch.tab; g.globalAlpha = 0.2; g.fillRect(0, 0, W, c.height); g.globalAlpha = 1;
-    dots(spreadIdx(k) * 7 + 1, 40, [ch.tab, ch.tab, '#fff8ea'], 0.45, (x, y) => x > W - 15 * u && Math.abs(y - 24 * u) < 9 * u);
-    banner(6.8 * u, ORG[id].name, ch.name);
+    dots(spreadIdx(k) * 7 + 1, 40, [ch.tab, ch.tab, '#fff8ea'], 0.45, (x, y) => x > W - 15 * u && y < 14 * u);
+    banner(5.6 * u, ORG[id].name, ch.name);
+    drawFacts(g, id, 'L', u);
   }
   spineShade(g, c, u, true);
   ctext(g, String(pageNo(k, true)), 2 * u, c.height - 1.6 * u, 1.0 * u, '#6b4a30', 800);
@@ -196,7 +273,7 @@ function coverCanvas() {
 }
 // холсты страниц — дорогие (~20 мс): держим несколько последних
 const pageCache = new Map();
-const pageKey = (kind, k) => kind + ':' + k + ':' + ln('ru', 'en') + ':' + (k === 'toc' ? totalStars()[0] + JSON.stringify(save.quiz) : k[0] === 'c' ? chapStars(CHAPTERS.find((x) => 'c:' + x.id === k)) : '');
+const pageKey = (kind, k) => kind + ':' + k + ':' + ln('ru', 'en') + ':' + (k === 'toc' ? totalStars()[0] + JSON.stringify(save.quiz) : k[0] === 'c' ? chapStars(CHAPTERS.find((x) => 'c:' + x.id === k)) : (save.stars[k.slice(2)] || 0) + '/' + (save.sup[k.slice(2)] ? 1 : 0));
 function pageCanvas(kind, k) {
   const key = pageKey(kind, k); let c = pageCache.get(key);
   if (!c) { c = kind === 'floor' ? floorCanvas(k) : wallCanvas(k); pageCache.set(key, c); if (pageCache.size > (MOBILE ? 10 : 24)) pageCache.delete(pageCache.keys().next().value); }
@@ -295,13 +372,13 @@ function turnTo(k, onEnd) {
   swish(0.45, 0.25, 1200 + n * 120); wake(FLIP_DUR + n * FLIP_GAP + 1);
 }
 H.onStep(() => {
-  if (!flip) return;
+  if (!flip) return; wake(0.4);   // на медленном экране лист не должен застыть посреди перелистывания
   for (const s of flip.list) { const u = Math.min(1, Math.max(0, (clock - s.t0) / FLIP_DUR)), e = u * u * (3 - 2 * u); s.a = s.from + (s.to - s.from) * e; s.piv.rotation.z = s.a; s.piv.position.y = PAGE_Y + 0.03 + Math.sin(s.a) * 0.3; }
   if (clock >= flip.end) finishFlip();
 });
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
-const organs = {}, ORG_H = 12, ORG_Z = 1.5;
+const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
 function buildOn(id) {
   if (organs[id]) return organs[id];
   const { layers, h } = buildOrgan(id), s = ORG_H / h, x = 0, z = ORG_Z;
@@ -334,6 +411,14 @@ function coverShot() {   // закрытая книга на весь экран
 // на телефоне — правая страница целиком и край левой; на широком экране — весь разворот
 const pageShot = () => { const a = H.frame?.aspect || H.camera.aspect; return a < 0.8 ? { tgt: [PW * 0.4, 0, 1.5], dist: 106, pitch: 62, azim: 0, lift: 0.04 } : { tgt: [0, 0, 0.5], dist: a < 1.2 ? 150 : 118, pitch: 60, azim: 0, lift: 0.02 }; };
 const SHOTS = { get toc() { return pageShot(); }, get chap() { return pageShot(); } };
+// разворот органа целиком (на телефоне мелко — тап по факту подвозит к нему камеру)
+const spreadShot = () => { const a = H.frame?.aspect || H.camera.aspect, t = Math.tan(THREE.MathUtils.degToRad(H.camera.fov / 2));
+  return a < 0.8 ? { tgt: [0, 0, 1], dist: (PW + 1.5) / (t * a), pitch: 62, azim: 0, lift: 0.1 } : { tgt: [0, 0, 1.5], dist: Math.max(a < 1.2 ? 150 : 118, (PW + 3) / (t * a)), pitch: 60, azim: 0, lift: 0.1 }; };
+const factWorld = (c) => ({ x: (c.side === 'L' ? c.x0 - PW : c.x0) + c.w / 2, z: c.y0 + c.h / 2 - PD / 2 });
+function factShot(c) { const a = H.frame?.aspect || H.camera.aspect, t = Math.tan(THREE.MathUtils.degToRad(H.camera.fov / 2)), p = factWorld(c);
+  if (a >= 0.8) return { tgt: [c.side === 'L' ? -PW / 2 : PW / 2, 0, 1], dist: Math.max((PD + 3) / 2 / t / 0.92, (PW + 3) / 2 / (t * a)), pitch: 70, azim: 0, lift: 0.08 };   // широкий экран: страница целиком
+  const d = Math.max((c.w + 2.4) / 2 / (t * a), (c.h + 4) / 2 / t / 0.6);
+  return { tgt: [p.x, 0, p.z], dist: d, pitch: 74, azim: 0, lift: 0.14 }; }
 const organShot = (id) => { const o = buildOn(id); return { tgt: [o.x, o.top * 0.5, o.z], dist: H.frame.aspect < 0.8 ? 44 : 64, pitch: 34, azim: 0, lift: 0.4 }; };
 const cam = { from: coverShot(), to: coverShot(), t0: 0, dur: 1, now: coverShot() };
 const ease = (u) => (u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u));
@@ -359,12 +444,13 @@ function setOrgan(id) { wake(3);
   if (id && curOrgan !== id) buildOn(id).hs.forEach((h, i) => H.fold(h, true, 0.1 + i * 0.12));
   curOrgan = id;
 }
-function setFact(id, i) { wake(2.6);
+function setFact(id, i, noCam) { wake(2.6);
   if (curProp && curProp !== id + ':' + i) H.fold(props[curProp].h, false);
   curProp = null;
   if (!id || i < 0) return;
   const o = buildOn(id), p = propOn(id, i); curProp = id + ':' + i;
   H.fold(p.h, true, 0.25);
+  if (noCam) return;
   const l = Math.min(o.x - o.half, p.x - p.half), r = Math.max(o.x + o.half, p.x + p.half), cx = (l + r) / 2, w = r - l + 1.5;
   const narrow = H.frame.aspect < 0.8 ? 2.25 / H.frame.aspect * 0.5 : 1.3;
   shot({ tgt: [cx, Math.max(o.top, p.top) * 0.45, (o.z + p.z) / 2], dist: Math.max(H.frame.aspect < 0.8 ? 44 : 64, w * narrow), pitch: 34, azim: cx * 0.01, lift: 0.4 }, 1.3);
@@ -390,6 +476,7 @@ function settled() {
 function sync() {
   const s = scene, chg = s !== last.scene || chap.id !== last.chap || cur !== last.cur;
   const want = typeof use3D === 'function' && !!use3D();
+  document.body.classList.toggle('pc3d', want);
   if (want && !H.paused && scene === 'open') wake(0.5);
   if (want && performance.now() <= activeUntil && !H.paused) {
     if (settled()) { if (!settleT) settleT = performance.now(); else if (performance.now() - settleT > 150) activeUntil = performance.now() - 1; }
@@ -420,9 +507,14 @@ function sync() {
   else if (s === 'page') { book3.target = WALL_A; const id = cur;
     if (curOrgan && curOrgan !== id) setOrgan(null);
     turnTo('p:' + id, () => { if (scene === 'page' && cur === id) setOrgan(id); });
-    shot(organShot(id), 1.5, 0.15); }
+    const pv = pageView = { t0: clock, over: false, zoom: null }; shot(organShot(id), 1.5, 0.15);
+    setTimeout(() => { if (scene === 'page' && pageView === pv && !pv.zoom && !pv.over) { pv.over = true; shot(spreadShot(), 1.6); } }, 3200);   // мир на паузе — onStep не тикает, поэтому таймер
+    if (!hintShown) { hintShown = true; setTimeout(() => scene === 'page' && toast3(ln('Тапни факт — подвину и прочитаю', 'Tap a fact to zoom in and hear it')), 3400); } }
 }
 H.onStep(() => { if (scene === 'open' && clock - openT > 1.7) go('toc'); });
+let pageView = { t0: 0, over: false, zoom: null }, hintShown = false;
+// в 3D список фактов и название внизу не нужны: они напечатаны на развороте
+const pcCss = document.createElement('style'); pcCss.textContent = 'body.pc3d #pScroll, body.pc3d #pT { display: none !important }'; document.head.appendChild(pcCss);
 // тихая музыкальная шкатулка (как в старой книжке): играет на обложке, в оглавлении и на разворотах
 let musT = 0, musI = 0; const NOTES = [523, 587, 659, 784, 880, 1047, 784, 659];
 let musLast = performance.now();
@@ -441,6 +533,21 @@ cv.addEventListener('pointerup', (e) => {
   if (moved > 12 || dt > 800) return;
   tap(e.clientX, e.clientY);
 });
+function tapFact() {
+  const id = cur, lay = factLayout(id); let found = null;
+  if (ray.ray.intersectPlane(plane, hit) && Math.abs(hit.z) <= PD / 2 && Math.abs(hit.x) <= PW) {
+    const side = hit.x < 0 ? 'L' : 'R', px = side === 'L' ? hit.x + PW : hit.x, py = hit.z + PD / 2;
+    found = lay[side].find((c) => px >= c.x0 - 0.3 && px <= c.x0 + c.w + 0.3 && py >= c.y0 - 0.3 && py <= c.y0 + c.h + 0.3) || null;
+  }
+  if (!found || found === pageView.zoom) {   // мимо факта или повторно по нему — снова весь разворот
+    if (pageView.zoom || !pageView.over) { pageView.zoom = null; pageView.over = true; hush(); shot(spreadShot(), 1.1); }
+    return;
+  }
+  pageView.zoom = found; pageView.over = true; shot(factShot(found), 1.0);
+  if (found.kind === 'lock') { toast3(ln('Пройди тест без ошибок', 'Pass the test with no mistakes')); sfx.bad(); return; }
+  const d = document.createElement('div'); d.innerHTML = found.html; speak(d);
+  if (found.kind === 'fact') setFact(id, found.i, true);
+}
 function openChapter(i) { if (chap === CHAPTERS[i] && scene === 'body') return; chap = CHAPTERS[i]; sfx.pop(); go('body'); }
 function tap(cx, cy) {
   if (scene === 'cover') { swish(0.6, 0.35, 1400); go('open'); return; }
@@ -450,6 +557,7 @@ function tap(cx, cy) {
   if ((scene === 'toc' || scene === 'body') && sceneT() > 0.4) {
     const rh = ray.intersectObjects(ribbons, false); if (rh.length) { openChapter(rh[0].object.userData.chap); return; }
   }
+  if (scene === 'page' && cur && sceneT() > 0.4) { tapFact(); return; }
   if (!ray.ray.intersectPlane(plane, hit) || hit.x < 0 || hit.x > PW || Math.abs(hit.z) > PD / 2) return;
   const zc = hit.z + PD / 2;
   if (scene === 'toc' && sceneT() > 0.4) {
@@ -471,7 +579,7 @@ async function prebuild(onProgress) {
   const jobs = [];
   jobs.push(() => { showSpread('toc'); pageCanvas('floor', 'toc'); });
   for (const c of CHAPTERS) { jobs.push(() => pageCanvas('floor', 'c:' + c.id)); jobs.push(() => pageCanvas('wall', 'c:' + c.id)); }
-  for (const id of Object.keys(ORG)) { jobs.push(() => artImg(id)); jobs.push(() => buildOn(id)); FACTS[id].forEach((_, i) => jobs.push(() => propOn(id, i))); }
+  for (const id of Object.keys(ORG)) { jobs.push(() => artImg(id)); jobs.push(() => buildOn(id)); jobs.push(() => factLayout(id)); FACTS[id].forEach((_, i) => jobs.push(() => propOn(id, i))); }
   jobs.push(() => { for (let i = 0; i < 4; i++) sheet(i); });
   let t = performance.now();
   for (let n = 0; n < jobs.length; n++) { jobs[n](); if (performance.now() - t > 40) { onProgress(n + 1, jobs.length); await new Promise((r) => setTimeout(r, 0)); t = performance.now(); } }
@@ -490,4 +598,4 @@ await prebuild((n, N) => { lb.querySelector('i').style.width = (n / N * 100).toF
 window.__loadMs = Math.round(performance.now() - t0);
 wake(3); R3 = { frame() {} };            // теперь основной скрипт отдаёт сцены книжки этому миру
 lb.classList.add('gone'); setTimeout(() => lb.remove(), 700);
-window.__pc = { H, organs, props, setFact, shot, turnTo, sheets, sheet, THREE, wallPivot, book3, floor, get flip() { return flip; }, get showing() { return showing; }, get curOrgan() { return curOrgan; }, spreads, pageNo };
+window.__pc = { H, organs, props, setFact, shot, turnTo, sheets, sheet, THREE, wallPivot, book3, floor, get flip() { return flip; }, get showing() { return showing; }, get curOrgan() { return curOrgan; }, spreads, pageNo, factLayout, get pageView() { return pageView; } };
