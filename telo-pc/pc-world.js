@@ -7,7 +7,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard, paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, buildMini, C as OC } from './organs-pc.js?v=2.4.0';
+import { buildOrgan, buildMini, C as OC } from './organs-pc.js?v=2.5.0';
 import { buildProp } from './props.js?v=2.4.0';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
