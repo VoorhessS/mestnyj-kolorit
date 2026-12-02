@@ -258,7 +258,7 @@ function speak(textOrEl, el) {
   if (voAudio) { voAudio.pause(); voAudio = null; } if (voEl) voEl.classList.remove('speaking'); try { speechSynthesis.cancel(); } catch (e) {}
   if (!t) return; voEl = el; if (el) el.classList.add('speaking');
   const done = () => { if (voEl === el && el) el.classList.remove('speaking'); };
-  const h = vhash(t), a = new Audio(EN ? 'vo/en/' + h + '.mp3?v=1' : (LOCAL_VO.has(h) ? 'vo/' : '../telo/vo/') + save.voice + '/' + h + '.mp3?v=8'); voAudio = a; a.onended = done;
+  const h = vhash(t), a = new Audio(EN ? 'vo/en/' + h + '.mp3?v=1' : (LOCAL_VO.has(h) ? 'vo/' : '../telo/vo/') + save.voice + '/' + h + '.mp3?v=9'); voAudio = a; a.onended = done;
   a.onerror = () => { if (voAudio !== a) return; try { const u = new SpeechSynthesisUtterance(EN ? t : sayText(t)); u.lang = EN ? 'en-US' : 'ru-RU'; u.rate = .95; u.onend = done; speechSynthesis.speak(u); } catch (e) { done(); } };
   a.play().catch(() => {});
 }
