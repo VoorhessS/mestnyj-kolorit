@@ -771,3 +771,10 @@ for (const [k, s] of Object.entries(SKINS)) { const b = document.createElement('
   b.addEventListener('pointerdown', (e) => { e.stopPropagation(); setSkin(k); skinBox.classList.remove('open'); }); skinBox.appendChild(b); }
 $('skinBtn').addEventListener('pointerdown', (e) => { e.stopPropagation(); const was = skinBox.classList.contains('open'); closeAll(); if (!was) skinBox.classList.add('open'); });
 skinUI();
+
+// ---- 11. поворот телефона: iPhone сообщает новый размер экрана с опозданием — перепроверяем размер ещё несколько раз ----
+const kick = () => dispatchEvent(new Event('resize'));
+const settleSize = () => { for (const ms of [120, 350, 800, 1500]) setTimeout(kick, ms); };
+addEventListener('orientationchange', settleSize); screen.orientation?.addEventListener?.('change', settleSize); visualViewport?.addEventListener('resize', settleSize);
+let lastKick = '';   // холст не совпал с экраном — толкнуть один раз на каждый новый размер экрана (без вечного цикла)
+setInterval(() => { const sz = innerWidth + 'x' + innerHeight; if (sz !== lastKick && (Math.abs(cv.clientWidth - innerWidth) > 4 || Math.abs(cv.clientHeight - innerHeight) > 4)) { lastKick = sz; kick(); } }, 1000);
