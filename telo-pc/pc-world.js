@@ -276,7 +276,8 @@ const pageCache = new Map();
 const pageKey = (kind, k) => kind + ':' + k + ':' + ln('ru', 'en') + ':' + (k === 'toc' ? totalStars()[0] + JSON.stringify(save.quiz) : k[0] === 'c' ? chapStars(CHAPTERS.find((x) => 'c:' + x.id === k)) : (save.stars[k.slice(2)] || 0) + '/' + (save.sup[k.slice(2)] ? 1 : 0));
 function pageCanvas(kind, k) {
   const key = pageKey(kind, k); let c = pageCache.get(key);
-  if (!c) { c = kind === 'floor' ? floorCanvas(k) : wallCanvas(k); pageCache.set(key, c); if (pageCache.size > (MOBILE ? 10 : 24)) pageCache.delete(pageCache.keys().next().value); }
+  if (c) { pageCache.delete(key); pageCache.set(key, c); return c; }
+  c = kind === 'floor' ? floorCanvas(k) : wallCanvas(k); pageCache.set(key, c); if (pageCache.size > (MOBILE ? 26 : 48)) pageCache.delete(pageCache.keys().next().value);
   return c;
 }
 let blankC = null;
@@ -321,18 +322,18 @@ let showing = { floor: null, wall: null };
 function showSpread(k) { setTex(floorTex, pageCanvas('floor', k)); setTex(wallTex, pageCanvas('wall', k)); showing = { floor: k, wall: k }; }
 
 // ---------- закладки глав: цветные ленточки торчат снизу из блока страниц; пройденные главы — в левой половине ----------
-const RIB_W = 2.2, RIB_OUT = 1.9, RIB_IN = 1.4;
+const RIB_W = 3.0, RIB_OUT = 2.5, RIB_IN = 1.4;
 const ribbons = CHAPTERS.map((ch, i) => {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(RIB_W, 0.07, RIB_OUT + RIB_IN), paperMaterial({ color: ch.tab, map: H.paper.map }));
+  const m = new THREE.Mesh(new THREE.BoxGeometry(RIB_OUT + RIB_IN, 0.07, RIB_W), paperMaterial({ color: ch.tab, map: H.paper.map }));
   m.castShadow = m.receiveShadow = true; m.userData.chap = i; return m;
 });
-const ribX = (i) => 4 + i * (PW - 8) / (CHAPTERS.length - 1);
+const ribZ = (i) => -PD / 2 + 4 + i * (PD - 8) / (CHAPTERS.length - 1);   // сверху вниз по обрезу
 function placeRibbons(upto) {      // главы 0..upto — уже перелистаны влево
   const n = CHAPTERS.length;
   ribbons.forEach((m, i) => {
-    const z = PD / 2 + (RIB_OUT - RIB_IN) / 2;
-    if (i <= upto) { wallPivot.add(m); m.position.set(ribX(i), T2 * (0.15 + 0.7 * (upto - i) / Math.max(1, n - 1)), z); }
-    else { book.add(m); m.position.set(ribX(i), 0.12 - T * (0.12 + 0.76 * (i - upto - 1) / Math.max(1, n - 1)), z); }
+    const x = PW + (RIB_OUT - RIB_IN) / 2;
+    if (i <= upto) { wallPivot.add(m); m.position.set(x, T2 * (0.15 + 0.7 * (upto - i) / Math.max(1, n - 1)), ribZ(i)); }
+    else { book.add(m); m.position.set(x, 0.12 - T * (0.12 + 0.76 * (i - upto - 1) / Math.max(1, n - 1)), ribZ(i)); }
   });
 }
 placeRibbons(-1);
@@ -404,16 +405,16 @@ H.onStep(() => {
 // ---------- камера ----------
 function coverShot() {   // закрытая книга на весь экран (по ширине на телефоне, по высоте на широком экране)
   const t = Math.tan(THREE.MathUtils.degToRad(H.camera.fov / 2)), a = H.frame?.aspect || H.camera.aspect;
-  const d = Math.max((PD + 1.2) / 2 / t, (PW + 0.6) / 2 / (t * a)) * 1.02;
-  return { tgt: [PW / 2 + 0.3, COVER_Y, 0], dist: d, pitch: 86, azim: 0, lift: 0 };
+  const d = Math.max((PD + 1.2) / 2 / t, (PW + 2.4) / 2 / (t * a)) * 1.02;
+  return { tgt: [PW / 2 + 1.0, COVER_Y, 0], dist: d, pitch: 86, azim: 0, lift: 0 };
 }
 // разворот целиком: на телефоне по ширине страницы, на широком экране — чтобы влезли страница и закладки по высоте
 // на телефоне — правая страница целиком и край левой; на широком экране — весь разворот
-const pageShot = () => { const a = H.frame?.aspect || H.camera.aspect; return a < 0.8 ? { tgt: [PW * 0.4, 0, 1.5], dist: 106, pitch: 62, azim: 0, lift: 0.04 } : { tgt: [0, 0, 0.5], dist: a < 1.2 ? 150 : 118, pitch: 60, azim: 0, lift: 0.02 }; };
+const pageShot = () => { const a = H.frame?.aspect || H.camera.aspect; return a < 0.8 ? { tgt: [PW * 0.45, 0, 1.5], dist: 112, pitch: 62, azim: 0, lift: 0.04 } : { tgt: [0, 0, 0.5], dist: a < 1.2 ? 150 : 118, pitch: 60, azim: 0, lift: 0.02 }; };
 const SHOTS = { get toc() { return pageShot(); }, get chap() { return pageShot(); } };
 // разворот органа целиком (на телефоне мелко — тап по факту подвозит к нему камеру)
 const spreadShot = () => { const a = H.frame?.aspect || H.camera.aspect, t = Math.tan(THREE.MathUtils.degToRad(H.camera.fov / 2));
-  return a < 0.8 ? { tgt: [0, 0, 1], dist: (PW + 1.5) / (t * a), pitch: 62, azim: 0, lift: 0.1 } : { tgt: [0, 0, 1.5], dist: Math.max(a < 1.2 ? 150 : 118, (PW + 3) / (t * a)), pitch: 60, azim: 0, lift: 0.1 }; };
+  return a < 0.8 ? { tgt: [0, 0, 1], dist: (PW + 2.6) / (t * a), pitch: 62, azim: 0, lift: 0.1 } : { tgt: [0, 0, 1.5], dist: Math.max(a < 1.2 ? 150 : 118, (PW + 3) / (t * a)), pitch: 60, azim: 0, lift: 0.1 }; };
 const factWorld = (c) => ({ x: (c.side === 'L' ? c.x0 - PW : c.x0) + c.w / 2, z: c.y0 + c.h / 2 - PD / 2 });
 function factShot(c) { const a = H.frame?.aspect || H.camera.aspect, t = Math.tan(THREE.MathUtils.degToRad(H.camera.fov / 2)), p = factWorld(c);
   if (a >= 0.8) return { tgt: [c.side === 'L' ? -PW / 2 : PW / 2, 0, 1], dist: Math.max((PD + 3) / 2 / t / 0.92, (PW + 3) / 2 / (t * a)), pitch: 70, azim: 0, lift: 0.08 };   // широкий экран: страница целиком
@@ -496,14 +497,15 @@ function sync() {
   wake(3.5); transT0 = performance.now();
   const prev = last.scene; last = { scene: s, chap: chap.id, cur }; keepSharp = s !== 'page';
   if (!want) return;          // игра, тест, итог — их рисует основной скрипт; мир ждёт на паузе
-  if (s === 'cover') { finishFlip(); setOrgan(null); book3.target = 0; showSpread('toc'); placeRibbons(-1); shot(coverShot(), prev ? 1.4 : 0.01); }
+  if (s === 'cover') { const close = () => { finishFlip(); setOrgan(null); book3.target = 0; showSpread('toc'); placeRibbons(-1); shot(coverShot(), prev ? 1.4 : 0.01); };
+    if (prev && showing.floor && showing.floor !== 'toc') turnTo('toc', close); else close(); }
   else if (s === 'open') { setOrgan(null); showSpread('toc'); placeRibbons(-1); book3.target = WALL_A; openT = clock; shot('toc', 2.0); }
   else if (s === 'toc') { book3.target = WALL_A; const go2 = () => turnTo('toc');
     if (curOrgan) { setOrgan(null); setTimeout(go2, 380); } else go2();
     if (prev !== 'open') shot('toc', 0.8); }
   else if (s === 'body') { book3.target = WALL_A; const k = 'c:' + chap.id, go2 = () => turnTo(k);
     if (curOrgan) { setOrgan(null); setTimeout(go2, 380); } else go2();
-    shot('chap', 0.85); }
+    shot('chap', 0.85); warmChapter(chap); }
   else if (s === 'page') { book3.target = WALL_A; const id = cur;
     if (curOrgan && curOrgan !== id) setOrgan(null);
     turnTo('p:' + id, () => { if (scene === 'page' && cur === id) setOrgan(id); });
@@ -513,6 +515,13 @@ function sync() {
 }
 H.onStep(() => { if (scene === 'open' && clock - openT > 1.7) go('toc'); });
 let pageView = { t0: 0, over: false, zoom: null }, hintShown = false;
+let warmQ = [], warmT = 0;
+function warmChapter(ch) {
+  warmQ = ch.pages.filter((id) => ready(id)).flatMap((id) => [['floor', 'p:' + id], ['wall', 'p:' + id]]);
+  clearTimeout(warmT); const step = () => { if (!warmQ.length) return; if (flip || (cam.t0 + cam.dur > clock && !H.paused)) { warmT = setTimeout(step, 250); return; }
+    const [kind, k] = warmQ.shift(); pageCanvas(kind, k); warmT = setTimeout(step, 90); };
+  warmT = setTimeout(step, 900);
+}
 // в 3D список фактов и название внизу не нужны: они напечатаны на развороте
 const pcCss = document.createElement('style'); pcCss.textContent = 'body.pc3d #pScroll, body.pc3d #pT { display: none !important }'; document.head.appendChild(pcCss);
 // тихая музыкальная шкатулка (как в старой книжке): играет на обложке, в оглавлении и на разворотах
