@@ -133,7 +133,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bLang"></button>
 <div id="fsHelp" class="hide"><div class="paper" data-en="<div style=&quot;font-weight:900;font-size:19px;margin-bottom:8px&quot;>Full screen on iPhone</div>Safari can’t go full screen with a button, but it can do this:<br>1. Tap <b>Share</b> at the bottom (the square with an arrow up).<br>2. Choose <b>Add to Home Screen</b> and tap <b>Add</b>.<br>3. A book icon appears on your home screen. Open the book from it: no address bar, full screen.<div style=&quot;margin-top:12px;text-align:center;font-weight:900&quot;>Got it</div>"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b data-en="Paper Body">Бумажное тело</b><div class="bar"><i></i></div><p data-en="Cutting out organs…">Вырезаем органы…</p></div>
-<div id="ver">papercraft 2.7.2</div>
+<div id="ver">papercraft 2.7.3</div>
 
 <script>
 'use strict';
@@ -260,7 +260,7 @@ function speak(textOrEl, el) {
   if (voAudio) { voAudio.pause(); voAudio = null; } if (voEl) voEl.classList.remove('speaking'); try { speechSynthesis.cancel(); } catch (e) {}
   if (!t) return; voEl = el; if (el) el.classList.add('speaking');
   const done = () => { if (voEl === el && el) el.classList.remove('speaking'); };
-  const h = vhash(t), a = new Audio(EN ? 'vo/en/' + h + '.mp3?v=2' : (LOCAL_VO.has(h) ? 'vo/' : '../telo/vo/') + save.voice + '/' + h + '.mp3?v=9'); voAudio = a; a.onended = done;
+  const h = vhash(t), a = new Audio(EN ? 'vo/en/' + h + '.mp3?v=2' : (LOCAL_VO.has(h) ? 'vo/' : '../telo/vo/') + save.voice + '/' + h + '.mp3?v=10'); voAudio = a; a.onended = done;
   a.onerror = () => { if (voAudio !== a) return; try { const u = new SpeechSynthesisUtterance(EN ? t : sayText(t)); u.lang = EN ? 'en-US' : 'ru-RU'; u.rate = .95; u.onend = done; speechSynthesis.speak(u); } catch (e) { done(); } };
   a.play().catch(() => {});
 }
