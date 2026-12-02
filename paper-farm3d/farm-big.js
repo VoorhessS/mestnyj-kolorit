@@ -458,10 +458,14 @@ const plantFront = (w, H0, L, kind) => (P) => { P.fill(L.wall); strokes(P, { col
   outline(P); };
 const plantSide = (L) => (P) => { P.fill(L.wall); strokes(P, { colors: L.wallC, flow: flow.wave(2, 0.5), len: 0.4, width: 0.11, density: 1.3 }); outline(P); };
 const plantRoof = (L) => (P) => { P.fill(L.roof); strokes(P, { colors: L.roofC, flow: flow.slope(0.15), len: 0.5, width: 0.13, density: 1.5, curl: 0.3 }); outline(P); };
-function buildPlant(p, kind) {
+function plantBase(kind) {
   const L = PLANT[kind], w = 4.4, d = 3.2, wallH = 2.6, roofH = 1.6;
   if (!PLANT_BASE[kind]) PLANT_BASE[kind] = boxHouse({ w, d, wallH, roofH, seed: 90 + kind.length, paper: H.paper, chimney: !!L.chimney, colors: { wall: L.wall, roof: L.roof, window: VG.lemon, door: VG.umber, ink: VG.ink },
     paints: { front: plantFront(w, wallH, L, kind), gable: plantSide(L), roof: plantRoof(L), chimney: (P) => { P.fill(VG.rust); strokes(P, { colors: [VG.rust, VG.orange, VG.umber], flow: flow.flame(1), len: 0.2, width: 0.07 }); outline(P); } } });
+  return PLANT_BASE[kind];
+}
+function buildPlant(p, kind) {
+  const wallH = 2.6, roofH = 1.6; plantBase(kind);
   const h = H.popup(null, null, { node: PLANT_BASE[kind].clone(), height: wallH + roofH, x: p.x, z: p.z - 0.3, yaw: 0.25 }); H.fold(h, true, 0.1);
   p.pen = { kind, ps: 'hungry', hs: [h], animals: [] };
 }
@@ -694,7 +698,24 @@ $('jgo').addEventListener('click', async () => {
   F.placed = false; $('join').classList.remove('open'); applyView(j.view);
   say(`Привет, ${name}! Подъёмные: 60 🪙 и вспаханный участок. Посади что-нибудь 🌱`);
 });
-(async () => { const j = await api('state'); if (!j.view?.me || j.view.me.gone) showJoin(j.view?.me?.gone ? `Ты выбыл из комнаты: ${j.view.me.gone}. Можно начать заново — с подъёмными.` : undefined); })();
+// ---- загрузка: пока показан экран загрузки, заранее печатаем все фигурки и почву и грузим их в видеокарту,
+// чтобы в игре ничего не подтормаживало при первом появлении (как прогрев глав в «Бумажном теле») ----
+async function warm() {
+  const bar = $('lbar'), txt = $('ltxt'), frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+  const tex = (root) => root.traverse((o) => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'normalMap', 'bumpMap', 'roughnessMap', 'alphaMap', 'emissiveMap']) if (m[k]?.isTexture) H.renderer.initTexture(m[k]); });
+  const temp = (k) => { const h = piece(k, -400, -400); tex(h.group); h.group.parent?.remove(h.group); const i = H.hinges.indexOf(h); if (i >= 0) H.hinges.splice(i, 1); };
+  const steps = [
+    ...Object.keys(SOIL).map((st) => ['Печатаю почву', () => { const d = { x: -400, z: -400 }; setSoil(d, st); H.scene.remove(d.soil); tex(soilBase[st]); }]),
+    ...['sprout', ...Object.keys(CROP)].map((k) => ['Рисую ростки и урожай', () => temp(k)]),
+    ...['fence', 'trough', 'crow'].map((k) => ['Ставлю заборы и кормушки', () => temp(k)]),
+    ...Object.keys(ANIMAL).map((k) => ['Рисую животных', () => tex(animalNode(k))]),
+    ...Object.keys(PLANT).map((k) => ['Строю цеха', () => tex(plantBase(k))]),
+  ];
+  for (let k = 0; k < steps.length; k++) { txt.textContent = steps[k][0] + '…'; bar.style.width = Math.round(10 + k / steps.length * 80) + '%'; await frame();
+    try { steps[k][1](); } catch (e) { /* фигурка не напечаталась — напечатается в игре */ } }
+  txt.textContent = 'Подключаюсь к комнате…'; bar.style.width = '94%'; await frame();
+}
+(async () => { await warm(); const j = await api('state'); $('lbar').style.width = '100%'; setTimeout(() => $('load').classList.add('gone'), 250); if (!j.view?.me || j.view.me.gone) showJoin(j.view?.me?.gone ? `Ты выбыл из комнаты: ${j.view.me.gone}. Можно начать заново — с подъёмными.` : undefined); })();
 setInterval(() => { if (!document.hidden && F.v?.me && !F.v.me.gone) api('state'); }, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && F.v?.me) api('state'); });
 

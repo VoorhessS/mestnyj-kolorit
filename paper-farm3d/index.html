@@ -89,6 +89,13 @@
   @keyframes rainfall { to { background-position: -38px 140px, -50px 190px; } }
   body[data-wx="heat"] #fx { opacity: 1; background: radial-gradient(ellipse at 50% 40%, transparent 55%, rgba(255,150,40,.28) 100%); }
   body[data-wx="frost"] #fx { opacity: 1; background: radial-gradient(ellipse at 50% 45%, transparent 50%, rgba(220,240,255,.55) 100%); }
+  #load { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 40%, #f3d77a, #c98a3a 70%, #8a5a2a); transition: opacity .6s; }
+  #load.gone { opacity: 0; pointer-events: none; }
+  #load .card { padding: 16px 22px; width: min(420px, 80vw); text-align: center; transform: rotate(-1deg); }
+  #load h2 { margin: 0 0 6px; font-size: 22px; } #load p { margin: 0 0 10px; font-size: 14px; font-weight: 700; color: #6a4a2a; }
+  #load .track { height: 12px; border-radius: 6px; background: #ead9b4; overflow: hidden; box-shadow: inset 0 1px 2px rgba(90,58,32,.35); }
+  #load .track i { display: block; height: 100%; width: 4%; background: repeating-linear-gradient(110deg, #e0782a 0 10px, #f0a040 10px 20px); transition: width .3s; }
+  #load small { display: block; margin-top: 8px; font-size: 11px; color: #8a5a2a; font-weight: 600; }
   #pmenu { position: fixed; z-index: 25; display: none; padding: 6px; max-width: min(330px, 92vw); font-size: 12px; }
   #pmenu.open { display: block; }
   #pmenu p { margin: 1px 3px 5px; font-size: 12px; font-weight: 700; color: #6a4a2a; }
@@ -102,6 +109,7 @@
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "papercraft/": "./" } }</script>
 </head>
 <body>
+<div id="load"><div class="card paper"><h2>Бумажная ферма</h2><p id="ltxt">Печатаю землю и деревню…</p><div class="track"><i id="lbar"></i></div><small>первый раз дольше: всё рисуется мазками прямо в телефоне</small></div></div>
 <div id="hud" class="paper">🪙 <b id="coins">…</b> &nbsp;·&nbsp; 📦 <b id="stock">…</b> &nbsp;·&nbsp; 🏆 <b id="place">…</b><span id="handOn" style="display:none"> &nbsp;·&nbsp; 👨‍🌾</span><span id="owe" style="display:none"> &nbsp;·&nbsp; 🏦 −<b id="owev">0</b></span></div>
 <div class="hint" id="hint">тапни участок — меню, что там можно сделать · тяни — карта · щипок — ближе/дальше<br>урожай едет на склад 📦, там же рынок · 🏦 банк · 🏆 рейтинг комнаты</div>
 <div id="toast" class="paper"></div>
