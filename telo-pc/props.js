@@ -134,7 +134,7 @@ const CUSTOM = {
 // короткие надписи для фактов, где выделенных слов слишком много для таблички
 const SIGN = EN ? {
   lungs: { 1: ['O₂ → CO₂', 'in and out'] },
-  brain: { 1: ['4 lobes', 'each has a job'], 4: ['sorting it out', 'the brain asleep'] },
+  brain: { 1: ['4 lobes', 'each has a job'], 4: ['sorting it out', 'the sleeping brain'] },
   stomach: { 0: ['mouth → esophagus → stomach → gut'] },
   muscles: { 1: ['they only pull', 'biceps and triceps'], 2: ['gluteus', 'the biggest'] },
   eye: { 0: ['pupil · lens · retina'] },
@@ -142,7 +142,7 @@ const SIGN = EN ? {
   tongue: { 0: ['5 tastes', 'the fifth is umami'] },
   skin: { 1: ['fingertips', 'the most sensitive'] },
   blood: { 1: ['3 kinds of cells'] },
-  germs: { 0: ['the first wall', 'skin and mucus'], 2: ['the body remembers', 'vaccines teach'] },
+  germs: { 0: ['the first wall', 'skin and mucus'], 2: ['the body remembers', 'vaccines teach it'] },
   gut: { 0: ['over 7 meters', 'small and large'] },
   teeth: { 0: ['20 → 32', 'baby and adult'] },
 } : {
