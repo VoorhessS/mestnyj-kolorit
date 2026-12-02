@@ -42,7 +42,7 @@ if (MOBILE) H.maxFps = 40;      // телефон: не гоним 60 кадро
 
 // ---------- размеры: страница PW×PD, под ней блок страниц толщиной T, стол ниже ----------
 const PW = 36, PD = 44, PAGE_Y = 0.14, PPU = MOBILE ? 24 : 32;
-const T = 2.6, T2 = 1.7, BOARD = 0.12, WALL_A = 1.75;
+const T = 2.6, T2 = 2.6, BOARD = 0.12, WALL_A = Math.PI;   // книга открывается вбок: корешок слева, по оси z
 const DESK_Y = 0.12 - T - BOARD;
 const groundSheet = H.printGround(({ g, rnd, washes, drifts }) => {
   washes([C.deskB, C.deskC, C.deskC, C.deskB]);
@@ -89,8 +89,8 @@ function pageBase(g, c, seed = 5) {
   g.fillStyle = C.page; g.fillRect(0, 0, c.width, c.height);
   const r = P2.rng(seed); for (let i = 0; i < 50; i++) { const x = r() * c.width, y = r() * c.height, rr0 = (4 + r() * 10) * PPU, gr = g.createRadialGradient(x, y, 0, x, y, rr0); gr.addColorStop(0, r() < 0.5 ? 'rgba(255,250,236,.22)' : 'rgba(210,184,140,.14)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rr0, y - rr0, 2 * rr0, 2 * rr0); }
 }
-const spineShade = (g, c, u, atBottom) => { const y = atBottom ? c.height : 0, grd = g.createLinearGradient(0, y, 0, atBottom ? y - 3 * u : 3 * u); grd.addColorStop(0, 'rgba(120,80,40,.32)'); grd.addColorStop(1, 'rgba(120,80,40,0)'); g.fillStyle = grd; g.fillRect(0, atBottom ? y - 3 * u : 0, c.width, 3 * u); };
-// лежащая страница: canvas сверху — у корешка (дальний край), снизу — у читателя; номер внизу
+const spineShade = (g, c, u, atRight) => { const x = atRight ? c.width : 0, grd = g.createLinearGradient(x, 0, atRight ? x - 3.4 * u : 3.4 * u, 0); grd.addColorStop(0, 'rgba(120,80,40,.34)'); grd.addColorStop(1, 'rgba(120,80,40,0)'); g.fillStyle = grd; g.fillRect(atRight ? x - 3.4 * u : 0, 0, 3.4 * u, c.height); };
+// правая страница: canvas сверху — дальний край, слева — корешок; номер внизу справа
 function floorCanvas(k) {
   const c = mkCanvas(PW, PD), g = c.getContext('2d'), u = PPU, W = c.width;
   pageBase(g, c, 5 + spreadIdx(k)); spineShade(g, c, u, false);
@@ -119,7 +119,7 @@ function floorCanvas(k) {
     }
   } else if (k[0] === 'c') {
     const ch = CHAPTERS.find((x) => 'c:' + x.id === k);
-    g.fillStyle = ch.tab; g.fillRect(0, 0, 0.8 * u, c.height);
+    g.fillStyle = ch.tab; g.fillRect(W - 0.8 * u, 0, 0.8 * u, c.height);   // цветной обрез главы — у внешнего края
     ctext(g, ch.name, W / 2, 3.0 * u, 2.2 * u, C.ink, 900, 'center', (PW - 4) * u);
     ctext(g, ln(`Звёзд: ${chapStars(ch)} из ${chapMax(ch)}`, `Stars: ${chapStars(ch)} of ${chapMax(ch)}`), W / 2, 5.2 * u, 1.05 * u, '#a3341f', 800);
     const n = ch.pages.length, top = 7.0 * u, rh = Math.min(4.6, (PD - 7.0 - 3.2) / n) * u;
@@ -137,47 +137,50 @@ function floorCanvas(k) {
     });
   } else {
     const id = k.slice(2), ch = chapOf(id);
-    g.fillStyle = ch.tab; g.fillRect(0, 0, 0.8 * u, c.height);
+    g.fillStyle = ch.tab; g.fillRect(W - 0.8 * u, 0, 0.8 * u, c.height);   // цветной обрез главы — у внешнего края
     ctext(g, ORG[id].name, W / 2, 3.0 * u, 2.2 * u, C.ink, 900, 'center', (PW - 4) * u);
     ctext(g, ch.name, W / 2, 5.1 * u, 0.95 * u, '#6b4a30', 800);
-    g.save(); g.globalAlpha = 0.13; g.fillStyle = ch.tab; g.beginPath(); g.ellipse(W / 2, 24 * u, 13 * u, 7 * u, 0, 0, 7); g.fill(); g.restore();   // пятно, на котором стоит орган
+    g.save(); g.globalAlpha = 0.13; g.fillStyle = ch.tab; g.beginPath(); g.ellipse(0, 24 * u, 13 * u, 7 * u, 0, 0, 7); g.fill(); g.restore();   // пятно, на котором стоит орган
     const r = P2.rng(spreadIdx(k) * 13 + 3); g.fillStyle = ch.tab;
-    for (let i = 0; i < 18; i++) { const x = (2 + r() * (PW - 4)) * u, y = (8 + r() * (PD - 12)) * u; if (Math.abs(x - W / 2) < 15 * u && Math.abs(y - 24 * u) < 9 * u) continue; g.globalAlpha = 0.28; g.beginPath(); g.arc(x, y, (0.25 + r() * 0.45) * u, 0, 7); g.fill(); }
+    for (let i = 0; i < 18; i++) { const x = (2 + r() * (PW - 4)) * u, y = (8 + r() * (PD - 12)) * u; if (x < 15 * u && Math.abs(y - 24 * u) < 9 * u) continue; g.globalAlpha = 0.28; g.beginPath(); g.arc(x, y, (0.25 + r() * 0.45) * u, 0, 7); g.fill(); }
     g.globalAlpha = 1;
   }
-  ctext(g, String(pageNo(k, false)), c.width / 2, c.height - 1.4 * u, 1.0 * u, '#6b4a30', 800);
+  ctext(g, String(pageNo(k, false)), c.width - 2 * u, c.height - 1.6 * u, 1.0 * u, '#6b4a30', 800);
   paperMul(g, c); return c;
 }
-// стоящая страница: canvas снизу — у корешка; видно в основном её нижнюю половину
+// левая страница: лежит плашмя, корешок справа; заголовок и картинка
 function wallCanvas(k) {
-  const c = mkCanvas(PW, PD), g = c.getContext('2d'), u = PPU, W = c.width, y0 = c.height - 9 * u;
-  pageBase(g, c, 40 + spreadIdx(k)); spineShade(g, c, u, true);
-  const banner = (t1, t2, col = '#fff8ea') => { g.save(); g.translate(W / 2, y0); g.rotate(-0.03);
-    g.fillStyle = col; g.strokeStyle = 'rgba(74,46,28,.7)'; g.lineWidth = 0.08 * u; g.beginPath(); g.roundRect(-12 * u, -2.6 * u, 24 * u, 5.2 * u, 0.6 * u); g.fill(); g.stroke();
-    ctext(g, t1, 0, -0.4 * u, 2.4 * u, C.ink, 900, 'center', 22 * u); if (t2) ctext(g, t2, 0, 1.6 * u, 0.95 * u, '#6b4a30', 700, 'center', 22 * u); g.restore(); };
+  const c = mkCanvas(PW, PD), g = c.getContext('2d'), u = PPU, W = c.width, cx = W / 2 - 0.8 * u;
+  pageBase(g, c, 40 + spreadIdx(k));
+  const banner = (y, t1, t2, col = '#fff8ea') => { g.save(); g.translate(cx, y); g.rotate(-0.03);
+    g.fillStyle = col; g.strokeStyle = 'rgba(74,46,28,.7)'; g.lineWidth = 0.08 * u; g.beginPath(); g.roundRect(-14 * u, -3.2 * u, 28 * u, 6.4 * u, 0.6 * u); g.fill(); g.stroke();
+    ctext(g, t1, 0, (t2 ? -0.7 : 0) * u, 2.8 * u, C.ink, 900, 'center', 26 * u); if (t2) ctext(g, t2, 0, 1.8 * u, 1.05 * u, '#6b4a30', 700, 'center', 26 * u); g.restore(); };
+  const dots = (seed, n, cols, alpha, avoid) => { const r = P2.rng(seed); for (let i = 0; i < n; i++) { const x = r() * W, y = r() * c.height; if (avoid && avoid(x, y)) continue; g.fillStyle = cols[i % cols.length]; g.globalAlpha = alpha; g.beginPath(); g.arc(x, y, (0.3 + r() * 0.6) * u, 0, 7); g.fill(); } g.globalAlpha = 1; };
   if (k === 'toc') {
-    banner(ln('Бумажное тело', 'Paper Body'), ln('книжка-раскладушка', 'a pop-up book'));
-    const r = P2.rng(11); for (let i = 0; i < 26; i++) { const x = r() * W, y = r() * (y0 - 4 * u); g.fillStyle = ['#f3a960', '#8fc6e8', '#9ed39a', '#c9a7e8', '#e2585b'][i % 5]; g.globalAlpha = 0.35; g.beginPath(); g.arc(x, y, (0.3 + r() * 0.5) * u, 0, 7); g.fill(); }
-    g.globalAlpha = 1;
-    // все главы мелкими рисунками над заголовком
-    CHAPTERS.forEach((ch, i) => drawArt(g, ICON[ch.id], (4 + i * (PW - 8) / (CHAPTERS.length - 1)) * u, y0 - 6.2 * u, 3.6 * u, 3.6 * u, (i % 2 ? 0.08 : -0.08)));
+    dots(11, 46, ['#f3a960', '#8fc6e8', '#9ed39a', '#c9a7e8', '#e2585b'], 0.35);
+    banner(13 * u, ln('Бумажное тело', 'Paper Body'), ln('книжка-раскладушка', 'a pop-up book'));
+    // все главы рисунками: два ряда по три
+    CHAPTERS.forEach((ch, i) => { const col = i % 3, row = Math.floor(i / 3);
+      drawArt(g, ICON[ch.id], cx + (col - 1) * 10 * u, (23.5 + row * 8.5) * u, 6.4 * u, 6.4 * u, (i % 2 ? 0.08 : -0.08));
+      ctext(g, ch.name, cx + (col - 1) * 10 * u, (27.4 + row * 8.5) * u, 0.85 * u, '#6b4a30', 800, 'center', 9.4 * u); });
+    ctext(g, ln('Тапни главу в оглавлении →', 'Tap a chapter in the contents →'), cx, (PD - 4.4) * u, 1.0 * u, '#a3341f', 800, 'center', 30 * u);
   } else if (k[0] === 'c') {
     const ch = CHAPTERS.find((x) => 'c:' + x.id === k), n = ch.pages.length;
-    g.fillStyle = ch.tab; g.globalAlpha = 0.22; g.fillRect(0, 0, W, y0 - 3.6 * u); g.globalAlpha = 1;
+    g.fillStyle = ch.tab; g.globalAlpha = 0.22; g.fillRect(0, 0, W, c.height); g.globalAlpha = 1;
+    dots(spreadIdx(k) * 5 + 2, 30, [ch.tab, '#fff8ea'], 0.4);
+    banner(6.8 * u, ch.name, ch.sub);
     // картинка главы: её органы россыпью, как на развороте энциклопедии
-    const cols = n <= 4 ? n : Math.ceil(n / 2), rows = n <= 4 ? 1 : 2, bw = (PW - 4) / cols, bh = rows === 1 ? 11 : 8.2, top = y0 - 3.8 * u - rows * bh * u;
-    ch.pages.forEach((id, i) => { const rI = Math.floor(i / cols), cI = i % cols, off = rI === 1 && n % cols ? (cols - n % cols) * bw / 2 : 0;
-      drawArt(g, id, (2 + off + (cI + 0.5) * bw) * u, top + (rI + 0.5) * bh * u, (bw - 0.8) * u, (bh - 0.8) * u, ((i * 37) % 7 - 3) * 0.025); });
-    banner(ch.name, ch.sub);
+    const cols = n <= 4 ? 2 : 3, rows = Math.ceil(n / cols), bw = (PW - 5) / cols, bh = Math.min(10.5, (PD - 17) / rows), top = 12.5 * u;
+    ch.pages.forEach((id, i) => { const rI = Math.floor(i / cols), cI = i % cols, inRow = Math.min(cols, n - rI * cols), off = (cols - inRow) * bw / 2;
+      drawArt(g, id, (1.7 + off + (cI + 0.5) * bw) * u, top + (rI + 0.5) * bh * u, (bw - 1.0) * u, (bh - 1.0) * u, ((i * 37) % 7 - 3) * 0.025); });
   } else {
     const id = k.slice(2), ch = chapOf(id);
     g.fillStyle = ch.tab; g.globalAlpha = 0.2; g.fillRect(0, 0, W, c.height); g.globalAlpha = 1;
-    const r = P2.rng(spreadIdx(k) * 7 + 1);
-    for (let i = 0; i < 34; i++) { const x = r() * W, y = r() * (y0 - 1 * u); g.fillStyle = i % 3 ? ch.tab : '#fff8ea'; g.globalAlpha = 0.45; g.beginPath(); g.arc(x, y, (0.3 + r() * 0.8) * u, 0, 7); g.fill(); }
-    g.globalAlpha = 1;
-    ctext(g, ORG[id].name, 2 * u, c.height - 3.2 * u, 1.4 * u, C.ink, 900, 'left', 20 * u);
+    dots(spreadIdx(k) * 7 + 1, 40, [ch.tab, ch.tab, '#fff8ea'], 0.45, (x, y) => x > W - 15 * u && Math.abs(y - 24 * u) < 9 * u);
+    banner(6.8 * u, ORG[id].name, ch.name);
   }
-  ctext(g, String(pageNo(k, true)), W - 2 * u, c.height - 1.6 * u, 1.0 * u, '#6b4a30', 800);
+  spineShade(g, c, u, true);
+  ctext(g, String(pageNo(k, true)), 2 * u, c.height - 1.6 * u, 1.0 * u, '#6b4a30', 800);
   paperMul(g, c); return c;
 }
 function coverCanvas() {
@@ -202,7 +205,7 @@ function pageCanvas(kind, k) {
 let blankC = null;
 function blankCanvas() { if (blankC) return blankC; const c = mkCanvas(PW, PD), g = c.getContext('2d'); pageBase(g, c, 77); const r = P2.rng(3); g.fillStyle = 'rgba(74,46,28,.1)'; for (let i = 0; i < 14; i++) g.fillRect((3 + r() * 4) * PPU, (8 + i * 2.2) * PPU, (14 + r() * 14) * PPU, 0.35 * PPU); paperMul(g, c); g.fillStyle = 'rgba(255,250,238,.3)'; g.fillRect(0, 0, c.width, c.height); return (blankC = c); }
 
-// ---------- сама книга ----------
+// ---------- сама книга: правая половина лежит, левая (с обложкой) на шарнире-корешке x = 0 ----------
 const book = new THREE.Group(); H.scene.add(book);
 const boardMat = paperMaterial({ color: C.red, map: H.paper.map });
 function edgeTexture(h) {   // обрез: тонкие полоски страниц
@@ -214,58 +217,63 @@ function pageBlock(h) {
   const side = paperMaterial({ map: edgeTexture(h) }), flat = paperMaterial({ color: '#f4e8cf' });
   const m = new THREE.Mesh(new THREE.BoxGeometry(PW, h, PD), [side, side, flat, flat, side, side]); m.castShadow = m.receiveShadow = true; return m;
 }
-const board = new THREE.Mesh(new THREE.BoxGeometry(PW + 1.2, BOARD, PD + 1.2), boardMat); board.position.y = 0.12 - T - BOARD / 2; board.castShadow = board.receiveShadow = true; book.add(board);
-const blockB = pageBlock(T); blockB.position.y = 0.12 - T / 2; book.add(blockB);
+const board = new THREE.Mesh(new THREE.BoxGeometry(PW + 0.6, BOARD, PD + 1.2), boardMat); board.position.set(PW / 2 + 0.3, 0.12 - T - BOARD / 2, 0); board.castShadow = board.receiveShadow = true; book.add(board);
+const blockB = pageBlock(T); blockB.position.set(PW / 2, 0.12 - T / 2, 0); book.add(blockB);
+const spineM = new THREE.Mesh(new THREE.BoxGeometry(0.5, T * 2 + BOARD * 2 + 0.2, PD + 1.2), boardMat); spineM.position.set(-0.05, 0.14 - T - BOARD + 0.02, 0);   // корешок под сгибом
+spineM.scale.y = 0.5; book.add(spineM);
 const pageMat = (c) => paperMaterial({ map: tex(c), normalMap: H.paper.normalMap, normalScale: 0.4 });
+// плоскость страницы, лежащей лицом вверх (правая) или лицом вниз на шарнире (левая — после поворота на π смотрит вверх)
+const faceUp = (m) => { m.rotation.set(-Math.PI / 2, 0, 0); return m; };
+const faceDown = (m) => { m.rotation.set(-Math.PI / 2, Math.PI, 0); return m; };
 const floorMat = pageMat(blankCanvas()), floorTex = floorMat.map;
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(PW, PD), floorMat);
-floor.rotation.x = -Math.PI / 2; floor.position.y = PAGE_Y; floor.receiveShadow = true; book.add(floor);
-// верхняя половина на шарнире у дальнего края (корешок): закрыта — лежит обложкой вверх, открыта — стоит стенкой
-const wallPivot = new THREE.Group(); wallPivot.position.set(0, PAGE_Y + 0.02, -PD / 2); book.add(wallPivot);
-const blockT = pageBlock(T2); blockT.position.set(0, T2 / 2 + 0.01, PD / 2); wallPivot.add(blockT);
-const wallBoard = new THREE.Mesh(new THREE.BoxGeometry(PW + 1.2, BOARD, PD + 1.2), boardMat); wallBoard.position.set(0, T2 + 0.02 + BOARD / 2, PD / 2); wallBoard.castShadow = wallBoard.receiveShadow = true; wallPivot.add(wallBoard);
-const coverFace = new THREE.Mesh(new THREE.PlaneGeometry(PW + 1.2, PD + 1.2), paperMaterial({ map: tex(coverCanvas()) }));
-coverFace.rotation.x = -Math.PI / 2; coverFace.position.set(0, T2 + 0.03 + BOARD, PD / 2); coverFace.castShadow = true; wallPivot.add(coverFace);
-const wallMat = pageMat(blankCanvas()), wallTex = wallMat.map;
-const wallFace = new THREE.Mesh(new THREE.PlaneGeometry(PW, PD), wallMat);
-wallFace.rotation.x = Math.PI / 2; wallFace.position.set(0, 0.0, PD / 2); wallFace.receiveShadow = true; wallPivot.add(wallFace);
+const floor = faceUp(new THREE.Mesh(new THREE.PlaneGeometry(PW, PD), floorMat));
+floor.position.set(PW / 2, PAGE_Y, 0); floor.receiveShadow = true; book.add(floor);
+const wallPivot = new THREE.Group(); wallPivot.position.set(0, PAGE_Y + 0.02, 0); book.add(wallPivot);
+const blockT = pageBlock(T2); blockT.position.set(PW / 2, T2 / 2 + 0.01, 0); wallPivot.add(blockT);
+const wallBoard = new THREE.Mesh(new THREE.BoxGeometry(PW + 0.6, BOARD, PD + 1.2), boardMat); wallBoard.position.set(PW / 2 + 0.3, T2 + 0.02 + BOARD / 2, 0); wallBoard.castShadow = wallBoard.receiveShadow = true; wallPivot.add(wallBoard);
+const coverFace = faceUp(new THREE.Mesh(new THREE.PlaneGeometry(PW + 1.2, PD + 1.2), paperMaterial({ map: tex(coverCanvas()) })));
+coverFace.position.set(PW / 2 + 0.3, T2 + 0.03 + BOARD, 0); coverFace.castShadow = true; wallPivot.add(coverFace);
+const wallMat = pageMat(blankCanvas()), wallTex = wallMat.map; wallMat.side = THREE.FrontSide;
+const wallFace = faceDown(new THREE.Mesh(new THREE.PlaneGeometry(PW, PD), wallMat));
+wallFace.position.set(PW / 2, 0.0, 0); wallFace.receiveShadow = true; wallPivot.add(wallFace);
 const COVER_Y = PAGE_Y + 0.02 + T2 + 0.03 + BOARD;
 const book3 = { th: 0, target: 0 };
-H.onStep((t, dt) => { book3.th += (book3.target - book3.th) * Math.min(1, dt * 2.6); wallPivot.rotation.x = -book3.th; });
+H.onStep((t, dt) => { book3.th += (book3.target - book3.th) * Math.min(1, dt * 2.6); wallPivot.rotation.z = book3.th; });
 const setTex = (t, c) => { if (t.image === c) return; t.image = c; t.needsUpdate = true; };
 let showing = { floor: null, wall: null };
 function showSpread(k) { setTex(floorTex, pageCanvas('floor', k)); setTex(wallTex, pageCanvas('wall', k)); showing = { floor: k, wall: k }; }
 
-// ---------- закладки глав: цветные ленточки торчат из обреза; пройденные главы — в верхней половине ----------
-const RIB_W = 2.3, RIB_OUT = 1.9, RIB_IN = 1.4;
+// ---------- закладки глав: цветные ленточки торчат снизу из блока страниц; пройденные главы — в левой половине ----------
+const RIB_W = 2.2, RIB_OUT = 1.9, RIB_IN = 1.4;
 const ribbons = CHAPTERS.map((ch, i) => {
   const m = new THREE.Mesh(new THREE.BoxGeometry(RIB_W, 0.07, RIB_OUT + RIB_IN), paperMaterial({ color: ch.tab, map: H.paper.map }));
   m.castShadow = m.receiveShadow = true; m.userData.chap = i; return m;
 });
-const ribX = (i) => -PW / 2 + 3.2 + i * (PW - 6.4) / (CHAPTERS.length - 1);
-function placeRibbons(upto) {      // главы 0..upto — уже перелистаны
+const ribX = (i) => 4 + i * (PW - 8) / (CHAPTERS.length - 1);
+function placeRibbons(upto) {      // главы 0..upto — уже перелистаны влево
   const n = CHAPTERS.length;
   ribbons.forEach((m, i) => {
-    if (i <= upto) { wallPivot.add(m); m.position.set(ribX(i), T2 * (0.85 - 0.7 * (upto - i) / Math.max(1, n - 1)), PD + (RIB_OUT - RIB_IN) / 2); }
-    else { book.add(m); m.position.set(ribX(i), 0.12 - T * (0.12 + 0.76 * (i - upto - 1) / Math.max(1, n - 1)), PD / 2 + (RIB_OUT - RIB_IN) / 2); }
+    const z = PD / 2 + (RIB_OUT - RIB_IN) / 2;
+    if (i <= upto) { wallPivot.add(m); m.position.set(ribX(i), T2 * (0.15 + 0.7 * (upto - i) / Math.max(1, n - 1)), z); }
+    else { book.add(m); m.position.set(ribX(i), 0.12 - T * (0.12 + 0.76 * (i - upto - 1) / Math.max(1, n - 1)), z); }
   });
 }
 placeRibbons(-1);
 
-// ---------- перелистывание: листы на том же шарнире, что и верхняя половина ----------
+// ---------- перелистывание: листы на шарнире-корешке, справа налево ----------
 const FLIP_DUR = 0.62, FLIP_GAP = 0.1, sheets = [];
 function sheet(i) {
   if (sheets[i]) return sheets[i];
-  const piv = new THREE.Group(); piv.position.set(0, PAGE_Y + 0.02, -PD / 2); piv.visible = false; book.add(piv);
+  const piv = new THREE.Group(); piv.position.set(0, PAGE_Y + 0.02, 0); piv.visible = false; book.add(piv);
   const fm = pageMat(blankCanvas()), bm = pageMat(blankCanvas());
   fm.side = bm.side = THREE.FrontSide;   // бумага по умолчанию двусторонняя: изнанка второй стороны просвечивала тёмным
-  const geo = new THREE.PlaneGeometry(PW, PD, 1, 10);
-  const front = new THREE.Mesh(geo, fm); front.rotation.x = -Math.PI / 2; front.position.set(0, 0.004, PD / 2);
-  const back = new THREE.Mesh(geo, bm); back.rotation.x = Math.PI / 2; back.position.set(0, 0, PD / 2);
-  front.castShadow = true; for (const m of [front, back]) { m.receiveShadow = false; piv.add(m); }   // без самозатенения: иначе полосы
+  const geo = new THREE.PlaneGeometry(PW, PD);
+  const front = faceUp(new THREE.Mesh(geo, fm)); front.position.set(PW / 2, 0.004, 0);
+  const back = faceDown(new THREE.Mesh(geo, bm)); back.position.set(PW / 2, 0, 0);
+  front.castShadow = true; for (const m of [front, back]) { m.receiveShadow = false; piv.add(m); }
   return (sheets[i] = { piv, fm, bm, a: 0, from: 0, to: 0, t0: 0 });
 }
-let flip = null;    // { list, t0, end, onEnd }
+let flip = null;    // { list, end, onEnd }
 function finishFlip() { if (!flip) return; const f = flip; flip = null; for (const s of f.list) s.piv.visible = false; f.onEnd && f.onEnd(); }
 function turnTo(k, onEnd) {
   finishFlip();
@@ -278,7 +286,7 @@ function turnTo(k, onEnd) {
     if (fwd) { if (first) setTex(s.fm.map, pageCanvas('floor', from)); if (lastS) setTex(s.bm.map, pageCanvas('wall', k)); }
     else { if (first) setTex(s.bm.map, pageCanvas('wall', showing.wall)); if (lastS) setTex(s.fm.map, pageCanvas('floor', k)); }
     s.from = fwd ? 0 : WALL_A; s.to = fwd ? WALL_A : 0; s.t0 = clock + i * FLIP_GAP; s.a = s.from;
-    s.piv.position.y = PAGE_Y + 0.03 + (fwd ? n - 1 - i : i) * 0.012; s.piv.rotation.x = -s.a; s.piv.visible = true; list.push(s);
+    s.piv.position.y = PAGE_Y + 0.03 + (fwd ? n - 1 - i : i) * 0.012; s.piv.rotation.z = s.a; s.piv.visible = true; list.push(s);
   }
   if (fwd) setTex(floorTex, pageCanvas('floor', k)); else setTex(wallTex, pageCanvas('wall', k));
   const kk = k, ch = spreadChap(k);
@@ -288,12 +296,12 @@ function turnTo(k, onEnd) {
 }
 H.onStep(() => {
   if (!flip) return;
-  for (const s of flip.list) { const u = Math.min(1, Math.max(0, (clock - s.t0) / FLIP_DUR)), e = u * u * (3 - 2 * u); s.a = s.from + (s.to - s.from) * e; s.piv.rotation.x = -s.a; }
+  for (const s of flip.list) { const u = Math.min(1, Math.max(0, (clock - s.t0) / FLIP_DUR)), e = u * u * (3 - 2 * u); s.a = s.from + (s.to - s.from) * e; s.piv.rotation.z = s.a; s.piv.position.y = PAGE_Y + 0.03 + Math.sin(s.a) * 0.3; }
   if (clock >= flip.end) finishFlip();
 });
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
-const organs = {}, ORG_H = 12, ORG_Z = 2;
+const organs = {}, ORG_H = 12, ORG_Z = 1.5;
 function buildOn(id) {
   if (organs[id]) return organs[id];
   const { layers, h } = buildOrgan(id), s = ORG_H / h, x = 0, z = ORG_Z;
@@ -319,11 +327,12 @@ H.onStep(() => {
 // ---------- камера ----------
 function coverShot() {   // закрытая книга на весь экран (по ширине на телефоне, по высоте на широком экране)
   const t = Math.tan(THREE.MathUtils.degToRad(H.camera.fov / 2)), a = H.frame?.aspect || H.camera.aspect;
-  const d = Math.max((PD + 1.2) / 2 / t, (PW + 1.2) / 2 / (t * a)) * 1.02;
-  return { tgt: [0, COVER_Y, 0], dist: d, pitch: 86, azim: 0, lift: 0 };
+  const d = Math.max((PD + 1.2) / 2 / t, (PW + 0.6) / 2 / (t * a)) * 1.02;
+  return { tgt: [PW / 2 + 0.3, COVER_Y, 0], dist: d, pitch: 86, azim: 0, lift: 0 };
 }
 // разворот целиком: на телефоне по ширине страницы, на широком экране — чтобы влезли страница и закладки по высоте
-const pageShot = () => { const a = H.frame?.aspect || H.camera.aspect; return a < 0.8 ? { tgt: [0, 3, 1], dist: 90, pitch: 54, azim: 0, lift: 0.06 } : { tgt: [0, 4, 0], dist: a < 1.2 ? 112 : 126, pitch: 56, azim: 0, lift: 0.02 }; };
+// на телефоне — правая страница целиком и край левой; на широком экране — весь разворот
+const pageShot = () => { const a = H.frame?.aspect || H.camera.aspect; return a < 0.8 ? { tgt: [PW * 0.4, 0, 1.5], dist: 106, pitch: 62, azim: 0, lift: 0.04 } : { tgt: [0, 0, 0.5], dist: a < 1.2 ? 150 : 118, pitch: 60, azim: 0, lift: 0.02 }; };
 const SHOTS = { get toc() { return pageShot(); }, get chap() { return pageShot(); } };
 const organShot = (id) => { const o = buildOn(id); return { tgt: [o.x, o.top * 0.5, o.z], dist: H.frame.aspect < 0.8 ? 44 : 64, pitch: 34, azim: 0, lift: 0.4 }; };
 const cam = { from: coverShot(), to: coverShot(), t0: 0, dur: 1, now: coverShot() };
@@ -441,7 +450,7 @@ function tap(cx, cy) {
   if ((scene === 'toc' || scene === 'body') && sceneT() > 0.4) {
     const rh = ray.intersectObjects(ribbons, false); if (rh.length) { openChapter(rh[0].object.userData.chap); return; }
   }
-  if (!ray.ray.intersectPlane(plane, hit) || Math.abs(hit.x) > PW / 2 || Math.abs(hit.z) > PD / 2) return;
+  if (!ray.ray.intersectPlane(plane, hit) || hit.x < 0 || hit.x > PW || Math.abs(hit.z) > PD / 2) return;
   const zc = hit.z + PD / 2;
   if (scene === 'toc' && sceneT() > 0.4) {
     const n = CHAPTERS.length + 1, top = 7.2, rh = Math.min(4.8, (PD - 7.2 - 3.2) / n), i = Math.floor((zc - top) / rh);
