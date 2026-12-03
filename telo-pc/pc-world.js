@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC } from './organs-pc.js?v=2.5.0';
+import { buildOrgan, C as OC } from './organs-pc.js?v=2.7.4';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -136,12 +136,19 @@ function factLayout(id) {
   }
   factCache.set(key, best); return best;
 }
+const WHOLE_BODY = ['cells', 'dna', 'growth', 'ages', 'blood', 'nerves', 'skin', 'bones', 'muscles'];   // это есть по всему телу
 function whereInBody(g, id, cx, footY, hgt, u) {   // «паспорт»: человечек, где этот орган обведён
   const sp = SPOT[id]; if (!sp || typeof drawBodyFigure !== 'function') return;
   const k = hgt / 450;
   g.save(); g.fillStyle = 'rgba(255,250,236,.7)'; g.strokeStyle = 'rgba(74,46,28,.35)'; g.lineWidth = 0.07 * u; g.beginPath(); g.roundRect(cx - 5.4 * u, footY - hgt - 1.9 * u, 10.8 * u, hgt + 2.4 * u, 0.5 * u); g.fill(); g.stroke(); g.restore();
-  ctext(g, ln('где в теле', 'where it is'), cx, footY - hgt - 0.9 * u, 0.72 * u, '#6b4a30', 800);
+  if (WHOLE_BODY.includes(id)) ctext(g, ln('везде в теле!', 'all over the body!'), cx, footY - hgt - 0.9 * u, 0.78 * u, '#d0301f', 900, 'center', 10 * u);
+  else ctext(g, ln('где в теле', 'where it is'), cx, footY - hgt - 0.9 * u, 0.72 * u, '#6b4a30', 800);
   g.save(); g.setTransform(k, 0, 0, k, cx, footY); try { drawBodyFigure(g); } catch (e) {} g.restore();
+  if (WHOLE_BODY.includes(id)) {
+    g.save(); g.lineWidth = 0.42 * u; g.strokeStyle = 'rgba(255,250,236,.85)'; g.beginPath(); g.ellipse(cx, footY - hgt * 0.48, 4.3 * u, hgt * 0.54, 0, 0, 7); g.stroke();
+    g.lineWidth = 0.22 * u; g.strokeStyle = '#d0301f'; g.setLineDash([0.6 * u, 0.35 * u]); g.beginPath(); g.ellipse(cx, footY - hgt * 0.48, 4.3 * u, hgt * 0.54, 0, 0, 7); g.stroke(); g.restore();
+    return;
+  }
   const [sx, sy, rx, ry] = sp, px = cx + sx * k, py = footY + sy * k;
   const ex = Math.max(1.1 * u, rx * k + 0.4 * u), ey = Math.max(1.1 * u, ry * k + 0.4 * u);
   g.save(); g.lineWidth = 0.42 * u; g.strokeStyle = 'rgba(255,250,236,.85)'; g.beginPath(); g.ellipse(px, py, ex, ey, 0, 0, 7); g.stroke();   // светлая подложка, чтобы кольцо читалось на рисунке
@@ -398,9 +405,10 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
+const ORG_K = { lungs: 1.2 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 function buildOn(id) {
   if (organs[id]) return organs[id];
-  const { layers, h } = buildOrgan(id), s = ORG_H / h, x = 0, z = ORG_Z;
+  const { layers, h } = buildOrgan(id), s = ORG_H * (ORG_K[id] || 1) / h, x = 0, z = ORG_Z;
   const hs = layers.map((l, i) => H.popup(l.pts, l.paint, { x: x + l.dx * s, z: z + l.dz * s, yaw: l.yaw || 0, scale: s, order: 1 + i * 0.01, level: true, res: 0.8 }));
   let x0 = 1e9, x1 = -1e9; for (const l of layers) for (const [px] of l.pts) { x0 = Math.min(x0, px + l.dx); x1 = Math.max(x1, px + l.dx); }
   return (organs[id] = { hs, top: h * s, x, z, half: Math.max(-x0, x1) * s });

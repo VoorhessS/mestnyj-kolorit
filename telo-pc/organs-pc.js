@@ -83,7 +83,7 @@ function heart() {
 function lungPiece(s) {
   const big = s < 0;
   return piece((g, ink) => {
-    const w = big ? 4.6 : 4.0, h = big ? 13.5 : 12.6;
+    const w = big ? 5.8 : 5.2, h = big ? 15.6 : 14.8;   // доли крупные: рядом с трахеей лёгкие казались маленькими
     const outline = [[s * 0.4, 0], [s * w * 1.05, 0], ...Array.from({ length: 30 }, (_, i) => { const t = i / 29; return [s * (w * 1.05 - w * 0.75 * t * t), 0.6 + t * (h - 1.2)]; }),
       [s * 1.6, h], [s * 0.6, h - 1.4], [s * 0.5, 7], ...(big ? [[s * 0.4, 3]] : [[s * 1.6, 5.2], [s * 1.4, 2.6], [s * 0.6, 1.4]])];
     g.fillStyle = ink(C.lung); fillPoly(g, outline);
@@ -94,7 +94,7 @@ function lungPiece(s) {
     tube(g, [[s * 0.4, h * 0.6], [s * 1.6, h * 0.55], [s * 2.4, h * 0.52]], 0.7, 0.5);
     for (const [ax, ay, bx, by] of [[2.4, 0.52, 3.3, 0.74], [2.4, 0.52, 3.6, 0.36], [1.6, 0.55, 2.0, 0.24], [3.3, 0.74, 3.0, 0.88], [3.3, 0.74, 3.9, 0.66], [3.6, 0.36, 3.2, 0.18], [3.6, 0.36, 4.0, 0.3], [2.0, 0.24, 2.6, 0.12]])
       tube(g, [[s * ax * (w / 4.6), h * ay], [s * bx * (w / 4.6), h * by]], 0.36, 0.24);
-  }, 11.5, 14.5, big ? 'lungR' : 'lungL', (P) => { P.marks('scallop', { color: P2.shade(C.lung, 0.35), alpha: 0.35, size: 0.05 }); P.marks('dot', { color: P2.shade(C.lungD, -0.2), alpha: 0.25, size: 0.04, density: 0.6 }); });
+  }, 14, 16.6, big ? 'lungR' : 'lungL', (P) => { P.marks('scallop', { color: P2.shade(C.lung, 0.35), alpha: 0.35, size: 0.05 }); P.marks('dot', { color: P2.shade(C.lungD, -0.2), alpha: 0.25, size: 0.04, density: 0.6 }); });
 }
 function lungs() {
   const tr = piece((g, ink) => {
@@ -103,7 +103,7 @@ function lungs() {
     stalk(g, ink, P2.shade(C.cart, -0.12), 1.8, 12.4);
     g.fillStyle = ink('#c9d0c8', 'print'); for (let y = 13.2; y < 18.4; y += 0.85) g.fillRect(-1.05, y, 2.1, 0.28);
   }, 11, 20.5, 'trachea');
-  return { layers: [L(tr, 0, -2), L(lungPiece(-1), -4.4, 0, 0.1), L(lungPiece(1), 4.4, 0, -0.1)], h: 19 };
+  return { layers: [L(tr, 0, -2), L(lungPiece(-1), -4.6, 0, 0.1), L(lungPiece(1), 4.6, 0, -0.1)], h: 19 };
 }
 
 // ---------- мозг ----------
