@@ -302,11 +302,17 @@ function coverCanvas() {
 }
 // холсты страниц — дорогие (~20 мс): держим несколько последних
 const pageCache = new Map();
+// iPhone освобождает память холста не сразу: выброшенную страницу обнуляем сами (если её не показывает ни одна текстура)
+function freeCanvas(c) {
+  const used = [floorTex, wallTex, ...sheets.flatMap((x) => [x.fm.map, x.bm.map])].some((t) => t && t.image === c);
+  if (!used) { c.width = c.height = 0; }
+}
 const pageKey = (kind, k) => kind + ':' + k + ':' + ln('ru', 'en') + ':' + (k === 'toc' ? totalStars()[0] + JSON.stringify(save.quiz) : k[0] === 'c' ? chapStars(CHAPTERS.find((x) => 'c:' + x.id === k)) : (save.stars[k.slice(2)] || 0) + '/' + (save.sup[k.slice(2)] ? 1 : 0));
 function pageCanvas(kind, k) {
   const key = pageKey(kind, k); let c = pageCache.get(key);
   if (c) { pageCache.delete(key); pageCache.set(key, c); return c; }
-  c = kind === 'floor' ? floorCanvas(k) : wallCanvas(k); pageCache.set(key, c); if (pageCache.size > (MOBILE ? 26 : 48)) pageCache.delete(pageCache.keys().next().value);
+  c = kind === 'floor' ? floorCanvas(k) : wallCanvas(k); pageCache.set(key, c);
+  while (pageCache.size > (MOBILE ? 16 : 40)) { const [k0, old] = pageCache.entries().next().value; pageCache.delete(k0); freeCanvas(old); }
   return c;
 }
 let blankC = null;
@@ -551,7 +557,7 @@ H.onStep(() => { if (scene === 'open' && clock - openT > 1.7) go('toc'); });
 let pageView = { t0: 0, over: false, zoom: null }, hintShown = false;
 let warmQ = [], warmT = 0;
 function warmChapter(ch) {
-  warmQ = ch.pages.filter((id) => ready(id)).flatMap((id) => [['floor', 'p:' + id], ['wall', 'p:' + id]]);
+  warmQ = ch.pages.filter((id) => ready(id)).slice(0, 3).flatMap((id) => [['floor', 'p:' + id], ['wall', 'p:' + id]]);
   clearTimeout(warmT); const step = () => { if (!warmQ.length) return; if (flip || (cam.t0 + cam.dur > clock && !H.paused)) { warmT = setTimeout(step, 250); return; }
     const [kind, k] = warmQ.shift(); pageCanvas(kind, k); warmT = setTimeout(step, 90); };
   warmT = setTimeout(step, 900);
@@ -641,4 +647,4 @@ await prebuild((n, N) => { lb.querySelector('i').style.width = (n / N * 100).toF
 window.__loadMs = Math.round(performance.now() - t0);
 wake(3); R3 = { frame() {} };            // теперь основной скрипт отдаёт сцены книжки этому миру
 lb.classList.add('gone'); setTimeout(() => lb.remove(), 700);
-window.__pc = { H, organs, props, setFact, shot, turnTo, sheets, sheet, THREE, wallPivot, book3, floor, get flip() { return flip; }, get showing() { return showing; }, get curOrgan() { return curOrgan; }, spreads, pageNo, factLayout, get pageView() { return pageView; } };
+window.__pc = { H, organs, props, setFact, shot, turnTo, sheets, sheet, THREE, wallPivot, book3, floor, get flip() { return flip; }, get showing() { return showing; }, get curOrgan() { return curOrgan; }, spreads, pageNo, factLayout, get pageView() { return pageView; }, floorTex, wallTex, pageCache };
