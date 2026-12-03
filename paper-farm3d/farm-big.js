@@ -1,4 +1,4 @@
-// Бумажная ферма 0.10 онлайн (стиль ван Гога): комната на 6 фермеров, мир и экономика на сервере (server/), карта на 100 участков.
+// Бумажная ферма 0.13 онлайн (стиль ван Гога): комната на 6 фермеров, мир и экономика на сервере (server/), карта на 100 участков.
 // Движок papercraft (MIT): harness.js, lib/. Стиль: vg.js. Одинаковые фигурки печатаются один раз (materials) и копируются.
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard } from 'papercraft/lib/paperkit-3d.js';
@@ -15,7 +15,15 @@ const PLOTS = Array.from({ length: PL.cols * PL.rows }, (_, i) => {
   return { i, c, r, x: PL.x0 + c * (PL.w + PL.gap) + PL.w / 2, z: PL.z0 + r * (PL.d + PL.gap) + PL.d / 2, owned: false, st: 'wild', fert: false, thirsty: false, crop: null, t: 0, hs: [], soil: null, work: null, pen: null };
 });
 const at = (c, r) => (c >= 0 && r >= 0 && c < PL.cols && r < PL.rows ? PLOTS[r * PL.cols + c] : null);
-const HOME = at(0, 9);   // левый нижний — у дома, уже свой и вспаханный
+// шесть усадеб шестиугольником по краю поля (как на сервере): два участка и дом за краем поля рядом с ними
+const HOMES = [[[4, 9], [5, 9]], [[9, 7], [9, 6]], [[9, 3], [9, 2]], [[5, 0], [4, 0]], [[0, 2], [0, 3]], [[0, 6], [0, 7]]];
+const STEAD = HOMES.map(([[c1, r1], [c2, r2]]) => { const a = at(c1, r1), b = at(c2, r2), mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+  const out = r1 === 9 && r2 === 9 ? [0, 1] : r1 === 0 && r2 === 0 ? [0, -1] : c1 === 9 ? [1, 0] : [-1, 0];
+  const off = out[0] > 0 ? PL.w / 2 + 7 : out[0] < 0 ? PL.w / 2 + 14 : out[1] > 0 ? PL.d / 2 + 13 : PL.d / 2 + 7;   // слева тропинка, снизу дорога — дома за ними
+  return { x: mx + out[0] * off, z: mz + out[1] * off, out, side: [-out[1], out[0]], yaw: Math.atan2(-out[0], -out[1]) }; });
+// гос. земли — квадрат 4×4 в центре: купить нельзя, только аренда
+const isState = (p) => p.c >= 3 && p.c <= 6 && p.r >= 3 && p.r <= 6;
+const HOME = at(...HOMES[0][0]);
 const GX1 = PL.x0 + PL.cols * (PL.w + PL.gap) - PL.gap, GZ1 = PL.z0 + PL.rows * (PL.d + PL.gap) - PL.gap;
 const inGrid = (x, z, m = 0) => x > PL.x0 - m && x < GX1 + m && z > PL.z0 - m && z < GZ1 + m;
 const inPlot = (x, z, m = 0) => PLOTS.some((p) => Math.abs(x - p.x) < PL.w / 2 + m && Math.abs(z - p.z) < PL.d / 2 + m);
@@ -24,7 +32,7 @@ const pathX = (z) => -6 + Math.sin(z * 0.07) * 2.5;
 const pathZ = (x) => 6 + Math.sin(x * 0.06) * 1.8;   // поперечная дорога перед полями
 const WHEAT = [{ x0: -26, x1: -13, z0: 10, z1: 20 }, { x0: 56, x1: 78, z0: 10, z1: 19 }, { x0: 90, x1: 102, z0: -82, z1: -68 }, { x0: -26, x1: -14, z0: -80, z1: -66 }];
 const inWheat = (x, z, m = 0) => WHEAT.some((w) => x > w.x0 - m && x < w.x1 + m && z > w.z0 - m && z < w.z1 + m);
-const START = [HOME.x, HOME.z + PL.d / 2 + 2];
+const START = [STEAD[0].x - STEAD[0].out[0] * 4, STEAD[0].z - STEAD[0].out[1] * 4];
 const BOUNDS = { x0: -48, x1: 106, z0: -86, z1: 24 };
 
 const H = createHarness({ ground: '#6f8f4a', view: { yaw: 34, pitch: 44, dist: 64, target: [14, 1.5, -10] }, bounds: BOUNDS,
@@ -66,6 +74,8 @@ const SH = {
   pumpkin: card((g) => { D.ell(g, 0, 0.62, 1.05, 0.62); D.rect(g, -0.08, 1.1, 0.16, 0.35); D.rect(g, -0.95, 0, 1.9, 0.3); }, 2.2, 1.5, 'pumpkin'),
   crow: card((g) => { D.poly(g, [[-0.9, 0.35], [-0.2, 0.75], [0.25, 1.35], [0.45, 0.8], [0.95, 0.7], [0.55, 0.4], [0.2, 0.0], [-0.3, 0.1]]); D.poly(g, [[-0.95, 0.62], [-1.35, 0.52], [-0.95, 0.45]]); }, 2.4, 1.5, 'crow'),
 };
+Object.assign(SH, Object.fromEntries([...Array(6).keys()].map((k) => ['flag' + k, card((g) => { D.rect(g, -0.06, 0, 0.12, 3.0); D.poly(g, [[0.06, 3.0], [1.5, 2.65], [0.06, 2.25]]); }, 1.7, 3.1, 'flag')])));
+SH.flagS = card((g) => { D.rect(g, -0.08, 0, 0.16, 4.6); D.rect(g, 0.08, 3.3, 2.2, 1.3); }, 2.5, 4.7, 'flagS');
 Object.assign(SH, {
   fence: card((g) => { for (const x of [-1.6, -0.55, 0.55, 1.6]) D.rect(g, x - 0.1, 0, 0.2, 1.15); D.rect(g, -1.7, 0.35, 3.4, 0.16); D.rect(g, -1.7, 0.78, 3.4, 0.16); }, 3.6, 1.3, 'fence'),
   chicken: card((g) => { D.ell(g, 0, 0.55, 0.5, 0.38); D.ell(g, 0.42, 0.95, 0.2, 0.22); D.poly(g, [[0.6, 0.98], [0.78, 0.92], [0.6, 0.86]]); D.poly(g, [[-0.42, 0.6], [-0.7, 0.95], [-0.5, 0.5]]); D.rect(g, -0.06, 0, 0.05, 0.25); D.rect(g, 0.12, 0, 0.05, 0.25); D.rect(g, -0.2, 0.15, 0.5, 0.15); }, 1.7, 1.3, 'chicken'),
@@ -103,6 +113,10 @@ const PAINT = {
     P.layer((g) => { D.poly(g, [[-0.95, 0.62], [-1.35, 0.52], [-0.95, 0.45]]); }, VG.chrome, { depth: 0.5 });
     P.layer((g) => { D.ell(g, -0.55, 0.75, 0.09, 0.09); }, VG.lemon, { depth: 0.5 }); outline(P, '#0c0f2a'); },
 };
+for (let k = 0; k < 6; k++) PAINT['flag' + k] = (P) => { P.fill(SEAT_COLORS[k]); strokes(P, { colors: [SEAT_COLORS[k], VG.white, SEAT_COLORS[k]], flow: flow.wave(2, 0.5), len: 0.2, width: 0.06, density: 1.2 });
+  P.layer((g) => { D.rect(g, -0.06, 0, 0.12, 3.0); }, VG.umber, { depth: 0.9 }); outline(P); };
+PAINT.flagS = (P) => { P.fill(VG.lemon); strokes(P, { colors: [VG.lemon, VG.chrome, VG.cream], flow: flow.wave(2, 0.5), len: 0.2, width: 0.07, density: 1.3 });
+  P.layer((g) => { D.rect(g, -0.08, 0, 0.16, 4.6); }, VG.umber, { depth: 0.9 }); P.layer((g) => { D.ell(g, 1.19, 3.95, 0.38, 0.38); }, VG.rust, { depth: 0.6 }); outline(P); };
 Object.assign(PAINT, {
   fence: (P) => { P.fill(VG.ochre); strokes(P, { colors: [VG.ochre, VG.umber, '#a8844a', VG.cream], flow: (x, y) => (Math.abs(((x + 1.7) % 1.05) - 0.5) > 0.38 ? Math.PI / 2 : 0), len: 0.22, width: 0.07, density: 1.6 }); outline(P, VG.umber); },
   chicken: (P) => { P.fill(VG.white); strokes(P, { colors: [VG.white, VG.cream, VG.chrome, VG.white, VG.orange], flow: flow.swirls([[0, 0.55, 1, 1]]), len: 0.14, width: 0.05, density: 1.6, curl: 0.8 });
@@ -279,8 +293,8 @@ const houseRoof = (barn) => (P) => { P.fill(barn ? VG.ultra : VG.rust);
   strokes(P, { colors: barn ? [VG.ultra, VG.cobalt, VG.night, VG.violet, VG.sky] : [VG.rust, VG.orange, '#8a3a1e', VG.ochre, VG.chrome], flow: flow.slope(0.15), len: 0.5, width: 0.13, density: 1.5, curl: 0.3 });
   P.draw((g) => { g.strokeStyle = barn ? 'rgba(10,16,60,0.5)' : 'rgba(80,20,10,0.45)'; g.lineWidth = 0.07; for (let y = P.box.y0 + 0.45; y < P.box.y1; y += 0.55) { g.beginPath(); g.moveTo(P.box.x0, y); g.lineTo(P.box.x1, y + 0.05); g.stroke(); } });
   outline(P); };
-function build(kind, x, z, r, { yaw = 0, w, d, wallH, roofH, seed }) {
-  if (!clear(x, z, r)) return null; taken.push([x, z, r]);
+function build(kind, x, z, r, o) { if (!clear(x, z, r)) return null; taken.push([x, z, r]); return buildAt(kind, x, z, o); }
+function buildAt(kind, x, z, { yaw = 0, w, d, wallH, roofH, seed }) {
   const barn = kind === 'barn';
   const node = boxHouse({ w, d, wallH, roofH, seed, paper: H.paper, chimney: !barn, colors: { wall: VG.cream, roof: VG.rust, window: VG.lemon, door: VG.cobalt, ink: VG.ink },
     paints: { front: houseFront(w, wallH, barn), gable: houseGable(wallH, barn), roof: houseRoof(barn), chimney: (P) => { P.fill(VG.rust); strokes(P, { colors: [VG.rust, VG.orange, VG.umber], flow: flow.flame(1), len: 0.2, width: 0.07 }); outline(P); } } });
@@ -290,14 +304,33 @@ function build(kind, x, z, r, { yaw = 0, w, d, wallH, roofH, seed }) {
 }
 const LIFE = { chimneys: [] };
 const S = 1.8;
-build('house', -13, -3, 4.2, { yaw: 0.55, w: 5.2, d: 4.2, wallH: 3.6, roofH: 2.6, seed: 71 });
-build('barn', -14, -18, 5.4, { yaw: 0.35, w: 8, d: 5.6, wallH: 3.8, roofH: 2.8, seed: 81 });
-build('house', -15, -40, 4, { yaw: 0.3, w: 4.8, d: 4, wallH: 3.4, roofH: 2.4, seed: 73 });
-build('house', -14, -60, 4, { yaw: 0.45, w: 4.6, d: 3.8, wallH: 3.3, roofH: 2.4, seed: 75 });
-build('barn', 96, -24, 5.2, { yaw: -0.9, w: 7.4, d: 5.2, wallH: 3.6, roofH: 2.6, seed: 83 });
-build('house', 96, -52, 4, { yaw: -0.4, w: 4.8, d: 3.9, wallH: 3.4, roofH: 2.4, seed: 77 });
-build('house', 40, 14, 4, { yaw: 0.2, w: 4.6, d: 3.8, wallH: 3.3, roofH: 2.4, seed: 79 });
+// усадьбы: дом у каждого места стоит всегда; амбар, склад и погреб вырастают рядом, когда хозяин их построит
+const SEAT_COLORS = ['#1f4fa8', '#b44a26', '#2f8a5a', '#8f7cc0', '#e0782a', '#16245e'];
+const steadAt = (k, along, outw) => [STEAD[k].x + STEAD[k].side[0] * along + STEAD[k].out[0] * outw, STEAD[k].z + STEAD[k].side[1] * along + STEAD[k].out[1] * outw];
+const STEADB = STEAD.map(() => ({}));
+for (let k = 0; k < 6; k++) {
+  const S0 = STEAD[k]; for (const [a, o, r] of [[0, 0, 4.6], [10.5, 0, 5], [-11, 0, 5.6], [0, 6, 2.4]]) { const [x, z] = steadAt(k, a, o); taken.push([x, z, r]); }
+  STEADB[k].house = buildAt('house', S0.x, S0.z, { yaw: S0.yaw, w: 5.2, d: 4.2, wallH: 3.6, roofH: 2.6, seed: 71 + k });
+  const [fx, fz] = steadAt(k, 3.4, -2.6); STEADB[k].flag = piece('flag' + k, fx, fz, { scale: 1.6, sway: 0.8 });
+}
+// постройки хозяина (по данным сервера): амбар — справа от дома, большой склад — слева, погреб — за домом
+const STEAD_KIND = {
+  barn: { along: 10.5, out: 0, o: { w: 7, d: 5.2, wallH: 3.4, roofH: 2.5 } },
+  wh: { along: -11, out: 0, o: { w: 9, d: 6, wallH: 4.2, roofH: 2.6 } },
+  cellar: { along: 0, out: 6, o: { w: 3, d: 2.6, wallH: 1.0, roofH: 1.3 } },
+};
+function syncStead(k, seat) {
+  for (const [kind, K] of Object.entries(STEAD_KIND)) {
+    const want = !!(seat && seat[kind]), has = STEADB[k][kind];
+    if (want && !has) { const [x, z] = steadAt(k, K.along, K.out); const h = buildAt(kind === 'cellar' ? 'house' : 'barn', x, z, { yaw: STEAD[k].yaw, ...K.o, seed: 90 + k * 3 + Object.keys(STEAD_KIND).indexOf(kind) }); H.fold(h, true, 0.1); STEADB[k][kind] = h; }
+    else if (!want && has) { drop(has); STEADB[k][kind] = null; }
+  }
+}
 const scatter = (k, n, r, o = () => ({}), where = () => true) => { let made = 0; for (let t = 0; t < n * 40 && made < n; t++) { const x = BOUNDS.x0 + rng() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + rng() * (BOUNDS.z1 - BOUNDS.z0); if (!where(x, z)) continue; if (put(k, x, z, r, o(x, z))) made++; } };
+{ const a = at(3, 3), b = at(6, 6), x0 = a.x - PL.w / 2 - PL.gap / 2, x1 = b.x + PL.w / 2 + PL.gap / 2, z0 = a.z - PL.d / 2 - PL.gap / 2, z1 = b.z + PL.d / 2 + PL.gap / 2, F = 3.5;
+  for (const z of [z0, z1]) for (let x = x0 + F / 2; x < x1; x += F) if (Math.abs(x - (x0 + x1) / 2) > 3) piece('fence', x, z, { abs: true, yaw: 0 });
+  for (const x of [x0, x1]) for (let z = z0 + F / 2; z < z1; z += F) if (Math.abs(z - (z0 + z1) / 2) > 3) piece('fence', x, z, { abs: true, yaw: Math.PI / 2 });
+  piece('flagS', (x0 + x1) / 2, (z0 + z1) / 2, { scale: 1.8, sway: 0.8 }); }
 // кипарисы рядами по краю полей — как на юге Франции
 for (let x = 2; x < GX1; x += 7.5) put('cypress', x, PL.z0 - 3, 1.2, { scale: S * (0.85 + rng() * 0.3), sway: 0.5, v: Math.floor(rng() * 2) });
 for (let z = PL.z0 + 3; z < GZ1; z += 8) put('cypress', GX1 + 3, z, 1.2, { scale: S * (0.85 + rng() * 0.3), sway: 0.5, v: Math.floor(rng() * 2) });
@@ -423,7 +456,7 @@ async function api(kind, extra = {}) {
 // ---- состояние участка с сервера → бумажные фигурки ----
 const PS = (p) => F.v?.plots[p.i] || { o: -1, st: 'wild' };
 const NB = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-const buyable = (p) => PS(p).o < 0 && NB.some(([dc, dr]) => { const q = at(p.c + dc, p.r + dr); return q && PS(q).mine; });
+const buyable = (p) => PS(p).o < 0 && !PS(p).sl && NB.some(([dc, dr]) => { const q = at(p.c + dc, p.r + dr); return q && PS(q).mine && !PS(q).sl; });
 const seatName = (o) => (F.v?.seats[o]?.name || 'сосед');
 const rise = (k, x, z, o = {}) => { const h = piece(k, x, z, o); H.fold(h, true, o.delay || 0); return h; };
 const drop = (h) => { h.dead = true; H.fold(h, false, 0); setTimeout(() => { h.group.parent && h.group.parent.remove(h.group); const k = H.hinges.indexOf(h); if (k >= 0) H.hinges.splice(k, 1); }, 1500); };
@@ -486,9 +519,10 @@ function applyView(v) {
   if (F.v && v.now < F.v.now) return;   // ответ пришёл позже свежего — старый, пропускаем
   F.v = v; F.vAt = performance.now();
   for (const p of PLOTS) syncPlot(p);
+  v.seats.forEach((x, k) => syncStead(k, x));
   const me = v.me;
-  if (me && !me.gone && !F.placed) { F.placed = true; const home = PLOTS.find((p) => PS(p).mine);
-    if (home) { const g = H.hero.group.position; g.x = home.x; g.z = home.z + PL.d / 2 + 2; CAM.x = home.x + 4; CAM.z = home.z - 8; } }
+  if (me && !me.gone && !F.placed) { F.placed = true; const S0 = STEAD[me.seat];
+    if (S0) { const g = H.hero.group.position; g.x = S0.x - S0.out[0] * 4.5; g.z = S0.z - S0.out[1] * 4.5; CAM.x = g.x - S0.out[0] * 6; CAM.z = g.z - S0.out[1] * 6 - 4; } }
   if (me?.gone) showJoin(`Ты выбыл из комнаты: ${me.gone}. Можно начать заново — с подъёмными.`);
   hud(); if ($('panel').classList.contains('open')) renderPanel();
 }
@@ -510,7 +544,7 @@ const clock = (ms) => { if (ms <= 0) return '…'; const t = Math.ceil(ms / 1000
 function tagText(p) { const s = PS(p);
   if (p.work) return `⏳ ${Math.min(99, Math.round(p.work.t / WORK[p.work.a] * 100))}%`;
   const qk = F.queue.findIndex((q) => q.p === p); if (qk >= 0 || F.target?.p === p) return qk >= 0 ? `🕐 очередь ${qk + 1}` : '🚶 иду';
-  if (!s.mine) return buyable(p) ? `🔒${F.v?.me?.land ?? ''}` : '';
+  if (!s.mine) return s.sl ? (s.o < 0 ? `🏛${F.v?.rules?.rent ?? ''}` : '') : buyable(p) ? `🔒${F.v?.me?.land ?? ''}` : '';
   if (F.crows.some((c) => c.pl === p && c.st === 'peck')) return '🐦 ворона!';
   if (s.pen) { const U = UNIT[s.pen]; return s.ps === 'fed' ? `${U.prod} ${clock(leftMs(p))}` : s.ps === 'ready' ? `${U.prod} готово` : PLANT[s.pen] ? '⚙ загрузить' : '🌾 покормить'; }
   if (s.st === 'grow') return s.dry ? '💧 полить' : `${CROP[s.crop].emo} ${clock(leftMs(p))}${s.g < 0.5 ? ' 💧' : ''}`;
@@ -519,7 +553,12 @@ function tagText(p) { const s = PS(p);
 function menuFor(p) {
   const s = PS(p), me = F.v?.me || { coins: 0, store: {} }, o = []; let info = '';
   const add = (emo, name, a, cost, sub) => o.push({ emo, name, a: { i: p.i, ...a }, cost, sub, off: cost > me.coins });
-  if (!s.mine) {
+  const R = F.v?.rules || {};
+  if (!s.mine && s.sl) {
+    if (s.o >= 0) info = `Гос. земля в аренде у фермера ${seatName(s.o)}`;
+    else if ((me.rentN || 0) >= (R.rentMax || 2)) info = `Гос. земля. В аренде можно держать не больше ${R.rentMax || 2} участков`;
+    else { add('🏛', 'арендовать', { type: 'rent' }, R.rent, 'на сутки · урожай ×1.3'); info = 'Гос. земля: купить нельзя, можно взять в аренду'; }
+  } else if (!s.mine) {
     if (buyable(p)) { add('🔒', 'купить', { type: 'buy' }, me.land); info = 'Ничья земля рядом с твоей'; }
     else info = s.o >= 0 ? `Участок фермера ${seatName(s.o)}` : 'Ничья земля. Купить можно рядом со своей';
   } else if (s.pen) { const U = UNIT[s.pen], pl = PLANT[s.pen]; info = `${U.emo} ${U.name}`;
@@ -527,6 +566,7 @@ function menuFor(p) {
     else if (s.ps === 'ready') add(U.prod, 'забрать', { type: 'collect' }, 0, U.what);
     else info += ` · ${pl ? 'делается' : 'растят'} ${U.what} · осталось ${clock(leftMs(p))}`;
   } else if (s.st === 'wild') { add('🌿', 'расчистить', { type: 'clear' }); info = 'Заросший участок';
+  } else if (s.st === 'cleared' && s.sl) { add('⛏', 'вспахать', { type: 'plow' }, 0, 'под посев'); info = 'Арендованная земля: здесь только сеют';
   } else if (s.st === 'cleared') { add('⛏', 'вспахать', { type: 'plow' }, 0, 'под посев');
     for (const [k, A] of Object.entries(ANIMAL)) add(A.emo, A.name, { type: 'build', kind: k }, A.cost, A.what);
     for (const [k, A] of Object.entries(PLANT)) add(A.emo, A.name, { type: 'build', kind: k }, A.cost, A.need + ' → ' + A.what);
@@ -539,6 +579,7 @@ function menuFor(p) {
   else if (s.st === 'grow') { const C = CROP[s.crop]; info = `${C.emo} ${C.name}`;
     if (s.dry) add('💧', 'полить', { type: 'water' }, 0, 'засохло на полпути'); else info += ` · ${clock(leftMs(p))} до ${s.g < 0.5 ? 'полива' : 'урожая'}`; }
   else if (s.st === 'ripe') add('🧺', 'собрать', { type: 'harvest' }, 0, CROP[s.crop]?.name);
+  if (s.mine && s.sl && s.ls > 0) info = (info ? info + ' · ' : '') + `аренда ещё ${clock(s.ls - (performance.now() - F.vAt))}`;
   return { o, info };
 }
 const menuEl = $('pmenu');
@@ -612,7 +653,7 @@ F.choose = (i, k) => { openMenu(PLOTS[i]); menuEl.querySelector(`button[data-k="
 F.project = (x, y, z) => { tmp.set(x, y, z).project(H.camera); return [tmp.x, tmp.y]; };
 F.heroPos = () => { const q = H.hero.group.position; return [q.x, q.z]; };
 F.look = (x, z, d) => { CAM.x = x; CAM.z = z; if (d) CAM.dist = d; };
-F.api = api;
+F.api = api; F.apply = applyView;
 $('meBtn')?.addEventListener('pointerdown', (e) => { e.stopPropagation(); const q = H.hero.group.position; CAM.x = q.x + 4; CAM.z = q.z - 6; });
 setTimeout(() => $('hint')?.classList.add('gone'), 9000);
 
@@ -645,7 +686,9 @@ $('panel').addEventListener('click', async (e) => {
     else if (a.type === 'buyItem') say(`Куплено ${r.got} ${EMO[a.item]}`);
     else if (a.type === 'loan') say(`Банк выдал ${a.amount} 🪙. Вернуть за 3 суток`);
     else if (a.type === 'repay') say(`Вернул банку ${r.pay} 🪙`);
-    else if (a.type === 'barn') say('Амбар больше: +40 мест');
+    else if (a.type === 'barn') say('🏚 Амбар больше: +40 мест');
+    else if (a.type === 'warehouse') say('🏭 Большой склад построен: +150 мест');
+    else if (a.type === 'cellar') say('🕳 Погреб готов: всё портится вдвое медленнее');
     else if (a.type === 'hire') say('👨‍🌾 Батрак нанят: уход за фермой на нём');
     else if (a.type === 'fire') say('Батрак уволен');
     renderPanel(); }
@@ -656,7 +699,12 @@ function renderPanel() {
   const el = $('pbody'); if (!me) { el.innerHTML = '<p>Сначала войди в комнату</p>'; return; }
   const since = performance.now() - F.vAt; let h = '';
   if (tab === 'store') {
-    h += `<p>Склад: <b>${me.used}/${me.cap}</b> мест ${btn(`Амбар +40 — ${60 * (me.barn + 1)} 🪙`, { type: 'barn' }, me.coins < 60 * (me.barn + 1))}</p>`;
+    const R = v.rules || {}, bc = (R.barn || 60) * (me.barn + 1), bmax = me.barn >= (R.barnMax || 3);
+    h += `<p>Склад: <b>${me.used}/${me.cap}</b> мест · 🏠 дом ${R.home || 20}${me.barn ? ` · 🏚 амбар ×${me.barn}` : ''}${me.wh ? ' · 🏭 склад' : ''}${me.cellar ? ' · 🕳 погреб' : ''}</p><p>`;
+    h += bmax ? '' : btn(`🏚 Амбар${me.barn ? ` ур. ${me.barn + 1}` : ''} +${R.barnAdd || 40} — ${bc} 🪙`, { type: 'barn' }, me.coins < bc);
+    if (!me.wh) h += btn(`🏭 Склад +${R.whAdd || 150} — ${R.wh || 250} 🪙${me.barn ? '' : ' (нужен амбар)'}`, { type: 'warehouse' }, !me.barn || me.coins < (R.wh || 250));
+    if (!me.cellar) h += btn(`🕳 Погреб: порча ×½ — ${R.cellar || 120} 🪙`, { type: 'cellar' }, me.coins < (R.cellar || 120));
+    h += '</p>';
     h += '<table><tr><th></th><th>есть</th><th>цена</th><th>продать</th></tr>';
     for (const [k, m] of Object.entries(v.market).sort((a, b) => (me.store[b[0]] ? 1 : 0) - (me.store[a[0]] ? 1 : 0))) { const n = me.store[k] || 0, tr = m.price >= m.base * 1.05 ? '<i class="up">▲</i>' : m.price <= m.base * 0.95 ? '<i class="dn">▼</i>' : '';
       h += `<tr><td>${EMO[k]} ${m.name}<small>${SPOIL[k]}</small></td><td>${n ? n : '—'}</td><td>${m.price} ${tr}</td><td>${btn('−1', { type: 'sell', item: k, n: 1 }, n < 1)}${btn('всё', { type: 'sell', item: k, n: Math.floor(n) }, n < 1)}</td></tr>`; }
