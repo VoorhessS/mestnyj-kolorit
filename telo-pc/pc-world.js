@@ -37,7 +37,11 @@ if (Q.has('fps')) {   // ?fps: счётчик кадров для проверк
 }
 const LOW_PR = 1.0;
 const wake = (sec = 3) => { activeUntil = Math.max(activeUntil, performance.now() + sec * 1000); };
-addEventListener('resize', () => { wake(1); if (scene === 'cover') shot(coverShot(), 0.01); else if (scene === 'toc' || scene === 'body') shot(pageShot(), 0.01); else if (scene === 'page' && pageView.over) shot(spreadShot(), 0.01); });
+// поворот телефона: размер кадра у движка обновляется не сразу, поэтому камеру пересчитываем с задержкой (и ещё раз, когда iOS доиграет поворот)
+let reframeT = [];
+function reframe() { wake(1); if (scene === 'cover') shot(coverShot(), 0.3); else if (scene === 'toc' || scene === 'body') shot(pageShot(), 0.3); else if (scene === 'page') shot(pageView.zoom ? factShot(pageView.zoom) : pageView.over ? spreadShot() : organShot(cur), 0.3); }
+const onResize = () => { reframeT.forEach(clearTimeout); reframeT = [120, 450, 900].map((ms) => setTimeout(reframe, ms)); };
+addEventListener('resize', onResize); addEventListener('orientationchange', onResize);
 if (MOBILE) H.maxFps = 40;      // телефон: не гоним 60 кадров, меньше греется
 
 // ---------- размеры: страница PW×PD, под ней блок страниц толщиной T, стол ниже ----------
