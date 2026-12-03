@@ -770,7 +770,71 @@ function navel() {
   return { layers: [L(cord, 0, -1.2), L(belly, 0, 0)], h: 17 };
 }
 
-const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine, hormones, balance, tonsils, temp, voice, hair, nose, nails, cells, dna, growth, ages, bladder, pancreas, appendix, navel };
+// ---------- вода: стакан; позади — капля ----------
+function water() {
+  const drop = piece((g, ink) => {
+    stalk(g, ink, C.envD, 0.7, 10, 4.6);
+    g.fillStyle = ink(C.fluid); fillPoly(g, [...bez([4.6, 17.0], [3.4, 15.0], [2.2, 13.4], [2.2, 12.0]), ...bez([2.2, 12.0], [2.2, 9.6], [7.0, 9.6], [7.0, 12.0]), ...bez([7.0, 12.0], [7.0, 13.4], [5.8, 15.0], [4.6, 17.0])]);
+    g.fillStyle = ink(C.air, 'print'); ell(g, 3.6, 12.2, 0.6, 1.0, 0.3);
+  }, 15, 17.6, 'drop');
+  const glass = piece((g, ink) => {
+    stalk(g, ink, C.glassD, 1.4, 2.4);
+    g.fillStyle = ink(C.glass); fillPoly(g, [[-4.2, 15.0], [4.2, 15.0], [3.4, 2.0], [-3.4, 2.0]]);
+    g.fillStyle = ink(C.fluid, 'print'); fillPoly(g, [[-3.6, 11.0], [3.6, 11.0], [3.1, 2.6], [-3.1, 2.6]]);
+    g.fillStyle = ink('#ffffff', 'print'); g.fillRect(-2.8, 3.4, 0.6, 10.6);
+  }, 10, 15.6, 'glass');
+  return { layers: [L(drop, 0, -1.2), L(glass, -0.6, 0)], h: 17.6 };
+}
+
+// ---------- витамины: долька апельсина; позади — капсула ----------
+function vitamins() {
+  const pill = piece((g, ink) => {
+    stalk(g, ink, C.envD, 0.7, 11, 4.0);
+    g.fillStyle = ink('#fff8ea'); tube(g, [[2.0, 12.4], [6.0, 16.0]], 2.6);
+    g.fillStyle = ink('#e8574a', 'print'); tube(g, [[4.0, 14.2], [6.0, 16.0]], 2.6, 2.6, false); circ(g, 6.0, 16.0, 1.3);
+  }, 15, 17.6, 'pill');
+  const orange = piece((g, ink) => {
+    stalk(g, ink, '#e08a3c', 1.4, 3.4);
+    g.fillStyle = ink('#f5a35c'); circ(g, -0.6, 9.0, 5.6);
+    g.fillStyle = ink('#ffd59a', 'print'); circ(g, -0.6, 9.0, 4.7);
+    g.fillStyle = ink('#f5a35c', 'print'); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; fillPoly(g, tubePoly([[-0.6, 9.0], [-0.6 + Math.cos(a) * 4.7, 9.0 + Math.sin(a) * 4.7]], 0.3)); }
+    g.fillStyle = ink('#fff4d6', 'print'); circ(g, -0.6, 9.0, 0.6);
+  }, 13, 15.2, 'orange');
+  return { layers: [L(pill, 0, -1.2), L(orange, -0.4, 0)], h: 17.6 };
+}
+
+// ---------- тарелка: части тарелки; позади — вилка ----------
+function plate() {
+  const fork = piece((g, ink) => {
+    g.fillStyle = ink('#c9c2b4'); g.fillRect(4.6, 0, 1.0, 12.6);
+    g.fillRect(3.4, 12.2, 3.4, 1.0); for (const x of [3.4, 4.5, 5.6]) g.fillRect(x, 12.6, 0.6, 3.8);
+  }, 15, 17, 'fork');
+  const dish = piece((g, ink) => {
+    stalk(g, ink, C.glassD, 1.4, 2.6);
+    g.fillStyle = ink(C.glass); circ(g, -0.8, 8.8, 6.4);
+    const sec = (a0, a1, col) => { g.fillStyle = ink(col, 'print'); fillPoly(g, [[-0.8, 8.8], ...Array.from({ length: 17 }, (_, i) => { const a = a0 + (a1 - a0) * i / 16; return [-0.8 + Math.cos(a) * 5.0, 8.8 + Math.sin(a) * 5.0]; })]); };
+    sec(Math.PI / 2, Math.PI * 1.5, '#bfe3a8'); sec(0, Math.PI / 2, '#f7dc8a'); sec(-Math.PI / 2, 0, '#f6c0b4');
+    g.fillStyle = ink('#e57a5a', 'print'); circ(g, -3.2, 9.6, 0.8); g.fillStyle = ink('#7fc96e', 'print'); circ(g, -2.4, 7.4, 0.9);
+  }, 14, 15.6, 'plate');
+  return { layers: [L(fork, 0, -1.2), L(dish, 0, 0)], h: 17 };
+}
+
+// ---------- энергия: батарейка с молнией; позади — молния ----------
+function energy() {
+  const bolt = piece((g, ink) => {
+    stalk(g, ink, C.sunD, 0.8, 8, 4.6);
+    g.fillStyle = ink(C.sun); fillPoly(g, [[5.6, 17.4], [2.6, 12.2], [4.4, 12.2], [3.0, 7.6], [7.2, 13.4], [5.4, 13.4], [7.2, 17.4]]);
+  }, 15, 18, 'bolt');
+  const bat = piece((g, ink) => {
+    stalk(g, ink, C.glassD, 1.4, 2.4);
+    g.fillStyle = ink(C.glass); g.beginPath(); g.roundRect(-3.6, 2.0, 7.2, 12.0, 1.0); g.fill(); g.fillRect(-1.4, 13.6, 2.8, 1.4);
+    g.fillStyle = ink('#7fc96e', 'print'); g.fillRect(-2.8, 2.8, 5.6, 7.4);
+    g.fillStyle = ink(C.sun, 'print'); fillPoly(g, [[0.6, 12.4], [-1.6, 7.6], [-0.2, 7.6], [-1.0, 3.6], [1.8, 8.6], [0.4, 8.6], [1.4, 12.4]]);
+  }, 10, 15.6, 'battery');
+  return { layers: [L(bolt, 0, -1.2), L(bat, -0.6, 0)], h: 18 };
+}
+
+const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine, hormones, balance, tonsils, temp, voice, hair, nose, nails, cells, dna, growth, ages, bladder, pancreas, appendix, navel, water, vitamins, plate, energy };
 export const buildOrgan = (id) => BUILD[id]();
 // для плоских органов на фигуре: те же вырезки без ножек
 export const buildMini = (id) => { NOSTALK = true; try { return BUILD[id](); } finally { NOSTALK = false; } };

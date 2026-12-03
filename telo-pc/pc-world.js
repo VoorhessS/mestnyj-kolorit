@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC } from './organs-pc.js?v=2.9.0';
+import { buildOrgan, C as OC } from './organs-pc.js?v=2.10.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -62,7 +62,7 @@ const FONT = 'Rubik, Arial, sans-serif';
 const ctext = (g, s, x, y, size, col = C.ink, wt = 900, al = 'center', maxW = 0) => { g.font = `${wt} ${size}px ${FONT}`; if (maxW) { const m = g.measureText(s).width; if (m > maxW) g.font = `${wt} ${size * maxW / m}px ${FONT}`; } g.textAlign = al; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, x, y); return Math.min(maxW || 1e9, g.measureText(s).width); };
 const totalStars = () => [CHAPTERS.reduce((a, c) => a + chapStars(c), 0), CHAPTERS.reduce((a, c) => a + chapMax(c), 0)];
 const chapOf = (id) => CHAPTERS.find((c) => c.pages.includes(id));
-const ICON = { inside: 'heart', move: 'bones', senses: 'eye', guard: 'blood', control: 'sleep', grow: 'cells' };
+const ICON = { inside: 'heart', move: 'bones', senses: 'eye', guard: 'blood', control: 'sleep', grow: 'cells', food: 'plate' };
 
 // ---------- развороты по порядку: оглавление, глава, её органы, следующая глава… — отсюда номера страниц ----------
 let SPREADS = null;
@@ -140,7 +140,7 @@ function factLayout(id) {
   }
   factCache.set(key, best); return best;
 }
-const WHOLE_BODY = ['cells', 'dna', 'growth', 'ages', 'blood', 'nerves', 'skin', 'bones', 'muscles'];   // это есть по всему телу
+const WHOLE_BODY = ['water', 'vitamins', 'energy', 'cells', 'dna', 'growth', 'ages', 'blood', 'nerves', 'skin', 'bones', 'muscles'];   // это есть по всему телу
 function whereInBody(g, id, cx, footY, hgt, u) {   // «паспорт»: человечек, где этот орган обведён
   const sp = SPOT[id]; if (!sp || typeof drawBodyFigure !== 'function') return;
   const k = hgt / 450;
@@ -264,10 +264,11 @@ function wallCanvas(k) {
   if (k === 'toc') {
     dots(11, 46, ['#f3a960', '#8fc6e8', '#9ed39a', '#c9a7e8', '#e2585b'], 0.35);
     banner(13 * u, ln('Бумажное тело', 'Paper Body'), ln('книжка-раскладушка', 'a pop-up book'));
-    // все главы рисунками: два ряда по три
-    CHAPTERS.forEach((ch, i) => { const col = i % 3, row = Math.floor(i / 3);
-      drawArt(g, ICON[ch.id], cx + (col - 1) * 10 * u, (23.5 + row * 8.5) * u, 6.4 * u, 6.4 * u, (i % 2 ? 0.08 : -0.08));
-      ctext(g, ch.name, cx + (col - 1) * 10 * u, (27.4 + row * 8.5) * u, 0.85 * u, '#6b4a30', 800, 'center', 9.4 * u); });
+    // все главы рисунками: по четыре в ряд (в последнем ряду — по центру)
+    const PR = 4, nr = Math.ceil(CHAPTERS.length / PR);
+    CHAPTERS.forEach((ch, i) => { const row = Math.floor(i / PR), inRow = Math.min(PR, CHAPTERS.length - row * PR), col = i % PR, x = cx + (col - (inRow - 1) / 2) * 7.8 * u, y = (22.5 + row * 8.6) * u;
+      drawArt(g, ICON[ch.id], x, y, 5.6 * u, 5.6 * u, (i % 2 ? 0.08 : -0.08));
+      ctext(g, ch.name, x, y + 3.9 * u, 0.82 * u, '#6b4a30', 800, 'center', 7.4 * u); });
     ctext(g, ln('Тапни главу в оглавлении →', 'Tap a chapter in the contents →'), cx, (PD - 4.4) * u, 1.0 * u, '#a3341f', 800, 'center', 30 * u);
   } else if (k[0] === 'c') {
     const ch = CHAPTERS.find((x) => 'c:' + x.id === k), n = ch.pages.length;
