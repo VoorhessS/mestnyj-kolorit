@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC } from './organs-pc.js?v=2.7.6';
+import { buildOrgan, C as OC } from './organs-pc.js?v=2.7.8';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -45,7 +45,7 @@ addEventListener('resize', onResize); addEventListener('orientationchange', onRe
 if (MOBILE) H.maxFps = 40;      // телефон: не гоним 60 кадров, меньше греется
 
 // ---------- размеры: страница PW×PD, под ней блок страниц толщиной T, стол ниже ----------
-const PW = 36, PD = 44, PAGE_Y = 0.14, PPU = MOBILE ? 24 : 32;
+const PW = 36, PD = 44, PAGE_Y = 0.14, PPU = MOBILE ? 20 : 32;   // на телефоне 20: страница на 30 % легче по памяти и быстрее печатается
 const T = 2.6, T2 = 2.6, BOARD = 0.12, WALL_A = Math.PI;   // книга открывается вбок: корешок слева, по оси z
 const DESK_Y = 0.12 - T - BOARD;
 const groundSheet = H.printGround(({ g, rnd, washes, drifts }) => {
