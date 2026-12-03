@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Ферма">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-180.png">
-<title>Бумажная ферма · ван Гог</title>
+<title>Бумажная ферма</title>
 <link rel="icon" href="./icon-192.png">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #c9b27e; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -109,8 +109,8 @@
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "papercraft/": "./" } }</script>
 </head>
 <body>
-<div id="load"><div class="card paper"><h2>Бумажная ферма</h2><p id="ltxt">Печатаю землю и деревню…</p><div class="track"><i id="lbar"></i></div><small>первый раз дольше: всё рисуется мазками прямо в телефоне</small></div></div>
-<div id="hud" class="paper">🪙 <b id="coins">…</b> &nbsp;·&nbsp; 📦 <b id="stock">…</b> &nbsp;·&nbsp; 🏆 <b id="place">…</b><span id="handOn" style="display:none"> &nbsp;·&nbsp; 👨‍🌾</span><span id="owe" style="display:none"> &nbsp;·&nbsp; 🏦 −<b id="owev">0</b></span></div>
+<div id="load"><div class="card paper"><h2>Бумажная ферма</h2><p id="ltxt">Печатаю землю и деревню…</p><div class="track"><i id="lbar"></i></div><small>первый раз дольше: всё рисуется прямо в телефоне</small></div></div>
+<div id="hud" class="paper">💰 <b id="coins">…</b> &nbsp;·&nbsp; 📦 <b id="stock">…</b> &nbsp;·&nbsp; 🏆 <b id="place">…</b><span id="handOn" style="display:none"> &nbsp;·&nbsp; 👨‍🌾</span><span id="owe" style="display:none"> &nbsp;·&nbsp; 🏦 −<b id="owev">0</b></span></div>
 <div class="hint" id="hint">тапни участок — меню, что там можно сделать · тяни — карта · щипок — ближе/дальше<br>урожай едет на склад 📦, там же рынок · 🏦 банк · 🏆 рейтинг комнаты</div>
 <div id="toast" class="paper"></div>
 <button id="fsBtn" class="paper" title="На весь экран">⛶</button>
@@ -132,6 +132,6 @@
     catch (err) { const t = document.getElementById('toast'); t.textContent = 'Тут так нельзя: добавь игру «На экран Домой» — откроется без адресной строки'; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 3500); } });
   if (matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone) document.getElementById('fsBtn').style.display = 'none';
 </script>
-<script type="module" src="./farm-big.js?v=0.13"></script>
+<script type="module" src="./farm-big.js?v=0.14"></script>
 </body>
 </html>

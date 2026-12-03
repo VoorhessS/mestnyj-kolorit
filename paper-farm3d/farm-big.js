@@ -1,10 +1,12 @@
-// Бумажная ферма 0.13 онлайн (стиль ван Гога): комната на 6 фермеров, мир и экономика на сервере (server/), карта на 100 участков.
+// Бумажная ферма 0.14 онлайн (мультяшный 3D-стиль; бумажный ван Гог — скин): комната на 6 фермеров, мир и экономика на сервере (server/), карта на 100 участков.
 // Движок papercraft (MIT): harness.js, lib/. Стиль: vg.js. Одинаковые фигурки печатаются один раз (materials) и копируются.
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard } from 'papercraft/lib/paperkit-3d.js';
 import { boxHouse } from 'papercraft/examples/built-ground.js';
 import { createHarness } from './harness.js';
-import { VG, flow, strokes, outline, groundStrokes, impasto, OPT } from './vg.js';
+import { VG, flow, strokes, outline, groundStrokes, impasto, OPT } from './vg.js?v=0.14';
+import { model3d, hero3d, house3d, KINDS as M3D_KINDS } from './toon3d.js?v=0.14';
+const M3D = OPT.m3d;   // объёмные 3D-фигурки вместо картонок
 
 const D = P2.draw2;
 const rng = P2.rng(5150);
@@ -35,10 +37,15 @@ const inWheat = (x, z, m = 0) => WHEAT.some((w) => x > w.x0 - m && x < w.x1 + m 
 const START = [STEAD[0].x - STEAD[0].out[0] * 4, STEAD[0].z - STEAD[0].out[1] * 4];
 const BOUNDS = { x0: -48, x1: 106, z0: -86, z1: 24 };
 
-const H = createHarness({ ground: '#6f8f4a', view: { yaw: 34, pitch: 44, dist: 64, target: [14, 1.5, -10] }, bounds: BOUNDS,
+// «кино» для объёмного стиля: тёплый свет, синеватые тени, мягкая глубина резкости, виньетка, спокойные цвета
+// мультик: чистые цвета, без размытия и тёмных краёв, тёмные линии по краям форм
+const CINE = { saturation: 1.04, contrast: 1.06, tint: [1.02, 1.0, 0.97], greenDesat: 0, shadowTint: '#3a3a80', aoTint: '#3a3a70', haze: '#dcecf6', hazeStart: 120, hazeEnd: 260, hazeAmount: 0.25,
+  focusBand: 0.95, ramp: 0.9, maxBlur: 1, vignette: 0.04, vignetteColor: '#1e1a34', edgeLine: 1, edgeLinePx: 1.6, edgeLineColor: '#2a2234' };
+const TOON_LENS = { saturation: 1.12, contrast: 1.04, shadowTint: '#3a3a7a', aoTint: '#3a3a7a', haze: '#d8ecff', edgeLineColor: '#2a2440', focusBand: 0.9, ramp: 0.8, maxBlur: 2, hazeStart: 110, hazeEnd: 230, ...(OPT.toon === 4 ? { contrast: 1.1, saturation: 1.08 } : {}), ...(OPT.m3d ? CINE : {}) };
+const H = createHarness({ ground: OPT.m3d ? '#79a84a' : OPT.toon ? '#6cc43e' : '#6f8f4a', view: { yaw: 34, pitch: 44, dist: 64, target: [14, 1.5, -10] }, bounds: BOUNDS,
   play: true, walkArea: { x0: BOUNDS.x0 + 4, x1: BOUNDS.x1 - 4, z0: BOUNDS.z0 + 4, z1: BOUNDS.z1 - 4 },
-  light: { key: '#fff1d6', fill: '#d6e2f2', leak: '#2a3a7a', shadowExtent: 60 },
-  lens: { greenDesat: 0, saturation: 1.04, contrast: 1.12, tint: [1.0, 1.0, 1.0], shadowTint: '#1a2460', aoTint: '#1f2a66', haze: '#bfd0e8', edgeLineColor: '#2a3570', focusBand: 0.62, ramp: 0.5, maxBlur: 7, hazeStart: 70, hazeEnd: 170 } });
+  light: OPT.m3d ? { key: '#ffdcae', fill: '#b4c4e4', leak: '#2a3470', shadowExtent: 60 } : { key: '#fff1d6', fill: '#d6e2f2', leak: '#2a3a7a', shadowExtent: 60 },
+  lens: { greenDesat: 0, saturation: 1.04, contrast: 1.12, tint: [1.0, 1.0, 1.0], shadowTint: '#1a2460', aoTint: '#1f2a66', haze: '#bfd0e8', edgeLineColor: '#2a3570', focusBand: 0.62, ramp: 0.5, maxBlur: 7, hazeStart: 70, hazeEnd: 170, ...(OPT.toon ? TOON_LENS : {}) } });
 
 // ---- 2. печатная земля: мазки, межи, заросли на ничьих участках, дороги, река, пшеница ----
 const SW = [[-20, -30, 8, 1], [6, -78, 9, -1], [40, -76, 7, 1], [96, -40, 7, -1], [-38, -6, 7, 1], [-10, 16, 8, -1], [30, 16, 9, 1], [-30, -60, 7, -1], [98, 14, 6, 1], [70, -80, 8, 1]];
@@ -133,6 +140,7 @@ Object.assign(PAINT, {
 const FACE = 34 * Math.PI / 180;
 const MATS = {};
 const piece = (k, x, z, o = {}) => {
+  if (M3D && M3D_KINDS.has(k)) return H.popup(null, null, { x, z, ...o, node: model3d(k, o.v || 0), height: P2.bbox(SH[k]).h, self: true, sight: false, yaw: o.abs ? o.yaw : FACE + (o.yaw || 0) });
   const key = k + (o.v || 0), m = MATS[key];
   const h = H.popup(SH[k], m ? null : PAINT[k], { x, z, effects: 1, ...o, yaw: o.abs ? o.yaw : FACE + (o.yaw || 0), materials: m || null });
   if (!m) MATS[key] = h.pivot.children[0].material;
@@ -296,6 +304,9 @@ const houseRoof = (barn) => (P) => { P.fill(barn ? VG.ultra : VG.rust);
 function build(kind, x, z, r, o) { if (!clear(x, z, r)) return null; taken.push([x, z, r]); return buildAt(kind, x, z, o); }
 function buildAt(kind, x, z, { yaw = 0, w, d, wallH, roofH, seed }) {
   const barn = kind === 'barn';
+  if (M3D) { const node = house3d({ w, d, wallH, roofH, barn, chimney: !barn, wall: barn ? '#b8503c' : VG.cream, roof: barn ? '#5a5470' : VG.rust, door: barn ? '#7a3a2a' : VG.cobalt });
+    const h = H.popup(null, null, { node, height: wallH + roofH, x, z, yaw, solid: Math.min(w, d) * 0.5, self: true, sight: false });
+    if (node.userData.chimneyTop) LIFE.chimneys.push(node.userData.chimneyTop); H.glowing(h.group); return h; }
   const node = boxHouse({ w, d, wallH, roofH, seed, paper: H.paper, chimney: !barn, colors: { wall: VG.cream, roof: VG.rust, window: VG.lemon, door: VG.cobalt, ink: VG.ink },
     paints: { front: houseFront(w, wallH, barn), gable: houseGable(wallH, barn), roof: houseRoof(barn), chimney: (P) => { P.fill(VG.rust); strokes(P, { colors: [VG.rust, VG.orange, VG.umber], flow: flow.flame(1), len: 0.2, width: 0.07 }); outline(P); } } });
   const h = H.popup(null, null, { node, height: wallH + roofH, x, z, yaw, solid: Math.min(w, d) * 0.5 });
@@ -341,7 +352,7 @@ scatter('sunflowers', 14, 1.8, () => ({ scale: S, yaw: (rng() - 0.5) * 0.4, sway
 scatter('bush', 70, 1.5, () => ({ scale: S * (0.75 + rng() * 0.4), yaw: (rng() - 0.5) * 0.5, v: Math.floor(rng() * 3) }));
 
 // ---- 6. фермер ----
-const doll = heroDoll(), heroH = popup(null, null, { node: doll, height: 3.1, x: START[0], z: START[1], sway: 0.2, scale: 1.9 });
+const doll = M3D ? hero3d() : heroDoll(), heroH = popup(null, null, { node: doll, height: 3.1, x: START[0], z: START[1], sway: 0.2, scale: 1.9, ...(M3D ? { self: true } : {}) });
 H.setHero(heroH, { stride: doll.userData.stride });
 H.noFoldTap = true;
 H.start();
@@ -383,7 +394,7 @@ const SOIL = {
   plowed: (P) => { P.fill('#5a3a2a'); strokes(P, { colors: [VG.umber, VG.violet, VG.rust, '#3a2440', '#6a4a3a'], flow: flow.slope(0), len: 0.5, width: 0.14, density: 1.6, curl: 0.15, jitter: 0.1, relief: false }); },
   fert: (P) => { SOIL.plowed(P); strokes(P, { colors: ['#2a1a10', '#3f2a18', VG.olive], flow: flow.wave(3, 1), len: 0.12, width: 0.1, density: 0.5, relief: false }); },
   sown: (P) => { SOIL.fert(P); strokes(P, { colors: [VG.cream, VG.lemon], flow: flow.slope(0), len: 0.08, width: 0.07, density: 0.25, relief: false }); },
-  wet: (P) => { P.fill('#3a2a34'); strokes(P, { colors: ['#3a2440', VG.night, VG.umber, '#4a3048', VG.violet], flow: flow.slope(0), len: 0.5, width: 0.14, density: 1.6, curl: 0.15, jitter: 0.1, relief: false });
+  wet: (P) => { P.fill('#3a2a34'); strokes(P, { colors: [OPT.toon ? '#5e3a26' : '#3a2440', VG.night, VG.umber, '#4a3048', VG.violet], flow: flow.slope(0), len: 0.5, width: 0.14, density: 1.6, curl: 0.15, jitter: 0.1, relief: false });
     strokes(P, { colors: [VG.sky, VG.ice, VG.cobalt], flow: flow.slope(0.2), len: 0.2, width: 0.07, density: 0.18, relief: false }); },
   pasture: (P) => { P.fill('#7aa04a'); strokes(P, { colors: [VG.mint, VG.sap, VG.lemon, '#b8d89a', VG.olive], flow: flow.swirls([[0, 0, 2, 1]]), len: 0.35, width: 0.11, density: 1.4, relief: false });
     strokes(P, { colors: [VG.white, VG.lemon, VG.lilac], flow: flow.slope(0), len: 0.06, width: 0.08, density: 0.08, relief: false }); },
@@ -461,20 +472,20 @@ const seatName = (o) => (F.v?.seats[o]?.name || 'сосед');
 const rise = (k, x, z, o = {}) => { const h = piece(k, x, z, o); H.fold(h, true, o.delay || 0); return h; };
 const drop = (h) => { h.dead = true; H.fold(h, false, 0); setTimeout(() => { h.group.parent && h.group.parent.remove(h.group); const k = H.hinges.indexOf(h); if (k >= 0) H.hinges.splice(k, 1); }, 1500); };
 // у соседей ряд короче (3 фигурки вместо 6): карта большая, телефону легче
-const rows = (p, kind, few) => { const out = [], sc = kind === 'sprout' ? 2.6 : 2.3;
+const rows = (p, kind, few) => { const out = [], sc = M3D ? ({ sprout: 2.2, pumpkin: 1.15, cabbage: 1.3, carrot: 1.25, wheat: 1.5 }[kind] || 1.3) : kind === 'sprout' ? 2.6 : 2.3;
   if (few) { for (let c = 0; c < 3; c++) out.push(rise(kind, p.x - 2.2 + c * 2.2, p.z, { delay: c * 0.08, scale: sc })); return out; }
   for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) out.push(rise(kind, p.x - 2.2 + c * 2.2 + (r ? 0.6 : 0), p.z - 0.9 + r * 1.7, { delay: (r * 3 + c) * 0.06, scale: sc })); return out; };
 const clearCrop = (p) => { p.hs.forEach(drop); p.hs = []; };
 // животные печатаются с обеих сторон (back: 'mirror'): разворот — поворот карточки, а не зеркало (иначе видна изнанка)
 const ANIM_BASE = {};
-const animalNode = (k) => { if (!ANIM_BASE[k]) ANIM_BASE[k] = makeCard(SH[k], { paint: PAINT[k], paper: H.paper, back: 'mirror', thickness: 0.06, edgeWidth: 0.05, pxPerUnit: 48, seed: 300 + k.length }); return ANIM_BASE[k].clone(); };
+const animalNode = (k) => { if (M3D) return model3d(k); if (!ANIM_BASE[k]) ANIM_BASE[k] = makeCard(SH[k], { paint: PAINT[k], paper: H.paper, back: 'mirror', thickness: 0.06, edgeWidth: 0.05, pxPerUnit: 48, seed: 300 + k.length }); return ANIM_BASE[k].clone(); };
 // загон: забор по краю, кормушка, животные бродят внутри (пастбище кладёт syncPlot)
 function buildPen(p, kind, few) {
   const A = ANIMAL[kind], hs = [], hw = PL.w / 2, hd = PL.d / 2;
   for (const dx of [-1.75, 1.75]) { hs.push(rise('fence', p.x + dx, p.z - hd, { abs: true, yaw: 0, delay: 0.05 })); hs.push(rise('fence', p.x + dx, p.z + hd, { abs: true, yaw: 0, delay: 0.1 })); }
   for (const s of [-1, 1]) hs.push(rise('fence', p.x + s * hw, p.z - 0.9, { abs: true, yaw: Math.PI / 2, delay: 0.15, scale: 1 }), rise('fence', p.x + s * hw, p.z + 0.9, { abs: true, yaw: Math.PI / 2, delay: 0.2, scale: 1 }));
   hs.push(rise('trough', p.x - 1.8, p.z - 1.3, { delay: 0.3, scale: 1.2 }));
-  const animals = Array.from({ length: few ? Math.min(2, A.n) : A.n }, (_, k) => { const x = p.x - 2 + rng() * 4, z = p.z - 1.2 + rng() * 2.4, h = H.popup(null, null, { node: animalNode(kind), height: P2.bbox(SH[kind]).h, x, z, yaw: FACE, scale: A.scale }); H.fold(h, true, 0.4 + k * 0.1);
+  const animals = Array.from({ length: few ? Math.min(2, A.n) : A.n }, (_, k) => { const x = p.x - 2 + rng() * 4, z = p.z - 1.2 + rng() * 2.4, h = H.popup(null, null, { node: animalNode(kind), height: P2.bbox(SH[kind]).h, x, z, yaw: FACE, scale: A.scale, ...(M3D ? { self: true, sight: false } : {}) }); H.fold(h, true, 0.4 + k * 0.1);
     return { h, tx: x, tz: z, dir: 1, wait: rng() * 2 }; });
   p.pen = { kind, ps: 'hungry', hs, animals };
 }
@@ -493,13 +504,14 @@ const plantSide = (L) => (P) => { P.fill(L.wall); strokes(P, { colors: L.wallC, 
 const plantRoof = (L) => (P) => { P.fill(L.roof); strokes(P, { colors: L.roofC, flow: flow.slope(0.15), len: 0.5, width: 0.13, density: 1.5, curl: 0.3 }); outline(P); };
 function plantBase(kind) {
   const L = PLANT[kind], w = 4.4, d = 3.2, wallH = 2.6, roofH = 1.6;
+  if (M3D) return house3d({ w, d, wallH, roofH, chimney: !!L.chimney, wall: L.wall, roof: L.roof, door: VG.umber });
   if (!PLANT_BASE[kind]) PLANT_BASE[kind] = boxHouse({ w, d, wallH, roofH, seed: 90 + kind.length, paper: H.paper, chimney: !!L.chimney, colors: { wall: L.wall, roof: L.roof, window: VG.lemon, door: VG.umber, ink: VG.ink },
     paints: { front: plantFront(w, wallH, L, kind), gable: plantSide(L), roof: plantRoof(L), chimney: (P) => { P.fill(VG.rust); strokes(P, { colors: [VG.rust, VG.orange, VG.umber], flow: flow.flame(1), len: 0.2, width: 0.07 }); outline(P); } } });
   return PLANT_BASE[kind];
 }
 function buildPlant(p, kind) {
-  const wallH = 2.6, roofH = 1.6; plantBase(kind);
-  const h = H.popup(null, null, { node: PLANT_BASE[kind].clone(), height: wallH + roofH, x: p.x, z: p.z - 0.3, yaw: 0.25 }); H.fold(h, true, 0.1);
+  const wallH = 2.6, roofH = 1.6; if (!M3D) plantBase(kind);
+  const h = H.popup(null, null, { node: M3D ? plantBase(kind) : PLANT_BASE[kind].clone(), height: wallH + roofH, x: p.x, z: p.z - 0.3, yaw: 0.25, ...(M3D ? { self: true, sight: false } : {}) }); H.fold(h, true, 0.1);
   p.pen = { kind, ps: 'hungry', hs: [h], animals: [] };
 }
 function syncPlot(p) {
@@ -562,7 +574,7 @@ function menuFor(p) {
     if (buyable(p)) { add('🔒', 'купить', { type: 'buy' }, me.land); info = 'Ничья земля рядом с твоей'; }
     else info = s.o >= 0 ? `Участок фермера ${seatName(s.o)}` : 'Ничья земля. Купить можно рядом со своей';
   } else if (s.pen) { const U = UNIT[s.pen], pl = PLANT[s.pen]; info = `${U.emo} ${U.name}`;
-    if (s.ps === 'hungry') pl ? add('⚙', 'загрузить', { type: 'feed' }, 0, pl.need) : add('🌾', 'покормить', { type: 'feed' }, 0, 'со склада или за 🪙');
+    if (s.ps === 'hungry') pl ? add('⚙', 'загрузить', { type: 'feed' }, 0, pl.need) : add('🌾', 'покормить', { type: 'feed' }, 0, 'со склада или за 💰');
     else if (s.ps === 'ready') add(U.prod, 'забрать', { type: 'collect' }, 0, U.what);
     else info += ` · ${pl ? 'делается' : 'растят'} ${U.what} · осталось ${clock(leftMs(p))}`;
   } else if (s.st === 'wild') { add('🌿', 'расчистить', { type: 'clear' }); info = 'Заросший участок';
@@ -585,7 +597,7 @@ function menuFor(p) {
 const menuEl = $('pmenu');
 function openMenu(p) {
   closeAll(); const { o, info } = menuFor(p); F.menu = p;
-  menuEl.innerHTML = (info ? `<p>${esc(info)}</p>` : '') + (o.length ? `<div class="grid" style="grid-template-columns:repeat(${Math.min(4, o.length)},76px)">${o.map((x, k) => `<button class="paper" data-k="${k}" ${x.off ? 'disabled' : ''}><b>${x.emo}</b><span>${esc(x.name)}</span>${x.cost || x.sub ? `<small>${x.cost ? x.cost + '🪙' : ''}${x.cost && x.sub ? ' · ' : ''}${esc(x.sub || '')}</small>` : ''}</button>`).join('')}</div>` : '');
+  menuEl.innerHTML = (info ? `<p>${esc(info)}</p>` : '') + (o.length ? `<div class="grid" style="grid-template-columns:repeat(${Math.min(4, o.length)},76px)">${o.map((x, k) => `<button class="paper" data-k="${k}" ${x.off ? 'disabled' : ''}><b>${x.emo}</b><span>${esc(x.name)}</span>${x.cost || x.sub ? `<small>${x.cost ? x.cost + '💰' : ''}${x.cost && x.sub ? ' · ' : ''}${esc(x.sub || '')}</small>` : ''}</button>`).join('')}</div>` : '');
   menuEl._o = o; menuEl.classList.add('open'); placeMenu();
 }
 function closeMenu() { F.menu = null; menuEl.classList.remove('open'); }
@@ -682,10 +694,10 @@ $('panel').addEventListener('click', async (e) => {
   if (b.classList.contains('x')) return $('panel').classList.remove('open');
   if (b.dataset.a) { const a = JSON.parse(b.dataset.a); b.disabled = true; const j = await api('act', { a }); const r = j.res || {};
     if (!r.ok) say(r.err || 'Не вышло');
-    else if (a.type === 'sell') say(`Продано ${r.n} ${EMO[a.item]} — +${r.got} 🪙`);
+    else if (a.type === 'sell') say(`Продано ${r.n} ${EMO[a.item]} — +${r.got} 💰`);
     else if (a.type === 'buyItem') say(`Куплено ${r.got} ${EMO[a.item]}`);
-    else if (a.type === 'loan') say(`Банк выдал ${a.amount} 🪙. Вернуть за 3 суток`);
-    else if (a.type === 'repay') say(`Вернул банку ${r.pay} 🪙`);
+    else if (a.type === 'loan') say(`Банк выдал ${a.amount} 💰. Вернуть за 3 суток`);
+    else if (a.type === 'repay') say(`Вернул банку ${r.pay} 💰`);
     else if (a.type === 'barn') say('🏚 Амбар больше: +40 мест');
     else if (a.type === 'warehouse') say('🏭 Большой склад построен: +150 мест');
     else if (a.type === 'cellar') say('🕳 Погреб готов: всё портится вдвое медленнее');
@@ -701,30 +713,30 @@ function renderPanel() {
   if (tab === 'store') {
     const R = v.rules || {}, bc = (R.barn || 60) * (me.barn + 1), bmax = me.barn >= (R.barnMax || 3);
     h += `<p>Склад: <b>${me.used}/${me.cap}</b> мест · 🏠 дом ${R.home || 20}${me.barn ? ` · 🏚 амбар ×${me.barn}` : ''}${me.wh ? ' · 🏭 склад' : ''}${me.cellar ? ' · 🕳 погреб' : ''}</p><p>`;
-    h += bmax ? '' : btn(`🏚 Амбар${me.barn ? ` ур. ${me.barn + 1}` : ''} +${R.barnAdd || 40} — ${bc} 🪙`, { type: 'barn' }, me.coins < bc);
-    if (!me.wh) h += btn(`🏭 Склад +${R.whAdd || 150} — ${R.wh || 250} 🪙${me.barn ? '' : ' (нужен амбар)'}`, { type: 'warehouse' }, !me.barn || me.coins < (R.wh || 250));
-    if (!me.cellar) h += btn(`🕳 Погреб: порча ×½ — ${R.cellar || 120} 🪙`, { type: 'cellar' }, me.coins < (R.cellar || 120));
+    h += bmax ? '' : btn(`🏚 Амбар${me.barn ? ` ур. ${me.barn + 1}` : ''} +${R.barnAdd || 40} — ${bc} 💰`, { type: 'barn' }, me.coins < bc);
+    if (!me.wh) h += btn(`🏭 Склад +${R.whAdd || 150} — ${R.wh || 250} 💰${me.barn ? '' : ' (нужен амбар)'}`, { type: 'warehouse' }, !me.barn || me.coins < (R.wh || 250));
+    if (!me.cellar) h += btn(`🕳 Погреб: порча ×½ — ${R.cellar || 120} 💰`, { type: 'cellar' }, me.coins < (R.cellar || 120));
     h += '</p>';
     h += '<table><tr><th></th><th>есть</th><th>цена</th><th>продать</th></tr>';
     for (const [k, m] of Object.entries(v.market).sort((a, b) => (me.store[b[0]] ? 1 : 0) - (me.store[a[0]] ? 1 : 0))) { const n = me.store[k] || 0, tr = m.price >= m.base * 1.05 ? '<i class="up">▲</i>' : m.price <= m.base * 0.95 ? '<i class="dn">▼</i>' : '';
       h += `<tr><td>${EMO[k]} ${m.name}<small>${SPOIL[k]}</small></td><td>${n ? n : '—'}</td><td>${m.price} ${tr}</td><td>${btn('−1', { type: 'sell', item: k, n: 1 }, n < 1)}${btn('всё', { type: 'sell', item: k, n: Math.floor(n) }, n < 1)}</td></tr>`; }
     h += '</table>';
-    h += `<p>${btn(`Купить 5 🌾 на корм — ${Math.ceil(v.market.wheat.buy * 5)} 🪙`, { type: 'buyItem', item: 'wheat', n: 5 }, me.coins < v.market.wheat.buy * 5)}</p>`;
+    h += `<p>${btn(`Купить 5 🌾 на корм — ${Math.ceil(v.market.wheat.buy * 5)} 💰`, { type: 'buyItem', item: 'wheat', n: 5 }, me.coins < v.market.wheat.buy * 5)}</p>`;
     h += '<p class="note">Цены ставит государство. Когда все продают одно и то же, цена падает, потом сама восстанавливается. Спрос меняется каждый час. Животные едят 🌾🥬🥕 со склада, иначе корм покупается. Переработка дороже сырья: 🌀 мельница 4 🌾 → 2 🛍 мука, 🍞 пекарня 2 🛍 + 2 🥚 → 3 хлеба, 🧀 сыроварня 4 🥛 → 2 сыра, 🧵 прядильня 3 🧶 → 2 пряжи (кнопка 🏭 внизу).</p>';
   } else if (tab === 'bank') {
     const left = me.loan?.left || 0, room = Math.max(0, me.loanMax - left);
-    h += `<p>Деньги: <b>${me.coins} 🪙</b> · капитал: <b>${me.nw} 🪙</b></p>`;
-    h += `<p>Налог на землю: <b>${me.tax} 🪙</b> в сутки (2 за участок, 2 за загон), следующий через <b>${fmt(v.nextDayIn - since)}</b></p>`;
-    if (me.debt) h += `<p class="warn">Долг по налогам: ${me.debt} 🪙 — гасится сам, когда появятся деньги</p>`;
-    h += left ? `<p>Кредит: <b>${left} 🪙</b>, вернуть через <b>${fmt(me.loan.due - (v.now + since))}</b></p>` : '<p>Кредита нет</p>';
-    h += `<p>Банк даст ещё: <b>${room} 🪙</b></p><p>${[50, 150, 400].map((x) => btn(`Взять ${x}`, { type: 'loan', amount: x }, x > room)).join('')}</p>`;
+    h += `<p>Деньги: <b>${me.coins} 💰</b> · капитал: <b>${me.nw} 💰</b></p>`;
+    h += `<p>Налог на землю: <b>${me.tax} 💰</b> в сутки (2 за участок, 2 за загон), следующий через <b>${fmt(v.nextDayIn - since)}</b></p>`;
+    if (me.debt) h += `<p class="warn">Долг по налогам: ${me.debt} 💰 — гасится сам, когда появятся деньги</p>`;
+    h += left ? `<p>Кредит: <b>${left} 💰</b>, вернуть через <b>${fmt(me.loan.due - (v.now + since))}</b></p>` : '<p>Кредита нет</p>';
+    h += `<p>Банк даст ещё: <b>${room} 💰</b></p><p>${[50, 150, 400].map((x) => btn(`Взять ${x}`, { type: 'loan', amount: x }, x > room)).join('')}</p>`;
     if (left) h += `<p>${btn('Вернуть 50', { type: 'repay', amount: 50 }, me.coins < 1)}${btn(`Вернуть всё (${left})`, { type: 'repay', amount: left }, me.coins < 1)}</p>`;
-    h += `<p><b>👨‍🌾 Батрак</b> — поливает, собирает урожай и продукцию, кормит животных и загружает цеха, даже когда тебя нет. Сеет и строит — ты. Зарплата ${me.wage} 🪙 в сутки, нечем платить — уйдёт.</p>`;
-    h += me.hand ? `<p>Работает · сделал дел: <b>${me.handDone}</b> ${btn('Уволить', { type: 'fire' })}</p>` : `<p>${btn(`Нанять — ${me.wage} 🪙`, { type: 'hire' }, me.coins < me.wage)}</p>`;
+    h += `<p><b>👨‍🌾 Батрак</b> — поливает, собирает урожай и продукцию, кормит животных и загружает цеха, даже когда тебя нет. Сеет и строит — ты. Зарплата ${me.wage} 💰 в сутки, нечем платить — уйдёт.</p>`;
+    h += me.hand ? `<p>Работает · сделал дел: <b>${me.handDone}</b> ${btn('Уволить', { type: 'fire' })}</p>` : `<p>${btn(`Нанять — ${me.wage} 💰`, { type: 'hire' }, me.coins < me.wage)}</p>`;
     h += '<p class="note">Кредит: 10% в сутки, срок 3 суток. Просрочка больше суток или долги больше всего имущества — банкротство: ферму забирает государство, и ты выбываешь из комнаты.</p>';
   } else if (tab === 'top') {
     h += `<p>Сезон ${v.season.n} · до конца <b>${fmt(v.season.left - since)}</b>. Топ-3 недели получают репутацию.</p><table>`;
-    v.players.forEach((x, k) => { h += `<tr class="${x.id === me.id ? 'me' : ''}"><td>${k + 1}. <i class="dot" style="background:${x.color}"></i>${esc(x.name)}${x.bot ? ' 🤖' : ''}</td><td>${x.score} очк.</td><td>${x.nw} 🪙</td><td>${x.plots} уч.</td></tr>`; });
+    v.players.forEach((x, k) => { h += `<tr class="${x.id === me.id ? 'me' : ''}"><td>${k + 1}. <i class="dot" style="background:${x.color}"></i>${esc(x.name)}${x.bot ? ' 🤖' : ''}</td><td>${x.score} очк.</td><td>${x.nw} 💰</td><td>${x.plots} уч.</td></tr>`; });
     h += '</table>';
     if (v.season.last) h += `<p>Прошлый сезон: ${v.season.last.rank.slice(0, 3).map((r, k) => `${['🥇', '🥈', '🥉'][k]} ${esc(r.name)}`).join(' ')}</p>`;
     h += '<p class="note">Очки = капитал + репутация × 10. Боты держат места, пока нет людей, и уступают их новичкам. Неделю не заходил или обанкротился — выбыл, место займёт новичок.</p>';
@@ -744,7 +756,7 @@ $('jgo').addEventListener('click', async () => {
   const j = await api('join', { name }); $('jgo').disabled = false;
   if (!j.res?.ok) { $('jmsg').textContent = j.res?.err || 'Не получилось войти'; return; }
   F.placed = false; $('join').classList.remove('open'); applyView(j.view);
-  say(`Привет, ${name}! Подъёмные: 60 🪙 и вспаханный участок. Посади что-нибудь 🌱`);
+  say(`Привет, ${name}! Подъёмные: 60 💰 и вспаханный участок. Посади что-нибудь 🌱`);
 });
 // ---- загрузка: пока показан экран загрузки, заранее печатаем все фигурки и почву и грузим их в видеокарту,
 // чтобы в игре ничего не подтормаживало при первом появлении (как прогрев глав в «Бумажном теле») ----
@@ -797,7 +809,9 @@ H.onStep((t, dt) => {
     for (const a of p.pen.animals) { const g = a.h.group.position, ddx = a.tx - g.x, ddz = a.tz - g.z, d = Math.hypot(ddx, ddz);   // животные бродят по загону
       if (d < 0.1) { a.wait -= dt; if (a.wait <= 0) { a.tx = p.x - 2.6 + rng() * 5.2; a.tz = p.z - 1.5 + rng() * 3; a.wait = 1 + rng() * 3; } }
       else { const s = Math.min(d, A.sp * (p.pen.ps === 'hungry' ? 0.5 : 1) * dt); g.x += ddx / d * s; g.z += ddz / d * s;
-        const dir = (ddx * Math.cos(FACE) - ddz * Math.sin(FACE)) >= 0 ? 1 : -1; a.h.pivot.children[0].rotation.y = dir > 0 ? 0 : Math.PI; } } }
+        const node = a.h.pivot.children[0];
+        if (node.userData.m3d) { const want = Math.atan2(-ddz, ddx) - FACE; let d0 = want - node.rotation.y; d0 = Math.atan2(Math.sin(d0), Math.cos(d0)); node.rotation.y += d0 * Math.min(1, dt * 6); }   // объёмное животное поворачивается, куда идёт
+        else { const dir = (ddx * Math.cos(FACE) - ddz * Math.sin(FACE)) >= 0 ? 1 : -1; node.rotation.y = dir > 0 ? 0 : Math.PI; } } } }
   // вороны прилетают только к твоим посевам, пока ты в игре: не прогнал — склюют
   crowT -= dt; const prey = PLOTS.filter((p) => PS(p).mine && ['sown', 'grow', 'ripe'].includes(PS(p).st) && !p.work && !F.crows.some((c) => c.pl === p));
   if (crowT <= 0 && prey.length) { crowT = 35 + Math.random() * 25; const pl = prey[Math.floor(Math.random() * prey.length)], sx = pl.x + (Math.random() < 0.5 ? -22 : 22);
@@ -838,6 +852,10 @@ const skinBox = $('skins');
 function skinUI() { for (const b of skinBox.querySelectorAll('button')) b.classList.toggle('on', b.dataset.k === F.skin); }
 for (const [k, s] of Object.entries(SKINS)) { const b = document.createElement('button'); b.className = 'paper'; b.dataset.k = k; b.textContent = s.name;
   b.addEventListener('pointerdown', (e) => { e.stopPropagation(); setSkin(k); skinBox.classList.remove('open'); }); skinBox.appendChild(b); }
+// стиль: мультик ↔ бумага — другая печать всего мира, поэтому через перезагрузку страницы (выбор запоминается)
+{ const st = document.createElement('button'); st.className = 'paper'; st.textContent = OPT.m3d ? '📜 Бумажный стиль' : '🧸 Мультяшный стиль';
+  st.addEventListener('pointerdown', (e) => { e.stopPropagation(); LS.set('farm-style', OPT.m3d ? 'paper' : 'toon'); const u = new URL(location.href); for (const k of ['style', 'toon', 'm3d']) u.searchParams.delete(k); location.replace(u); });
+  skinBox.appendChild(st); }
 $('skinBtn').addEventListener('pointerdown', (e) => { e.stopPropagation(); const was = skinBox.classList.contains('open'); closeAll(); if (!was) skinBox.classList.add('open'); });
 skinUI();
 
