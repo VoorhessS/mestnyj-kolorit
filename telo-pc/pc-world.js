@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC } from './organs-pc.js?v=2.26.0';
+import { buildOrgan, C as OC } from './organs-pc.js?v=2.27.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -266,10 +266,11 @@ function wallCanvas(k) {
     dots(11, 46, ['#f3a960', '#8fc6e8', '#9ed39a', '#c9a7e8', '#e2585b'], 0.35);
     banner(13 * u, ln('Бумажное тело', 'Paper Body'), ln('книжка-раскладушка', 'a pop-up book'));
     // все главы рисунками: по четыре в ряд (в последнем ряду — по центру)
-    const PR = 4, nr = Math.ceil(CHAPTERS.length / PR);
-    CHAPTERS.forEach((ch, i) => { const row = Math.floor(i / PR), inRow = Math.min(PR, CHAPTERS.length - row * PR), col = i % PR, x = cx + (col - (inRow - 1) / 2) * 7.8 * u, y = (22.5 + row * 8.6) * u;
-      drawArt(g, ICON[ch.id], x, y, 5.6 * u, 5.6 * u, (i % 2 ? 0.08 : -0.08));
-      ctext(g, ch.name, x, y + 3.9 * u, 0.82 * u, '#6b4a30', 800, 'center', 7.4 * u); });
+    // много глав — пять в ряд и мельче, чтобы всё влезло над подсказкой внизу страницы
+    const PR = CHAPTERS.length > 12 ? 5 : 4, nr = Math.ceil(CHAPTERS.length / PR), sx = PR === 5 ? 6.5 : 7.8, rh = Math.min(8.6, (PD - 5.6 - 20.5) / nr), is = Math.min(5.6, sx - 1.4, rh - 1.9);
+    CHAPTERS.forEach((ch, i) => { const row = Math.floor(i / PR), inRow = Math.min(PR, CHAPTERS.length - row * PR), col = i % PR, x = cx + (col - (inRow - 1) / 2) * sx * u, y = (20.5 + is / 2 + row * rh) * u;
+      drawArt(g, ICON[ch.id], x, y, is * u, is * u, (i % 2 ? 0.08 : -0.08));
+      ctext(g, ch.name, x, y + (is * 0.5 + 0.75) * u, Math.max(0.62, 0.82 * is / 5.6) * u, '#6b4a30', 800, 'center', (sx - 0.4) * u); });
     ctext(g, ln('Тапни главу в оглавлении →', 'Tap a chapter in the contents →'), cx, (PD - 4.4) * u, 1.0 * u, '#a3341f', 800, 'center', 30 * u);
   } else if (k[0] === 'c') {
     const ch = CHAPTERS.find((x) => 'c:' + x.id === k), n = ch.pages.length;
