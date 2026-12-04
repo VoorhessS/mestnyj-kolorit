@@ -103,6 +103,9 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 .awI.new{background:#ffe9a8;border-color:#c98a1a}
 #awD{margin-top:8px;font-size:14px;line-height:1.35;text-align:center;min-height:38px}
 #night{position:fixed;inset:0;z-index:7;pointer-events:none;background:radial-gradient(ellipse 85% 70% at 50% 46%,rgba(255,190,110,.06) 0%,rgba(20,10,4,0) 55%,rgba(12,6,2,.5) 100%);transition:opacity 1.5s}
+#bDaily{position:fixed;left:calc(env(safe-area-inset-left) + 12px);bottom:calc(env(safe-area-inset-bottom) + 126px);font-size:14px;padding:8px 12px;z-index:2}
+#bDaily.glow{background:#ffe08a;animation:hpulse 1.4s ease-in-out infinite}
+#dTag{font-size:13px;font-weight:900;padding:4px 12px;background:#ffe08a;color:#7a3a10}
 #bHuman.glow{background:#ffe08a;animation:hpulse 1.4s ease-in-out infinite}
 @keyframes hpulse{50%{transform:scale(1.06)}}
 #fod{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 100px);width:min(92vw,430px);padding:10px 32px;z-index:3;font-size:15px;line-height:1.35;text-align:center;cursor:pointer}
@@ -135,6 +138,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <div id="game" class="hide">
   <div id="gTop"><button class="paper" id="gX">←</button><div class="paper" id="gTitle"></div><div class="paper" id="gScore"></div></div>
   <div class="paper say" id="gHint"></div>
+  <div class="paper hide" id="dTag"></div>
   <button class="btn big paper hide" id="gStart" data-en="▶ Start">▶ Старт</button>
 </div>
 
@@ -156,6 +160,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bClose" data-en="📕 Close the book">📕 Закрыть книгу</button>
 <button class="btn sec paper hide" id="bHuman"></button>
 <button class="btn sec paper hide" id="bAw"></button>
+<button class="btn sec paper hide" id="bDaily"></button>
 <div id="night" class="hide"></div>
 <div id="aw" class="hide"><div class="paper"><div id="awH"><b></b><button class="paper" id="awX">✕</button></div><div id="awG"></div><div id="awD"></div></div></div>
 <div id="fod" class="paper hide"><div id="fodH"></div><div class="say" id="fodT"></div></div>
@@ -164,7 +169,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bLang"></button>
 <div id="fsHelp" class="hide"><div class="paper" data-en="<div style=&quot;font-weight:900;font-size:19px;margin-bottom:8px&quot;>Full screen on iPhone</div>Safari can’t go full screen with a button, but it can do this:<br>1. Tap <b>Share</b> at the bottom (the square with an arrow up).<br>2. Choose <b>Add to Home Screen</b> and tap <b>Add</b>.<br>3. A book icon appears on your home screen. Open the book from it: no address bar, full screen.<div style=&quot;margin-top:12px;text-align:center;font-weight:900&quot;>Got it</div>"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b data-en="Paper Body">Бумажное тело</b><div class="bar"><i></i></div><p data-en="Cutting out organs…">Вырезаем органы…</p></div>
-<div id="ver">papercraft 2.13.0</div>
+<div id="ver">papercraft 2.14.0</div>
 
 <script>
 'use strict';
@@ -885,7 +890,7 @@ function ui() {
   $('bToc').classList.toggle('hide', scene !== 'body');
   $('bClose').classList.toggle('hide', !['toc', 'body'].includes(scene) || !(typeof use3D === 'function' && use3D())); $('bClose').textContent = ln('📕 Закрыть книгу', '📕 Close the book');
   $('bVoice').classList.add('hide');
-  $('bHuman').classList.toggle('hide', scene !== 'toc'); humanBtn(); coverExtras(); awBtn();
+  $('bHuman').classList.toggle('hide', scene !== 'toc'); humanBtn(); coverExtras(); awBtn(); dailyBtn();
   $('ver').classList.toggle('hide', !['cover', 'toc'].includes(scene));
   $('bFull').classList.toggle('hide', isFull() || !['cover', 'toc', 'body'].includes(scene));
   $('bFull').textContent = scene === 'cover' ? ln('⛶ Во весь экран', "⛶ Full screen") : '⛶';
@@ -1038,7 +1043,7 @@ $('pTest').onclick = () => { audio(); if (cur) startQuiz(organQuiz(cur)); };
 $('pPlay').onclick = () => { audio(); startGame(cur); };
 $('gX').onclick = () => { audio(); const h = game && game.id === 'human'; game = null; if (h) { go('toc'); return; } go('page'); openPage(cur); };
 $('bHuman').onclick = () => startHuman();
-$('rAgain').onclick = () => { audio(); if (resMode === 'human') { startHuman(); return; } if (resMode === 'quiz') startQuiz(quiz.Q); else startGame(cur); };
+$('rAgain').onclick = () => { audio(); if (resMode === 'human') { startHuman(); return; } if (resMode === 'quiz') startQuiz(quiz.Q); else if (lastDaily && cur === dailyId()) startDaily(); else startGame(cur); };
 $('rBack').onclick = () => { audio(); if (resMode === 'human') { game = null; resMode = 'game'; go('toc'); return; } if (resMode === 'quiz') { const o = quiz && quiz.Q.organ; quiz = null; resMode = 'game'; if (o) openPage(o); else go('toc'); return; } game = null; openPage(cur); };
 // ── тест: вопрос → выбор (диктор читает) → «Ответить» → верно/нет и объяснение ──
 let quiz = null, resMode = 'game';
@@ -1225,7 +1230,7 @@ function drawPage(t) {
 const GAMES = {};
 function startGame(id) {
   audio(); sfx.pop(); game = GAMES[id].init(); game.id = id; game.t = 0; game.ready = false; go('game');
-  $('gTitle').textContent = ORG[id].game; setHint(game.hint || ''); setScore(''); $('gStart').classList.remove('hide');
+  $('gTitle').textContent = ORG[id].game; $('dTag').classList.add('hide'); setHint(game.hint || ''); setScore(''); $('gStart').classList.remove('hide');
   const g0 = game; setTimeout(() => { if (game === g0 && !g0.ready) speak($('gHint')); }, 350); // диктор читает правила
 }
 const setHint = s => { $('gHint').textContent = s; $('gHint').classList.toggle('hide', !s); };
@@ -1243,11 +1248,12 @@ function endGame(stars, msg) {
   $('rS').innerHTML = msg + (stars > best && best ? ln('<br><b>Новый рекорд страницы!</b>', "<br><b>New page record!</b>") : '') + (newQ ? ln(`<br><br><b>Открыт тест «${newQ.name}»!</b>`, `<br><br><b>Test “${newQ.name}” unlocked!</b>`) : oq ? ln('<br><br>Пройди тест без ошибок — и откроется <b>супер-факт</b>!', "<br><br>Pass the test with no mistakes to unlock a <b>super fact</b>!") : '');
   { let rw = ''; if (stars > 0 && !best) rw += ln(`<br><br>🧩 Новая деталь для человечка: <b>${ORG[id].name}</b>!`, `<br><br>🧩 New piece for the body: <b>${ORG[id].name}</b>!`);
     if (ch0 && !was0 && chapDone(ch0)) rw += ln(`<br>🏅 Глава «${ch0.name}» пройдена — значок в коллекции!`, `<br>🏅 Chapter “${ch0.name}” complete: a new badge in your collection!`);
+    if (game.daily) rw += dailyEnd(stars);
     if (rw) $('rS').insertAdjacentHTML('beforeend', rw); }
-  game.over = true; go('res'); if (stars) sfx.win(); else sfx.bad();
+  lastDaily = !!game.daily; game.over = true; go('res'); if (stars) sfx.win(); else sfx.bad();
   if (fact) { const g0 = game; setTimeout(() => { if (scene === 'res' && resMode === 'game' && game === g0) speak($('rS').querySelector('.rFact')); }, 900); }
 }
-const hintBot = () => { const h = $('gHint'); if (!h || h.classList.contains('hide') || !h.offsetHeight) return 0; return h.getBoundingClientRect().bottom; };
+const hintBot = () => { let b = 0; for (const id of ['gHint', 'dTag']) { const h = $(id); if (h && !h.classList.contains('hide') && h.offsetHeight) b = Math.max(b, h.getBoundingClientRect().bottom); } return b; };
 const gArea = () => { const top = Math.max(120, hintBot() + 8), bot = VH - 30; return { top, bot, h: bot - top, cx: VW / 2 }; };
 const floatTxt = [];
 function float(s, x, y, col = INK) { let d3 = false; try { d3 = use3D(); } catch (e) {} if (d3) { toast3(s); return; } floatTxt.push({ s, x, y, col, t: 0 }); }
@@ -2775,6 +2781,24 @@ function humanGot() { return humanAll().filter(id => (save.stars[id] || 0) > 0);
 function chapDone(c) { return c.pages.filter(ready).every(id => (save.stars[id] || 0) > 0); }
 function humanBtn() { try { const P = save.placed || {}, all = humanAll(), n = all.filter(id => P[id]).length, nw = humanGot().filter(id => !P[id]).length;
   $('bHuman').textContent = ln(`🧍 Собери человечка ${n}/${all.length}`, `🧍 Build a Body ${n}/${all.length}`) + (nw ? ` · +${nw}` : ''); $('bHuman').classList.toggle('glow', nw > 0); } catch (e) {} }
+// ═════════ Задание дня: игра дня быстрее в DAILY_K раз, нужно 2 звезды; серия дней подряд ═════════
+const DAILY_K = 1.25; let lastDaily = false;
+const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+function dailyId(d = today()) { const ids = humanAll().filter(id => GAMES[id] && ORG[id].game); return ids[(d * 7907 + 13) % ids.length]; }
+const dailyDone = () => (save.daily || {}).day === today();
+function streakNow() { const st = save.streak || {}; return st.last >= today() - 1 ? st.n || 0 : 0; }
+function dailyBtn() { try { const on = scene === 'toc'; $('bDaily').classList.toggle('hide', !on); if (!on) return; const done = dailyDone(), n = streakNow();
+  $('bDaily').textContent = done ? ln(`✅ Задание · 🔥${n}`, `✅ Daily · 🔥${n}`) : ln('📅 Задание дня', "📅 Daily task") + (n ? ` · 🔥${n}` : ''); $('bDaily').classList.toggle('glow', !done); } catch (e) {} }
+function startDaily() { const id = dailyId(); cur = id; startGame(id); game.daily = true; $('gTitle').textContent = '📅 ' + ORG[id].game;
+  $('dTag').textContent = ln(`📅 Задание дня: быстрее ×${String(DAILY_K).replace('.', ',')} · нужно ⭐⭐`, `📅 Daily task: ${DAILY_K}× faster · get ⭐⭐`); $('dTag').classList.remove('hide'); }
+function dailyEnd(stars) {
+  if (stars < 2) return ln('<br><br>📅 Для задания дня нужно две звезды — попробуй ещё раз!', "<br><br>📅 You need two stars for the daily task. Try again!");
+  if (dailyDone()) return ln('<br><br>📅 Задание дня уже выполнено. Возвращайся завтра за новым!', "<br><br>📅 Today’s task is already done. Come back tomorrow for a new one!");
+  const d = today(), st = save.streak || {}; const n = st.last === d - 1 ? (st.n || 0) + 1 : 1;
+  save.streak = { n, last: d, best: Math.max(n, st.best || 0) }; save.daily = { day: d, id: game.id }; save.dailyN = (save.dailyN || 0) + 1; store();
+  return ln(`<br><br>📅 <b>Задание дня выполнено!</b> Серия: 🔥 ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'день' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'дня' : 'дней'} подряд. Завтра будет новая игра.`, `<br><br>📅 <b>Daily task done!</b> Streak: 🔥 ${n} ${n === 1 ? 'day' : 'days'} in a row. A new game tomorrow.`);
+}
+$('bDaily').onclick = () => { audio(); if (dailyDone()) { const m = ln(`Сегодня уже сделано! Серия 🔥 ${streakNow()}. Завтра — новая игра.`, `Done for today! Streak 🔥 ${streakNow()}. A new game tomorrow.`); use3D() ? toast3(m) : float(m, VW / 2, VH / 2); return; } startDaily(); };
 // ═════════ Награды: медали за главы, человечка, тесты, звёзды… (новые фичи добавляют свои в AWARDS) ═════════
 // ночная тема: с 20:00 до 7:00 по часам телефона (?night / ?day — принудительно)
 function isNight() { const q = new URLSearchParams(location.search); if (q.has('night')) return true; if (q.has('day')) return false; const h = new Date().getHours(); return h >= 20 || h < 7; }
@@ -2791,13 +2815,16 @@ const AWARDS = [
   { id: 'fast', ic: '⏱️', col: '#cfe6f5', name: () => ln('Быстрые руки', "Quick hands"), how: () => ln('Собери человечка на время быстрее, чем за 90 секунд.', "Build the body against the clock in under 90 seconds."), got: () => save.humanBest > 0 && save.humanBest < 90 },
   { id: 'tests', ic: '📝', col: '#d9ecc9', name: () => ln('Знаток', "Know-it-all"), how: () => ln('Пройди все тесты в «Проверь себя».', "Take every test in “Check yourself”."), prog: () => [QUIZZES.filter(q => save.quiz[q.name]).length, QUIZZES.length] },
   { id: 'super', ic: '⭐', col: '#ffe7a3', name: () => ln('Все супер-факты', "All super facts"), how: () => ln('Пройди тест на каждой странице без ошибок — откроются все супер-факты.', "Pass the test on every page with no mistakes to unlock every super fact."), prog: supAll },
+  { id: 'daily1', ic: '📅', col: '#ffe08a', name: () => ln('Задание дня', "Daily task"), how: () => ln('Выполни задание дня: кнопка на оглавлении.', "Finish a daily task: the button on the contents page."), got: () => (save.dailyN || 0) > 0 },
+  { id: 'streak3', ic: '🔥', col: '#ffc9a0', name: () => ln('Три дня подряд', "3-day streak"), how: () => ln('Выполняй задание дня три дня подряд.', "Finish the daily task three days in a row."), prog: () => [Math.min(3, (save.streak || {}).best || 0), 3] },
+  { id: 'streak7', ic: '🗓️', col: '#f6b0a0', name: () => ln('Неделя подряд', "7-day streak"), how: () => ln('Выполняй задание дня семь дней подряд.', "Finish the daily task seven days in a row."), prog: () => [Math.min(7, (save.streak || {}).best || 0), 7] },
   { id: 'owl', ic: '🦉', col: '#c9c3e8', name: () => ln('Сова', "Night owl"), how: () => ln('Открой книжку вечером или ночью — после восьми вечера.', "Open the book in the evening or at night, after 8 pm."), got: () => !!save.owl },
   { id: 'stars', ic: '🌟', col: '#fff0b0', name: () => ln('Звездочёт', "Star collector"), how: () => ln('Собери все звёзды в книжке: по три на каждой странице.', "Collect every star in the book: three on every page."), prog: allStars },
 ];
 const awGot = a => a.got ? !!a.got() : (([n, m]) => m > 0 && n >= m)(a.prog());
 function awBtn() { try { const on = scene === 'toc'; $('bAw').classList.toggle('hide', !on); if (!on) return;
   const got = AWARDS.filter(awGot), seen = save.awSeen || [], nw = got.filter(a => !seen.includes(a.id));
-  $('bAw').textContent = ln(`🏅 Награды ${got.length}/${AWARDS.length}`, `🏅 Awards ${got.length}/${AWARDS.length}`) + (nw.length ? ` · +${nw.length}` : ''); $('bAw').classList.toggle('glow', nw.length > 0);
+  $('bAw').textContent = ln(`🏅 Награды ${got.length}/${AWARDS.length}`, `🏅 Awards ${got.length}/${AWARDS.length}`) ; $('bAw').classList.toggle('glow', nw.length > 0);
   const told = save.awTold || []; const fresh = nw.filter(a => !told.includes(a.id));
   if (fresh.length) { save.awTold = told.concat(fresh.map(a => a.id)); store(); setTimeout(() => { try { const m = fresh.length === 1 ? ln(`🏅 Новая награда: ${fresh[0].name()}!`, `🏅 New award: ${fresh[0].name()}!`) : ln(`🏅 Новых наград: ${fresh.length}!`, `🏅 New awards: ${fresh.length}!`); use3D() ? toast3(m) : float(m, VW / 2, VH / 2, '#a3341f'); sfx.ok(); } catch (e) {} }, 900); }
 } catch (e) {} }
@@ -3093,7 +3120,7 @@ function frame() {
   else if (scene === 'quiz' || (scene === 'res' && resMode === 'quiz')) drawSpread();
   else if (scene === 'game' || scene === 'res') {
     drawSpread();
-    if (game) { if (scene === 'game' && !game.over && game.ready) { game.t += dt; GAMES[game.id].step(game, dt); } GAMES[game.id].draw(game); }
+    if (game) { if (scene === 'game' && !game.over && game.ready) { const dk = game.daily ? DAILY_K : 1; game.t += dt * dk; GAMES[game.id].step(game, dt * dk); } GAMES[game.id].draw(game); }
   }
   drawFloats(dt);
 }
