@@ -143,7 +143,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bLang"></button>
 <div id="fsHelp" class="hide"><div class="paper" data-en="<div style=&quot;font-weight:900;font-size:19px;margin-bottom:8px&quot;>Full screen on iPhone</div>Safari can’t go full screen with a button, but it can do this:<br>1. Tap <b>Share</b> at the bottom (the square with an arrow up).<br>2. Choose <b>Add to Home Screen</b> and tap <b>Add</b>.<br>3. A book icon appears on your home screen. Open the book from it: no address bar, full screen.<div style=&quot;margin-top:12px;text-align:center;font-weight:900&quot;>Got it</div>"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b data-en="Paper Body">Бумажное тело</b><div class="bar"><i></i></div><p data-en="Cutting out organs…">Вырезаем органы…</p></div>
-<div id="ver">papercraft 2.11.1</div>
+<div id="ver">papercraft 2.11.2</div>
 
 <script>
 'use strict';
@@ -2794,6 +2794,7 @@ GAMES.human = {
   placed(g) { return g.mode === 'speed' ? g.shown : (save.placed || {}); },
   step(g, dt) {
     if (g.flash) { g.flash.k -= dt; if (g.flash.k <= 0) g.flash = null; }
+    if (g.msg) { g.msg.k -= dt; if (g.msg.k <= 0) g.msg = null; }
     if (g.mode === 'none') { setScore(''); return; }
     setScore(g.mode === 'speed' ? `${g.el.toFixed(1)} ${ln('с', "s")}` : `${g.i}/${g.queue.length}`);
     if (g.over || g.done) return;
@@ -2807,8 +2808,8 @@ GAMES.human = {
     if (!pick) return;
     if (pick === 'whole' ? O.whole : pick === O.id) {
       g.ok++; sfx.ok(); vib(15); if (g.mode === 'new') { save.placed[O.id] = 1; store(); } else g.shown[O.id] = 1;
-      g.flash = { id: O.id, k: .9 }; float(ln(`${ORG[O.id].name} — на месте!`, `${ORG[O.id].name}: in place!`), VW / 2, L.bt + 40, '#2d8a4a'); g.i++; this.next(g); if (!g.opts) g.wait = 1.2;
-    } else { g.bad++; sfx.bad(); vib([40, 30, 40]); if (g.mode === 'speed') g.el += 3; float(O.whole ? ln('Он не в одном месте — он везде!', "It’s not in one spot: it’s everywhere!") : pick === 'whole' ? ln('Нет, у него есть своё место', "No, it has its own spot") : ln('Не здесь — попробуй ещё', "Not here, try again"), VW / 2, L.bt + 40, '#a3341f'); }
+      g.flash = { id: O.id, k: .9 }; g.msg = { s: ln(`${ORG[O.id].name} — на месте!`, `${ORG[O.id].name}: in place!`), col: '#2d8a4a', k: 1.6 }; g.i++; this.next(g); if (!g.opts) g.wait = 1.2;
+    } else { g.bad++; sfx.bad(); vib([40, 30, 40]); if (g.mode === 'speed') g.el += 3; g.msg = { s: O.whole ? ln('Он не в одном месте — жми «Везде в теле»', "It’s not in one spot: tap “All over the body”") : pick === 'whole' ? ln('Нет, у него есть своё место', "No, it has its own spot") : ln('Не здесь — попробуй ещё', "Not here, try again"), col: '#a3341f', k: 1.8 }; }
   },
   finish(g) {
     if (g.mode === 'new') {
@@ -2826,7 +2827,9 @@ GAMES.human = {
       ctx.save(); ctx.globalAlpha = on ? 1 : .32; piece(ctx, gg => gg.arc(x, y, bw * .44, 0, 7), on ? c.tab : '#e9e2d4', { lw: 1.1, shadow: false });
       ctx.translate(x, y); ctx.scale(bw * .0058, bw * .0058); organArt(CH_ICON[c.id], ctx); ctx.restore();
       if (on) text(ctx, '★', x + bw * .34, y - bw * .34, 13, '#c98a00'); });
-    text(ctx, ln(`Деталей: ${all.filter(id => (save.placed || {})[id]).length} из ${all.length}`, `Pieces: ${all.filter(id => (save.placed || {})[id]).length} of ${all.length}`), VW / 2, L.bt + 30, 12, '#6b4a30', 'center', 800);
+    if (g.msg) { const m = g.msg, w = Math.min(VW - 24, 360), y = L.bt + 30; ctx.save(); ctx.globalAlpha = Math.min(1, m.k / .3); piece(ctx, gg => tornRect(gg, VW / 2 - w / 2, y - 17, w, 34, 41, 1.2), '#fffaf0', { lw: 1.4 });
+      text(ctx, m.s, VW / 2, y, 15, m.col, 'center', 900, w - 16); ctx.restore(); }
+    else text(ctx, ln(`Деталей: ${all.filter(id => (save.placed || {})[id]).length} из ${all.length}`, `Pieces: ${all.filter(id => (save.placed || {})[id]).length} of ${all.length}`), VW / 2, L.bt + 30, 12, '#6b4a30', 'center', 800);
     // человечек и поставленные органы
     ctx.save(); ctx.translate(L.cx, L.by); ctx.scale(L.s, L.s); drawBodyFigure(ctx, { noOrgans: true });
     for (const id of all) { if (!P[id] || HUMAN_WHOLE.includes(id) || !SPOT[id]) continue; const p = SPOT[id], k = ({ plate: .26, sleep: .3 }[id] || clamp(Math.max(p[2], p[3]) / 48, .12, .55)) * (g.flash && g.flash.id === id ? 1 + g.flash.k * .4 : 1);
