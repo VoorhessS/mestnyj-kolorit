@@ -834,6 +834,33 @@ function energy() {
   return { layers: [L(bolt, 0, -1.2), L(bat, -0.6, 0)], h: 18 };
 }
 
+// ---------- новорождённый: бутылочка позади, спереди — малыш в конверте ----------
+function newborn() {
+  const bottle = piece((g, ink) => { stalk(g, ink, C.glassD, 1.0, 6, 3.4); g.fillStyle = ink(C.glass); g.beginPath(); g.roundRect(1.6, 5.6, 3.6, 7.4, 1.0); g.fill(); g.fillStyle = ink('#f6c7d6'); g.fillRect(1.4, 12.8, 4.0, 1.2); g.fillStyle = ink('#e8b07a'); fillPoly(g, [[2.4, 13.8], [4.4, 13.8], [3.8, 16.0], [3.0, 16.0]]);
+    g.fillStyle = ink('#ffffff', 'print'); g.fillRect(2.0, 6.2, 2.8, 4.6); g.fillStyle = ink(C.glassD, 'print'); for (let y = 7; y < 11; y += 1.2) g.fillRect(2.0, y, 1.2, 0.2); }, 15, 16.4, 'bottle');
+  const baby = piece((g, ink) => { g.fillStyle = ink('#f6c7d6'); ell(g, -1.0, 4.4, 4.4, 4.6); face3(g, ink, -1.0, 9.4, 3.4, 'joy', C.skin, '#c98d5a'); g.fillStyle = ink('#fbe3ea', 'print'); fillPoly(g, [[-4.4, 6.0], [-1.0, 3.4], [2.4, 6.0], [1.6, 1.0], [-3.6, 1.0]]); }, 13, 13, 'baby');
+  return { layers: [L(bottle, 0, -1.2), L(baby, -0.4, 0)], h: 16.4 };
+}
+// ---------- обновление: старая серая клетка позади, спереди — свежие розовые ----------
+function renew() {
+  const old = piece((g, ink) => { stalk(g, ink, '#a8977f', 1.0, 9, 3.2); g.fillStyle = ink('#c9b8a2'); circ(g, 3.2, 12.6, 3.8); g.fillStyle = ink('#8a7a62', 'print'); circ(g, 3.4, 12.6, 1.2); fillPoly(g, tubePoly([[1.0, 14.0], [2.0, 13.2]], 0.25)); }, 15, 16.8, 'oldcell');
+  const fresh = piece((g, ink) => { stalk(g, ink, '#d98a86', 1.2, 4, -1.2); g.fillStyle = ink('#f7b5b0'); circ(g, -1.2, 6.6, 3.0); circ(g, -4.0, 9.2, 2.4); circ(g, 1.8, 9.6, 2.4); g.fillStyle = ink('#c95a64', 'print'); circ(g, -1.0, 6.6, 0.9); circ(g, -4.0, 9.4, 0.7); circ(g, 1.9, 9.8, 0.7); }, 14, 12.4, 'cells');
+  return { layers: [L(old, 0, -1.2), L(fresh, -0.4, 0)], h: 16.8 };
+}
+// ---------- старение: дедушка в очках ----------
+function aging() {
+  const book = piece((g, ink) => { stalk(g, ink, '#7a5a8a', 1.0, 8, 3.4); g.fillStyle = ink('#9a7ab0'); g.beginPath(); g.roundRect(0.2, 8.4, 6.4, 7.6, 0.4); g.fill(); g.fillStyle = ink(C.cream, 'print'); g.fillRect(1.0, 9.0, 4.8, 6.4); g.fillStyle = ink('#9a8aa8', 'print'); for (let y = 10; y < 15; y += 1.0) g.fillRect(1.4, y, 4.0, 0.2); }, 15, 16.4, 'book');
+  const gp = piece((g, ink) => { g.fillStyle = ink(C.skinD); g.fillRect(-1.8, 0, 1.6, 3.0); face3(g, ink, -1.0, 7.4, 4.4, 'joy', C.skin, '#e4e4e4'); g.fillStyle = ink(C.ink, 'print'); for (const sd of [-1, 1]) fillPoly(g, tubePoly(arcPts(-1.0 + sd * 1.6, 7.6, 1.0, 0, Math.PI * 2, 18), 0.22)); fillPoly(g, tubePoly([[-1.6, 7.7], [-0.4, 7.7]], 0.22)); g.fillStyle = ink('#eeeeee'); ell(g, -1.0, 4.4, 1.8, 1.0); }, 13, 12, 'grandpa');
+  return { layers: [L(book, 0, -1.2), L(gp, -0.4, 0)], h: 16.4 };
+}
+// ---------- долгая жизнь: шарики позади, спереди — торт «100» ----------
+function longlife() {
+  const balls = piece((g, ink) => { stalk(g, ink, '#a89a80', 0.4, 10, 2.0); fillPoly(g, tubePoly([[2.0, 9.8], [4.8, 12.0]], 0.4)); g.fillStyle = ink('#e8574a'); ell(g, 2.0, 12.6, 2.2, 2.8); g.fillStyle = ink('#4f8fcf'); ell(g, 5.2, 14.0, 2.0, 2.6); g.fillStyle = ink('#ffffff', 'print'); ell(g, 1.4, 13.4, 0.5, 0.8, 0.4); ell(g, 4.6, 14.8, 0.5, 0.7, 0.4); }, 15, 17.2, 'balloons');
+  const ck = piece((g, ink) => { g.fillStyle = ink('#f6c7d6'); g.beginPath(); g.roundRect(-5.4, 0, 9.6, 4.2, 0.6); g.fill(); g.fillStyle = ink('#fbe3ea'); g.beginPath(); g.roundRect(-4.2, 4.0, 7.2, 3.2, 0.6); g.fill(); g.fillStyle = ink('#8fc6e8'); for (const x of [-2.6, -0.6, 1.4]) g.fillRect(x - 0.3, 7.0, 0.6, 2.4); g.fillStyle = ink(C.sun); for (const x of [-2.6, -0.6, 1.4]) ell(g, x, 9.9, 0.45, 0.7);
+    g.fillStyle = ink('#a3341f', 'print'); for (const [x, w] of [[-3.4, 0.5], [-2.0, 1.4], [0.2, 1.4]]) { if (w < 1) g.fillRect(x, 0.8, w, 2.6); else { fillPoly(g, tubePoly(arcPts(x + 0.7, 2.1, 0.75, 0, Math.PI * 2, 16), 0.4)); } } }, 13, 11, 'cake');
+  return { layers: [L(balls, 0, -1.2), L(ck, -0.4, 0)], h: 17.2 };
+}
+
 // ---------- бактерии: фиолетовая «вредная» позади, спереди — зелёная полезная ----------
 function bactCard(x, y, w, h, col, colD, name, smile) { return piece((g, ink) => { stalk(g, ink, colD, 0.9, y - h / 2 + 0.4, x); g.fillStyle = ink(col); g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h / 2); g.fill();
   g.fillStyle = ink(C.ink, 'print'); circ(g, x + w * 0.12, y + h * 0.08, 0.38); circ(g, x + w * 0.32, y + h * 0.08, 0.38); fillPoly(g, tubePoly(arcPts(x + w * 0.22, y + (smile ? -h * 0.02 : -h * 0.34), h * 0.2, smile ? Math.PI * 1.2 : Math.PI * 0.2, smile ? Math.PI * 1.8 : Math.PI * 0.8, 8), 0.3)); }, 15, y + h / 2 + 0.4, name); }
@@ -895,9 +922,9 @@ function noisePg() {
 
 // ---------- лицо для 3D: emo joy | sad | angry | fear ----------
 const arcPts = (cx, cy, r, a0, a1, n = 16) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
-function face3(g, ink, cx, cy, r, emo, skin = C.skin) {
+function face3(g, ink, cx, cy, r, emo, skin = C.skin, hair = C.hair) {
   g.fillStyle = ink(skin); circ(g, cx, cy, r);
-  g.fillStyle = ink(C.hair); fillPoly(g, [...arcPts(cx, cy, r * 1.02, Math.PI * 0.1, Math.PI * 0.9), [cx - r * 0.7, cy + r * 0.45], [cx + r * 0.1, cy + r * 0.55], [cx + r * 0.6, cy + r * 0.62]]);
+  g.fillStyle = ink(hair); fillPoly(g, [...arcPts(cx, cy, r * 1.02, Math.PI * 0.1, Math.PI * 0.9), [cx - r * 0.7, cy + r * 0.45], [cx + r * 0.1, cy + r * 0.55], [cx + r * 0.6, cy + r * 0.62]]);
   g.fillStyle = ink(C.ink, 'print'); const ey = cy + r * 0.05, ex = r * 0.36, w = r * 0.08;
   for (const sd of [-1, 1]) { const X = cx + sd * ex;
     if (emo === 'joy') fillPoly(g, tubePoly(arcPts(X, ey - r * 0.08, r * 0.13, Math.PI * 0.15, Math.PI * 0.85, 8), w));
@@ -999,7 +1026,7 @@ function agility() {
   return { layers: [L(b2, 0, -1.4), L(b3, 0, -0.7), L(b1, 0, 0)], h: 17.2 };
 }
 
-const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine, hormones, balance, tonsils, temp, voice, hair, nose, nails, cells, dna, growth, ages, bladder, pancreas, appendix, navel, water, vitamins, plate, energy, pulse, sweat, warmup, agility, emotions, fear, anger, laugh, sun: sunPg, cold: coldPg, air: airPg, noise: noisePg, bacteria, virus, mites, microscope };
+const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine, hormones, balance, tonsils, temp, voice, hair, nose, nails, cells, dna, growth, ages, bladder, pancreas, appendix, navel, water, vitamins, plate, energy, pulse, sweat, warmup, agility, emotions, fear, anger, laugh, sun: sunPg, cold: coldPg, air: airPg, noise: noisePg, bacteria, virus, mites, microscope, newborn, renew, aging, longlife };
 export const buildOrgan = (id) => BUILD[id]();
 // для плоских органов на фигуре: те же вырезки без ножек
 export const buildMini = (id) => { NOSTALK = true; try { return BUILD[id](); } finally { NOSTALK = false; } };
