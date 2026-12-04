@@ -834,6 +834,38 @@ function energy() {
   return { layers: [L(bolt, 0, -1.2), L(bat, -0.6, 0)], h: 18 };
 }
 
+// ---------- солнце: солнышко с лучами позади, спереди — панамка ----------
+function sunPg() {
+  const sunc = piece((g, ink) => { stalk(g, ink, C.sunD, 1.0, 8, 2.8); g.fillStyle = ink(C.sun); fillPoly(g, Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2, r = i % 2 ? 4.0 : 5.4; return [2.8 + Math.cos(a) * r, 11.6 + Math.sin(a) * r]; }));
+    g.fillStyle = ink(C.ink, 'print'); circ(g, 1.6, 12.2, 0.45); circ(g, 4.0, 12.2, 0.45); fillPoly(g, tubePoly(arcPts(2.8, 11.4, 1.3, Math.PI * 1.2, Math.PI * 1.8, 8), 0.35)); }, 15, 17.4, 'sun');
+  const hat = piece((g, ink) => { g.fillStyle = ink('#d9c48a'); g.fillRect(-1.6, 0, 1.6, 2.6); g.fillStyle = ink('#f5e1a8'); ell(g, -0.8, 3.4, 5.8, 1.4); fillPoly(g, [...arcPts(-0.8, 3.6, 3.4, 0, Math.PI, 16)]);
+    g.fillStyle = ink('#e8574a', 'print'); g.fillRect(-4.2, 3.6, 6.8, 0.8); }, 13, 7.4, 'hat');
+  return { layers: [L(sunc, 0, -1.2), L(hat, -0.4, 0)], h: 17.4 };
+}
+// ---------- холод: снежинка позади, спереди — варежка ----------
+function coldPg() {
+  const flake = piece((g, ink) => { stalk(g, ink, C.airD, 0.8, 8, 3.0); g.fillStyle = ink(C.air); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, ex = 3.0 + Math.cos(a) * 4.4, ey = 12 + Math.sin(a) * 4.4, mx = 3.0 + Math.cos(a) * 2.6, my = 12 + Math.sin(a) * 2.6; tube(g, [[3.0, 12], [ex, ey]], 0.9); tube(g, [[mx, my], [mx + Math.cos(a + 0.8) * 1.4, my + Math.sin(a + 0.8) * 1.4]], 0.6); tube(g, [[mx, my], [mx + Math.cos(a - 0.8) * 1.4, my + Math.sin(a - 0.8) * 1.4]], 0.6); } circ(g, 3.0, 12, 1.0); }, 15, 17.4, 'flake');
+  const mit = piece((g, ink) => { g.fillStyle = ink('#c84a3e'); g.fillRect(-3.6, 0, 4.6, 2.2); g.fillStyle = ink('#e8574a'); fillPoly(g, [[-3.6, 2.0], [-3.8, 8.0], ...arcPts(-1.2, 8.0, 2.6, Math.PI, 0, 14), [1.4, 2.0]]); ell(g, -4.6, 6.0, 1.0, 2.0, 0.5);
+    g.fillStyle = ink(C.cream, 'print'); g.fillRect(-3.8, 1.2, 5.4, 1.4); }, 12, 11, 'mitten');
+  return { layers: [L(flake, 0, -1.2), L(mit, -0.4, 0)], h: 17.4 };
+}
+// ---------- воздух: окно с небом позади, спереди — дерево ----------
+function airPg() {
+  const win = piece((g, ink) => { stalk(g, ink, C.envD, 1.0, 3); g.fillStyle = ink(C.cream); g.beginPath(); g.roundRect(-5.4, 2.6, 10.8, 13, 0.6); g.fill(); g.fillStyle = ink(C.air, 'print'); g.fillRect(-4.6, 3.4, 4.2, 5.6); g.fillRect(0.4, 3.4, 4.2, 5.6); g.fillRect(-4.6, 9.8, 4.2, 5.0); g.fillRect(0.4, 9.8, 4.2, 5.0);
+    g.fillStyle = ink('#ffffff', 'print'); ell(g, 2.2, 13.0, 1.4, 0.6); ell(g, -2.4, 11.6, 1.2, 0.5); }, 13, 16, 'window');
+  const tree = piece((g, ink) => { g.fillStyle = ink('#8a5a3a'); tube(g, [[-1.0, 0], [-1.0, 5.6]], 1.2); g.fillStyle = ink('#7fc96e'); for (const [x, y, r] of [[-1.0, 8.4, 3.0], [-3.2, 6.8, 2.2], [1.2, 6.8, 2.2], [-1.0, 10.6, 2.0]]) circ(g, x, y, r);
+    g.fillStyle = ink('#5f9a48', 'print'); circ(g, -2.0, 7.6, 0.7); circ(g, 0.6, 9.4, 0.6); }, 12, 13, 'tree');
+  return { layers: [L(win, 0, -1.2), L(tree, -0.4, 0)], h: 16 };
+}
+// ---------- шум: звуковые волны позади, спереди — громкоговоритель ----------
+function noisePg() {
+  const waves = piece((g, ink) => { stalk(g, ink, '#a07ac0', 1.0, 6, 2.4); g.fillStyle = ink('#c9a0e0'); fillPoly(g, [[2.4, 6], ...arcPts(2.4, 6, 9.6, Math.PI * 0.18, Math.PI * 0.82, 20)]);
+    g.fillStyle = ink('#a3341f', 'print'); for (const r of [4.4, 6.4, 8.4]) fillPoly(g, tubePoly(arcPts(2.4, 6, r, Math.PI * 0.3, Math.PI * 0.7, 10), 0.35)); }, 15, 16, 'waves');
+  const spk = piece((g, ink) => { g.fillStyle = ink('#8a7a9a'); g.fillRect(-1.6, 0, 1.4, 3.0); g.fillStyle = ink('#c9a0e0'); fillPoly(g, [[-4.6, 4.6], [-2.4, 4.6], [1.6, 2.4], [1.6, 10.4], [-2.4, 8.2], [-4.6, 8.2]]);
+    g.fillStyle = ink(C.ink, 'print'); g.fillRect(-4.0, 5.4, 1.0, 2.0); }, 12, 11, 'speaker');
+  return { layers: [L(waves, 0, -1.2), L(spk, -0.4, 0)], h: 16 };
+}
+
 // ---------- лицо для 3D: emo joy | sad | angry | fear ----------
 const arcPts = (cx, cy, r, a0, a1, n = 16) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
 function face3(g, ink, cx, cy, r, emo, skin = C.skin) {
@@ -940,7 +972,7 @@ function agility() {
   return { layers: [L(b2, 0, -1.4), L(b3, 0, -0.7), L(b1, 0, 0)], h: 17.2 };
 }
 
-const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine, hormones, balance, tonsils, temp, voice, hair, nose, nails, cells, dna, growth, ages, bladder, pancreas, appendix, navel, water, vitamins, plate, energy, pulse, sweat, warmup, agility, emotions, fear, anger, laugh };
+const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine, hormones, balance, tonsils, temp, voice, hair, nose, nails, cells, dna, growth, ages, bladder, pancreas, appendix, navel, water, vitamins, plate, energy, pulse, sweat, warmup, agility, emotions, fear, anger, laugh, sun: sunPg, cold: coldPg, air: airPg, noise: noisePg };
 export const buildOrgan = (id) => BUILD[id]();
 // для плоских органов на фигуре: те же вырезки без ножек
 export const buildMini = (id) => { NOSTALK = true; try { return BUILD[id](); } finally { NOSTALK = false; } };
