@@ -834,6 +834,34 @@ function energy() {
   return { layers: [L(bolt, 0, -1.2), L(bat, -0.6, 0)], h: 18 };
 }
 
+// ---------- жираф ----------
+function giraffe() {
+  const Y = '#f2c14e', D = '#b0703a';
+  const gir = piece((g, ink) => { g.fillStyle = ink(Y); for (const x of [-4.6, -2.8, 1.6, 3.2]) g.fillRect(x, 0, 1.0, 5.6); ell(g, -0.6, 6.6, 5.2, 2.6); fillPoly(g, [[2.0, 6.4], [4.4, 16.4], [5.8, 16.0], [4.0, 6.0]]); ell(g, 6.0, 16.8, 2.4, 1.3, -0.3);
+    g.fillRect(4.6, 17.4, 0.4, 1.6); g.fillRect(5.6, 17.6, 0.4, 1.5); g.fillStyle = ink(D, 'print'); for (const [x, y, r] of [[-3.2, 6.8, 0.9], [-1.0, 5.8, 0.8], [1.0, 7.2, 0.8], [-2.0, 8.0, 0.6], [3.6, 9.6, 0.5], [4.2, 12.4, 0.5], [4.8, 14.6, 0.4]]) circ(g, x, y, r);
+    circ(g, 4.8, 19.0, 0.45); circ(g, 5.8, 19.1, 0.45); g.fillStyle = ink(C.ink, 'print'); circ(g, 6.6, 17.2, 0.3); }, 15, 19.8, 'giraffe');
+  return { layers: [L(gir, -0.4, 0)], h: 19.8 };
+}
+// ---------- осьминог ----------
+function octopus() {
+  const oc = piece((g, ink) => { g.fillStyle = ink('#e8746a'); for (let i = 0; i < 6; i++) { const x = -4.0 + i * 1.6; fillPoly(g, tubePoly([[x * 0.5, 4.6], [x * 0.8, 2.6], [x, 1.0], [x + (i % 2 ? 0.8 : -0.8), 0.3]], 0.9, 0.5)); } ell(g, 0, 7.4, 4.0, 4.2);
+    g.fillStyle = ink('#ffffff', 'print'); circ(g, -1.5, 6.8, 0.9); circ(g, 1.5, 6.8, 0.9); g.fillStyle = ink(C.ink, 'print'); circ(g, -1.4, 6.7, 0.45); circ(g, 1.6, 6.7, 0.45); g.fillStyle = ink('#f4a6a0', 'print'); for (const [x, y] of [[-2.2, 9.6], [1.4, 10.2], [0, 8.8]]) circ(g, x, y, 0.4); }, 13, 12.2, 'octopus');
+  return { layers: [L(oc, -0.4, 0)], h: 12.2 };
+}
+// ---------- слон ----------
+function elephant() {
+  const G = '#a8a8b0';
+  const el = piece((g, ink) => { g.fillStyle = ink(G); for (const x of [-4.6, -2.4, 1.0, 3.0]) g.fillRect(x, 0, 1.6, 4.4); ell(g, -0.6, 6.4, 5.4, 3.4); circ(g, 4.4, 8.4, 2.8); fillPoly(g, tubePoly([[6.2, 7.4], [7.0, 5.0], [6.6, 2.4], [7.4, 1.2]], 1.0, 0.7));
+    g.fillStyle = ink('#b9b9c2'); ell(g, 3.4, 8.6, 1.8, 2.4, 0.2); g.fillStyle = ink(C.cream, 'print'); fillPoly(g, [[5.8, 6.6], [6.8, 5.4], [6.2, 6.8]]); g.fillStyle = ink(C.ink, 'print'); circ(g, 5.2, 9.2, 0.3); fillPoly(g, tubePoly([[-6.0, 7.0], [-6.6, 5.2]], 0.3)); }, 16, 11.4, 'elephant');
+  return { layers: [L(el, -0.4, 0)], h: 11.4 };
+}
+// ---------- орёл на ветке ----------
+function eagle() {
+  const B = '#8a5a34';
+  const br = piece((g, ink) => { stalk(g, ink, '#7a5a3a', 1.2, 9.0, 0); g.fillStyle = ink('#7a5a3a'); g.fillRect(-4.6, 8.4, 9.2, 1.0); g.fillStyle = ink(B); ell(g, 0, 12.2, 2.4, 3.6); fillPoly(g, [[-1.8, 13.6], [-7.0, 16.2], [-6.0, 13.2], [-2.2, 11.0]]); fillPoly(g, [[1.8, 13.6], [7.0, 16.2], [6.0, 13.2], [2.2, 11.0]]);
+    g.fillStyle = ink(C.cream); circ(g, 0, 16.4, 1.8); g.fillStyle = ink(C.sun); fillPoly(g, [[1.2, 16.4], [2.8, 16.0], [1.6, 15.4]]); g.fillStyle = ink(C.ink, 'print'); circ(g, 0.6, 16.9, 0.3); g.fillStyle = ink('#6e4628', 'print'); for (const x of [-1.2, 0, 1.2]) g.fillRect(x - 0.2, 9.0, 0.4, 1.0); }, 15, 18.6, 'eagle');
+  return { layers: [L(br, -0.4, 0)], h: 18.6 };
+}
 // ---------- большое и маленькое: бедренная кость позади, спереди — лупа со стремечком ----------
 function bigsmall() {
   const femur = piece((g, ink) => { g.fillStyle = ink(C.bone); g.beginPath(); g.roundRect(2.4, 1.6, 2.0, 12.8, 0.8); g.fill(); circ(g, 2.5, 1.4, 1.3); circ(g, 4.3, 1.4, 1.3); circ(g, 2.4, 14.8, 1.4); circ(g, 4.4, 14.4, 1.2);
@@ -1059,7 +1087,7 @@ function agility() {
   return { layers: [L(b2, 0, -1.4), L(b3, 0, -0.7), L(b1, 0, 0)], h: 17.2 };
 }
 
-const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine, hormones, balance, tonsils, temp, voice, hair, nose, nails, cells, dna, growth, ages, bladder, pancreas, appendix, navel, water, vitamins, plate, energy, pulse, sweat, warmup, agility, emotions, fear, anger, laugh, sun: sunPg, cold: coldPg, air: airPg, noise: noisePg, bacteria, virus, mites, microscope, newborn, renew, aging, longlife, bigsmall, fastest, strongest, counts };
+const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine, hormones, balance, tonsils, temp, voice, hair, nose, nails, cells, dna, growth, ages, bladder, pancreas, appendix, navel, water, vitamins, plate, energy, pulse, sweat, warmup, agility, emotions, fear, anger, laugh, sun: sunPg, cold: coldPg, air: airPg, noise: noisePg, bacteria, virus, mites, microscope, newborn, renew, aging, longlife, bigsmall, fastest, strongest, counts, giraffe, octopus, elephant, eagle };
 export const buildOrgan = (id) => BUILD[id]();
 // для плоских органов на фигуре: те же вырезки без ножек
 export const buildMini = (id) => { NOSTALK = true; try { return BUILD[id](); } finally { NOSTALK = false; } };
