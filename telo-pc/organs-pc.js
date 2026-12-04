@@ -834,6 +834,33 @@ function energy() {
   return { layers: [L(bolt, 0, -1.2), L(bat, -0.6, 0)], h: 18 };
 }
 
+// ---------- бактерии: фиолетовая «вредная» позади, спереди — зелёная полезная ----------
+function bactCard(x, y, w, h, col, colD, name, smile) { return piece((g, ink) => { stalk(g, ink, colD, 0.9, y - h / 2 + 0.4, x); g.fillStyle = ink(col); g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h / 2); g.fill();
+  g.fillStyle = ink(C.ink, 'print'); circ(g, x + w * 0.12, y + h * 0.08, 0.38); circ(g, x + w * 0.32, y + h * 0.08, 0.38); fillPoly(g, tubePoly(arcPts(x + w * 0.22, y + (smile ? -h * 0.02 : -h * 0.34), h * 0.2, smile ? Math.PI * 1.2 : Math.PI * 0.2, smile ? Math.PI * 1.8 : Math.PI * 0.8, 8), 0.3)); }, 15, y + h / 2 + 0.4, name); }
+function bacteria() { const bad = bactCard(3.0, 12.4, 6.4, 3.4, '#b07ad0', '#8a5aa8', 'badbug', false), good = bactCard(-1.0, 7.4, 8.8, 4.4, '#8fd47a', '#5f9a48', 'goodbug', true); return { layers: [L(bad, 0, -1.2), L(good, -0.4, 0)], h: 14.4 }; }
+// ---------- вирус: шар с шипами; позади — кусочек мыла ----------
+function virus() {
+  const soap = piece((g, ink) => { stalk(g, ink, '#8fb4e0', 1.0, 8, 3.2); g.fillStyle = ink('#bfe0f5'); g.beginPath(); g.roundRect(-0.4, 8.6, 7.2, 4.6, 1.6); g.fill(); g.fillStyle = ink('#ffffff'); circ(g, 1.2, 14.0, 1.0); circ(g, 2.8, 14.6, 1.3); circ(g, 4.6, 14.0, 0.9); }, 15, 16.4, 'soap');
+  const vir = piece((g, ink) => { g.fillStyle = ink('#7a4aa8'); g.fillRect(-1.6, 0, 1.2, 3.2); g.fillStyle = ink('#a05ad8'); circ(g, -1.0, 7.6, 3.6); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + 0.3; tube(g, [[-1.0 + Math.cos(a) * 3.2, 7.6 + Math.sin(a) * 3.2], [-1.0 + Math.cos(a) * 5.0, 7.6 + Math.sin(a) * 5.0]], 0.6); g.fillStyle = ink('#f5c84a'); circ(g, -1.0 + Math.cos(a) * 5.1, 7.6 + Math.sin(a) * 5.1, 0.7); g.fillStyle = ink('#a05ad8'); }
+    g.fillStyle = ink('#c9a0e0', 'print'); circ(g, -2.2, 8.8, 0.9); }, 14, 13.4, 'virus');
+  return { layers: [L(soap, 0, -1.2), L(vir, -0.4, 0)], h: 16.4 };
+}
+// ---------- клещи: подушка позади, спереди — клещ ----------
+function mites() {
+  const pil = piece((g, ink) => { stalk(g, ink, C.envD, 1.2, 4); g.fillStyle = ink(C.cream); g.beginPath(); g.roundRect(-5.8, 3.6, 11.6, 7.4, 2.6); g.fill(); g.fillStyle = ink(C.envD, 'print'); fillPoly(g, tubePoly([[-3.6, 7.0], [0, 6.4], [3.6, 7.0]], 0.25)); }, 13, 11.4, 'pillow');
+  const mite = piece((g, ink) => { g.fillStyle = ink('#c9b08a'); g.fillRect(-1.4, 0, 1.0, 3.2); g.fillStyle = ink(C.ink);
+    for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) { const a0 = sd > 0 ? (i - 1.5) * 0.45 : Math.PI - (i - 1.5) * 0.45; tube(g, [[-0.9 + Math.cos(a0) * 1.6, 6.0 + Math.sin(a0) * 2.0], [-0.9 + Math.cos(a0) * 4.0, 6.0 + Math.sin(a0) * 3.0 - 0.6]], 0.45); }
+    g.fillStyle = ink('#e8d6b4'); ell(g, -0.9, 5.6, 2.4, 3.0); g.fillStyle = ink('#d9c19a'); ell(g, -0.9, 9.0, 1.2, 1.0); }, 12, 11, 'mite');
+  return { layers: [L(pil, 0, -1.2), L(mite, -0.4, 0)], h: 11.4 };
+}
+// ---------- микроскоп ----------
+function microscope() {
+  const lens = piece((g, ink) => { stalk(g, ink, '#3f5f9a', 1.0, 8.8, 3.4); g.fillStyle = ink('#4f6fb8'); circ(g, 3.4, 12.6, 4.2); g.fillStyle = ink('#f4f7f2', 'print'); circ(g, 3.4, 12.6, 3.4); g.fillStyle = ink(C.heart, 'print'); for (const [x, y] of [[2.2, 13.4], [4.4, 12.0], [3.0, 11.0], [4.6, 14.2]]) circ(g, x, y, 0.7); }, 15, 17.2, 'lens');
+  const mic = piece((g, ink) => { g.fillStyle = ink('#4f6fb8'); g.beginPath(); g.roundRect(-5.4, 0, 7.4, 1.8, 0.6); g.fill(); tube(g, [[0.6, 1.4], [1.8, 5.6], [0.2, 9.6]], 1.4); g.fillStyle = ink('#d9dfe6'); g.fillRect(-4.6, 4.4, 5.8, 0.9); tube(g, [[-0.6, 8.8], [-2.6, 12.6]], 1.8); g.fillStyle = ink('#4f6fb8'); tube(g, [[-2.5, 12.4], [-3.1, 13.6]], 2.2);
+    g.fillStyle = ink(C.sun, 'print'); circ(g, 1.6, 6.8, 0.6); }, 13, 14.4, 'scope');
+  return { layers: [L(lens, 0, -1.2), L(mic, -0.4, 0)], h: 17.2 };
+}
+
 // ---------- солнце: солнышко с лучами позади, спереди — панамка ----------
 function sunPg() {
   const sunc = piece((g, ink) => { stalk(g, ink, C.sunD, 1.0, 8, 2.8); g.fillStyle = ink(C.sun); fillPoly(g, Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2, r = i % 2 ? 4.0 : 5.4; return [2.8 + Math.cos(a) * r, 11.6 + Math.sin(a) * r]; }));
@@ -972,7 +999,7 @@ function agility() {
   return { layers: [L(b2, 0, -1.4), L(b3, 0, -0.7), L(b1, 0, 0)], h: 17.2 };
 }
 
-const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine, hormones, balance, tonsils, temp, voice, hair, nose, nails, cells, dna, growth, ages, bladder, pancreas, appendix, navel, water, vitamins, plate, energy, pulse, sweat, warmup, agility, emotions, fear, anger, laugh, sun: sunPg, cold: coldPg, air: airPg, noise: noisePg };
+const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine, hormones, balance, tonsils, temp, voice, hair, nose, nails, cells, dna, growth, ages, bladder, pancreas, appendix, navel, water, vitamins, plate, energy, pulse, sweat, warmup, agility, emotions, fear, anger, laugh, sun: sunPg, cold: coldPg, air: airPg, noise: noisePg, bacteria, virus, mites, microscope };
 export const buildOrgan = (id) => BUILD[id]();
 // для плоских органов на фигуре: те же вырезки без ножек
 export const buildMini = (id) => { NOSTALK = true; try { return BUILD[id](); } finally { NOSTALK = false; } };

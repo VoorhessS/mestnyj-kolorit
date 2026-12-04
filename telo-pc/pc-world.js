@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC } from './organs-pc.js?v=2.21.0';
+import { buildOrgan, C as OC } from './organs-pc.js?v=2.22.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -62,7 +62,7 @@ const FONT = 'Rubik, Arial, sans-serif';
 const ctext = (g, s, x, y, size, col = C.ink, wt = 900, al = 'center', maxW = 0) => { g.font = `${wt} ${size}px ${FONT}`; if (maxW) { const m = g.measureText(s).width; if (m > maxW) g.font = `${wt} ${size * maxW / m}px ${FONT}`; } g.textAlign = al; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, x, y); return Math.min(maxW || 1e9, g.measureText(s).width); };
 const totalStars = () => [CHAPTERS.reduce((a, c) => a + chapStars(c), 0), CHAPTERS.reduce((a, c) => a + chapMax(c), 0)];
 const chapOf = (id) => CHAPTERS.find((c) => c.pages.includes(id));
-const ICON = { inside: 'heart', move: 'bones', senses: 'eye', guard: 'blood', control: 'sleep', grow: 'cells', food: 'plate', motion: 'agility', feel: 'emotions', world: 'sun' };
+const ICON = { inside: 'heart', move: 'bones', senses: 'eye', guard: 'blood', control: 'sleep', grow: 'cells', food: 'plate', motion: 'agility', feel: 'emotions', world: 'sun', micro: 'virus' };
 
 // ---------- развороты по порядку: оглавление, глава, её органы, следующая глава… — отсюда номера страниц ----------
 let SPREADS = null;
@@ -140,7 +140,7 @@ function factLayout(id) {
   }
   factCache.set(key, best); return best;
 }
-const WHOLE_BODY = ['sun', 'cold', 'air', 'noise', 'emotions', 'fear', 'anger', 'laugh', 'pulse', 'sweat', 'warmup', 'agility', 'water', 'vitamins', 'energy', 'cells', 'dna', 'growth', 'ages', 'blood', 'nerves', 'skin', 'bones', 'muscles'];   // это есть по всему телу
+const WHOLE_BODY = ['bacteria', 'virus', 'mites', 'microscope', 'sun', 'cold', 'air', 'noise', 'emotions', 'fear', 'anger', 'laugh', 'pulse', 'sweat', 'warmup', 'agility', 'water', 'vitamins', 'energy', 'cells', 'dna', 'growth', 'ages', 'blood', 'nerves', 'skin', 'bones', 'muscles'];   // это есть по всему телу
 function whereInBody(g, id, cx, footY, hgt, u) {   // «паспорт»: человечек, где этот орган обведён
   const sp = SPOT[id]; if (!sp || typeof drawBodyFigure !== 'function') return;
   const k = hgt / 450;
@@ -214,10 +214,11 @@ function floorCanvas(k) {
       if (isQuiz) { g.save(); g.translate(4.4 * u, mid); g.strokeStyle = C.ink; g.lineWidth = 0.16 * u; g.lineCap = 'round'; g.fillStyle = '#fff8ea'; g.beginPath(); g.roundRect(-1.3 * u, -1.6 * u, 2.6 * u, 3.2 * u, 0.3 * u); g.fill(); g.stroke();
         for (let j = 0; j < 3; j++) { const yy = (-0.85 + j * 0.85) * u; g.beginPath(); g.moveTo(-0.85 * u, yy); g.lineTo(-0.6 * u, yy + 0.25 * u); g.lineTo(-0.25 * u, yy - 0.25 * u); g.stroke(); g.beginPath(); g.moveTo(0.1 * u, yy); g.lineTo(0.85 * u, yy); g.stroke(); } g.restore(); }
       else drawArt(g, ICON[ch.id], 4.4 * u, mid, 3.4 * u, rh - 0.9 * u);
-      const tw = ctext(g, name, 7.0 * u, y + rh * 0.27, 1.65 * u, C.ink, 900, 'left', 21 * u);
-      ctext(g, sub, 7.0 * u, y + rh * 0.57, 0.98 * u, '#6b4a30', 700, 'left', 26 * u);
-      ctext(g, info, 7.0 * u, y + rh * 0.82, 0.92 * u, '#a3341f', 800, 'left', 26 * u);
-      if (pg) { const pw = ctext(g, pg, W - 1.4 * u, y + rh * 0.27, 1.35 * u, C.ink, 900, 'right'); leader(g, 7.0 * u + tw + 0.6 * u, W - 1.6 * u - pw - 0.4 * u, y + rh * 0.27 + 0.35 * u, u); }
+      const big = rh >= 4.0 * u, ny = y + rh * (big ? 0.27 : 0.34), ns = big ? 1.65 * u : Math.min(1.65 * u, rh * 0.42);   // мало места — без подзаголовка, шрифт по высоте строки
+      const tw = ctext(g, name, 7.0 * u, ny, ns, C.ink, 900, 'left', 21 * u);
+      if (big) ctext(g, sub, 7.0 * u, y + rh * 0.57, 0.98 * u, '#6b4a30', 700, 'left', 26 * u);
+      ctext(g, info, 7.0 * u, y + rh * (big ? 0.82 : 0.76), big ? 0.92 * u : Math.min(0.92 * u, rh * 0.26), '#a3341f', 800, 'left', 26 * u);
+      if (pg) { const pw = ctext(g, pg, W - 1.4 * u, ny, Math.min(1.35 * u, ns * 0.85), C.ink, 900, 'right'); leader(g, 7.0 * u + tw + 0.6 * u, W - 1.6 * u - pw - 0.4 * u, ny + ns * 0.21, u); }
       if (i < n - 1) { g.fillStyle = 'rgba(74,46,28,.14)'; g.fillRect(1.2 * u, y + rh - 0.04 * u, W - 2.4 * u, 0.08 * u); }
     }
   } else if (k[0] === 'c') {
