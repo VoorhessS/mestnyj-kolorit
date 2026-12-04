@@ -85,6 +85,23 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #fsHelp > div{max-width:340px;font-size:16px;line-height:1.4;padding:16px 18px;text-align:left;animation:pop .5s cubic-bezier(.3,1.55,.5,1) both}
 #fsHelp b{color:#a3341f}
 #bHuman{position:fixed;right:calc(env(safe-area-inset-right) + 12px);bottom:calc(env(safe-area-inset-bottom) + 74px);font-size:14px;padding:8px 12px;z-index:2}
+#bAw{position:fixed;right:calc(env(safe-area-inset-right) + 12px);bottom:calc(env(safe-area-inset-bottom) + 126px);font-size:14px;padding:8px 12px;z-index:2}
+#bAw.glow{background:#ffe08a;animation:hpulse 1.4s ease-in-out infinite}
+#aw{position:fixed;inset:0;z-index:8;background:rgba(40,25,12,.6);display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px)}
+#aw > div{width:min(100%,440px);max-height:100%;display:flex;flex-direction:column;padding:12px 12px 10px;animation:pop .45s cubic-bezier(.3,1.55,.5,1) both}
+#awH{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+#awH b{font-weight:900;font-size:20px}
+#awX{font:inherit;font-weight:900;font-size:16px;padding:6px 12px;background:#fff8ea;color:#4a2e1c}
+#awG{overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:2px 2px 6px}
+.awI{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:8px 4px 7px;border-radius:12px;background:#fff8ea;border:1.5px solid #c9b08a;cursor:pointer}
+.awI .md{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;border:2px solid #4a2e1c;box-shadow:0 2px 0 rgba(74,46,28,.35);position:relative;overflow:hidden}
+.awI .md canvas{width:56px;height:56px}
+.awI .nm{font-weight:900;font-size:12px;line-height:1.15}
+.awI .pr{font-size:11px;color:#8a6a4a;font-weight:700}
+.awI.off .md{filter:grayscale(1);opacity:.4}
+.awI.off .nm{color:#8a6a4a}
+.awI.new{background:#ffe9a8;border-color:#c98a1a}
+#awD{margin-top:8px;font-size:14px;line-height:1.35;text-align:center;min-height:38px}
 #bHuman.glow{background:#ffe08a;animation:hpulse 1.4s ease-in-out infinite}
 @keyframes hpulse{50%{transform:scale(1.06)}}
 #fod{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 100px);width:min(92vw,430px);padding:10px 32px;z-index:3;font-size:15px;line-height:1.35;text-align:center;cursor:pointer}
@@ -137,13 +154,15 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bToc" data-en="← Contents">← Оглавление</button>
 <button class="btn sec paper hide" id="bClose" data-en="📕 Close the book">📕 Закрыть книгу</button>
 <button class="btn sec paper hide" id="bHuman"></button>
+<button class="btn sec paper hide" id="bAw"></button>
+<div id="aw" class="hide"><div class="paper"><div id="awH"><b></b><button class="paper" id="awX">✕</button></div><div id="awG"></div><div id="awD"></div></div></div>
 <div id="fod" class="paper hide"><div id="fodH"></div><div class="say" id="fodT"></div></div>
 <div id="medal" class="paper hide"></div>
 <button class="btn sec paper hide" id="bFull">⛶ Во весь экран</button>
 <button class="btn sec paper hide" id="bLang"></button>
 <div id="fsHelp" class="hide"><div class="paper" data-en="<div style=&quot;font-weight:900;font-size:19px;margin-bottom:8px&quot;>Full screen on iPhone</div>Safari can’t go full screen with a button, but it can do this:<br>1. Tap <b>Share</b> at the bottom (the square with an arrow up).<br>2. Choose <b>Add to Home Screen</b> and tap <b>Add</b>.<br>3. A book icon appears on your home screen. Open the book from it: no address bar, full screen.<div style=&quot;margin-top:12px;text-align:center;font-weight:900&quot;>Got it</div>"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b data-en="Paper Body">Бумажное тело</b><div class="bar"><i></i></div><p data-en="Cutting out organs…">Вырезаем органы…</p></div>
-<div id="ver">papercraft 2.11.6</div>
+<div id="ver">papercraft 2.12.0</div>
 
 <script>
 'use strict';
@@ -864,7 +883,7 @@ function ui() {
   $('bToc').classList.toggle('hide', scene !== 'body');
   $('bClose').classList.toggle('hide', !['toc', 'body'].includes(scene) || !(typeof use3D === 'function' && use3D())); $('bClose').textContent = ln('📕 Закрыть книгу', '📕 Close the book');
   $('bVoice').classList.add('hide');
-  $('bHuman').classList.toggle('hide', scene !== 'toc'); humanBtn(); coverExtras();
+  $('bHuman').classList.toggle('hide', scene !== 'toc'); humanBtn(); coverExtras(); awBtn();
   $('ver').classList.toggle('hide', !['cover', 'toc'].includes(scene));
   $('bFull').classList.toggle('hide', isFull() || !['cover', 'toc', 'body'].includes(scene));
   $('bFull').textContent = scene === 'cover' ? ln('⛶ Во весь экран', "⛶ Full screen") : '⛶';
@@ -2754,6 +2773,43 @@ function humanGot() { return humanAll().filter(id => (save.stars[id] || 0) > 0);
 function chapDone(c) { return c.pages.filter(ready).every(id => (save.stars[id] || 0) > 0); }
 function humanBtn() { try { const P = save.placed || {}, all = humanAll(), n = all.filter(id => P[id]).length, nw = humanGot().filter(id => !P[id]).length;
   $('bHuman').textContent = ln(`🧍 Собери человечка ${n}/${all.length}`, `🧍 Build a Body ${n}/${all.length}`) + (nw ? ` · +${nw}` : ''); $('bHuman').classList.toggle('glow', nw > 0); } catch (e) {} }
+// ═════════ Награды: медали за главы, человечка, тесты, звёзды… (новые фичи добавляют свои в AWARDS) ═════════
+function allStars() { const ids = humanAll(); return [ids.reduce((a, id) => a + Math.min(3, save.stars[id] || 0), 0), ids.length * 3]; }
+function supAll() { const ids = humanAll().filter(id => ORGQ[id]); return [ids.filter(id => save.sup[id]).length, ids.length]; }
+const AWARDS = [
+  ...CHAPTERS.map(c => ({ id: 'ch:' + c.id, ch: c, name: () => c.name, how: () => ln(`Сыграй на всех страницах главы «${c.name}».`, `Play a game on every page of the “${c.name}” chapter.`),
+    prog: () => { const ids = c.pages.filter(ready); return [ids.filter(id => (save.stars[id] || 0) > 0).length, ids.length]; } })),
+  { id: 'first', ic: '🎈', col: '#ffd3d3', name: () => ln('Первая игра', "First game"), how: () => ln('Пройди любую игру в книжке.', "Finish any game in the book."), got: () => humanAll().some(id => save.stars[id] > 0) },
+  { id: 'three', ic: '🥉', col: '#f6d2a8', name: () => ln('Три звезды', "Three stars"), how: () => ln('Получи три звезды в любой игре.', "Get three stars in any game."), got: () => humanAll().some(id => save.stars[id] >= 3) },
+  { id: 'body', ic: '🧍', col: '#ffe08a', name: () => ln('Человечек собран', "Body complete"), how: () => ln('Поставь все органы на место в «Собери человечка».', "Put every organ in place in “Build a Body”."), prog: () => [humanAll().filter(id => (save.placed || {})[id]).length, humanAll().length] },
+  { id: 'fast', ic: '⏱️', col: '#cfe6f5', name: () => ln('Быстрые руки', "Quick hands"), how: () => ln('Собери человечка на время быстрее, чем за 90 секунд.', "Build the body against the clock in under 90 seconds."), got: () => save.humanBest > 0 && save.humanBest < 90 },
+  { id: 'tests', ic: '📝', col: '#d9ecc9', name: () => ln('Знаток', "Know-it-all"), how: () => ln('Пройди все тесты в «Проверь себя».', "Take every test in “Check yourself”."), prog: () => [QUIZZES.filter(q => save.quiz[q.name]).length, QUIZZES.length] },
+  { id: 'super', ic: '⭐', col: '#ffe7a3', name: () => ln('Все супер-факты', "All super facts"), how: () => ln('Пройди тест на каждой странице без ошибок — откроются все супер-факты.', "Pass the test on every page with no mistakes to unlock every super fact."), prog: supAll },
+  { id: 'stars', ic: '🌟', col: '#fff0b0', name: () => ln('Звездочёт', "Star collector"), how: () => ln('Собери все звёзды в книжке: по три на каждой странице.', "Collect every star in the book: three on every page."), prog: allStars },
+];
+const awGot = a => a.got ? !!a.got() : (([n, m]) => m > 0 && n >= m)(a.prog());
+function awBtn() { try { const on = scene === 'toc'; $('bAw').classList.toggle('hide', !on); if (!on) return;
+  const got = AWARDS.filter(awGot), seen = save.awSeen || [], nw = got.filter(a => !seen.includes(a.id));
+  $('bAw').textContent = ln(`🏅 Награды ${got.length}/${AWARDS.length}`, `🏅 Awards ${got.length}/${AWARDS.length}`) + (nw.length ? ` · +${nw.length}` : ''); $('bAw').classList.toggle('glow', nw.length > 0);
+  const told = save.awTold || []; const fresh = nw.filter(a => !told.includes(a.id));
+  if (fresh.length) { save.awTold = told.concat(fresh.map(a => a.id)); store(); setTimeout(() => { try { const m = fresh.length === 1 ? ln(`🏅 Новая награда: ${fresh[0].name()}!`, `🏅 New award: ${fresh[0].name()}!`) : ln(`🏅 Новых наград: ${fresh.length}!`, `🏅 New awards: ${fresh.length}!`); use3D() ? toast3(m) : float(m, VW / 2, VH / 2, '#a3341f'); sfx.ok(); } catch (e) {} }, 900); }
+} catch (e) {} }
+function awMedal(a) { const md = document.createElement('div'); md.className = 'md';
+  if (a.ch) { md.style.background = a.ch.tab; const c = document.createElement('canvas'), d = 2; c.width = c.height = 56 * d; const g = c.getContext('2d'); g.scale(d, d); g.translate(28, 29); g.scale(.56, .56); try { organArt(CH_ICON[a.ch.id], g); } catch (e) {} md.appendChild(c); }
+  else { md.style.background = a.col; md.textContent = a.ic; }
+  return md; }
+function openAwards() { hush(); const seen = save.awSeen || [], G = $('awG'); G.innerHTML = ''; const got = AWARDS.filter(awGot);
+  $('awH').querySelector('b').textContent = ln(`🏅 Награды ${got.length} из ${AWARDS.length}`, `🏅 Awards: ${got.length} of ${AWARDS.length}`);
+  const desc = a => { const g = awGot(a), pr = a.prog ? a.prog() : null; return (g ? ln('✅ Получено! ', "✅ Unlocked! ") : '🔒 ') + a.how() + (pr && !g ? ln(` Сейчас: ${pr[0]} из ${pr[1]}.`, ` Now: ${pr[0]} of ${pr[1]}.`) : ''); };
+  for (const a of AWARDS) { const g = awGot(a), el = document.createElement('div'); el.className = 'awI' + (g ? '' : ' off') + (g && !seen.includes(a.id) ? ' new' : '');
+    el.appendChild(awMedal(a)); const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = a.name(); el.appendChild(nm);
+    const pr = document.createElement('div'); pr.className = 'pr'; const P = a.prog ? a.prog() : null; pr.textContent = g ? ln('получено', "unlocked") : P ? `${P[0]} / ${P[1]}` : '🔒'; el.appendChild(pr);
+    el.onclick = () => { $('awD').innerHTML = '<b>' + a.name() + '</b><br>' + desc(a); sfx.pop(); }; G.appendChild(el); }
+  $('awD').textContent = ln('Тапни медаль — расскажу, как её получить.', "Tap a medal and I’ll tell you how to get it.");
+  save.awSeen = got.map(a => a.id); store(); $('aw').classList.remove('hide'); awBtn(); }
+$('bAw').onclick = () => { audio(); openAwards(); };
+$('awX').onclick = () => { hush(); $('aw').classList.add('hide'); };
+$('aw').onclick = e => { if (e.target.id === 'aw') { hush(); $('aw').classList.add('hide'); } };
 // обложка: медаль за собранного человечка и факт дня
 function coverExtras() { try {
   const on = scene === 'cover'; $('medal').classList.toggle('hide', !(on && save.medal)); $('medal').textContent = ln('🏅 Человечек собран!', "🏅 Body complete!");
