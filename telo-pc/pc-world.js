@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC } from './organs-pc.js?v=2.23.0';
+import { buildOrgan, C as OC } from './organs-pc.js?v=2.24.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -62,7 +62,7 @@ const FONT = 'Rubik, Arial, sans-serif';
 const ctext = (g, s, x, y, size, col = C.ink, wt = 900, al = 'center', maxW = 0) => { g.font = `${wt} ${size}px ${FONT}`; if (maxW) { const m = g.measureText(s).width; if (m > maxW) g.font = `${wt} ${size * maxW / m}px ${FONT}`; } g.textAlign = al; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, x, y); return Math.min(maxW || 1e9, g.measureText(s).width); };
 const totalStars = () => [CHAPTERS.reduce((a, c) => a + chapStars(c), 0), CHAPTERS.reduce((a, c) => a + chapMax(c), 0)];
 const chapOf = (id) => CHAPTERS.find((c) => c.pages.includes(id));
-const ICON = { inside: 'heart', move: 'bones', senses: 'eye', guard: 'blood', control: 'sleep', grow: 'cells', food: 'plate', motion: 'agility', feel: 'emotions', world: 'sun', micro: 'virus', life: 'newborn' };
+const ICON = { inside: 'heart', move: 'bones', senses: 'eye', guard: 'blood', control: 'sleep', grow: 'cells', food: 'plate', motion: 'agility', feel: 'emotions', world: 'sun', micro: 'virus', life: 'newborn', records: 'strongest' };
 
 // ---------- развороты по порядку: оглавление, глава, её органы, следующая глава… — отсюда номера страниц ----------
 let SPREADS = null;
@@ -140,7 +140,7 @@ function factLayout(id) {
   }
   factCache.set(key, best); return best;
 }
-const WHOLE_BODY = ['newborn', 'renew', 'aging', 'longlife', 'bacteria', 'virus', 'mites', 'microscope', 'sun', 'cold', 'air', 'noise', 'emotions', 'fear', 'anger', 'laugh', 'pulse', 'sweat', 'warmup', 'agility', 'water', 'vitamins', 'energy', 'cells', 'dna', 'growth', 'ages', 'blood', 'nerves', 'skin', 'bones', 'muscles'];   // это есть по всему телу
+const WHOLE_BODY = ['bigsmall', 'fastest', 'strongest', 'counts', 'newborn', 'renew', 'aging', 'longlife', 'bacteria', 'virus', 'mites', 'microscope', 'sun', 'cold', 'air', 'noise', 'emotions', 'fear', 'anger', 'laugh', 'pulse', 'sweat', 'warmup', 'agility', 'water', 'vitamins', 'energy', 'cells', 'dna', 'growth', 'ages', 'blood', 'nerves', 'skin', 'bones', 'muscles'];   // это есть по всему телу
 function whereInBody(g, id, cx, footY, hgt, u) {   // «паспорт»: человечек, где этот орган обведён
   const sp = SPOT[id]; if (!sp || typeof drawBodyFigure !== 'function') return;
   const k = hgt / 450;

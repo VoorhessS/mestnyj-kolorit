@@ -834,6 +834,39 @@ function energy() {
   return { layers: [L(bolt, 0, -1.2), L(bat, -0.6, 0)], h: 18 };
 }
 
+// ---------- большое и маленькое: бедренная кость позади, спереди — лупа со стремечком ----------
+function bigsmall() {
+  const femur = piece((g, ink) => { g.fillStyle = ink(C.bone); g.beginPath(); g.roundRect(2.4, 1.6, 2.0, 12.8, 0.8); g.fill(); circ(g, 2.5, 1.4, 1.3); circ(g, 4.3, 1.4, 1.3); circ(g, 2.4, 14.8, 1.4); circ(g, 4.4, 14.4, 1.2);
+    g.fillStyle = ink(C.boneL, 'print'); g.fillRect(2.8, 3.0, 0.5, 10.0); g.fillStyle = ink(C.boneD, 'print'); g.fillRect(3.9, 3.0, 0.3, 10.0); }, 15, 16.6, 'femur');
+  const lens = piece((g, ink) => { stalk(g, ink, '#7a5a3a', 1.0, 5, -1.4); g.fillStyle = ink(C.glass); circ(g, -1.4, 8.6, 3.4); g.fillStyle = ink(C.ink); fillPoly(g, tubePoly(arcPts(-1.4, 8.6, 3.5, 0, Math.PI * 2, 24), 0.5));
+    g.fillStyle = ink(C.boneD, 'print'); fillPoly(g, [[-2.8, 7.0], [-2.3, 10.4], [-0.5, 10.4], [0.0, 7.0], [-0.7, 7.0], [-1.4, 9.4], [-2.1, 7.0]]); }, 13, 12.8, 'lens');
+  return { layers: [L(femur, 0, -1.2), L(lens, -0.4, 0)], h: 16.6 };
+}
+// ---------- самое быстрое: секундомер позади, спереди — молния ----------
+function fastest() {
+  const watch = piece((g, ink) => { stalk(g, ink, '#a89a80', 1.0, 8, 3.2); g.fillStyle = ink('#c9c3b8'); g.fillRect(2.4, 15.6, 1.6, 1.2); g.fillStyle = ink(C.cream); circ(g, 3.2, 11.8, 4.0); g.fillStyle = ink(C.ink); fillPoly(g, tubePoly(arcPts(3.2, 11.8, 4.0, 0, Math.PI * 2, 24), 0.4));
+    g.fillStyle = ink(C.ink, 'print'); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; fillPoly(g, tubePoly([[3.2 + Math.cos(a) * 3.0, 11.8 + Math.sin(a) * 3.0], [3.2 + Math.cos(a) * 3.5, 11.8 + Math.sin(a) * 3.5]], 0.2)); }
+    g.fillStyle = ink('#d8343f', 'print'); fillPoly(g, tubePoly([[3.2, 11.8], [5.2, 13.6]], 0.3)); g.fillStyle = ink(C.ink, 'print'); circ(g, 3.2, 11.8, 0.4); }, 15, 17.0, 'stopwatch');
+  const bolt = piece((g, ink) => { g.fillStyle = ink(C.sun); fillPoly(g, [[-1.6, 0], [1.8, 6.0], [-0.2, 6.0], [1.6, 11.0], [-3.2, 4.4], [-1.2, 4.4], [-2.6, 0.6]]); }, 13, 11.4, 'bolt');
+  return { layers: [L(watch, 0, -1.2), L(bolt, -0.4, 0)], h: 17.0 };
+}
+// ---------- самое сильное: гантель позади, спереди — рука-силач ----------
+function strongest() {
+  const bell = piece((g, ink) => { stalk(g, ink, '#7a7a7a', 1.0, 9, 3.2); g.fillStyle = ink('#8a8a8a'); g.fillRect(0.0, 10.6, 6.4, 1.0); g.fillStyle = ink('#555555'); g.beginPath(); g.roundRect(-0.6, 8.8, 1.8, 4.6, 0.4); g.fill(); g.beginPath(); g.roundRect(5.2, 8.8, 1.8, 4.6, 0.4); g.fill();
+    g.fillStyle = ink('#9a9a9a', 'print'); g.fillRect(-0.3, 12.4, 1.2, 0.5); g.fillRect(5.5, 12.4, 1.2, 0.5); }, 15, 14.2, 'dumbbell');
+  const arm = piece((g, ink) => { g.save(); g.scale(1.3, 1.3); g.fillStyle = ink('#8fc6e8'); g.beginPath(); g.roundRect(-5.6, 0, 2.4, 4.2, 0.6); g.fill(); g.fillStyle = ink(C.skin); g.beginPath(); g.roundRect(-3.6, 0.4, 5.6, 3.2, 1.4); g.fill(); ell(g, -1.0, 3.4, 2.4, 1.9, 0.12);
+    g.beginPath(); g.roundRect(0.4, 1.0, 2.4, 6.4, 1.0); g.fill(); g.beginPath(); g.roundRect(-0.1, 6.6, 3.4, 2.8, 1.2); g.fill(); g.fillStyle = ink(C.skinD, 'print'); for (const y of [7.4, 8.2, 9.0]) g.fillRect(0.2, y, 2.4, 0.18); fillPoly(g, tubePoly(arcPts(-1.0, 2.2, 2.0, 0.5, 2.6, 10), 0.18));
+    g.fillStyle = ink(C.skinL, 'print'); ell(g, -1.6, 4.2, 0.9, 0.5, 0.2); g.restore(); }, 14, 13.4, 'muscleArm');
+  return { layers: [L(bell, 0, -1.2), L(arm, -0.4, 0)], h: 14.2 };
+}
+// ---------- тело в цифрах: табличка «206» позади, спереди — косточка ----------
+function counts() {
+  const tag = piece((g, ink) => { stalk(g, ink, '#a89a80', 1.0, 8, 2.6); g.fillStyle = ink(C.cream); g.beginPath(); g.roundRect(-2.2, 7.6, 9.6, 5.4, 0.8); g.fill(); g.fillStyle = ink(C.ink); fillPoly(g, tubePoly([[-2.2, 7.6], [7.4, 7.6], [7.4, 13.0], [-2.2, 13.0], [-2.2, 7.6]], 0.3));
+    g.fillStyle = ink('#a3341f', 'print'); g.save(); g.translate(2.6, 8.8); g.scale(1, -1); g.font = '900 3.6px Rubik, Arial'; g.textAlign = 'center'; g.fillText('206', 0, 0); g.restore(); }, 15, 13.4, 'tag');
+  const bone = piece((g, ink) => { g.fillStyle = ink(C.bone); g.fillRect(-4.4, 1.0, 7.6, 1.6); for (const x of [-4.6, 3.4]) { circ(g, x, 1.0, 1.0); circ(g, x, 2.6, 1.0); } g.fillStyle = ink(C.boneD, 'print'); g.fillRect(-3.4, 1.2, 5.6, 0.25); }, 13, 4.0, 'bone');
+  return { layers: [L(tag, 0, -1.2), L(bone, -0.4, 0)], h: 13.4 };
+}
+
 // ---------- новорождённый: бутылочка позади, спереди — малыш в конверте ----------
 function newborn() {
   const bottle = piece((g, ink) => { stalk(g, ink, C.glassD, 1.0, 6, 3.4); g.fillStyle = ink(C.glass); g.beginPath(); g.roundRect(1.6, 5.6, 3.6, 7.4, 1.0); g.fill(); g.fillStyle = ink('#f6c7d6'); g.fillRect(1.4, 12.8, 4.0, 1.2); g.fillStyle = ink('#e8b07a'); fillPoly(g, [[2.4, 13.8], [4.4, 13.8], [3.8, 16.0], [3.0, 16.0]]);
@@ -1026,7 +1059,7 @@ function agility() {
   return { layers: [L(b2, 0, -1.4), L(b3, 0, -0.7), L(b1, 0, 0)], h: 17.2 };
 }
 
-const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine, hormones, balance, tonsils, temp, voice, hair, nose, nails, cells, dna, growth, ages, bladder, pancreas, appendix, navel, water, vitamins, plate, energy, pulse, sweat, warmup, agility, emotions, fear, anger, laugh, sun: sunPg, cold: coldPg, air: airPg, noise: noisePg, bacteria, virus, mites, microscope, newborn, renew, aging, longlife };
+const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine, hormones, balance, tonsils, temp, voice, hair, nose, nails, cells, dna, growth, ages, bladder, pancreas, appendix, navel, water, vitamins, plate, energy, pulse, sweat, warmup, agility, emotions, fear, anger, laugh, sun: sunPg, cold: coldPg, air: airPg, noise: noisePg, bacteria, virus, mites, microscope, newborn, renew, aging, longlife, bigsmall, fastest, strongest, counts };
 export const buildOrgan = (id) => BUILD[id]();
 // для плоских органов на фигуре: те же вырезки без ножек
 export const buildMini = (id) => { NOSTALK = true; try { return BUILD[id](); } finally { NOSTALK = false; } };
