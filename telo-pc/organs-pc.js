@@ -834,6 +834,52 @@ function energy() {
   return { layers: [L(bolt, 0, -1.2), L(bat, -0.6, 0)], h: 18 };
 }
 
+// ---------- лицо для 3D: emo joy | sad | angry | fear ----------
+const arcPts = (cx, cy, r, a0, a1, n = 16) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
+function face3(g, ink, cx, cy, r, emo, skin = C.skin) {
+  g.fillStyle = ink(skin); circ(g, cx, cy, r);
+  g.fillStyle = ink(C.hair); fillPoly(g, [...arcPts(cx, cy, r * 1.02, Math.PI * 0.1, Math.PI * 0.9), [cx - r * 0.7, cy + r * 0.45], [cx + r * 0.1, cy + r * 0.55], [cx + r * 0.6, cy + r * 0.62]]);
+  g.fillStyle = ink(C.ink, 'print'); const ey = cy + r * 0.05, ex = r * 0.36, w = r * 0.08;
+  for (const sd of [-1, 1]) { const X = cx + sd * ex;
+    if (emo === 'joy') fillPoly(g, tubePoly(arcPts(X, ey - r * 0.08, r * 0.13, Math.PI * 0.15, Math.PI * 0.85, 8), w));
+    else if (emo === 'fear') { g.fillStyle = ink('#ffffff', 'print'); circ(g, X, ey, r * 0.16); g.fillStyle = ink(C.ink, 'print'); circ(g, X, ey, r * 0.07); }
+    else circ(g, X, ey, r * 0.08);
+    const bt = emo === 'sad' || emo === 'fear' ? 0.1 : emo === 'angry' ? -0.1 : 0, by = ey + r * (emo === 'fear' ? 0.36 : 0.26);
+    fillPoly(g, tubePoly([[X - sd * r * 0.15, by + bt * r], [X + sd * r * 0.15, by - bt * r * 0.3]], w)); }
+  const my = cy - r * 0.42;
+  if (emo === 'joy') { g.fillStyle = ink(C.mouth, 'print'); fillPoly(g, [[cx - r * 0.34, my + r * 0.06], [cx + r * 0.34, my + r * 0.06], ...arcPts(cx, my + r * 0.06, r * 0.34, 0, -Math.PI, 12)]); g.fillStyle = ink('#e8606e', 'print'); ell(g, cx - r * 0.56, cy - r * 0.2, r * 0.13, r * 0.08); ell(g, cx + r * 0.56, cy - r * 0.2, r * 0.13, r * 0.08); }
+  else if (emo === 'sad') { fillPoly(g, tubePoly(arcPts(cx, my - r * 0.2, r * 0.26, Math.PI * 0.2, Math.PI * 0.8, 10), w)); g.fillStyle = ink(C.fluid, 'print'); ell(g, cx - ex, ey - r * 0.3, r * 0.07, r * 0.12); }
+  else if (emo === 'angry') { g.fillStyle = ink('#ffffff', 'print'); g.fillRect(cx - r * 0.3, my - r * 0.04, r * 0.6, r * 0.16); g.fillStyle = ink(C.ink, 'print'); g.fillRect(cx - r * 0.3, my + r * 0.03, r * 0.6, r * 0.03); }
+  else { fillPoly(g, tubePoly(Array.from({ length: 9 }, (_, i) => [cx - r * 0.28 + i * r * 0.07, my + Math.sin(i * Math.PI / 2) * r * 0.05]), w)); }
+}
+// ---------- эмоции: весёлое лицо спереди, грустное позади ----------
+function emotions() {
+  const sad = piece((g, ink) => { stalk(g, ink, C.skinD, 1.0, 6, 3.4); face3(g, ink, 3.4, 11.4, 3.6, 'sad'); }, 14, 15.4, 'sadface');
+  const joy = piece((g, ink) => { stalk(g, ink, C.skinD, 1.2, 4, -1.6); face3(g, ink, -1.6, 8.2, 4.6, 'joy'); }, 14, 13.2, 'joyface');
+  return { layers: [L(sad, 0, -1.2), L(joy, -0.4, 0)], h: 15.4 };
+}
+// ---------- страх: ночное окно с луной; спереди — тень с жёлтыми глазами ----------
+function fear() {
+  const win = piece((g, ink) => { stalk(g, ink, C.nightD, 1.2, 3); g.fillStyle = ink('#3a3460'); g.beginPath(); g.roundRect(-5.6, 2.6, 11.2, 13.4, 1.0); g.fill();
+    g.fillStyle = ink(C.moon, 'print'); circ(g, 2.8, 13.0, 1.6); g.fillStyle = ink('#3a3460', 'print'); circ(g, 3.5, 13.5, 1.4); g.fillStyle = ink(C.star, 'print'); for (const [x, y] of [[-3.6, 14.0], [-1.6, 12.0], [-3.8, 9.6], [0.4, 14.8]]) circ(g, x, y, 0.3); }, 13, 16.4, 'window');
+  const mon = piece((g, ink) => { g.fillStyle = ink('#1b1530'); fillPoly(g, [[-3.6, 0], [-3.8, 4.4], ...Array.from({ length: 13 }, (_, i) => { const a = Math.PI * (1 - i / 12), r = i % 3 === 0 ? 4.6 : 3.8; return [Math.cos(a) * r, 5.4 + Math.sin(a) * r]; }), [3.8, 4.4], [3.6, 0]]);
+    tube(g, [[-3.0, 4.6], [-5.4, 6.4], [-5.8, 8.4]], 0.9); tube(g, [[3.0, 4.6], [5.4, 6.4], [5.8, 8.4]], 0.9); g.fillStyle = ink('#ffe066', 'print'); ell(g, -1.3, 6.4, 0.6, 0.8, -0.3); ell(g, 1.3, 6.4, 0.6, 0.8, 0.3); }, 13, 10.4, 'shadow');
+  return { layers: [L(win, 0, -1.2), L(mon, -0.4, 0)], h: 16.4 };
+}
+// ---------- злость: облачко пара позади, спереди — красное сердитое лицо ----------
+function anger() {
+  const steam = piece((g, ink) => { stalk(g, ink, C.whiteD, 1.0, 9, 2.2); g.fillStyle = ink(C.white); for (const [x, y, r] of [[0.4, 12.6, 2.2], [2.6, 14.2, 2.4], [4.8, 12.4, 2.0], [2.4, 11.2, 2.0]]) circ(g, x, y, r); }, 14, 17, 'steam');
+  const face = piece((g, ink) => { stalk(g, ink, C.skinD, 1.2, 4, -1.2); face3(g, ink, -1.2, 8.4, 4.8, 'angry', '#ee7a64'); }, 14, 13.6, 'angryface');
+  return { layers: [L(steam, 0, -1.2), L(face, -0.4, 0)], h: 17 };
+}
+// ---------- смех: пёрышко позади, спереди — смеющееся лицо ----------
+function laugh() {
+  const fth = piece((g, ink) => { stalk(g, ink, C.envD, 0.7, 6, 3.6); g.fillStyle = ink(C.cream); fillPoly(g, [...bez([3.6, 5.6], [6.6, 8.4], [6.2, 14.4], [4.4, 17.2]), ...bez([4.4, 17.2], [2.0, 14.8], [1.2, 9.0], [3.6, 5.6])]);
+    g.fillStyle = ink(C.envD, 'print'); fillPoly(g, tubePoly([[3.6, 5.8], [4.0, 11.0], [4.4, 16.6]], 0.25)); }, 14, 17.6, 'feather');
+  const face = piece((g, ink) => { stalk(g, ink, C.skinD, 1.2, 4, -1.4); face3(g, ink, -1.4, 8.4, 4.8, 'joy'); }, 14, 13.6, 'laughface');
+  return { layers: [L(fth, 0, -1.2), L(face, -0.4, 0)], h: 17.6 };
+}
+
 // ---------- пульс: листок с линией пульса; позади — сердечко ----------
 function pulse() {
   const hrt = piece((g, ink) => {
@@ -894,7 +940,7 @@ function agility() {
   return { layers: [L(b2, 0, -1.4), L(b3, 0, -0.7), L(b1, 0, 0)], h: 17.2 };
 }
 
-const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine, hormones, balance, tonsils, temp, voice, hair, nose, nails, cells, dna, growth, ages, bladder, pancreas, appendix, navel, water, vitamins, plate, energy, pulse, sweat, warmup, agility };
+const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine, hormones, balance, tonsils, temp, voice, hair, nose, nails, cells, dna, growth, ages, bladder, pancreas, appendix, navel, water, vitamins, plate, energy, pulse, sweat, warmup, agility, emotions, fear, anger, laugh };
 export const buildOrgan = (id) => BUILD[id]();
 // для плоских органов на фигуре: те же вырезки без ножек
 export const buildMini = (id) => { NOSTALK = true; try { return BUILD[id](); } finally { NOSTALK = false; } };
