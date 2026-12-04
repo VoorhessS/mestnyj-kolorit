@@ -642,7 +642,14 @@ async function prebuild(onProgress) {
   for (const o of hidden) o.visible = false; for (const o of culled) o.frustumCulled = true;
 }
 shot(coverShot(), 0.01);
+// ночь: настольная лампа слева сзади, тёплый круг света на книге, края стола в темноте
+H.lamp(-22, 26, 10, 1, 75);
+const NIGHT = { key: '#ffd29a', ki: 1.5, dir: [-0.6, 0.9, 0.45], fill: '#4a5688', fi: 0.32, sky: '#3a3450', skyG: '#1c140e', si: 0.32, leak: '#3a1e0c', wrap: 0.35, glow: 1, lamp: 70,
+  post: { exposure: 0.92, tint: [1.04, 0.98, 0.92], saturation: 0.96, haze: '#140c06', hazeStart: 60, hazeEnd: 150, hazeAmount: 0.55, vignette: 0.42, vignetteColor: '#0c0603' } };
+let nightNow = null;
+function applyNight() { const n = isNight(); if (n === nightNow) return; nightNow = n; try { H.mixMood(n ? NIGHT : 'day'); } catch (e) {} if (n) { save.owl = 1; store(); } wake(1); }
 H.start();
+applyNight(); setInterval(applyNight, 60000); addEventListener('visibilitychange', () => { if (!document.hidden) applyNight(); });
 const lb = document.getElementById('load'), t0 = performance.now();
 await prebuild((n, N) => { lb.querySelector('i').style.width = (n / N * 100).toFixed(1) + '%'; lb.querySelector('p').textContent = ln(`Вырезаем органы… ${Math.round(n / N * 100)}%`, `Cutting out organs… ${Math.round(n / N * 100)}%`); });
 window.__loadMs = Math.round(performance.now() - t0);

@@ -102,6 +102,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 .awI.off .nm{color:#8a6a4a}
 .awI.new{background:#ffe9a8;border-color:#c98a1a}
 #awD{margin-top:8px;font-size:14px;line-height:1.35;text-align:center;min-height:38px}
+#night{position:fixed;inset:0;z-index:7;pointer-events:none;background:radial-gradient(ellipse 85% 70% at 50% 46%,rgba(255,190,110,.06) 0%,rgba(20,10,4,0) 55%,rgba(12,6,2,.5) 100%);transition:opacity 1.5s}
 #bHuman.glow{background:#ffe08a;animation:hpulse 1.4s ease-in-out infinite}
 @keyframes hpulse{50%{transform:scale(1.06)}}
 #fod{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 100px);width:min(92vw,430px);padding:10px 32px;z-index:3;font-size:15px;line-height:1.35;text-align:center;cursor:pointer}
@@ -155,6 +156,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bClose" data-en="📕 Close the book">📕 Закрыть книгу</button>
 <button class="btn sec paper hide" id="bHuman"></button>
 <button class="btn sec paper hide" id="bAw"></button>
+<div id="night" class="hide"></div>
 <div id="aw" class="hide"><div class="paper"><div id="awH"><b></b><button class="paper" id="awX">✕</button></div><div id="awG"></div><div id="awD"></div></div></div>
 <div id="fod" class="paper hide"><div id="fodH"></div><div class="say" id="fodT"></div></div>
 <div id="medal" class="paper hide"></div>
@@ -162,7 +164,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bLang"></button>
 <div id="fsHelp" class="hide"><div class="paper" data-en="<div style=&quot;font-weight:900;font-size:19px;margin-bottom:8px&quot;>Full screen on iPhone</div>Safari can’t go full screen with a button, but it can do this:<br>1. Tap <b>Share</b> at the bottom (the square with an arrow up).<br>2. Choose <b>Add to Home Screen</b> and tap <b>Add</b>.<br>3. A book icon appears on your home screen. Open the book from it: no address bar, full screen.<div style=&quot;margin-top:12px;text-align:center;font-weight:900&quot;>Got it</div>"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b data-en="Paper Body">Бумажное тело</b><div class="bar"><i></i></div><p data-en="Cutting out organs…">Вырезаем органы…</p></div>
-<div id="ver">papercraft 2.12.0</div>
+<div id="ver">papercraft 2.13.0</div>
 
 <script>
 'use strict';
@@ -2774,6 +2776,10 @@ function chapDone(c) { return c.pages.filter(ready).every(id => (save.stars[id] 
 function humanBtn() { try { const P = save.placed || {}, all = humanAll(), n = all.filter(id => P[id]).length, nw = humanGot().filter(id => !P[id]).length;
   $('bHuman').textContent = ln(`🧍 Собери человечка ${n}/${all.length}`, `🧍 Build a Body ${n}/${all.length}`) + (nw ? ` · +${nw}` : ''); $('bHuman').classList.toggle('glow', nw > 0); } catch (e) {} }
 // ═════════ Награды: медали за главы, человечка, тесты, звёзды… (новые фичи добавляют свои в AWARDS) ═════════
+// ночная тема: с 20:00 до 7:00 по часам телефона (?night / ?day — принудительно)
+function isNight() { const q = new URLSearchParams(location.search); if (q.has('night')) return true; if (q.has('day')) return false; const h = new Date().getHours(); return h >= 20 || h < 7; }
+function nightUI() { const n = isNight(); $('night').classList.toggle('hide', !n); document.body.classList.toggle('night', n); if (n && !save.owl) { save.owl = 1; store(); } }
+nightUI(); setInterval(nightUI, 60000);
 function allStars() { const ids = humanAll(); return [ids.reduce((a, id) => a + Math.min(3, save.stars[id] || 0), 0), ids.length * 3]; }
 function supAll() { const ids = humanAll().filter(id => ORGQ[id]); return [ids.filter(id => save.sup[id]).length, ids.length]; }
 const AWARDS = [
@@ -2785,6 +2791,7 @@ const AWARDS = [
   { id: 'fast', ic: '⏱️', col: '#cfe6f5', name: () => ln('Быстрые руки', "Quick hands"), how: () => ln('Собери человечка на время быстрее, чем за 90 секунд.', "Build the body against the clock in under 90 seconds."), got: () => save.humanBest > 0 && save.humanBest < 90 },
   { id: 'tests', ic: '📝', col: '#d9ecc9', name: () => ln('Знаток', "Know-it-all"), how: () => ln('Пройди все тесты в «Проверь себя».', "Take every test in “Check yourself”."), prog: () => [QUIZZES.filter(q => save.quiz[q.name]).length, QUIZZES.length] },
   { id: 'super', ic: '⭐', col: '#ffe7a3', name: () => ln('Все супер-факты', "All super facts"), how: () => ln('Пройди тест на каждой странице без ошибок — откроются все супер-факты.', "Pass the test on every page with no mistakes to unlock every super fact."), prog: supAll },
+  { id: 'owl', ic: '🦉', col: '#c9c3e8', name: () => ln('Сова', "Night owl"), how: () => ln('Открой книжку вечером или ночью — после восьми вечера.', "Open the book in the evening or at night, after 8 pm."), got: () => !!save.owl },
   { id: 'stars', ic: '🌟', col: '#fff0b0', name: () => ln('Звездочёт', "Star collector"), how: () => ln('Собери все звёзды в книжке: по три на каждой странице.', "Collect every star in the book: three on every page."), prog: allStars },
 ];
 const awGot = a => a.got ? !!a.got() : (([n, m]) => m > 0 && n >= m)(a.prog());
@@ -3116,6 +3123,6 @@ let toastTimer = 0;
 function toast3(s) { const el = document.getElementById('toast3'); el.textContent = s; el.classList.remove('hide'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hide'), 1800); }
 </script>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "papercraft/": "./papercraft/" } }</script>
-<script type="module" src="./pc-world.js?v=2.11.4"></script>
+<script type="module" src="./pc-world.js?v=2.13.0"></script>
 </body>
 </html>
