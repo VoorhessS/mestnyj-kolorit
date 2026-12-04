@@ -834,7 +834,67 @@ function energy() {
   return { layers: [L(bolt, 0, -1.2), L(bat, -0.6, 0)], h: 18 };
 }
 
-const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine, hormones, balance, tonsils, temp, voice, hair, nose, nails, cells, dna, growth, ages, bladder, pancreas, appendix, navel, water, vitamins, plate, energy };
+// ---------- пульс: листок с линией пульса; позади — сердечко ----------
+function pulse() {
+  const hrt = piece((g, ink) => {
+    stalk(g, ink, C.heartD, 0.8, 10, 3.6);
+    g.fillStyle = ink(C.heart); fillPoly(g, heartPathPts().map(([x, y]) => [3.6 + x * 0.55, 9.4 + y * 0.55]));
+    g.fillStyle = ink(C.heartHi, 'print'); ell(g, 2.0, 13.0, 0.6, 0.9, 0.4);
+  }, 15, 17, 'heart');
+  const card = piece((g, ink) => {
+    stalk(g, ink, C.glassD, 1.4, 2.4);
+    g.fillStyle = ink(C.glass); g.beginPath(); g.roundRect(-5.6, 2.0, 11.2, 8.4, 0.8); g.fill();
+    g.fillStyle = ink(C.mer, 'print'); const P = [[-4.8, 5.8], [-2.2, 5.8], [-1.4, 4.8], [-0.6, 5.8], [-0.1, 5.8], [0.8, 9.2], [1.6, 3.0], [2.4, 5.8], [4.8, 5.8]]; for (let i = 0; i < P.length - 1; i++) fillPoly(g, tubePoly([P[i], P[i + 1]], 0.45));
+  }, 13, 11, 'ecg');
+  return { layers: [L(hrt, 0, -1.2), L(card, -0.4, 0)], h: 17 };
+}
+
+// ---------- пот: голова; позади — большая капля ----------
+function sweat() {
+  const drop = piece((g, ink) => {
+    stalk(g, ink, C.airD, 0.7, 9, 4.2);
+    g.fillStyle = ink(C.fluid); fillPoly(g, [...bez([4.2, 17.4], [3.0, 15.2], [1.6, 13.6], [1.6, 12.0]), ...bez([1.6, 12.0], [1.6, 9.2], [6.8, 9.2], [6.8, 12.0]), ...bez([6.8, 12.0], [6.8, 13.6], [5.4, 15.2], [4.2, 17.4])]);
+    g.fillStyle = ink(C.air, 'print'); ell(g, 3.0, 12.4, 0.6, 1.0, 0.3);
+  }, 15, 18, 'drop');
+  const head = piece((g, ink) => {
+    g.fillStyle = ink(C.skinD); g.fillRect(-1.4, 0, 1.6, 3.6);
+    g.fillStyle = ink(C.skin); circ(g, -0.6, 8.6, 5.2);
+    g.fillStyle = ink(C.hair); fillPoly(g, [...Array.from({ length: 17 }, (_, i) => { const a = Math.PI * 0.05 + Math.PI * 0.9 * i / 16; return [-0.6 + Math.cos(a) * 5.4, 8.8 + Math.sin(a) * 5.4]; }), [-4.4, 10.6], [2.4, 11.6]]);
+    g.fillStyle = ink(C.ink, 'print'); circ(g, -2.4, 8.4, 0.5); circ(g, 1.2, 8.4, 0.5); g.fillRect(-1.6, 5.6, 2.0, 0.35);
+    g.fillStyle = ink(C.fluid, 'print'); ell(g, 3.4, 9.6, 0.5, 0.8); ell(g, -4.2, 7.0, 0.45, 0.7);
+  }, 12, 14.2, 'head', (P) => P.marks('dab', { color: P2.shade(C.skinD, -0.3), alpha: 0.1, size: 0.05 }));
+  return { layers: [L(drop, 0, -1.2), L(head, -0.4, 0)], h: 18 };
+}
+
+// ---------- разминка: фигурка с руками вверх; позади — коврик ----------
+function warmup() {
+  const mat = piece((g, ink) => {
+    stalk(g, ink, '#5f9a48', 1.0, 2.4, 3.2);
+    g.fillStyle = ink('#7fc96e'); g.beginPath(); g.roundRect(0.4, 2.2, 5.6, 13.6, 0.8); g.fill();
+    g.fillStyle = ink('#b8e3a8', 'print'); for (let y = 3.2; y < 15.2; y += 1.6) g.fillRect(0.8, y, 4.8, 0.3);
+  }, 12, 16, 'mat');
+  const man = piece((g, ink) => {
+    g.fillStyle = ink(C.skinD); g.fillRect(-2.0, 0, 1.0, 2.2); g.fillRect(0.0, 0, 1.0, 2.2);
+    g.fillStyle = ink('#4f6fb8'); tube(g, [[-1.5, 2.0], [-1.6, 6.4]], 1.3); tube(g, [[0.5, 2.0], [0.6, 6.4]], 1.3);
+    g.fillStyle = ink('#e88fb4'); g.beginPath(); g.roundRect(-2.6, 6.0, 4.2, 5.6, 0.9); g.fill();
+    g.fillStyle = ink(C.skin); tube(g, [[-2.2, 11.0], [-4.2, 15.6]], 1.0); tube(g, [[1.2, 11.0], [3.2, 15.6]], 1.0); circ(g, -0.5, 13.4, 1.8);
+    g.fillStyle = ink(C.ink, 'print'); circ(g, -1.1, 13.6, 0.25); circ(g, 0.1, 13.6, 0.25);
+  }, 11, 17.4, 'person');
+  return { layers: [L(mat, 0, -1.2), L(man, -0.4, 0)], h: 17.4 };
+}
+
+// ---------- ловкость: три мяча на разной высоте ----------
+function agility() {
+  const ball = (x, y, r, col, name, sx) => piece((g, ink) => {
+    stalk(g, ink, '#c9b08a', 0.6, y - r + 0.4, sx);
+    g.fillStyle = ink(col); circ(g, x, y, r);
+    g.fillStyle = ink('#ffffff', 'print'); ell(g, x - r * 0.35, y + r * 0.35, r * 0.28, r * 0.22, 0.6);
+  }, 15, y + r + 0.6, name);
+  const b1 = ball(-3.6, 9.0, 2.6, '#e8574a', 'ball1', -3.6), b2 = ball(0.4, 14.0, 2.6, '#f5c84a', 'ball2', 0.4), b3 = ball(4.2, 7.6, 2.6, '#4f8fcf', 'ball3', 4.2);
+  return { layers: [L(b2, 0, -1.4), L(b3, 0, -0.7), L(b1, 0, 0)], h: 17.2 };
+}
+
+const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine, hormones, balance, tonsils, temp, voice, hair, nose, nails, cells, dna, growth, ages, bladder, pancreas, appendix, navel, water, vitamins, plate, energy, pulse, sweat, warmup, agility };
 export const buildOrgan = (id) => BUILD[id]();
 // для плоских органов на фигуре: те же вырезки без ножек
 export const buildMini = (id) => { NOSTALK = true; try { return BUILD[id](); } finally { NOSTALK = false; } };
