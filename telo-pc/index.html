@@ -143,7 +143,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bLang"></button>
 <div id="fsHelp" class="hide"><div class="paper" data-en="<div style=&quot;font-weight:900;font-size:19px;margin-bottom:8px&quot;>Full screen on iPhone</div>Safari can’t go full screen with a button, but it can do this:<br>1. Tap <b>Share</b> at the bottom (the square with an arrow up).<br>2. Choose <b>Add to Home Screen</b> and tap <b>Add</b>.<br>3. A book icon appears on your home screen. Open the book from it: no address bar, full screen.<div style=&quot;margin-top:12px;text-align:center;font-weight:900&quot;>Got it</div>"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b data-en="Paper Body">Бумажное тело</b><div class="bar"><i></i></div><p data-en="Cutting out organs…">Вырезаем органы…</p></div>
-<div id="ver">papercraft 2.11.4</div>
+<div id="ver">papercraft 2.11.5</div>
 
 <script>
 'use strict';
@@ -1226,7 +1226,8 @@ function endGame(stars, msg) {
   game.over = true; go('res'); if (stars) sfx.win(); else sfx.bad();
   if (fact) { const g0 = game; setTimeout(() => { if (scene === 'res' && resMode === 'game' && game === g0) speak($('rS').querySelector('.rFact')); }, 900); }
 }
-const gArea = () => { const top = 120, bot = VH - 30; return { top, bot, h: bot - top, cx: VW / 2 }; };
+const hintBot = () => { const h = $('gHint'); if (!h || h.classList.contains('hide') || !h.offsetHeight) return 0; return h.getBoundingClientRect().bottom; };
+const gArea = () => { const top = Math.max(120, hintBot() + 8), bot = VH - 30; return { top, bot, h: bot - top, cx: VW / 2 }; };
 const floatTxt = [];
 function float(s, x, y, col = INK) { let d3 = false; try { d3 = use3D(); } catch (e) {} if (d3) { toast3(s); return; } floatTxt.push({ s, x, y, col, t: 0 }); }
 function drawFloats(dt) { for (const f of floatTxt) { f.t += dt; ctx.globalAlpha = Math.max(0, 1 - f.t / .9); text(ctx, f.s, f.x, f.y - f.t * 40, 20, f.col); } ctx.globalAlpha = 1; for (let i = floatTxt.length - 1; i >= 0; i--) if (floatTxt[i].t > .9) floatTxt.splice(i, 1); }
