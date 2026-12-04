@@ -118,8 +118,8 @@ function factLayout(id) {
   const items = facts.map((html, i) => ({ kind: 'fact', i, html })).concat([tail]);
   const card = (it, side, size) => {
     const [x0, w] = FACT_X[side], pad = 0.62, ind = it.kind === 'fact' ? 2.3 : 0, lh = size * 1.38;
-    const lines = wrapRich(richRuns(it.html), w - pad * 2 - ind, size), head = it.head ? size * 1.5 : 0;
-    return { ...it, side, size, x0, w, ind, pad, lh, lines, head, h: pad * 2 + head + lines.length * lh };
+    const lines = wrapRich(richRuns(it.html), w - pad * 2 - ind, size), headH = it.head ? size * 1.5 : 0;
+    return { ...it, side, size, x0, w, ind, pad, lh, lines, headH, h: pad * 2 + headH + lines.length * lh };
   };
   const GAP = 0.75;
   const fits = (list, side) => list.reduce((a, c) => a + c.h, 0) + GAP * (list.length - 1) <= FACT_END - FACT_Y[side];
@@ -171,7 +171,7 @@ function drawFacts(g, id, side, u) {
       ctext(g, String(c.i + 1), x + (c.pad + 0.95) * u, y + (c.pad + c.lh / 2 + 0.04) * u, 1.15 * u, C.ink, 900);
     }
     let ty = y + (c.pad + c.lh / 2) * u;
-    if (c.head) { ctext(g, c.head, x + c.pad * u, ty, c.size * 1.05 * u, '#a3341f', 900, 'left'); ty += c.head * u; }
+    if (c.head) { ctext(g, c.head, x + c.pad * u, ty, c.size * 1.05 * u, '#a3341f', 900, 'left'); ty += c.headH * u; }
     g.textBaseline = 'middle'; g.textAlign = 'left';
     for (const line of c.lines) {
       for (const r of line) { g.font = rfont(r.b, c.size).replace(`${c.size * PPU}px`, `${c.size * u}px`); g.fillStyle = r.b ? '#a3341f' : (c.kind === 'lock' ? '#7a5a3a' : C.ink); g.fillText(r.t, x + (c.pad + c.ind + r.x) * u, ty); }
