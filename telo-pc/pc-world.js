@@ -377,7 +377,7 @@ function placeRibbons(upto) {      // главы 0..upto — уже перели
 placeRibbons(-1);
 
 // ---------- перелистывание: листы на шарнире-корешке, справа налево ----------
-const FLIP_DUR = 0.62, FLIP_GAP = 0.1, sheets = [];
+const FLIP_DUR = 0.44, FLIP_GAP = 0.07, sheets = [];   // 2.27.3: листаем на треть быстрее (просьба друга)
 function sheet(i) {
   if (sheets[i]) return sheets[i];
   const piv = new THREE.Group(); piv.position.set(0, PAGE_Y + 0.02, 0); piv.visible = false; book.add(piv);
@@ -408,7 +408,7 @@ function turnTo(k, onEnd) {
   const kk = k, ch = spreadChap(k);
   flip = { list, end: clock + (n - 1) * FLIP_GAP + FLIP_DUR, onEnd: () => { showSpread(kk); placeRibbons(ch); onEnd && onEnd(); } };
   if (!fwd) placeRibbons(ch);
-  swish(0.45, 0.25, 1200 + n * 120); wake(FLIP_DUR + n * FLIP_GAP + 1);
+  swish(0.45, 0.25, 850 + n * 90); wake(FLIP_DUR + n * FLIP_GAP + 1);
 }
 H.onStep(() => {
   if (!flip) return; wake(0.4);   // на медленном экране лист не должен застыть посреди перелистывания
@@ -563,15 +563,15 @@ function sync() {
     if (prev && showing.floor && showing.floor !== 'toc') turnTo('toc', close); else close(); }
   else if (s === 'open') { setOrgan(null); showSpread('toc'); placeRibbons(-1); book3.target = WALL_A; openT = clock; shot('toc', 2.0); }
   else if (s === 'toc') { book3.target = WALL_A; const go2 = () => turnTo('toc');
-    if (curOrgan) { setOrgan(null); setTimeout(go2, 380); } else go2();
+    if (curOrgan) { setOrgan(null); setTimeout(go2, 260); } else go2();
     if (prev !== 'open') shot('toc', 0.8); }
   else if (s === 'body') { book3.target = WALL_A; const k = 'c:' + chap.id, go2 = () => turnTo(k);
-    if (curOrgan) { setOrgan(null); setTimeout(go2, 380); } else go2();
+    if (curOrgan) { setOrgan(null); setTimeout(go2, 260); } else go2();
     shot('chap', 0.85); warmChapter(chap); }
   else if (s === 'page') { book3.target = WALL_A; const id = cur;
     if (curOrgan && curOrgan !== id) setOrgan(null);
     turnTo('p:' + id, () => { if (scene === 'page' && cur === id) setOrgan(id); });
-    const pv = pageView = { t0: clock, over: false, zoom: null }; shot(organShot(id), 1.5, 0.15);
+    const pv = pageView = { t0: clock, over: false, zoom: null }; shot(organShot(id), 1.15, 0.15);
     setTimeout(() => { if (scene === 'page' && pageView === pv && !pv.zoom && !pv.over) { pv.over = true; shot(spreadShot(), 1.6); } }, 3200);   // мир на паузе — onStep не тикает, поэтому таймер
     if (!hintShown) { hintShown = true; setTimeout(() => scene === 'page' && toast3(ln('Тапни факт — подвину и прочитаю', 'Tap a fact to zoom in and hear it')), 3400); } }
 }
