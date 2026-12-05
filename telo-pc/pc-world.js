@@ -420,12 +420,31 @@ H.onStep(() => {
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
 const ORG_K = { lungs: 1.2 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 function buildOn(id) {
+  if (MOBILE) touchOrgan(id);
   if (organs[id]) return organs[id];
   const { layers, h } = buildOrgan(id), s = ORG_H * (ORG_K[id] || 1) / h, x = 0, z = ORG_Z;
   const hs = layers.map((l, i) => H.popup(l.pts, l.paint, { x: x + l.dx * s, z: z + l.dz * s, yaw: l.yaw || 0, scale: s, order: 1 + i * 0.01, level: true, res: 0.8 }));
   let x0 = 1e9, x1 = -1e9; for (const l of layers) for (const [px] of l.pts) { x0 = Math.min(x0, px + l.dx); x1 = Math.max(x1, px + l.dx); }
   return (organs[id] = { hs, top: h * s, x, z, half: Math.max(-x0, x1) * s });
 }
+// телефон: все 70 органов с штуками — это ~86 Мпикс текстур, iPhone закрывает вкладку. Держим только последние KEEP
+const KEEP = MOBILE ? 3 : 1e9, usedOrg = [], SHARED_TX = new Set([H.paper.map, H.paper.normalMap]);
+function touchOrgan(id) { const i = usedOrg.indexOf(id); if (i >= 0) usedOrg.splice(i, 1); usedOrg.push(id); trimOrgans(); }
+const propKeys = (id) => Object.keys(props).filter((k) => k.slice(0, k.lastIndexOf(':')) === id);
+const restH = (h) => h.p <= 0.03 && !h.open && !h.pending;
+function dropHinge(h) {
+  if (h.group.parent) h.group.parent.remove(h.group); const i = H.hinges.indexOf(h); if (i >= 0) H.hinges.splice(i, 1);
+  h.group.traverse((o) => { if (o.geometry) o.geometry.dispose();
+    for (const m of [].concat(o.material || [])) { for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'alphaMap', 'bumpMap']) { const t = m[k];
+      if (t && !SHARED_TX.has(t)) { t.dispose(); if (t.image && t.image.getContext) t.image.width = t.image.height = 0; } } m.dispose(); } });
+}
+function trimOrgans() {
+  for (let j = 0; usedOrg.length > KEEP && j < usedOrg.length;) { const id = usedOrg[j], pk = propKeys(id);
+    if (id === curOrgan || !organs[id] || !organs[id].hs.every(restH) || !pk.every((k) => restH(props[k].h))) { j++; continue; }
+    for (const k of pk) { if (curProp === k) curProp = null; dropHinge(props[k].h); delete props[k]; }
+    for (const h of organs[id].hs) dropHinge(h); delete organs[id]; usedOrg.splice(j, 1); }
+}
+if (MOBILE) setInterval(() => { try { trimOrgans(); } catch (e) { console.warn('trim', e); } }, 2500);
 const props = {};
 function propOn(id, i) {
   const key = id + ':' + i; if (props[key]) return props[key];
@@ -489,7 +508,7 @@ function setOrgan(id) { wake(3);
   curOrgan = id;
 }
 function setFact(id, i, noCam) { wake(2.6);
-  if (curProp && curProp !== id + ':' + i) H.fold(props[curProp].h, false);
+  if (curProp && curProp !== id + ':' + i && props[curProp]) H.fold(props[curProp].h, false);
   curProp = null;
   if (!id || i < 0) return;
   const o = buildOn(id), p = propOn(id, i); curProp = id + ':' + i;
@@ -631,7 +650,8 @@ async function prebuild(onProgress) {
   const jobs = [];
   jobs.push(() => { showSpread('toc'); pageCanvas('floor', 'toc'); });
   for (const c of CHAPTERS) { jobs.push(() => pageCanvas('floor', 'c:' + c.id)); jobs.push(() => pageCanvas('wall', 'c:' + c.id)); }
-  for (const id of Object.keys(ORG)) { jobs.push(() => artImg(id)); jobs.push(() => buildOn(id)); jobs.push(() => factLayout(id)); FACTS[id].forEach((_, i) => jobs.push(() => propOn(id, i))); }
+  const warm = Object.keys(ORG).find((id) => ready(id));
+  for (const id of Object.keys(ORG)) { jobs.push(() => artImg(id)); jobs.push(() => factLayout(id)); if (MOBILE && id !== warm) continue; jobs.push(() => buildOn(id)); FACTS[id].forEach((_, i) => jobs.push(() => propOn(id, i))); }
   jobs.push(() => { for (let i = 0; i < 4; i++) sheet(i); });
   let t = performance.now();
   for (let n = 0; n < jobs.length; n++) { jobs[n](); if (performance.now() - t > 40) { onProgress(n + 1, jobs.length); await new Promise((r) => setTimeout(r, 0)); t = performance.now(); } }
