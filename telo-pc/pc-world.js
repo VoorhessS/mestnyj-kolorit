@@ -35,7 +35,12 @@ if (Q.has('fps')) {   // ?fps: счётчик кадров для проверк
   setInterval(() => { const n = performance.now(), f = H.frames || 0; fps = (f - f0) / ((n - t0) / 1000); f0 = f; t0 = n;
     el.textContent = `кадров/с ${H.paused ? 'пауза' : fps.toFixed(0)}\nкачество ${H.renderer.getPixelRatio().toFixed(2)}\nпереход ${lastTrans ? (lastTrans / 1000).toFixed(1) + ' с' : '—'}\n${navigator.userAgent.match(/iPhone OS [\d_]+|Android [\d.]+/)?.[0] || ''} ${devicePixelRatio}x`; }, 500);
 }
-const LOW_PR = 1.0;
+// 2.27.5: в движении больше не грубеем до 1.0 (друг: «размытие при движении — ощущение плохого качества»).
+// Кадр в движении такой же чёткий; только если телефон не тянет (меньше 22 кадров/с полторы секунды подряд), берём 1.5
+let lowPR = 2, mvF = 0, mvT = 0, slowN = 0;
+setInterval(() => { const n = performance.now(), f = H.frames || 0, moving = MOBILE && !H.paused && n <= activeUntil;
+  if (moving && mvT) { const fps = (f - mvF) / ((n - mvT) / 1000); if (fps < 22) { if (++slowN >= 3 && lowPR > 1.5) lowPR = 1.5; } else slowN = Math.max(0, slowN - 1); }
+  mvF = f; mvT = moving ? n : 0; }, 500);
 const wake = (sec = 3) => { activeUntil = Math.max(activeUntil, performance.now() + sec * 1000); };
 // поворот телефона: размер кадра у движка обновляется не сразу, поэтому камеру пересчитываем с задержкой (и ещё раз, когда iOS доиграет поворот)
 let reframeT = [];
@@ -554,8 +559,8 @@ function sync() {
   const active = want && performance.now() <= activeUntil;
   if (MOBILE) {
     // пока камера едет, кадр рисуется грубее (плавность); на страницах с текстом — нет: там это видно как мыло
-    const lo = active && !keepSharp;
-    if (lo && sharp) { sharp = false; H.setPixelRatio(LOW_PR); }
+    const lo = active && !keepSharp && lowPR < 2;
+    if (lo && sharp) { sharp = false; H.setPixelRatio(lowPR); }
     else if (want && !lo && !sharp) { sharp = true; H.setPixelRatio(2); finalUntil = performance.now() + 120; }
     if (want && !active && transT0) { lastTrans = performance.now() - transT0; transT0 = 0; }
   }
