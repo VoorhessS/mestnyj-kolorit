@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JavaScript с нуля</title>
+<style>
+  :root { --bg: #fdf6e3; --ink: #2b2d42; --acc: #ffd23f; --red: #c1121f; --green: #2a9d8f; --code: #1e1f29; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 14px 14px 60px; }
+  h1 { font-size: 24px; margin: 4px 0 4px; }
+  h2 { font-size: 21px; margin: 6px 0 10px; }
+  h3 { font-size: 18px; margin: 22px 0 6px; }
+  .sub { color: #666; margin: 0 0 14px; font-size: 15px; }
+  .list a { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 12px 14px; margin: 10px 0; }
+  .list .n { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--acc); display: grid; place-items: center; font-weight: 800; }
+  .list .t { flex: 1; font-weight: 700; }
+  .list .d { font-weight: 400; font-size: 14px; color: #666; }
+  .list .p { flex: none; font-size: 14px; font-weight: 700; color: var(--green); }
+  .back { display: inline-block; margin: 0 0 8px; color: var(--ink); font-weight: 700; text-decoration: none; }
+  p { margin: 8px 0; }
+  code { background: #eee6cf; padding: 1px 5px; border-radius: 5px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; }
+  .box { background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 10px 12px; margin: 12px 0; }
+  .task { border-color: #e0b700; }
+  .task.done { border-color: var(--green); }
+  .task h4 { margin: 0 0 6px; font-size: 16px; }
+  .task.done h4::after { content: ' ✓'; color: var(--green); }
+  .keys { display: flex; gap: 4px; overflow-x: auto; margin: 8px 0 4px; padding-bottom: 2px; }
+  .keys button { flex: none; min-width: 36px; height: 36px; border: 0; border-radius: 8px; background: #3a3c4e; color: #fff; font: 600 17px ui-monospace, Menlo, Consolas, monospace; }
+  textarea { display: block; width: 100%; border: 0; border-radius: 10px; padding: 10px; font: 15px/1.5 ui-monospace, Menlo, Consolas, monospace; background: var(--code); color: #f8f8f2; tab-size: 2; white-space: pre; overflow-x: auto; resize: vertical; }
+  .btns { display: flex; gap: 6px; margin: 8px 0 0; flex-wrap: wrap; }
+  .btns button { flex: 1; min-width: 90px; border: 0; border-radius: 10px; padding: 10px 8px; font: 700 15px system-ui, sans-serif; }
+  .b-run { background: var(--acc); color: var(--ink); }
+  .b-check { background: var(--green); color: #fff; }
+  .b-hint, .b-sol, .b-reset { background: #e9e4d4; color: var(--ink); }
+  .out { margin: 8px 0 0; background: #111218; color: #e6e6e6; border-radius: 10px; padding: 8px 10px; font: 14px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; display: none; }
+  .out .lbl { color: #8a8fa8; font-size: 12px; }
+  .msg { margin: 8px 0 0; border-radius: 10px; padding: 8px 10px; white-space: pre-wrap; display: none; font-size: 15px; }
+  .msg.bad { background: #fde2e2; color: var(--red); }
+  .msg.good { background: #d8f3ec; color: #1b6b61; font-weight: 700; }
+  .msg.info { background: #fff6cc; color: #6b5800; }
+  .next { display: block; text-align: center; margin: 22px 0 0; padding: 14px; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 800; text-decoration: none; }
+  .tip { background: #fff6cc; border-left: 5px solid var(--acc); padding: 8px 12px; border-radius: 8px; margin: 10px 0; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// ---------- уроки ----------
+// блоки: строка = HTML-абзац, {code} = пример с кнопкой ▶, {tip} = заметка
+// задачи: check: { out: [...] } | { runs: [{ pre, out }] } | { tests: [[выражение, ожидание]] }, must: [[regex, сообщение]]
+const L = [
+{
+  title: 'Первая программа', d: 'console.log, числа, текст, комментарии',
+  body: [
+    'Программа — это список команд для компьютера. Он выполняет их по очереди, сверху вниз, строчку за строчкой.',
+    'Самая первая команда — <code>console.log(...)</code>. Она выводит на экран то, что в скобках. Нажми ▶ под примером:',
+    { code: `console.log('Привет, батя!')
+console.log(2 + 2)` },
+    'Текст пишется в кавычках: <code>\'так\'</code>. Числа — без кавычек, с ними можно считать: <code>+ - * /</code> (звёздочка — умножить, косая черта — разделить).',
+    { code: `console.log(10 * 3)
+console.log(100 / 4)
+console.log('10 * 3')   // в кавычках это просто текст, не пример` },
+    { tip: 'Всё после <code>//</code> — комментарий. Компьютер его пропускает, он пишется для людей. В примере выше комментарий объясняет строчку.' },
+    'В примерах можно менять код и снова жать ▶. Сломать ничего нельзя, кнопка «↺» вернёт как было.',
+  ],
+  tasks: [
+    { q: 'Выведи текст <code>Бабкин баттл</code>.', code: '', hint: "Текст — в кавычках внутри console.log( ). Например: console.log('Привет')", sol: "console.log('Бабкин баттл')", check: { out: ['Бабкин баттл'] } },
+    { q: 'Посчитай, сколько будет 17 умножить на 23. Пусть считает компьютер: напиши пример, а не готовый ответ.', code: '', hint: 'Умножение — звёздочка: 17 * 23. Без кавычек, иначе это будет текст.', sol: 'console.log(17 * 23)', check: { out: ['391'] }, must: [['\\*', 'Нужно умножение через звёздочку *, а не готовое число.']] },
+    { q: 'Выведи три строчки: <code>Раз</code>, <code>Два</code>, <code>Три!</code> — каждую отдельной командой.', code: '', hint: 'Три команды console.log, каждая на своей строке.', sol: "console.log('Раз')\nconsole.log('Два')\nconsole.log('Три!')", check: { out: ['Раз', 'Два', 'Три!'] } },
+  ],
+},
+{
+  title: 'Переменные', d: 'let, const, меняем значения',
+  body: [
+    'Переменная — это коробка с наклейкой. На наклейке имя, внутри значение. Создаётся словом <code>let</code>:',
+    { code: `let рыба = 0
+console.log(рыба)
+рыба = рыба + 1     // взяли то, что было, прибавили 1, положили обратно
+рыба = рыба + 1
+console.log(рыба)` },
+    'Знак <code>=</code> в программировании значит не «равно», а «положи в коробку». <code>рыба = рыба + 1</code> — «новое значение рыбы = старое + 1».',
+    'Если значение менять не собираешься, пиши <code>const</code> (от слова constant — постоянный). Попробуешь поменять — будет ошибка:',
+    { code: `const имя = 'Батя'
+let пиво = 6
+console.log(имя, 'купил', пиво, 'пива')
+пиво = пиво - 2
+console.log('Осталось:', пиво)` },
+    { tip: 'Имена можно писать и по-русски, но программисты почти всегда пишут по-английски: <code>let fish = 0</code>. В примерах я пишу по-русски, чтобы было понятнее.' },
+    'Текст склеивается плюсом: <code>\'Привет, \' + имя</code>. Пробелы внутри кавычек тоже считаются.',
+  ],
+  tasks: [
+    { q: 'Создай переменную <code>возраст</code> со значением 45 и выведи её.', code: '', hint: "Сначала let возраст = 45, на следующей строке console.log(возраст) — без кавычек, иначе выведется само слово.", sol: 'let возраст = 45\nconsole.log(возраст)', check: { out: ['45'] }, must: [['(let|const)\\s+возраст', 'Нужна переменная: let возраст = 45']] },
+    { q: 'У бати 6 бутылок. Две он выпил. Уменьши переменную <code>пиво</code> на 2 и выведи её.', code: 'let пиво = 6\n// твой код ниже\n', hint: 'пиво = пиво - 2, потом console.log(пиво).', sol: 'let пиво = 6\nпиво = пиво - 2\nconsole.log(пиво)', check: { out: ['4'] }, must: [['пиво\\s*(=\\s*пиво\\s*-|-=|--)', 'Нужно поменять саму переменную: пиво = пиво - 2']] },
+    { q: 'Выведи <code>Привет, Вася!</code>, используя переменную <code>имя</code>. Поменяешь имя на «Петя» — должно выводить «Привет, Петя!».', code: "let имя = 'Вася'\n", hint: "Склей три куска: 'Привет, ' + имя + '!'", sol: "let имя = 'Вася'\nconsole.log('Привет, ' + имя + '!')", check: { out: ['Привет, Вася!'] }, must: [['\\+\\s*имя|\\$\\{\\s*имя', 'Нужно подставить переменную имя, а не написать «Вася» руками.']] },
+  ],
+},
+{
+  title: 'Числа и строки', d: "'5' + 5, длина, шаблоны `${}`",
+  body: [
+    'У каждого значения есть тип. Главные: <b>число</b> (<code>5</code>, <code>3.14</code>) и <b>строка</b>, то есть текст (<code>\'5\'</code>, <code>\'батя\'</code>). Узнать тип: <code>typeof</code>.',
+    { code: `console.log(typeof 5)
+console.log(typeof '5')
+console.log(2 + 2)
+console.log('2' + '2')   // строки склеиваются!
+console.log('5' + 5)     // строка + число = строка` },
+    'Ловушка новичков: числа из текстового поля приходят строками. Превратить строку в число — <code>Number(\'5\')</code>.',
+    'У строк есть свои команды, они пишутся через точку:',
+    { code: `let слово = 'выбивалка'
+console.log(слово.length)         // сколько букв
+console.log(слово.toUpperCase())  // ЗАГЛАВНЫМИ
+console.log(слово[0])             // первая буква (счёт с нуля!)` },
+    'Склеивать плюсами неудобно. Есть шаблонные строки в обратных кавычках <code>`</code> (на телефоне — в ряду кнопок над кодом). Внутри пишешь <code>${переменная}</code>:',
+    { code: `let рыбы = 3
+let кто = 'Батя'
+console.log(\`\${кто} поймал \${рыбы} рыбы\`)
+console.log(\`А если удвоить — \${рыбы * 2}\`)` },
+  ],
+  tasks: [
+    { q: 'Код выводит <code>55</code>, а нужно <code>10</code>. Исправь: пусть складываются числа.', code: "let a = '5'\nlet b = 5\nconsole.log(a + b)\n", hint: "Либо убери кавычки у '5', либо преврати в число: Number(a) + b", sol: "let a = '5'\nlet b = 5\nconsole.log(Number(a) + b)", check: { out: ['10'] } },
+    { q: 'Сколько букв в слове <code>параллелепипед</code>? Пусть посчитает компьютер через <code>.length</code>.', code: "let слово = 'параллелепипед'\n", hint: 'console.log(слово.length)', sol: "let слово = 'параллелепипед'\nconsole.log(слово.length)", check: { out: ['14'] }, must: [['\\.length', 'Используй .length']] },
+    { q: 'С помощью шаблонной строки (обратные кавычки и <code>${}</code>) выведи <code>Батя поймал 3 рыбы и 1 панаму</code>.', code: 'let рыбы = 3\nlet панамы = 1\n', hint: 'console.log(`Батя поймал ${рыбы} рыбы и ${панамы} панаму`). Обратная кавычка ` — в ряду кнопок.', sol: 'let рыбы = 3\nlet панамы = 1\nconsole.log(`Батя поймал ${рыбы} рыбы и ${панамы} панаму`)', check: { out: ['Батя поймал 3 рыбы и 1 панаму'] }, must: [['`', 'Нужна шаблонная строка в обратных кавычках `'], ['\\$\\{\\s*рыбы', 'Подставь переменную: ${рыбы}']] },
+  ],
+},
+{
+  title: 'Условия: if', d: 'если… иначе…, сравнения',
+  body: [
+    'Программа умеет выбирать. <code>if</code> значит «если»: если условие в скобках верно — выполнится код в фигурных скобках <code>{ }</code>. <code>else</code> — «иначе».',
+    { code: `let шаги = true   // true — правда, false — ложь
+if (шаги) {
+  console.log('Бежать!')
+} else {
+  console.log('Стучим дальше')
+}` },
+    'Поменяй <code>true</code> на <code>false</code> и запусти ещё раз.',
+    'Сравнения: <code>&gt;</code> больше, <code>&lt;</code> меньше, <code>&gt;=</code> больше или равно, <code>===</code> равно (три знака!), <code>!==</code> не равно.',
+    { code: `let часы = 23
+if (часы < 6) {
+  console.log('Спи')
+} else if (часы < 22) {
+  console.log('День')
+} else {
+  console.log('Пора спать')
+}` },
+    '<code>else if</code> — «а иначе, если…». Проверки идут сверху вниз, срабатывает первая подходящая.',
+    { tip: 'Почему <code>===</code>, а не <code>=</code>? Один знак <code>=</code> кладёт значение в переменную. Три <code>===</code> сравнивают. Это самая частая ошибка новичков.' },
+    'Условия можно соединять: <code>&amp;&amp;</code> — «и», <code>||</code> — «или». <code>if (пиво &gt; 0 &amp;&amp; рыба &gt; 0)</code> — есть и пиво, и рыба.',
+  ],
+  tasks: [
+    { q: 'Переменную <code>шаги</code> задаёт проверка: то true, то false. Если <code>шаги</code> — правда, выведи <code>Бежать!</code>, иначе <code>Стучать</code>.', code: '// переменная шаги уже есть, создавать её не нужно\n', hint: "if (шаги) { console.log('Бежать!') } else { console.log('Стучать') }", sol: "if (шаги) {\n  console.log('Бежать!')\n} else {\n  console.log('Стучать')\n}", check: { runs: [{ pre: 'const шаги = true', out: ['Бежать!'] }, { pre: 'const шаги = false', out: ['Стучать'] }] }, given: 'шаги' },
+    { q: 'Переменная <code>часы</code> — от 0 до 23, её задаёт проверка. Если меньше 12 — выведи <code>Доброе утро</code>, иначе <code>Добрый день</code>.', code: '// переменная часы уже есть\n', hint: 'if (часы < 12) { ... } else { ... }', sol: "if (часы < 12) {\n  console.log('Доброе утро')\n} else {\n  console.log('Добрый день')\n}", check: { runs: [{ pre: 'const часы = 9', out: ['Доброе утро'] }, { pre: 'const часы = 12', out: ['Добрый день'] }, { pre: 'const часы = 18', out: ['Добрый день'] }, { pre: 'const часы = 0', out: ['Доброе утро'] }] }, given: 'часы' },
+    { q: 'По переменной <code>возраст</code> выведи, кто это: меньше 18 — <code>Малой</code>, от 18 до 59 — <code>Батя</code>, 60 и больше — <code>Бабка</code>.', code: '// переменная возраст уже есть\n', hint: 'Три ветки: if (возраст < 18) … else if (возраст < 60) … else …', sol: "if (возраст < 18) {\n  console.log('Малой')\n} else if (возраст < 60) {\n  console.log('Батя')\n} else {\n  console.log('Бабка')\n}", check: { runs: [10, 17, 18, 45, 59, 60, 85].map((v) => ({ pre: `const возраст = ${v}`, out: [v < 18 ? 'Малой' : v < 60 ? 'Батя' : 'Бабка'] })) }, given: 'возраст' },
+  ],
+},
+{
+  title: 'Циклы', d: 'for, while — повторяем много раз',
+  body: [
+    'Нужно 100 раз постучать? Не писать же 100 строчек. Цикл повторяет код сам:',
+    { code: `for (let i = 1; i <= 5; i++) {
+  console.log('Тук!', i)
+}` },
+    'Разбор по частям: <code>let i = 1</code> — счётчик начинается с 1. <code>i &lt;= 5</code> — крутим, пока i не больше 5. <code>i++</code> — после каждого круга прибавить 1 (это короткая запись <code>i = i + 1</code>).',
+    'Счётчик используют внутри цикла, например чтобы считать сумму:',
+    { code: `let сумма = 0
+for (let i = 1; i <= 4; i++) {
+  сумма = сумма + i
+}
+console.log(сумма)   // 1 + 2 + 3 + 4` },
+    '<code>while</code> — «пока»: крутится, пока условие верно. Удобно, когда заранее неизвестно, сколько будет кругов:',
+    { code: `let пиво = 6
+while (пиво > 0) {
+  console.log('Буль! Осталось', пиво - 1)
+  пиво = пиво - 1
+}
+console.log('Пиво кончилось 😢')` },
+    { tip: 'Если условие никогда не станет ложным, цикл будет крутиться вечно. Песочница остановит его через пару секунд и скажет об этом. Попробуй убрать строчку <code>пиво = пиво - 1</code>.' },
+  ],
+  tasks: [
+    { q: 'Выведи числа от 1 до 10, каждое на своей строке. Используй цикл.', code: '', hint: 'for (let i = 1; i <= 10; i++) { console.log(i) }', sol: 'for (let i = 1; i <= 10; i++) {\n  console.log(i)\n}', check: { out: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'] }, must: [['\\b(for|while)\\b', 'Нужен цикл for или while']] },
+    { q: 'Малой стучит: выведи <code>Тук!</code> три раза циклом, а после цикла один раз <code>Бежим!</code>.', code: '', hint: "Цикл на 3 круга с console.log('Тук!'), а console.log('Бежим!') — после закрывающей скобки цикла.", sol: "for (let i = 0; i < 3; i++) {\n  console.log('Тук!')\n}\nconsole.log('Бежим!')", check: { out: ['Тук!', 'Тук!', 'Тук!', 'Бежим!'] }, must: [['\\b(for|while)\\b', 'Нужен цикл']] },
+    { q: 'Посчитай сумму всех чисел от 1 до 100 и выведи её. По легенде математик Гаусс в детстве решил это за минуту, а у тебя есть цикл.', code: '', hint: 'Как в примере с суммой, только до 100. Вывести сумму — после цикла.', sol: 'let сумма = 0\nfor (let i = 1; i <= 100; i++) {\n  сумма = сумма + i\n}\nconsole.log(сумма)', check: { out: ['5050'] }, must: [['\\b(for|while)\\b', 'Нужен цикл, а не готовое число']] },
+  ],
+},
+{
+  title: 'Функции', d: 'свои команды, return',
+  body: [
+    'Функция — своя команда. Описываешь один раз, а пользуешься сколько угодно. В уроке про голову бати мы так сделали команду <code>круг</code>.',
+    { code: `function поздороваться(имя) {
+  console.log('Здорово, ' + имя + '!')
+}
+поздороваться('Батя')
+поздороваться('Бабка')` },
+    '<code>имя</code> в скобках — <b>параметр</b>, пустое место. При вызове туда подставляется то, что передали: сначала \'Батя\', потом \'Бабка\'.',
+    'Функция может <b>вернуть</b> результат словом <code>return</code>. Тогда её можно использовать как значение: положить в переменную, вывести, посчитать дальше.',
+    { code: `function площадь(ширина, высота) {
+  return ширина * высота
+}
+let комната = площадь(4, 5)
+console.log(комната)
+console.log(площадь(2, 3) + площадь(1, 1))` },
+    { tip: '<code>console.log</code> только показывает на экране, а <code>return</code> отдаёт значение программе. Функции в задачах ниже должны делать <code>return</code>: проверка вызывает их сама и смотрит, что вернулось.' },
+  ],
+  tasks: [
+    { q: 'Напиши функцию <code>удвоить(x)</code>, которая возвращает число, умноженное на 2.', code: 'function удвоить(x) {\n  \n}\n', hint: 'Внутри одна строчка: return x * 2', sol: 'function удвоить(x) {\n  return x * 2\n}', check: { tests: [['удвоить(2)', 4], ['удвоить(10)', 20], ['удвоить(-3)', -6], ['удвоить(0)', 0]] } },
+    { q: 'Напиши функцию <code>привет(имя)</code>, которая возвращает строку вида <code>Привет, Вася!</code>.', code: '', hint: "function привет(имя) { return 'Привет, ' + имя + '!' }", sol: "function привет(имя) {\n  return 'Привет, ' + имя + '!'\n}", check: { tests: [["привет('Вася')", 'Привет, Вася!'], ["привет('Бабка')", 'Привет, Бабка!']] } },
+    { q: 'Напиши функцию <code>кто(возраст)</code>, которая возвращает <code>Малой</code>, <code>Батя</code> или <code>Бабка</code> (границы те же, что в уроке про условия: 18 и 60).', code: 'function кто(возраст) {\n  \n}\n', hint: "Внутри if / else if / else, в каждой ветке return 'Малой' и т.д.", sol: "function кто(возраст) {\n  if (возраст < 18) {\n    return 'Малой'\n  } else if (возраст < 60) {\n    return 'Батя'\n  }\n  return 'Бабка'\n}", check: { tests: [10, 17, 18, 45, 59, 60, 85].map((v) => [`кто(${v})`, v < 18 ? 'Малой' : v < 60 ? 'Батя' : 'Бабка']) } },
+  ],
+},
+];
+
+// ---------- запуск кода в отдельном потоке (бесконечный цикл не повесит страницу) ----------
+const WORKER = `
+const fmt = (v) => typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' || v === undefined || v === null ? String(v)
+  : typeof v === 'function' ? 'функция ' + (v.name || '') : (() => { try { return JSON.stringify(v) } catch (e) { return String(v) } })();
+onmessage = (e) => {
+  const { code, pre, tests } = e.data; const logs = []; let mark = -1;
+  const out = (...a) => logs.push(a.map(fmt).join(' '));
+  const console = { log: out, info: out, warn: out, error: out };
+  const head = (pre ? pre + '\\n' : '');
+  const tail = tests && tests.length ? '\\n;__mark();return [' + tests.map((t) => '(() => { try { return { ok: true, v: (' + t + ') } } catch (e) { return { ok: false, e: String(e && e.message || e) } } })()').join(',') + ']' : '';
+  let res = null, err = null;
+  try { res = new Function('console', '__mark', head + code + tail)(console, () => { mark = logs.length }); }
+  catch (x) {
+    const st = String(x && x.stack || '').match(/<anonymous>:(\\d+):\\d+/);
+    let line = st ? +st[1] - 2 : (x && (x.line || x.lineNumber)) || 0;
+    if (pre && line) line -= pre.split('\\n').length;
+    err = { m: String(x && x.message || x), line };
+  }
+  postMessage({ logs: mark >= 0 ? logs.slice(0, mark) : logs, res: res && res.map((r) => r.ok ? { ok: true, v: r.v, s: fmt(r.v), t: typeof r.v } : r), err });
+};`;
+const wurl = URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' }));
+function exec(code, pre = '', tests = []) {
+  return new Promise((resolve) => {
+    const w = new Worker(wurl); const tm = setTimeout(() => { w.terminate(); resolve({ timeout: true, logs: [] }); }, 2000);
+    w.onmessage = (e) => { clearTimeout(tm); w.terminate(); resolve(e.data); };
+    w.onerror = (e) => { clearTimeout(tm); w.terminate(); e.preventDefault(); resolve({ logs: [], err: { m: e.message || 'ошибка', line: 0 } }); };
+    w.postMessage({ code, pre, tests });
+  });
+}
+function explain(err, code) {
+  const m = err.m; let ru = 'Что-то пошло не так.', w;
+  if ((w = m.match(/^(\S+) is not defined$/)) || (w = m.match(/Can't find variable: (\S+)/))) ru = `Не знаю слова «${w[1]}». Проверь, нет ли опечатки (большие и маленькие буквы различаются) и создана ли такая переменная.`;
+  else if (/is not a function/.test(m)) ru = 'Вызвана команда, которой нет. Проверь, как она пишется: console.log, а не console.Log.';
+  else if (/Assignment to constant|Attempted to assign to readonly/i.test(m)) ru = 'Нельзя менять const. Если значение будет меняться — пиши let.';
+  else if (/has already been declared|Cannot declare a let variable twice|Cannot declare a const variable twice/i.test(m)) ru = 'Переменная с таким именем уже создана. Второй раз let не нужен — просто пиши имя = значение.';
+  else if (/Unexpected end|missing \}|expected '\}'|Unexpected EOF/i.test(m)) ru = 'Не хватает закрывающей скобки «}» или «)». У каждой открывающей должна быть пара.';
+  else if (/Unterminated|unterminated|Invalid or unexpected|Unexpected '?\W'?|Unexpected token|SyntaxError|Unexpected identifier|Unexpected string|Unexpected number|Unexpected keyword/i.test(m)) ru = 'Ошибка в написании: проверь скобки, кавычки, запятые. У каждой кавычки должна быть пара.';
+  const n = code.split('\n').length;
+  return '⚠ ' + ru + (err.line > 0 && err.line <= n ? `\nСтрока ${err.line}.` : '') + `\n(${m})`;
+}
+const fixQuotes = (s) => s.replace(/[‘’‚′]/g, "'").replace(/[“”„″]/g, '"');
+
+// ---------- прогресс ----------
+const DONE = new Set(JSON.parse(localStorage.getItem('js-done') || '[]'));
+const saveDone = () => localStorage.setItem('js-done', JSON.stringify([...DONE]));
+
+// ---------- редактор ----------
+const KEYS = ['(', ')', '{', '}', "'", '`', '=', '+', '-', '*', '<', '>', '[', ']', ';', '$', '!', '&', '|', '"', '/', '%', '⇥'];
+function editor(parent, value, key) {
+  const keys = document.createElement('div'); keys.className = 'keys';
+  const ta = document.createElement('textarea'); ta.spellcheck = false; ta.setAttribute('autocapitalize', 'off'); ta.setAttribute('autocorrect', 'off'); ta.setAttribute('autocomplete', 'off');
+  ta.value = (key && localStorage.getItem(key)) ?? value;
+  const fit = () => { ta.rows = Math.max(3, ta.value.split('\n').length + 1); };
+  ta.addEventListener('input', () => { const p = ta.selectionStart, v = fixQuotes(ta.value); if (v !== ta.value) { ta.value = v; ta.setSelectionRange(p, p); } fit(); if (key) localStorage.setItem(key, ta.value); });
+  ta.addEventListener('keydown', (e) => { if (e.key === 'Tab') { e.preventDefault(); ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end'); } });
+  for (const k of KEYS) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = k;
+    b.addEventListener('pointerdown', (e) => e.preventDefault());
+    b.addEventListener('click', () => { ta.focus(); ta.setRangeText(k === '⇥' ? '  ' : k, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); });
+    keys.appendChild(b);
+  }
+  fit(); parent.append(keys, ta);
+  return { ta, set: (v) => { ta.value = v; ta.dispatchEvent(new Event('input')); } };
+}
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function show(box, logs, extra) {
+  box.style.display = 'block';
+  box.innerHTML = '<div class="lbl">Вывод:</div>';
+  const t = document.createElement('div'); t.textContent = logs.length ? logs.join('\n') : '(ничего не выведено)'; box.appendChild(t);
+  if (extra) box.appendChild(extra);
+}
+function say(msg, kind, text) { msg.className = 'msg ' + kind; msg.textContent = text; msg.style.display = 'block'; }
+
+// ---------- примеры ----------
+function example(parent, code, key) {
+  const box = el('div', 'box'); parent.appendChild(box);
+  const ed = editor(box, code, key);
+  const btns = el('div', 'btns'), run = el('button', 'b-run', '▶ Запустить'), rs = el('button', 'b-reset', '↺');
+  rs.style.flex = '0 0 54px'; btns.append(run, rs); box.appendChild(btns);
+  const out = el('div', 'out'), msg = el('div', 'msg'); box.append(msg, out);
+  run.onclick = async () => {
+    msg.style.display = 'none'; const r = await exec(ed.ta.value);
+    if (r.timeout) { say(msg, 'bad', '⏳ Код работает слишком долго. Похоже на бесконечный цикл: проверь, что условие цикла когда-нибудь станет ложным.'); out.style.display = 'none'; return; }
+    show(out, r.logs); if (r.err) say(msg, 'bad', explain(r.err, ed.ta.value));
+  };
+  rs.onclick = () => { ed.set(code); out.style.display = 'none'; msg.style.display = 'none'; };
+}
+
+// ---------- задачи ----------
+function task(parent, li, ti, t) {
+  const id = `${li}-${ti}`, box = el('div', 'box task' + (DONE.has(id) ? ' done' : '')); parent.appendChild(box);
+  box.appendChild(el('h4', '', `Задача ${ti + 1}`)); box.appendChild(el('p', '', t.q));
+  const ed = editor(box, t.code, 'js-code-' + id);
+  const btns = el('div', 'btns'), run = el('button', 'b-run', '▶'), chk = el('button', 'b-check', '✓ Проверить'), hint = el('button', 'b-hint', '💡'), sol = el('button', 'b-sol', 'Ответ');
+  run.style.flex = '0 0 54px'; hint.style.flex = '0 0 54px'; sol.style.flex = '0 0 80px'; sol.style.display = 'none';
+  btns.append(run, chk, hint, sol); box.appendChild(btns);
+  const msg = el('div', 'msg'), out = el('div', 'out'); box.append(msg, out);
+  let fails = 0;
+  const pre0 = t.check.runs ? t.check.runs[0].pre : '';
+  run.onclick = async () => {
+    msg.style.display = 'none'; const r = await exec(ed.ta.value, pre0);
+    if (r.timeout) { say(msg, 'bad', '⏳ Код работает слишком долго — похоже на бесконечный цикл.'); return; }
+    show(out, r.logs); if (r.err) say(msg, 'bad', explain(r.err, ed.ta.value)); else if (pre0) say(msg, 'info', `Запущено с ${pre0.replace('const ', '')}. Проверка попробует и другие значения.`);
+  };
+  hint.onclick = () => say(msg, 'info', '💡 ' + t.hint);
+  sol.onclick = () => { if (confirm('Показать решение? Сначала лучше попробовать ещё раз 🙂')) { ed.set(t.sol); say(msg, 'info', 'Вот решение. Разберись, почему оно работает, и нажми «Проверить».'); } };
+  chk.onclick = async () => {
+    const code = ed.ta.value; out.style.display = 'none';
+    const fail = (text) => { fails++; if (fails >= 2) sol.style.display = ''; say(msg, 'bad', text); };
+    for (const [re, why] of t.must || []) if (!new RegExp(re).test(code)) return fail('Почти! ' + why);
+    if (t.given && new RegExp(`(let|const|var)\\s+${t.given}\\b`).test(code)) return fail(`Переменную ${t.given} создавать не нужно: её задаёт проверка. Убери строчку с let/const ${t.given}.`);
+    const c = t.check;
+    if (c.out || c.runs) {
+      const runs = c.out ? [{ pre: '', out: c.out }] : c.runs;
+      for (const rn of runs) {
+        const r = await exec(code, rn.pre);
+        if (r.timeout) return fail('⏳ Код работает слишком долго — похоже на бесконечный цикл.');
+        if (r.err) { show(out, r.logs); return fail(explain(r.err, code)); }
+        const got = r.logs.map((s) => s.trim()), want = rn.out;
+        if (got.join('\n') !== want.join('\n')) {
+          show(out, r.logs);
+          return fail((rn.pre ? `Когда ${rn.pre.replace('const ', '')}:\n` : '') + `Нужно вывести:\n${want.join('\n')}\n\nА получилось:\n${got.join('\n') || '(ничего)'}` + (got.length === want.length && got.some((g, i) => g.toLowerCase() === want[i].toLowerCase()) ? '\n\nПроверь большие и маленькие буквы и знаки препинания.' : ''));
+        }
+      }
+    }
+    if (c.tests) {
+      const r = await exec(code, '', c.tests.map((x) => x[0]));
+      if (r.timeout) return fail('⏳ Код работает слишком долго — похоже на бесконечный цикл.');
+      if (r.err) return fail(explain(r.err, code));
+      for (let i = 0; i < c.tests.length; i++) {
+        const [expr, want] = c.tests[i], g = r.res[i];
+        if (!g.ok) return fail(/not defined|Can't find variable/.test(g.e) ? `Не нашёл функцию: проверь, что она называется ровно ${expr.split('(')[0]}.` : `${expr} → ошибка: ${g.e}`);
+        if (g.v !== want) return fail(`${expr} должно вернуть ${JSON.stringify(want)}, а вернуло ${g.t === 'undefined' ? 'undefined (ничего — забыт return?)' : JSON.stringify(g.v)}`);
+      }
+    }
+    say(msg, 'good', ['✓ Верно! Отлично 🔥', '✓ Верно! Батя гордится 👍', '✓ Есть! Так держать 💪'][ti % 3]);
+    DONE.add(id); saveDone(); box.classList.add('done');
+  };
+}
+
+// ---------- страницы ----------
+const app = document.getElementById('app');
+function home() {
+  app.innerHTML = '';
+  app.appendChild(el('h1', '', '🟨 JavaScript с нуля'));
+  app.appendChild(el('p', 'sub', 'Читаешь, запускаешь примеры, решаешь задачи. Задачи проверяются сами. Прогресс сохраняется в телефоне.'));
+  const list = el('div', 'list'); app.appendChild(list);
+  L.forEach((l, i) => {
+    const n = l.tasks.filter((_, k) => DONE.has(`${i}-${k}`)).length;
+    const a = el('a', '', `<span class="n">${i + 1}</span><span class="t">${l.title}<br><span class="d">${l.d}</span></span><span class="p">${n ? n + '/' + l.tasks.length + (n === l.tasks.length ? ' ✓' : '') : ''}</span>`);
+    a.href = '#' + (i + 1); list.appendChild(a);
+  });
+  app.appendChild(el('p', 'sub', 'Дальше будут массивы, объекты и кнопки на странице. А потом соберём свою мини-игру.'));
+  app.appendChild(el('p', 'sub', '🎨 Рисовать кодом — в <a href="../">песочнице с холстом</a>.'));
+}
+function lesson(i) {
+  const l = L[i]; app.innerHTML = '';
+  const back = el('a', 'back', '← Все уроки'); back.href = '#'; app.appendChild(back);
+  app.appendChild(el('h2', '', `Урок ${i + 1}. ${l.title}`));
+  l.body.forEach((b, k) => {
+    if (typeof b === 'string') app.appendChild(el('p', '', b));
+    else if (b.tip) app.appendChild(el('div', 'tip', b.tip));
+    else example(app, b.code, `js-ex-${i}-${k}`);
+  });
+  app.appendChild(el('h3', '', '🎯 Задачи'));
+  l.tasks.forEach((t, k) => task(app, i, k, t));
+  if (i + 1 < L.length) { const nx = el('a', 'next', `Дальше: урок ${i + 2}. ${L[i + 1].title} →`); nx.href = '#' + (i + 2); app.appendChild(nx); }
+  else { const nx = el('a', 'next', '← К списку уроков'); nx.href = '#'; app.appendChild(nx); }
+  window.scrollTo(0, 0);
+}
+function route() { const n = parseInt(location.hash.slice(1), 10); if (n >= 1 && n <= L.length) lesson(n - 1); else home(); }
+addEventListener('hashchange', route); route();
+</script>
+</body>
+</html>
