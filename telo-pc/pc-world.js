@@ -377,7 +377,7 @@ function placeRibbons(upto) {      // главы 0..upto — уже перели
 placeRibbons(-1);
 
 // ---------- перелистывание: листы на шарнире-корешке, справа налево ----------
-const FLIP_DUR = 0.44, FLIP_GAP = 0.07, sheets = [];   // 2.27.3: листаем на треть быстрее (просьба друга)
+const FLIP_DUR = 0.8, FLIP_GAP = 0.12, sheets = [];   // 2.27.4: друг попросил листать медленнее (было 0.62)
 function sheet(i) {
   if (sheets[i]) return sheets[i];
   const piv = new THREE.Group(); piv.position.set(0, PAGE_Y + 0.02, 0); piv.visible = false; book.add(piv);
@@ -408,7 +408,7 @@ function turnTo(k, onEnd) {
   const kk = k, ch = spreadChap(k);
   flip = { list, end: clock + (n - 1) * FLIP_GAP + FLIP_DUR, onEnd: () => { showSpread(kk); placeRibbons(ch); onEnd && onEnd(); } };
   if (!fwd) placeRibbons(ch);
-  swish(0.45, 0.25, 850 + n * 90); wake(FLIP_DUR + n * FLIP_GAP + 1);
+  swish(0.45, 0.25, 1500 + n * 150); wake(FLIP_DUR + n * FLIP_GAP + 1);
 }
 H.onStep(() => {
   if (!flip) return; wake(0.4);   // на медленном экране лист не должен застыть посреди перелистывания
@@ -419,16 +419,22 @@ H.onStep(() => {
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
 const ORG_K = { lungs: 1.2 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
+function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
+function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
+  const hh = H.popup(l.pts, l.paint, { x: l.dx * s, z: ORG_Z + l.dz * s, yaw: l.yaw || 0, scale: s, order: 1 + i * 0.01, level: true, res: 0.8 });
+  hh.group.visible = false; st.hs.push(hh); }
+function dropPend(id) { const st = orgPend[id]; if (!st) return; delete orgPend[id]; for (const h of st.hs) dropHinge(h); }
 function buildOn(id) {
   if (MOBILE) touchOrgan(id);
   if (organs[id]) return organs[id];
-  const { layers, h } = buildOrgan(id), s = ORG_H * (ORG_K[id] || 1) / h, x = 0, z = ORG_Z;
-  const hs = layers.map((l, i) => H.popup(l.pts, l.paint, { x: x + l.dx * s, z: z + l.dz * s, yaw: l.yaw || 0, scale: s, order: 1 + i * 0.01, level: true, res: 0.8 }));
-  let x0 = 1e9, x1 = -1e9; for (const l of layers) for (const [px] of l.pts) { x0 = Math.min(x0, px + l.dx); x1 = Math.max(x1, px + l.dx); }
-  return (organs[id] = { hs, top: h * s, x, z, half: Math.max(-x0, x1) * s });
+  const st = orgPend[id] || orgStart(id); delete orgPend[id];
+  while (st.hs.length < st.layers.length) orgLayer(st);
+  let x0 = 1e9, x1 = -1e9; for (const l of st.layers) for (const [px] of l.pts) { x0 = Math.min(x0, px + l.dx); x1 = Math.max(x1, px + l.dx); }
+  return (organs[id] = { hs: st.hs, top: st.h * st.s, x: 0, z: ORG_Z, half: Math.max(-x0, x1) * st.s });
 }
 // телефон: все 70 органов с штуками — это ~86 Мпикс текстур, iPhone закрывает вкладку. Держим только последние KEEP
-const KEEP = MOBILE ? 3 : 1e9, usedOrg = [], SHARED_TX = new Set([H.paper.map, H.paper.normalMap]);
+const KEEP = MOBILE ? 5 : 1e9, usedOrg = [], SHARED_TX = new Set([H.paper.map, H.paper.normalMap]);
 function touchOrgan(id) { const i = usedOrg.indexOf(id); if (i >= 0) usedOrg.splice(i, 1); usedOrg.push(id); trimOrgans(); }
 const propKeys = (id) => Object.keys(props).filter((k) => k.slice(0, k.lastIndexOf(':')) === id);
 const restH = (h) => h.p <= 0.03 && !h.open && !h.pending;
@@ -563,15 +569,15 @@ function sync() {
     if (prev && showing.floor && showing.floor !== 'toc') turnTo('toc', close); else close(); }
   else if (s === 'open') { setOrgan(null); showSpread('toc'); placeRibbons(-1); book3.target = WALL_A; openT = clock; shot('toc', 2.0); }
   else if (s === 'toc') { book3.target = WALL_A; const go2 = () => turnTo('toc');
-    if (curOrgan) { setOrgan(null); setTimeout(go2, 260); } else go2();
+    if (curOrgan) { setOrgan(null); setTimeout(go2, 380); } else go2();
     if (prev !== 'open') shot('toc', 0.8); }
   else if (s === 'body') { book3.target = WALL_A; const k = 'c:' + chap.id, go2 = () => turnTo(k);
-    if (curOrgan) { setOrgan(null); setTimeout(go2, 260); } else go2();
+    if (curOrgan) { setOrgan(null); setTimeout(go2, 380); } else go2();
     shot('chap', 0.85); warmChapter(chap); }
   else if (s === 'page') { book3.target = WALL_A; const id = cur;
     if (curOrgan && curOrgan !== id) setOrgan(null);
     turnTo('p:' + id, () => { if (scene === 'page' && cur === id) setOrgan(id); });
-    const pv = pageView = { t0: clock, over: false, zoom: null }; shot(organShot(id), 1.15, 0.15);
+    const pv = pageView = { t0: clock, over: false, zoom: null }; shot(organShot(id), 1.5, 0.15);
     setTimeout(() => { if (scene === 'page' && pageView === pv && !pv.zoom && !pv.over) { pv.over = true; shot(spreadShot(), 1.6); } }, 3200);   // мир на паузе — onStep не тикает, поэтому таймер
     if (!hintShown) { hintShown = true; setTimeout(() => scene === 'page' && toast3(ln('Тапни факт — подвину и прочитаю', 'Tap a fact to zoom in and hear it')), 3400); } }
 }
@@ -579,9 +585,14 @@ H.onStep(() => { if (scene === 'open' && clock - openT > 1.7) go('toc'); });
 let pageView = { t0: 0, over: false, zoom: null }, hintShown = false;
 let warmQ = [], warmT = 0;
 function warmChapter(ch) {
-  warmQ = ch.pages.filter((id) => ready(id)).slice(0, 3).flatMap((id) => [['floor', 'p:' + id], ['wall', 'p:' + id]]);
+  const rd = ch.pages.filter((id) => ready(id)), orgW = MOBILE ? rd.slice(0, KEEP - 1) : [];
+  for (const id of Object.keys(orgPend)) if (!orgW.includes(id)) dropPend(id);
+  warmQ = rd.slice(0, 3).flatMap((id) => [['floor', 'p:' + id], ['wall', 'p:' + id]]).concat(orgW.map((id) => ['org', id]));
   clearTimeout(warmT); const step = () => { if (!warmQ.length) return; if (flip || (cam.t0 + cam.dur > clock && !H.paused)) { warmT = setTimeout(step, 250); return; }
-    const [kind, k] = warmQ.shift(); pageCanvas(kind, k); warmT = setTimeout(step, 90); };
+    const [kind, k] = warmQ.shift();
+    if (kind === 'org') { if (!organs[k]) { const st = orgPend[k] || orgStart(k); if (st.hs.length < st.layers.length) { orgLayer(st); warmQ.unshift(['org', k]); } else buildOn(k); } }
+    else pageCanvas(kind, k);
+    warmT = setTimeout(step, 90); };
   warmT = setTimeout(step, 900);
 }
 // в 3D список фактов и название внизу не нужны: они напечатаны на развороте
