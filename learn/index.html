@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Песочница: рисуем кодом</title>
+<style>
+  :root { --bg: #fdf6e3; --ink: #2b2d42; --acc: #ffd23f; --red: #d62828; --green: #2a9d8f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  header { padding: 12px 14px 6px; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .tabs button { flex: none; border: 2px solid var(--ink); background: #fff; border-radius: 999px; padding: 6px 12px; font: 600 14px system-ui, sans-serif; color: var(--ink); }
+  .tabs button.on { background: var(--ink); color: #fff; }
+  main { padding: 0 14px 40px; max-width: 720px; margin: 0 auto; }
+  .stage { padding: 8px 0; }
+  canvas { display: block; width: min(100%, 420px, 55vh); aspect-ratio: 1; margin: 0 auto; background: #fff; border: 3px solid var(--ink); border-radius: 14px; touch-action: manipulation; }
+  .coords { text-align: center; font: 13px ui-monospace, Menlo, Consolas, monospace; color: #666; min-height: 18px; }
+  .bar { display: flex; gap: 8px; margin: 8px 0; }
+  .bar button { flex: 1; border: 0; border-radius: 12px; padding: 12px; font: 700 16px system-ui, sans-serif; }
+  .run { background: var(--acc); color: var(--ink); }
+  .reset { background: #e9e4d4; color: var(--ink); }
+  textarea { width: 100%; min-height: 320px; border: 2px solid var(--ink); border-radius: 12px; padding: 10px; font: 15px/1.5 ui-monospace, Menlo, Consolas, monospace; background: #1e1f29; color: #f8f8f2; tab-size: 2; white-space: pre; overflow-x: auto; }
+  .err { display: none; background: #fde2e2; border: 2px solid var(--red); color: var(--red); border-radius: 12px; padding: 10px; margin: 8px 0; white-space: pre-wrap; }
+  .ok { display: none; color: var(--green); font-weight: 700; margin: 6px 0; }
+  details { background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 8px 12px; margin: 8px 0; }
+  summary { font-weight: 700; cursor: pointer; }
+  .lesson p { margin: 8px 0; }
+  .lesson code { background: #eee6cf; padding: 1px 5px; border-radius: 5px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; }
+  .lesson ol { padding-left: 22px; margin: 6px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎨 Рисуем кодом</h1>
+  <div class="tabs" id="tabs"></div>
+</header>
+<main>
+  <div class="stage">
+    <canvas id="cv"></canvas>
+    <div class="coords" id="coords">Нажми на холст — покажу координаты x, y</div>
+  </div>
+  <details class="lesson" id="lesson" open><summary id="ltitle"></summary><div id="ltext"></div></details>
+  <div class="bar"><button class="run" id="run">▶ Запустить</button><button class="reset" id="reset">↺ Как было</button></div>
+  <div class="err" id="err"></div>
+  <div class="ok" id="ok">✓ Готово</div>
+  <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+</main>
+<script>
+const W = 400, H = 400;
+const LESSONS = [
+{
+  id: 'shapes', tab: '1. Фигуры', title: 'Урок 1. Холст и фигуры',
+  text: `<p>Холст — 400 на 400 точек. <code>x</code> считается слева направо, <code>y</code> — сверху вниз. Левый верхний угол — (0, 0), центр — (200, 200).</p>
+<p><code>c</code> — это «кисть». Каждая строчка — команда для неё:</p>
+<p><code>c.fillStyle = 'red'</code> — взять краску.<br><code>c.fillRect(x, y, ширина, высота)</code> — залить прямоугольник.<br><code>c.beginPath()</code> → <code>c.arc(x, y, радиус, 0, 7)</code> → <code>c.fill()</code> — круг.</p>
+<p>Текст после <code>//</code> — комментарий. Компьютер его не читает, он для людей.</p>
+<p><b>Задания</b> (меняй код и жми ▶):</p>
+<ol><li>Перекрась солнце в оранжевый (<code>'orange'</code>).</li><li>Сделай солнце больше: радиус 70.</li><li>Перенеси солнце в левый угол.</li><li>Нарисуй второй дом рядом.</li></ol>`,
+  code: `// небо
+c.fillStyle = 'skyblue'
+c.fillRect(0, 0, 400, 400)
+
+// трава
+c.fillStyle = 'green'
+c.fillRect(0, 300, 400, 100)
+
+// солнце: круг с центром (320, 80), радиус 45
+c.fillStyle = 'gold'
+c.beginPath()
+c.arc(320, 80, 45, 0, 7)
+c.fill()
+
+// дом
+c.fillStyle = 'peru'
+c.fillRect(80, 200, 140, 100)
+
+// окно
+c.fillStyle = 'lightyellow'
+c.fillRect(130, 230, 40, 40)
+`,
+},
+{
+  id: 'dad', tab: '2. Голова бати', title: 'Урок 2. Рисуем батю',
+  text: `<p>Чтобы не писать по три строчки на каждый круг, делаем свою команду — <b>функцию</b>. Пишем один раз:</p>
+<p><code>function круг(x, y, r, цвет) { ... }</code></p>
+<p>Дальше просто <code>круг(200, 200, 100, 'peachpuff')</code>. В скобках — что подставить в x, y, r и цвет.</p>
+<p>Порядок важен: что нарисовано позже, лежит сверху. Поэтому сначала голова, потом глаза, потом зрачки.</p>
+<p><code>c.ellipse(x, y, ширина, высота, 0, 0, 7)</code> — овал (усы, нос).</p>
+<p><b>Задания:</b></p>
+<ol><li>Сделай нос красным — батя замёрз.</li><li>Сдвинь зрачки влево: батя косится.</li><li>Найди строчку «брови» и подними их выше — батя удивился.</li><li>Добавь бате кепку: прямоугольник над головой.</li></ol>`,
+  code: `function круг(x, y, r, цвет) {
+  c.fillStyle = цвет
+  c.beginPath()
+  c.arc(x, y, r, 0, 7)
+  c.fill()
+}
+function овал(x, y, w, h, цвет) {
+  c.fillStyle = цвет
+  c.beginPath()
+  c.ellipse(x, y, w, h, 0, 0, 7)
+  c.fill()
+}
+
+// фон
+c.fillStyle = '#9ec5e8'
+c.fillRect(0, 0, 400, 400)
+
+// уши и голова
+круг(90, 210, 28, '#f1b48a')
+круг(310, 210, 28, '#f1b48a')
+круг(200, 200, 115, '#f6c39c')
+
+// глаза: белок, потом зрачок
+круг(160, 180, 24, 'white')
+круг(240, 180, 24, 'white')
+круг(164, 184, 11, '#2b2d42')
+круг(236, 184, 11, '#2b2d42')
+
+// брови: толстые линии
+c.strokeStyle = '#2b2d42'
+c.lineWidth = 9
+c.lineCap = 'round'
+c.beginPath()
+c.moveTo(135, 145); c.lineTo(185, 152)
+c.moveTo(265, 145); c.lineTo(215, 152)
+c.stroke()
+
+// нос и усы
+овал(200, 222, 20, 26, '#e89a74')
+овал(170, 255, 42, 16, '#5a3a22')
+овал(230, 255, 42, 16, '#5a3a22')
+
+// рот: дуга
+c.lineWidth = 6
+c.beginPath()
+c.arc(200, 280, 26, 0.2, 2.9)
+c.stroke()
+`,
+},
+{
+  id: 'anim', tab: '3. Оживляем', title: 'Урок 3. Мультик = картинка 30 раз в секунду',
+  text: `<p>Если в коде есть функция <code>draw(t)</code>, песочница вызывает её много раз в секунду. <code>t</code> — сколько секунд прошло. Всё, что зависит от <code>t</code>, двигается.</p>
+<p><code>Math.sin(t)</code> плавно качается от −1 до 1 и обратно. Умножаешь на 50 — качается на 50 точек. Так у нас в мультике дышат персонажи и качается поплавок.</p>
+<p><code>t % 3</code> — остаток от деления на 3: считает 0…3 и начинает заново. Так сделано моргание.</p>
+<p><b>Задания:</b></p>
+<ol><li>Сделай, чтобы мяч прыгал быстрее: <code>t * 6</code> вместо <code>t * 3</code>.</li><li>Пусть прыгает выше: 150 вместо 100.</li><li>Пусть батя моргает каждую секунду.</li><li>Пусть солнце едет по небу слева направо.</li></ol>`,
+  code: `function круг(x, y, r, цвет) {
+  c.fillStyle = цвет
+  c.beginPath()
+  c.arc(x, y, r, 0, 7)
+  c.fill()
+}
+
+function draw(t) {
+  // фон рисуем каждый кадр заново
+  c.fillStyle = '#9ec5e8'
+  c.fillRect(0, 0, 400, 400)
+  c.fillStyle = '#6a994e'
+  c.fillRect(0, 330, 400, 70)
+
+  // мяч: высота прыжка зависит от времени
+  const прыжок = Math.abs(Math.sin(t * 3)) * 100
+  круг(300, 310 - прыжок, 20, 'tomato')
+
+  // батя
+  круг(120, 230, 70, '#f6c39c')
+  const моргает = t % 3 < 0.15
+  if (моргает) {
+    c.fillStyle = '#2b2d42'
+    c.fillRect(85, 210, 30, 5)
+    c.fillRect(125, 210, 30, 5)
+  } else {
+    круг(100, 212, 13, 'white')
+    круг(140, 212, 13, 'white')
+    // зрачки следят за мячом
+    круг(104, 214 - прыжок / 25, 6, '#2b2d42')
+    круг(144, 214 - прыжок / 25, 6, '#2b2d42')
+  }
+}
+`,
+},
+{
+  id: 'free', tab: '4. Сам', title: 'Свободный холст',
+  text: `<p>Пустой лист. Рисуй что хочешь: можно скопировать куски из прошлых уроков. Код сохраняется в телефоне сам, даже если закроешь страницу.</p>
+<p>Застрял — скопируй код и пришли мне в Telegram, разберём.</p>`,
+  code: `// твой рисунок
+c.fillStyle = 'white'
+c.fillRect(0, 0, 400, 400)
+`,
+},
+];
+
+const $ = (id) => document.getElementById(id);
+const cv = $('cv'), c = cv.getContext('2d');
+const dpr = Math.min(3, window.devicePixelRatio || 1);
+cv.width = W * dpr; cv.height = H * dpr;
+let cur = 0, raf = 0;
+
+const key = (i) => 'learn-code-' + LESSONS[i].id;
+function load(i) {
+  cur = i; cancelAnimationFrame(raf);
+  document.querySelectorAll('.tabs button').forEach((b, k) => b.classList.toggle('on', k === i));
+  $('ltitle').textContent = LESSONS[i].title; $('ltext').innerHTML = LESSONS[i].text;
+  $('code').value = localStorage.getItem(key(i)) ?? LESSONS[i].code;
+  localStorage.setItem('learn-tab', i);
+  run();
+}
+function clear() { c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); c.lineWidth = 1; c.globalAlpha = 1; }
+
+function explain(e) {
+  const m = String(e && e.message || e);
+  let line = e && e.line;
+  const st = String(e && e.stack || '').match(/<anonymous>:(\d+):\d+/);
+  if (!line && st) line = +st[1] - 2;
+  let ru = 'Что-то пошло не так.';
+  let w;
+  if ((w = m.match(/^(?:Can't find variable: |)(\S+) is not defined$/)) || (w = m.match(/Can't find variable: (\S+)/))) ru = `Не знаю слова «${w[1]}». Проверь, нет ли опечатки: большие и маленькие буквы тоже важны.`;
+  else if (/is not a function/.test(m)) ru = 'Вызвана команда, которой нет. Проверь, как она пишется (например, fillRect, а не fillrect).';
+  else if (/Unexpected end|missing \}|expected '\}'|Unexpected EOF/i.test(m)) ru = 'Не хватает закрывающей скобки «}» или «)».';
+  else if (/Unexpected token|SyntaxError|Unexpected identifier|Unexpected string|Invalid or unexpected/i.test(m)) ru = 'Ошибка в написании: проверь скобки, кавычки и запятые.';
+  else if (/Unterminated string|unterminated/i.test(m)) ru = 'Не закрыта кавычка: у каждой \' должна быть пара.';
+  return '⚠ ' + ru + (line > 0 ? `\nСтрока ${line}.` : '') + `\n(${m})`;
+}
+function showErr(e) { $('err').textContent = explain(e); $('err').style.display = 'block'; $('ok').style.display = 'none'; cancelAnimationFrame(raf); }
+
+function run(scroll) {
+  cancelAnimationFrame(raf); $('err').style.display = 'none';
+  const src = $('code').value;
+  localStorage.setItem(key(cur), src);
+  clear();
+  let draw;
+  try {
+    const f = new Function('c', 'W', 'H', src + '\n;return typeof draw === "function" ? draw : null');
+    draw = f(c, W, H);
+  } catch (e) { showErr(e); return; }
+  if (scroll) cv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('ok').style.display = 'block'; setTimeout(() => ($('ok').style.display = 'none'), 1200);
+  if (draw) {
+    const t0 = performance.now();
+    const loop = (now) => { clear(); try { draw((now - t0) / 1000); } catch (e) { showErr(e); return; } raf = requestAnimationFrame(loop); };
+    raf = requestAnimationFrame(loop);
+  }
+}
+
+LESSONS.forEach((l, i) => { const b = document.createElement('button'); b.textContent = l.tab; b.onclick = () => load(i); $('tabs').appendChild(b); });
+$('run').onclick = () => run(true);
+$('reset').onclick = () => { if (confirm('Вернуть код урока как был? Твои изменения пропадут.')) { localStorage.removeItem(key(cur)); load(cur); } };
+$('code').addEventListener('keydown', (e) => { if (e.key === 'Tab') { e.preventDefault(); const t = e.target, s = t.selectionStart; t.setRangeText('  ', s, t.selectionEnd, 'end'); } });
+cv.addEventListener('pointerdown', (e) => {
+  const r = cv.getBoundingClientRect(); const x = Math.round((e.clientX - r.left) / r.width * W), y = Math.round((e.clientY - r.top) / r.height * H);
+  $('coords').textContent = `x = ${x}, y = ${y}`;
+});
+load(Math.min(LESSONS.length - 1, +(localStorage.getItem('learn-tab') || 0)));
+</script>
+</body>
+</html>
