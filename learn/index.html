@@ -4,11 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Песочница: рисуем кодом</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#fdf6e3">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Учим код">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 <style>
   :root { --bg: #fdf6e3; --ink: #2b2d42; --acc: #ffd23f; --red: #d62828; --green: #2a9d8f; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-  header { padding: 12px 14px 6px; }
+  header { padding: calc(12px + env(safe-area-inset-top)) 14px 6px; }
   h1 { font-size: 20px; margin: 0 0 8px; }
   .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
   .tabs button { flex: none; border: 2px solid var(--ink); background: #fff; border-radius: 999px; padding: 6px 12px; font: 600 14px system-ui, sans-serif; color: var(--ink); }
@@ -254,6 +262,8 @@ cv.addEventListener('pointerdown', (e) => {
   $('coords').textContent = `x = ${x}, y = ${y}`;
 });
 load(Math.min(LESSONS.length - 1, +(localStorage.getItem('learn-tab') || 0)));
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' });
 </script>
 </body>
 </html>

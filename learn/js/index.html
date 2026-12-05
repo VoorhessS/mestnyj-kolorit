@@ -4,11 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>JavaScript с нуля</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#fdf6e3">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Учим код">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" href="../icon-192.png">
 <style>
   :root { --bg: #fdf6e3; --ink: #2b2d42; --acc: #ffd23f; --red: #c1121f; --green: #2a9d8f; --code: #1e1f29; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-  main { max-width: 720px; margin: 0 auto; padding: 14px 14px 60px; }
+  main { max-width: 720px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top)) 14px calc(60px + env(safe-area-inset-bottom)); }
   h1 { font-size: 24px; margin: 4px 0 4px; }
   h2 { font-size: 21px; margin: 6px 0 10px; }
   h3 { font-size: 18px; margin: 22px 0 6px; }
@@ -355,6 +363,12 @@ function home() {
   app.innerHTML = '';
   app.appendChild(el('h1', '', '🟨 JavaScript с нуля'));
   app.appendChild(el('p', 'sub', 'Читаешь, запускаешь примеры, решаешь задачи. Задачи проверяются сами. Прогресс сохраняется в телефоне.'));
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (!standalone) {
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    app.appendChild(el('div', 'tip', ios ? '📲 <b>Сделай приложением:</b> внизу Safari нажми «Поделиться» (квадрат со стрелкой) → «На экран «Домой»» → «Добавить». На экране появится значок, курс будет открываться на весь экран.'
+      : '📲 <b>Сделай приложением:</b> меню браузера (⋮) → «Добавить на главный экран» или «Установить приложение».'));
+  }
   const list = el('div', 'list'); app.appendChild(list);
   L.forEach((l, i) => {
     const n = l.tasks.filter((_, k) => DONE.has(`${i}-${k}`)).length;
@@ -381,6 +395,8 @@ function lesson(i) {
 }
 function route() { const n = parseInt(location.hash.slice(1), 10); if (n >= 1 && n <= L.length) lesson(n - 1); else home(); }
 addEventListener('hashchange', route); route();
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../sw.js', { scope: '../' });
 </script>
 </body>
 </html>
