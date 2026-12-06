@@ -1,0 +1,16 @@
+{
+  "id": "./draw",
+  "name": "Рисуем кодом — песочница",
+  "short_name": "Рисуем кодом",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fdf6e3",
+  "theme_color": "#fdf6e3",
+  "lang": "ru",
+  "icons": [
+    { "src": "draw-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "draw-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "draw-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

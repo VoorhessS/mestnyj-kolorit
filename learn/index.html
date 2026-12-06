@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Песочница: рисуем кодом</title>
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="draw.webmanifest">
 <meta name="theme-color" content="#fdf6e3">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Учим код">
+<meta name="apple-mobile-web-app-title" content="Рисуем кодом">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="draw-180.png">
+<link rel="icon" href="draw-192.png">
 <style>
   :root { --bg: #fdf6e3; --ink: #2b2d42; --acc: #ffd23f; --red: #d62828; --green: #2a9d8f; }
   * { box-sizing: border-box; }
@@ -37,12 +37,14 @@
   .lesson p { margin: 8px 0; }
   .lesson code { background: #eee6cf; padding: 1px 5px; border-radius: 5px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; }
   .lesson ol { padding-left: 22px; margin: 6px 0; }
+  .tip { display: none; background: #fff6cc; border-left: 5px solid var(--acc); padding: 8px 12px; border-radius: 8px; margin: 0 0 8px; font-size: 14px; }
 </style>
 </head>
 <body>
 <header>
   <h1>🎨 Рисуем кодом</h1>
   <p style="margin:0 0 8px;font-size:15px"><a href="js/" style="color:var(--ink);font-weight:700">🟨 Курс JavaScript с нуля →</a></p>
+  <div class="tip" id="tip"></div>
   <div class="tabs" id="tabs"></div>
 </header>
 <main>
@@ -263,6 +265,12 @@ cv.addEventListener('pointerdown', (e) => {
 });
 load(Math.min(LESSONS.length - 1, +(localStorage.getItem('learn-tab') || 0)));
 
+if (!(matchMedia('(display-mode: standalone)').matches || navigator.standalone)) {
+  const tip = $('tip'); tip.style.display = 'block';
+  tip.innerHTML = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    ? '📲 <b>Сделай приложением:</b> «Поделиться» (квадрат со стрелкой) → «На экран «Домой»» → «Добавить».'
+    : '📲 <b>Сделай приложением:</b> меню браузера (⋮) → «Добавить на главный экран».';
+}
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' });
 </script>
 </body>
