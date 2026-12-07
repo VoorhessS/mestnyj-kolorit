@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Пианино-радуга</title>
-<meta name="description" content="Детское пианино: цветные полоски показывают, какую клавишу нажать. Без рекламы и подписки.">
+<meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#1c1740">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -37,6 +37,13 @@ h2 { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
 footer { margin-top: 30px; color: var(--soft); font-size: 13px; line-height: 1.5; }
 footer a { color: inherit; }
 
+#gate { max-width: 360px; margin: 0 auto; padding: 18vh 20px 20px; display: grid; gap: 12px; }
+#gate label { font-weight: 700; }
+#gate input { font: 700 24px Rubik, sans-serif; padding: 14px 16px; border-radius: 16px; border: 3px solid var(--line); background: var(--panel); color: var(--ink); width: 100%; -webkit-user-select: text; user-select: text; }
+#gate input:focus { outline: 0; border-color: var(--sun); }
+#gate button { background: var(--sun); color: #1c1740; font-weight: 800; font-size: 20px; min-height: 58px; border-radius: 16px; }
+#gate p { margin: 0; color: var(--soft); min-height: 1.5em; }
+
 #play { position: fixed; inset: 0; background: var(--night); }
 #cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
 #bar { position: absolute; left: 0; right: 0; top: 0; padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left)); display: flex; gap: 8px; align-items: center; pointer-events: none; }
@@ -56,7 +63,14 @@ footer a { color: inherit; }
 </style>
 </head>
 <body>
-<main id="home">
+<form id="gate" hidden>
+  <h1>Пианино-радуга</h1>
+  <label for="code">Секретный код</label>
+  <input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40">
+  <button>Открыть</button>
+  <p id="gateMsg" role="status"></p>
+</form>
+<main id="home" hidden>
   <h1>Пианино-радуга</h1>
   <button id="free" aria-label="Играть просто так"><span>Играть просто так</span></button>
   <h2>Выучить песенку</h2>
@@ -81,7 +95,7 @@ footer a { color: inherit; }
     <div class="row"><button id="again">Ещё раз</button><button id="next" class="main">Дальше</button></div>
   </div>
 </section>
-<script src="songs.js"></script>
-<script src="app.js"></script>
+<script src="songs.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

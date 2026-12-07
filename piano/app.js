@@ -38,7 +38,7 @@ let best = {}; try { best = JSON.parse(localStorage.getItem('piano-stars') || '{
 const starsHtml = (n) => '<em>' + '★'.repeat(n) + '</em>' + '★'.repeat(3 - n);
 
 /* ---------- главный экран ---------- */
-for (const s of SONGS) Object.assign(s, parseSong(s));
+let SONGS = [];
 function home() {
   const f = $('free'); if (!f.querySelector('i')) for (let i = 0; i < 14; i++) {
     const w = 100 / 14, k = document.createElement('i'); k.style.cssText = `left:${i * w}%;width:${w}%;background:linear-gradient(#fff 45%, ${COL[[0, 2, 4, 5, 7, 9, 11][i % 7]]})`; f.prepend(k);
@@ -189,6 +189,15 @@ function draw(now, dt) {
 }
 function frame(now) { if (!running) return; const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; step(dt); draw(now, dt); requestAnimationFrame(frame); }
 
-if (history.state === 'play') history.replaceState(null, '');
-home();
+/* ---------- секретный код ---------- */
+async function unlock(code) {
+  const box = await fetch('songs.enc.json').then((r) => { if (!r.ok) throw new Error('net'); return r.json(); }).catch(() => { throw new Error('net'); });
+  SONGS = (await openSongs(box, code)).map((s) => Object.assign(s, parseSong(s)));
+  try { localStorage.setItem('piano-code', code); } catch {}
+  $('gate').hidden = true; $('home').hidden = false; home();
+}
+$('gate').onsubmit = (e) => { e.preventDefault(); const c = $('code').value.trim().toLowerCase(); if (!c) return; $('gateMsg').textContent = 'Открываю…'; unlock(c).catch((x) => { $('gateMsg').textContent = x.message === 'net' ? 'Нет интернета. Подключись и попробуй ещё раз.' : 'Код не подошёл. Проверь буквы и цифры.'; }); };
+let code = decodeURIComponent(location.hash.slice(1)).trim().toLowerCase(); try { code = code || localStorage.getItem('piano-code') || ''; } catch {}
+history.replaceState(null, '', location.pathname);
+if (code) unlock(code).catch((x) => { $('gate').hidden = false; $('gateMsg').textContent = x.message === 'net' ? 'Нет интернета. Подключись и открой ещё раз.' : 'Код не подошёл. Введи его ещё раз.'; }); else $('gate').hidden = false;
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
