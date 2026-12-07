@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Пианино-радуга</title>
+<meta name="description" content="Детское пианино: цветные полоски показывают, какую клавишу нажать. Без рекламы и подписки.">
+<meta name="theme-color" content="#1c1740">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+@font-face { font-family: Rubik; src: url(rubik-cyr.woff2) format('woff2'); font-weight: 300 900; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; font-display: swap; }
+@font-face { font-family: Rubik; src: url(rubik-lat.woff2) format('woff2'); font-weight: 300 900; font-display: swap; }
+:root { --night: #1c1740; --panel: #2b2460; --line: #463c8c; --ink: #fff8ea; --soft: #c3b9f0; --sun: #ffd23f; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--night); color: var(--ink); font-family: Rubik, system-ui, sans-serif; -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 4px solid var(--sun); outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+#home { max-width: 1080px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 16px 40px; }
+h1 { font-size: clamp(30px, 7vw, 52px); font-weight: 800; line-height: 1; margin: 8px 0 18px; letter-spacing: -.02em; }
+#free { display: block; width: 100%; padding: 0; border-radius: 22px; overflow: hidden; background: #fff; position: relative; height: clamp(120px, 24vw, 170px); box-shadow: 0 6px 0 #0f0b28; }
+#free i { position: absolute; top: 0; bottom: 0; border-right: 2px solid #d8d2ea; }
+#free b { position: absolute; top: 0; height: 52%; background: #1c1740; border-radius: 0 0 7px 7px; }
+#free span { position: absolute; left: 50%; transform: translateX(-50%); bottom: 14px; white-space: nowrap; background: #fff; padding: 6px 18px 8px; border-radius: 99px; color: #1c1740; font-weight: 800; font-size: clamp(20px, 5vw, 28px); }
+#free:active, .song:active { transform: translateY(3px); }
+h2 { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
+#songs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.song { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 4px 12px; text-align: left; background: var(--panel); border-radius: 20px; padding: 12px 14px; box-shadow: 0 5px 0 #0f0b28; }
+.song .pic { font-size: 42px; line-height: 1; text-align: center; grid-row: span 2; }
+.song .nm { font-weight: 700; font-size: 18px; line-height: 1.15; }
+.song .st { font-size: 17px; letter-spacing: 1px; white-space: nowrap; color: var(--line); }
+.song .st em { color: var(--sun); font-style: normal; }
+.song canvas { grid-column: 2 / 4; width: 100%; height: 30px; display: block; }
+footer { margin-top: 30px; color: var(--soft); font-size: 13px; line-height: 1.5; }
+footer a { color: inherit; }
+
+#play { position: fixed; inset: 0; background: var(--night); }
+#cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+#bar { position: absolute; left: 0; right: 0; top: 0; padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left)); display: flex; gap: 8px; align-items: center; pointer-events: none; }
+#bar button { pointer-events: auto; background: var(--panel); border-radius: 16px; min-height: 50px; min-width: 50px; padding: 0 14px; font-weight: 700; font-size: 16px; box-shadow: 0 3px 0 #0f0b28; }
+#bar .sp { flex: 1; }
+#modes, #oct { display: flex; gap: 8px; }
+#modes button[aria-pressed=true] { background: var(--sun); color: #1c1740; }
+@media (max-height: 430px) { #bar { padding-top: 6px; } #bar button { min-height: 44px; } #modes button span { display: none; } }
+@media (max-width: 460px) { #bar button { padding: 0 11px; font-size: 14px; } }
+#fin { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; background: rgba(20, 15, 50, .82); text-align: center; padding: 16px; }
+#fin .big { font-size: clamp(56px, 15vw, 110px); line-height: 1; color: var(--line); }
+#fin .big em { color: var(--sun); font-style: normal; }
+#fin p { margin: 0; font-size: clamp(26px, 6vw, 42px); font-weight: 800; }
+#fin div.row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+#fin button { background: var(--panel); border-radius: 18px; min-height: 60px; padding: 0 22px; font-weight: 700; font-size: 19px; }
+#fin button.main { background: var(--sun); color: #1c1740; }
+</style>
+</head>
+<body>
+<main id="home">
+  <h1>Пианино-радуга</h1>
+  <button id="free" aria-label="Играть просто так"><span>Играть просто так</span></button>
+  <h2>Выучить песенку</h2>
+  <div id="songs"></div>
+  <footer>Звук рояля: Salamander Grand Piano, Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> (записи укорочены и сжаты).</footer>
+</main>
+<section id="play" hidden>
+  <canvas id="cv"></canvas>
+  <div id="bar">
+    <button id="back" aria-label="К песням">←</button>
+    <span class="sp"></span>
+    <div id="modes">
+      <button data-m="listen" aria-label="Слушать">👂<span> Слушать</span></button>
+      <button data-m="learn" aria-label="Учить">🐢<span> Учить</span></button>
+      <button data-m="tempo" aria-label="Играть">🚀<span> Играть</span></button>
+    </div>
+    <div id="oct"><button data-o="-12" aria-label="Ниже">◀ Ниже</button><button data-o="12" aria-label="Выше">Выше ▶</button></div>
+  </div>
+  <div id="fin" hidden>
+    <div class="big" id="finStars"></div>
+    <p id="finText"></p>
+    <div class="row"><button id="again">Ещё раз</button><button id="next" class="main">Дальше</button></div>
+  </div>
+</section>
+<script src="songs.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
