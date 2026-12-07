@@ -47,6 +47,7 @@ function hush() { for (const o of live) { try { o.src.stop(); } catch {} } live.
 
 /* ---------- состояние ---------- */
 const cv = $('cv'), g = cv.getContext('2d'); let W = 0, H = 0, on = false, view = 'free', last = 0, TRACKS = [], best = store.get('best', {});
+let CHARTS = [], wantChart = null; const songHits = () => cur.chart ? thinChart(cur.chart, diff) : chartFromBeats(cur.beats, diff);
 let cur = null, mode = 'play', notes = [], evs = [], evI = 0, startAt = 0, clock = 0, run = false, speed = store.get('speed', 0.8), diff = store.get('diff', 0.2), autoK = store.get('auto', 0), combo = 0, maxCombo = 0, hits = 0, extra = 0, word = null, songSrc = null, wake = null, loadId = 0;
 const flash = {}, fingers = new Map();
 
@@ -82,7 +83,7 @@ function hit(q) {
 function begin(m) {
   audio(); stop(); mode = m; $('prep').hidden = $('fin').hidden = true; view = 'lanes'; layout(); hits = extra = combo = maxCombo = 0; word = null; const id = ++loadId;
   loaded.then(() => {
-    if (id !== loadId || !cur) return; const c = cur.song ? { hits: chartFromBeats(cur.beats, diff), gtr: [], end: cur.song.duration } : compile(cur.tr), r = rate(), lead = cur.song ? 1.5 : 4 * 60 / cur.tr.bpm / r;
+    if (id !== loadId || !cur) return; const c = cur.song ? { hits: songHits(), gtr: [], end: cur.song.duration } : compile(cur.tr), r = rate(), lead = cur.song ? 1.5 : 4 * 60 / cur.tr.bpm / r;
     notes = c.hits.map((n) => ({ ...n, lane: laneOf(n.p), st: 0, auto: n.p === 'k' && autoK })); cur.end = c.end; startAt = ac.currentTime + 0.15 + lead; evs = [];
     if (!cur.song) for (let i = 4; i > 0; i--) evs.push({ t: -i * 60 / cur.tr.bpm, go: (w) => drum('n', w) });
     for (const n of c.gtr) evs.push({ t: n.t, go: (w) => guitar(n, w, n.d / r) });
@@ -99,7 +100,7 @@ function finish() {
   run = false; const mine = notes.filter((n) => !n.auto);
   if (mode === 'listen') { prep(); return; }
   const pct = Math.max(0, Math.round((hits - Math.min(extra * 0.25, hits * 0.3)) / Math.max(1, mine.length) * 100));
-  if (cur.tr && pct > (best[cur.tr.id] || 0)) { best[cur.tr.id] = pct; store.set('best', best); }
+  const bid = cur.tr?.id || cur.cid; if (bid && pct > (best[bid] || 0)) { best[bid] = pct; store.set('best', best); }
   const errs = notes.filter((n) => n.st === 1 && n.err !== undefined).map((n) => n.err).sort((a, b) => a - b), mid = errs[errs.length >> 1] || 0;
   $('pct').textContent = pct + '%'; $('finText').textContent = pct >= 95 ? 'Бери гитариста и в тур' : pct >= 80 ? 'Мощно!' : pct >= 55 ? 'Качает!' : pct >= 30 ? 'Уже похоже на бит' : 'Сбавь скорость и ещё раз';
   $('finInfo').textContent = `Попал ${hits} из ${mine.length}. Лучшая серия: ${maxCombo}.` + (errs.length > 10 && Math.abs(mid) > 0.03 ? (mid > 0 ? ' Чаще бьёшь чуть поздно.' : ' Чаще бьёшь чуть рано.') : '');
@@ -114,22 +115,30 @@ $('back').onclick = () => { if (view === 'lanes' && cur && $('prep').hidden && !
 $('free').onclick = () => { audio(); view = 'free'; cur = null; $('prep').hidden = $('fin').hidden = true; if (!on) show(); };
 function segs() { for (const [id, v] of [['speed', speed], ['diff', diff], ['auto', autoK]]) for (const b of $(id).children) b.setAttribute('aria-pressed', Number(b.dataset.v) === v); }
 for (const id of ['speed', 'diff', 'auto']) $(id).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const v = Number(b.dataset.v); if (id === 'speed') speed = v; else if (id === 'diff') diff = v; else autoK = v; store.set(id, v); segs(); if (id === 'diff') about(); };
-function about() { $('prepAbout').textContent = cur.tr ? cur.tr.about : cur.busy || `Ударов: ${chartFromBeats(cur.beats, diff).length}. Расставил их на слух по песне, это не точная партия барабанщика.`; }
+function about() { $('prepAbout').textContent = cur.tr ? cur.tr.about : cur.busy || `Ударов: ${songHits().length}. ` + (cur.chart ? 'Готовая партия, снята с барабанов этой песни.' : (cur.want ? 'Это другая запись, готовая партия не подошла. ' : '') + 'Расставил их на слух по песне, это не точная партия барабанщика.'); }
 function prep() { stop(); notes = []; view = 'lanes'; layout(); $('fin').hidden = true; $('prep').hidden = false; $('prepName').textContent = cur.tr ? cur.tr.name : cur.name; $('speed').hidden = !cur.tr; $('diff').hidden = !!cur.tr; $('listen').hidden = !cur.tr; $('go').disabled = !!cur.busy; $('go').style.opacity = cur.busy ? 0.4 : 1; segs(); about(); }
 $('go').onclick = () => begin('play'); $('listen').onclick = () => begin('listen'); $('again').onclick = () => begin(mode); $('toPrep').onclick = prep;
-$('file').onchange = async (e) => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return; audio(); const me = cur = { name: f.name.replace(/\.[^.]+$/, ''), busy: 'Открываю песню…' }; view = 'lanes'; if (!on) show(); prep();
+// файл песни остаётся в памяти браузера на этом телефоне, чтобы не выбирать его каждый раз
+const idb = (fn, wr) => new Promise((ok, no) => { const r = indexedDB.open('drums', 1); r.onupgradeneeded = () => r.result.createObjectStore('songs'); r.onerror = () => no(r.error); r.onsuccess = () => { const t = r.result.transaction('songs', wr ? 'readwrite' : 'readonly'), q = fn(t.objectStore('songs')); t.oncomplete = () => { ok(q.result); r.result.close(); }; t.onerror = t.onabort = () => no(t.error); }; });
+$('file').onclick = (e) => { if (e.isTrusted) wantChart = null; };
+$('file').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) openSong(f, wantChart); wantChart = null; };
+async function openSong(f, want) {
+  audio(); const me = cur = { name: want ? want.name : f.name.replace(/\.[^.]+$/, ''), want, busy: 'Открываю песню…' }; view = 'lanes'; if (!on) show(); prep();
   try {
-    const song = await ac.decodeAudioData(await f.arrayBuffer()); if (cur !== me) return; me.busy = 'Слушаю песню…'; about();
-    me.beats = await findBeats(song, (p) => { if (cur === me) { me.busy = `Слушаю песню… ${Math.round(p * 100)}%`; about(); } }); me.song = song; me.busy = ''; if (cur === me) prep();
+    const bytes = await f.arrayBuffer(), keep = bytes.slice(0), song = await ac.decodeAudioData(bytes); if (cur !== me) return; me.busy = 'Слушаю песню…'; about();
+    me.beats = await findBeats(song, (p) => { if (cur === me) { me.busy = `Слушаю песню… ${Math.round(p * 100)}%`; about(); } }); for (const c of CHARTS) { const a = alignChart(me.beats, c); if (a.ok) { me.cid = c.id; me.name = c.name; me.chart = c.hits.map((h) => ({ t: h.t + a.off, p: h.p })); idb((s) => s.put(new Blob([keep]), c.id), true).then(() => store.set('has-' + c.id, 1)).catch(() => {}); break; } }
+    me.song = song; me.busy = ''; if (cur === me) prep();
   } catch { if (cur === me) { me.busy = 'Не получилось открыть этот файл. Нужен обычный mp3, m4a или wav. Песни из Яндекс Музыки, Apple Music и Spotify защищены, их выбрать нельзя.'; about(); } }
-};
+}
 function home() {
+  $('songs').innerHTML = ''; $('songsH').hidden = !CHARTS.length;
+  for (const c of CHARTS) { const b = document.createElement('button'), has = store.get('has-' + c.id, 0); b.className = 'tr'; b.innerHTML = `<b>${c.name}</b><i>${best[c.id] ? best[c.id] + '%' : ''}</i><span>${c.artist}. ${has ? 'Файл уже на телефоне' : 'Нажми и выбери свой файл песни'}</span>`;
+    b.onclick = async () => { audio(); const f = has && await idb((s) => s.get(c.id)).catch(() => null); if (f) openSong(f, c); else if (has) { store.set('has-' + c.id, 0); home(); } else { wantChart = c; $('file').click(); } }; $('songs').append(b); }
   $('list').innerHTML = ''; for (const t of TRACKS) { const b = document.createElement('button'); b.className = 'tr'; b.innerHTML = `<b>${t.name}</b><i>${best[t.id] ? best[t.id] + '%' : ''}</i><span>${t.about}</span><span class="lv">${['', 'легко', 'нормально', 'сложно', 'очень сложно', 'ад'][t.lvl]}</span>`; b.onclick = () => { audio(); cur = { tr: t }; view = 'lanes'; if (!on) show(); prep(); }; $('list').append(b); }
 }
 
 /* ---------- касания ---------- */
-const pt = (e) => { const r = cv.getBoundingClientRect(); return padAt(e.clientX - r.left, e.clientY - r.top); };
+const pt = (e) => { if (cv.clientWidth !== W || cv.clientHeight !== H) layout(); const r = cv.getBoundingClientRect(); return padAt(e.clientX - r.left, e.clientY - r.top); };
 cv.addEventListener('pointerdown', (e) => { e.preventDefault(); audio(); const q = pt(e); if (q) { fingers.set(e.pointerId, q); hit(q); } });
 for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, (e) => fingers.delete(e.pointerId));
 cv.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false }); cv.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -169,12 +178,12 @@ function step(dt, t) {
   for (const n of notes) { if (n.t > clock) break; if (n.st) continue; if (mode === 'listen' || n.auto) { n.st = 1; flash[n.lane < 0 ? 'k' : LANES[n.lane].hit] = t; } else if (clock - n.t > 0.1 * Math.max(0.8, rate()) + 0.02) { n.st = 2; combo = 0; } }
   if (clock > cur.end + 0.4) finish();
 }
-function frame(t) { if (!on) return; const dt = Math.min(0.1, Math.max(0, (t - last) / 1000)); last = t; step(dt, t); g.fillStyle = '#14110f'; g.fillRect(0, 0, W, H); if (view === 'free') drawFree(t); else drawLanes(t); kicks(t); requestAnimationFrame(frame); }
+function frame(t) { if (!on) return; if (cv.clientWidth !== W || cv.clientHeight !== H) { fingers.clear(); layout(); scrollTo(0, 0); } const dt = Math.min(0.1, Math.max(0, (t - last) / 1000)); last = t; step(dt, t); g.fillStyle = '#14110f'; g.fillRect(0, 0, W, H); if (view === 'free') drawFree(t); else drawLanes(t); kicks(t); requestAnimationFrame(frame); }
 
 /* ---------- секретный код ---------- */
 async function unlock(code) {
   const box = await fetch('tracks.enc.json').then((r) => { if (!r.ok) throw 0; return r.json(); }).catch(() => { throw new Error('net'); });
-  TRACKS = await openBox(box, code); store.set('code', code); $('gate').hidden = true; $('home').hidden = false; home();
+  const all = await openBox(box, code); TRACKS = all.filter((t) => t.parts); CHARTS = all.filter((t) => t.chart).map((t) => { let at = 0; return { ...t, hits: t.chart.split(' ').map((x) => { at += parseInt(x.slice(1), 36); return { t: at / 1000, p: x[0] }; }) }; }); store.set('code', code); $('gate').hidden = true; $('home').hidden = false; home();
 }
 const gateMsg = (x) => { $('gate').hidden = false; $('gateMsg').textContent = x.message === 'net' ? 'Нет интернета. Подключись и попробуй ещё раз.' : 'Код не подошёл. Проверь буквы и цифры.'; };
 $('gate').onsubmit = (e) => { e.preventDefault(); const c = $('code').value.trim().toLowerCase(); if (c) { $('gateMsg').textContent = 'Открываю…'; unlock(c).catch(gateMsg); } };

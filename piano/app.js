@@ -131,7 +131,7 @@ function press(p) {
   }
   flash[p] = { t: now, bad: !good }; return sound(p, good ? 1 : 0.45);
 }
-const at = (e) => { const r = cv.getBoundingClientRect(); return keyAt(e.clientX - r.left, e.clientY - r.top); };
+const at = (e) => { if (cv.clientWidth !== W || cv.clientHeight !== H) layout(); const r = cv.getBoundingClientRect(); return keyAt(e.clientX - r.left, e.clientY - r.top); };
 const up = (e) => { const d = down.get(e.pointerId); if (d) { d.off(); down.delete(e.pointerId); } };
 cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (mode === 'listen') return; const k = at(e); if (!k) return; up(e); down.set(e.pointerId, { p: k.p, off: press(k.p) }); });
 cv.addEventListener('pointermove', (e) => { const d = down.get(e.pointerId); if (!d || song) return; const k = at(e); if (k && k.p !== d.p) { d.off(); down.set(e.pointerId, { p: k.p, off: press(k.p) }); } });
@@ -187,7 +187,7 @@ function draw(now, dt) {
   g.fillStyle = '#ffd23f'; g.fillRect(0, keyTop - 4, W, 4);
   fx = fx.filter((p) => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.grav) p.vy += p.grav * dt; g.globalAlpha = Math.max(0, Math.min(1, p.life * 2.5)); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); g.globalAlpha = 1; return p.life > 0; });
 }
-function frame(now) { if (!running) return; const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; step(dt); draw(now, dt); requestAnimationFrame(frame); }
+function frame(now) { if (!running) return; if (cv.clientWidth !== W || cv.clientHeight !== H) { layout(); scrollTo(0, 0); } const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; step(dt); draw(now, dt); requestAnimationFrame(frame); }
 
 /* ---------- секретный код ---------- */
 async function unlock(code) {
