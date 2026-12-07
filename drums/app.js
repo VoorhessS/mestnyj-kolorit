@@ -75,17 +75,17 @@ const rate = () => cur?.song ? 1 : speed;
 function hit(q) {
   flash[q.p + (q.side || '')] = performance.now();
   if (view !== 'lanes' || !run || mode !== 'play') { drum(q.p); return; }
-  const t = now(), win = 0.1 * Math.max(0.8, rate()), lane = q.p === 'k' ? -1 : q.lane; let b = null;
-  for (const n of notes) { if (n.t > t + win) break; if (!n.st && n.lane === lane && Math.abs(n.t - t) < win && (!b || Math.abs(n.t - t) < Math.abs(b.t - t))) b = n; }
+  const t = now(), win = 0.1 * Math.max(0.8, rate()), lane = q.p === 'k' ? -1 : q.lane; let b = null, free = false;
+  for (const n of notes) { if (n.t > t + win) break; if (n.auto && n.lane === lane && Math.abs(n.t - t) < win) free = true; if (!n.st && !n.auto && n.lane === lane && Math.abs(n.t - t) < win && (!b || Math.abs(n.t - t) < Math.abs(b.t - t))) b = n; }
   drum(b ? b.p : q.p);
   if (b) { b.st = 1; hits++; combo++; maxCombo = Math.max(maxCombo, combo); const e = (t - b.t) / rate(); b.err = e; word = { s: Math.abs(e) < 0.045 ? 'Точно!' : e < 0 ? 'Рано' : 'Поздно', at: performance.now() }; }
-  else extra++;
+  else if (!free) extra++; // удар по тусклой полоске не ошибка
 }
 function begin(m) {
   audio(); stop(); mode = m; $('prep').hidden = $('fin').hidden = true; view = 'lanes'; layout(); hits = extra = combo = maxCombo = 0; word = null; const id = ++loadId;
   loaded.then(() => {
-    if (id !== loadId || !cur) return; const c = cur.song ? { hits: songHits(), gtr: [], end: cur.song.duration } : compile(cur.tr), r = rate(), lead = cur.song ? 1.5 : 4 * 60 / cur.tr.bpm / r;
-    notes = c.hits.map((n) => ({ ...n, lane: laneOf(n.p), st: 0, auto: n.p === 'k' && autoK })); cur.end = c.end; startAt = ac.currentTime + 0.15 + lead; evs = [];
+    if (id !== loadId || !cur) return; const c = cur.song ? { hits: m === 'listen' && cur.chart ? cur.chart : songHits(), gtr: [], end: cur.song.duration } : compile(cur.tr), r = rate(), lead = cur.song ? 1.5 : 4 * 60 / cur.tr.bpm / r;
+    notes = c.hits.map((n) => ({ ...n, lane: laneOf(n.p), st: 0, auto: n.g || (n.p === 'k' && autoK) })); cur.end = c.end; startAt = ac.currentTime + 0.15 + lead; evs = [];
     if (!cur.song) for (let i = 4; i > 0; i--) evs.push({ t: -i * 60 / cur.tr.bpm, go: (w) => drum('n', w) });
     for (const n of c.gtr) evs.push({ t: n.t, go: (w) => guitar(n, w, n.d / r) });
     for (const n of notes) if (m === 'listen' || (n.auto && !cur.song)) evs.push({ t: n.t, go: (w) => drum(n.p, w) });
@@ -117,7 +117,7 @@ $('back').onclick = () => { if (view === 'lanes' && cur && $('prep').hidden && !
 $('free').onclick = () => { audio(); view = 'free'; cur = null; $('prep').hidden = $('fin').hidden = true; if (!on) show(); };
 function segs() { for (const [id, v] of [['speed', speed], ['diff', diff], ['auto', autoK], ['vol', songVol]]) for (const b of $(id).children) b.setAttribute('aria-pressed', Number(b.dataset.v) === v); }
 for (const id of ['speed', 'diff', 'auto', 'vol']) $(id).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const v = Number(b.dataset.v); if (id === 'speed') speed = v; else if (id === 'diff') diff = v; else if (id === 'vol') songVol = v; else autoK = v; store.set(id, v); segs(); if (id === 'diff') about(); };
-function about() { $('prepAbout').textContent = cur.tr ? cur.tr.about : cur.busy || `Ударов: ${songHits().length}. ` + (cur.chart ? 'Готовая партия, снята с барабанов этой песни.' : (cur.want ? 'Это другая запись, готовая партия не подошла. ' : '') + 'Расставил их на слух по песне, это не точная партия барабанщика.'); }
+function about() { $('prepAbout').textContent = cur.tr ? cur.tr.about : cur.busy || `Бить: ${songHits().filter((h) => !h.g).length}. ` + (cur.chart ? (diff > 0.12 ? 'Тусклые полоски играют сами, их бить не надо.' : 'Здесь вся партия, бить надо всё.') : (cur.want ? 'Это другая запись, готовая партия не подошла. ' : '') + 'Расставил их на слух по песне, это не точная партия барабанщика.'); }
 function prep() { stop(); notes = []; view = 'lanes'; layout(); $('fin').hidden = true; $('prep').hidden = false; $('prepName').textContent = cur.tr ? cur.tr.name : cur.name; $('speed').hidden = !cur.tr; $('diff').hidden = !!cur.tr; $('listen').hidden = !cur.tr && !cur.chart; $('tune').textContent = calib === null ? 'Подстроить звук под телефон' : `Звук подстроен: ${Math.round(calib * 1000)} мс. Изменить`; $('go').disabled = !!cur.busy; $('go').style.opacity = cur.busy ? 0.4 : 1; segs(); about(); }
 // 12 щелчков, бить в такт: середина ошибок и есть задержка
 let tune = null;
@@ -172,7 +172,7 @@ function drawLanes(t) {
   for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? '#1a1613' : '#1f1a16'; g.fillRect(i * lw, 0, lw, laneTop); const a = lit(LANES[i].hit, t); if (a > 0) { g.globalAlpha = a * 0.25; g.fillStyle = COL[LANES[i].hit]; g.fillRect(i * lw, 0, lw, laneTop); g.globalAlpha = 1; } }
   g.save(); g.beginPath(); g.rect(0, 0, W, laneTop + 14); g.clip();
   for (const pass of [0, 1]) for (const n of notes) { if (n.t > clock + ap + 0.1) break; if (n.st === 1 || n.t < clock - 0.25 || (n.lane < 0) !== !pass) continue; const y = laneTop - (n.t - clock) * px; g.globalAlpha = n.st === 2 ? 0.25 : n.auto ? 0.3 : 1; g.fillStyle = COL[n.p];
-    if (n.lane < 0) g.fillRect(4, y - 3, W - 8, 6); else { g.beginPath(); g.roundRect(n.lane * lw + lw * 0.1, y - 10, lw * 0.8, 20, 6); g.fill(); g.strokeStyle = '#14110f'; g.lineWidth = 2; g.stroke(); } }
+    if (n.lane < 0) g.fillRect(4, y - (n.auto ? 1.5 : 3), W - 8, n.auto ? 3 : 6); else { g.beginPath(); n.auto ? g.roundRect(n.lane * lw + lw * 0.2, y - 5, lw * 0.6, 10, 4) : g.roundRect(n.lane * lw + lw * 0.1, y - 10, lw * 0.8, 20, 6); g.fill(); g.strokeStyle = '#14110f'; g.lineWidth = 2; g.stroke(); } }
   g.restore(); g.globalAlpha = 1;
   g.fillStyle = '#ff5a1f'; g.fillRect(0, laneTop - 2, W, 4);
   for (let i = 0; i < 5; i++) { const l = LANES[i], a = lit(l.hit, t), h = kickTop - laneTop - 12; g.fillStyle = a > 0 ? '#fff' : COL[l.hit]; g.beginPath(); g.roundRect(i * lw + 4, laneTop + 8, lw - 8, h, 8); g.fill(); label(l.name, i * lw + lw / 2, laneTop + 8 + h / 2, Math.min(24, lw * 0.235)); }

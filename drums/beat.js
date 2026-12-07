@@ -40,10 +40,17 @@ function alignChart(b, chart) {
   for (let o = -Math.round(4 / b.dt); o <= Math.round(4 / b.dt); o += step) { let s = 0, n = 0; for (const h of hits) { const f = Math.round((h.t - b.t0) / b.dt) + o; if (f > 0 && f < b.all.length - 1) { s += Math.min(1.5, Math.max(b.all[f - 1], b.all[f], b.all[f + 1])); n++; } } const v = n > hits.length * 0.8 ? s / n : 0; all.push(v); if (v > best.v) best = { v, off: o * b.dt }; }
   all.sort((x, y) => x - y); const mid = all[all.length >> 1] || 1; return { off: best.off, ratio: best.v / mid, ok: Math.abs(b.dur - chart.dur) < 5 && best.v / mid > 1.35 };
 }
-// l — место удара: 0 на доле, 1 на восьмой, 2 мельче. «Жесть» — всё, «Норм» — без мелких бочек, «Легко» — только доли
+// l — место удара: 0 на доле, 1 на восьмой, 2 мельче. Лишнее для уровня не выкидываем, а помечаем g: такая полоска тусклая и играет сама.
+// «Жесть» — бить всё. «Норм» — без мелких бочек. «Легко» — не больше двух ударов сразу, у бочки доли и начало каждой очереди
 function thinChart(hits, gap) {
-  if (gap < 0.12) return hits; const easy = gap > 0.3; let n = 0;
-  return hits.filter((h) => { if ('hrox'.includes(h.p)) return !easy || (h.l === 0 && n++ % 2 === 0); if (h.p === 'c') return true; return h.l <= (easy && h.p === 'k' ? 0 : 1) || (!easy && h.p === 's'); });
+  if (gap < 0.12) return hits; const easy = gap > 0.3, out = hits.map((h) => ({ ...h, g: false })), ks = out.filter((h) => h.p === 'k');
+  if (!easy) { for (const h of out) h.g = h.l > 1 && (h.p === 'k' || 'tuf'.includes(h.p)); return out; }
+  const took = []; for (const pass of [0, 1]) ks.forEach((h, i) => { if (pass ? h.l === 0 || (i && h.t - ks[i - 1].t < 0.2) : h.l !== 0) return; if (took.some((t) => Math.abs(t - h.t) < 0.24)) h.g = true; else { took.push(h.t); h.ok = true; } }); for (const h of ks) h.g = !h.ok;
+  const last = {}; for (const h of out) { if (h.p === 'k') continue; const c = 'hrox'.includes(h.p), k = c ? 'h' : h.p; h.g = (h.p !== 'c' && h.l > (c ? 0 : 1)) || h.t - (last[k] ?? -9) < (k === 's' ? 0.3 : 0.2); if (!h.g) last[k] = h.t; }
+  // порядок важности: малый и крэш, томы, бочка, остальные тарелки
+  const rank = (h) => 'scd'.includes(h.p) ? 0 : 'tuf'.includes(h.p) ? 1 : h.p === 'k' ? 2 : 3;
+  for (let a = 0; a < out.length;) { let z = a; while (z < out.length && out[z].t - out[a].t < 0.03) z++; out.slice(a, z).filter((h) => !h.g).sort((x, y) => rank(x) - rank(y)).slice(2).forEach((h) => { h.g = true; }); a = z; }
+  return out;
 }
 // из ударов собрать дорожку; gap — самый короткий промежуток между ударами (сложность)
 function chartFromBeats(b, gap) {
