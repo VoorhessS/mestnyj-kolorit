@@ -40,8 +40,10 @@ function alignChart(b, chart) {
   for (let o = -Math.round(4 / b.dt); o <= Math.round(4 / b.dt); o += step) { let s = 0, n = 0; for (const h of hits) { const f = Math.round((h.t - b.t0) / b.dt) + o; if (f > 0 && f < b.all.length - 1) { s += Math.min(1.5, Math.max(b.all[f - 1], b.all[f], b.all[f + 1])); n++; } } const v = n > hits.length * 0.8 ? s / n : 0; all.push(v); if (v > best.v) best = { v, off: o * b.dt }; }
   all.sort((x, y) => x - y); const mid = all[all.length >> 1] || 1; return { off: best.off, ratio: best.v / mid, ok: Math.abs(b.dur - chart.dur) < 5 && best.v / mid > 1.35 };
 }
-function thinChart(hits, gap) { // «Жесть» — вся партия, «Норм» и «Легко» — пореже
-  if (gap < 0.12) return hits; const last = {}; return hits.filter((h) => { const k = 'hrox'.includes(h.p) ? 'h' : h.p, g = k === 'k' || k === 'h' ? (gap > 0.3 ? (k === 'h' ? 0.6 : 0.5) : 0.26) : 0.12; if (h.t - (last[k] ?? -9) < g) return false; last[k] = h.t; return true; });
+// l — место удара: 0 на доле, 1 на восьмой, 2 мельче. «Жесть» — всё, «Норм» — без мелких бочек, «Легко» — только доли
+function thinChart(hits, gap) {
+  if (gap < 0.12) return hits; const easy = gap > 0.3; let n = 0;
+  return hits.filter((h) => { if ('hrox'.includes(h.p)) return !easy || n++ % 2 === 0; if (h.p === 'c') return true; return h.l <= (easy && h.p === 'k' ? 0 : 1) || (!easy && h.p === 's'); });
 }
 // из ударов собрать дорожку; gap — самый короткий промежуток между ударами (сложность)
 function chartFromBeats(b, gap) {

@@ -69,7 +69,8 @@ function padAt(x, y) {
 }
 
 /* ---------- игра ---------- */
-const now = () => (ac.currentTime - startAt - (ac.outputLatency || ac.baseLatency || 0)) * rate(); // что слышно прямо сейчас
+let calib = store.get('calib', null); const lag = () => calib ?? (ac.outputLatency || ac.baseLatency || 0);
+const now = () => (ac.currentTime - startAt - lag()) * rate(); // что слышно прямо сейчас
 const rate = () => cur?.song ? 1 : speed;
 function hit(q) {
   flash[q.p + (q.side || '')] = performance.now();
@@ -87,7 +88,7 @@ function begin(m) {
     notes = c.hits.map((n) => ({ ...n, lane: laneOf(n.p), st: 0, auto: n.p === 'k' && autoK })); cur.end = c.end; startAt = ac.currentTime + 0.15 + lead; evs = [];
     if (!cur.song) for (let i = 4; i > 0; i--) evs.push({ t: -i * 60 / cur.tr.bpm, go: (w) => drum('n', w) });
     for (const n of c.gtr) evs.push({ t: n.t, go: (w) => guitar(n, w, n.d / r) });
-    for (const n of notes) if (m === 'listen' ? !cur.song : n.auto && !cur.song) evs.push({ t: n.t, go: (w) => drum(n.p, w) });
+    for (const n of notes) if (m === 'listen' || (n.auto && !cur.song)) evs.push({ t: n.t, go: (w) => drum(n.p, w) });
     evs.sort((a, b) => a.t - b.t); evI = 0;
     if (cur.song) { songSrc = ac.createBufferSource(); songSrc.buffer = cur.song; songSrc.connect(songBus); songSrc.start(startAt); }
     clock = now(); run = true; pump();
@@ -116,7 +117,11 @@ $('free').onclick = () => { audio(); view = 'free'; cur = null; $('prep').hidden
 function segs() { for (const [id, v] of [['speed', speed], ['diff', diff], ['auto', autoK]]) for (const b of $(id).children) b.setAttribute('aria-pressed', Number(b.dataset.v) === v); }
 for (const id of ['speed', 'diff', 'auto']) $(id).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const v = Number(b.dataset.v); if (id === 'speed') speed = v; else if (id === 'diff') diff = v; else autoK = v; store.set(id, v); segs(); if (id === 'diff') about(); };
 function about() { $('prepAbout').textContent = cur.tr ? cur.tr.about : cur.busy || `Ударов: ${songHits().length}. ` + (cur.chart ? 'Готовая партия, снята с барабанов этой песни.' : (cur.want ? 'Это другая запись, готовая партия не подошла. ' : '') + 'Расставил их на слух по песне, это не точная партия барабанщика.'); }
-function prep() { stop(); notes = []; view = 'lanes'; layout(); $('fin').hidden = true; $('prep').hidden = false; $('prepName').textContent = cur.tr ? cur.tr.name : cur.name; $('speed').hidden = !cur.tr; $('diff').hidden = !!cur.tr; $('listen').hidden = !cur.tr; $('go').disabled = !!cur.busy; $('go').style.opacity = cur.busy ? 0.4 : 1; segs(); about(); }
+function prep() { stop(); notes = []; view = 'lanes'; layout(); $('fin').hidden = true; $('prep').hidden = false; $('prepName').textContent = cur.tr ? cur.tr.name : cur.name; $('speed').hidden = !cur.tr; $('diff').hidden = !!cur.tr; $('listen').hidden = !cur.tr && !cur.chart; $('tune').textContent = calib === null ? 'Подстроить звук под телефон' : `Звук подстроен: ${Math.round(calib * 1000)} мс. Изменить`; $('go').disabled = !!cur.busy; $('go').style.opacity = cur.busy ? 0.4 : 1; segs(); about(); }
+// 12 щелчков, бить в такт: середина ошибок и есть задержка
+let tune = null;
+$('tune').onclick = () => { audio(); if (tune) return; loaded.then(() => { const t0 = ac.currentTime + 0.6; tune = { t0, d: [] }; for (let i = 0; i < 12; i++) drum('n', t0 + i * 0.6, 2.4); $('tunePad').hidden = false; $('tuneMsg').textContent = 'Бей сюда вместе со щелчками'; setTimeout(() => { const d = tune.d.sort((a, b) => a - b), m = d[d.length >> 1], ok = d.length >= 6 && d[Math.floor(d.length * 0.8)] - d[Math.floor(d.length * 0.2)] < 0.14; if (ok) { calib = Math.max(0, Math.min(0.4, m)); store.set('calib', calib); } tune = null; $('tuneMsg').textContent = ok ? 'Готово!' : 'Не получилось, попробуй ещё раз: бей ровно на каждый щелчок'; setTimeout(() => { $('tunePad').hidden = true; if (cur) prep(); }, ok ? 700 : 2200); }, 8300); }); };
+$('tunePad').addEventListener('pointerdown', (e) => { e.preventDefault(); if (!tune) return; const x = ac.currentTime - tune.t0, k = Math.round((x - 0.12) / 0.6); if (k >= 2 && k < 12) tune.d.push(x - k * 0.6); $('tunePad').style.background = '#ff5a1f'; setTimeout(() => { $('tunePad').style.background = ''; }, 90); });
 $('go').onclick = () => begin('play'); $('listen').onclick = () => begin('listen'); $('again').onclick = () => begin(mode); $('toPrep').onclick = prep;
 // файл песни остаётся в памяти браузера на этом телефоне, чтобы не выбирать его каждый раз
 const idb = (fn, wr) => new Promise((ok, no) => { const r = indexedDB.open('drums', 1); r.onupgradeneeded = () => r.result.createObjectStore('songs'); r.onerror = () => no(r.error); r.onsuccess = () => { const t = r.result.transaction('songs', wr ? 'readwrite' : 'readonly'), q = fn(t.objectStore('songs')); t.oncomplete = () => { ok(q.result); r.result.close(); }; t.onerror = t.onabort = () => no(t.error); }; });
@@ -126,7 +131,7 @@ async function openSong(f, want) {
   audio(); const me = cur = { name: want ? want.name : f.name.replace(/\.[^.]+$/, ''), want, busy: 'Открываю песню…' }; view = 'lanes'; if (!on) show(); prep();
   try {
     const bytes = await f.arrayBuffer(), keep = bytes.slice(0), song = await ac.decodeAudioData(bytes); if (cur !== me) return; me.busy = 'Слушаю песню…'; about();
-    me.beats = await findBeats(song, (p) => { if (cur === me) { me.busy = `Слушаю песню… ${Math.round(p * 100)}%`; about(); } }); for (const c of CHARTS) { const a = alignChart(me.beats, c); if (a.ok) { me.cid = c.id; me.name = c.name; me.chart = c.hits.map((h) => ({ t: h.t + a.off, p: h.p })); idb((s) => s.put(new Blob([keep]), c.id), true).then(() => store.set('has-' + c.id, 1)).catch(() => {}); break; } }
+    me.beats = await findBeats(song, (p) => { if (cur === me) { me.busy = `Слушаю песню… ${Math.round(p * 100)}%`; about(); } }); for (const c of CHARTS) { const a = alignChart(me.beats, c); if (a.ok) { me.cid = c.id; me.name = c.name; me.chart = c.hits.map((h) => ({ ...h, t: h.t + a.off })); idb((s) => s.put(new Blob([keep]), c.id), true).then(() => store.set('has-' + c.id, 1)).catch(() => {}); break; } }
     me.song = song; me.busy = ''; if (cur === me) prep();
   } catch { if (cur === me) { me.busy = 'Не получилось открыть этот файл. Нужен обычный mp3, m4a или wav. Песни из Яндекс Музыки, Apple Music и Spotify защищены, их выбрать нельзя.'; about(); } }
 }
@@ -183,7 +188,7 @@ function frame(t) { if (!on) return; if (cv.clientWidth !== W || cv.clientHeight
 /* ---------- секретный код ---------- */
 async function unlock(code) {
   const box = await fetch('tracks.enc.json').then((r) => { if (!r.ok) throw 0; return r.json(); }).catch(() => { throw new Error('net'); });
-  const all = await openBox(box, code); TRACKS = all.filter((t) => t.parts); CHARTS = all.filter((t) => t.chart).map((t) => { let at = 0; return { ...t, hits: t.chart.split(' ').map((x) => { at += parseInt(x.slice(1), 36); return { t: at / 1000, p: x[0] }; }) }; }); store.set('code', code); $('gate').hidden = true; $('home').hidden = false; home();
+  const all = await openBox(box, code); TRACKS = all.filter((t) => t.parts); CHARTS = all.filter((t) => t.chart).map((t) => { let at = 0; return { ...t, hits: t.chart.split(' ').map((x) => { at += parseInt(x.slice(2), 36); return { t: at / 1000, p: x[0], l: Number(x[1]) }; }) }; }); store.set('code', code); $('gate').hidden = true; $('home').hidden = false; home();
 }
 const gateMsg = (x) => { $('gate').hidden = false; $('gateMsg').textContent = x.message === 'net' ? 'Нет интернета. Подключись и попробуй ещё раз.' : 'Код не подошёл. Проверь буквы и цифры.'; };
 $('gate').onsubmit = (e) => { e.preventDefault(); const c = $('code').value.trim().toLowerCase(); if (c) { $('gateMsg').textContent = 'Открываю…'; unlock(c).catch(gateMsg); } };

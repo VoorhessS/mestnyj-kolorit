@@ -53,6 +53,8 @@ footer { margin-top: 26px; color: var(--soft); font-size: 13px; line-height: 1.5
 .seg button { flex: 1; min-height: 48px; border-radius: 6px; background: var(--panel); font-weight: 700; }
 .seg button[aria-pressed=true] { background: var(--bone); color: #14110f; }
 .seg .main, .seg button.main { background: var(--hot); min-height: 58px; font-size: 19px; color: #14110f; }
+#tune { background: none; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; min-height: 44px; text-align: left; padding: 0; }
+#tunePad { position: absolute; inset: 0; z-index: 3; background: var(--panel); display: grid; place-content: center; text-align: center; padding: 24px; font-size: 26px; touch-action: none; }
 #pct { font-size: clamp(64px, 20vw, 120px); line-height: .9; font-weight: 900; color: var(--hot); }
 </style>
 </head>
@@ -85,8 +87,10 @@ footer { margin-top: 26px; color: var(--soft); font-size: 13px; line-height: 1.5
     <div class="seg" id="speed"><button data-v="0.6">60%</button><button data-v="0.8">80%</button><button data-v="1">100%</button></div>
     <div class="seg" id="diff"><button data-v="0.34">Легко</button><button data-v="0.2">Норм</button><button data-v="0.11">Жесть</button></div>
     <div class="seg" id="auto"><button data-v="0">Бочку бью сам</button><button data-v="1">Бочка сама</button></div>
+    <button id="tune"></button>
     <div class="seg"><button id="listen">Послушать</button><button id="go" class="main">Играть</button></div>
   </div>
+  <div id="tunePad" hidden><b id="tuneMsg" role="status"></b></div>
   <div id="fin" class="sheet" hidden>
     <div id="pct"></div>
     <h3 id="finText"></h3>
@@ -95,7 +99,7 @@ footer { margin-top: 26px; color: var(--soft); font-size: 13px; line-height: 1.5
   </div>
 </section>
 <script src="lib.js?v=1"></script>
-<script src="beat.js?v=3"></script>
-<script src="app.js?v=2"></script>
+<script src="beat.js?v=4"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
