@@ -43,7 +43,7 @@ function alignChart(b, chart) {
 // l — место удара: 0 на доле, 1 на восьмой, 2 мельче. «Жесть» — всё, «Норм» — без мелких бочек, «Легко» — только доли
 function thinChart(hits, gap) {
   if (gap < 0.12) return hits; const easy = gap > 0.3; let n = 0;
-  return hits.filter((h) => { if ('hrox'.includes(h.p)) return !easy || n++ % 2 === 0; if (h.p === 'c') return true; return h.l <= (easy && h.p === 'k' ? 0 : 1) || (!easy && h.p === 's'); });
+  return hits.filter((h) => { if ('hrox'.includes(h.p)) return !easy || (h.l === 0 && n++ % 2 === 0); if (h.p === 'c') return true; return h.l <= (easy && h.p === 'k' ? 0 : 1) || (!easy && h.p === 's'); });
 }
 // из ударов собрать дорожку; gap — самый короткий промежуток между ударами (сложность)
 function chartFromBeats(b, gap) {
