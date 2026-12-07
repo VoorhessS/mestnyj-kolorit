@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Цимбалы</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f6efe1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+@font-face { font-family: Rubik; src: url(rubik-cyr.woff2) format('woff2'); font-weight: 300 900; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; font-display: swap; }
+@font-face { font-family: Rubik; src: url(rubik-lat.woff2) format('woff2'); font-weight: 300 900; font-display: swap; }
+:root { --night: #f6efe1; --panel: #fffaf0; --line: #d9c7a5; --ink: #3a1512; --soft: #7a4a3c; --sun: #d3272f; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--night); color: var(--ink); font-family: Rubik, system-ui, sans-serif; -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 4px solid var(--sun); outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+#home { max-width: 1080px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 16px 40px; }
+h1 { font-size: clamp(30px, 7vw, 52px); font-weight: 800; line-height: 1; margin: 8px 0 18px; letter-spacing: -.02em; }
+#free { display: block; width: 100%; padding: 0; border-radius: 22px; overflow: hidden; background: #fff; position: relative; height: clamp(170px, 34vw, 280px); box-shadow: 0 6px 0 #cdb894; }
+#free i { position: absolute; top: 0; bottom: 0; border-right: 2px solid #d8d2ea; }
+#free b { position: absolute; top: 0; height: 52%; background: #1c1740; border-radius: 0 0 7px 7px; }
+#free span { position: absolute; left: 50%; transform: translateX(-50%); bottom: 14px; white-space: nowrap; background: #d3272f; padding: 6px 18px 8px; border-radius: 99px; color: #fff; font-weight: 800; font-size: clamp(20px, 5vw, 28px); }
+#free:active, .song:active { transform: translateY(3px); }
+h2 { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
+#freeCv { position: absolute; inset: 0; width: 100%; height: 100%; }
+#home::before { content: ""; display: block; height: 18px; margin-bottom: 14px; background: conic-gradient(from 45deg at 50% 50%, #d3272f 25%, transparent 0 50%, #d3272f 0 75%, transparent 0) 0 0 / 18px 18px; }
+#songs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.song { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 4px 12px; text-align: left; background: var(--panel); border-radius: 20px; padding: 12px 14px; box-shadow: 0 5px 0 #cdb894; }
+.song .pic { font-size: 42px; line-height: 1; text-align: center; grid-row: span 2; }
+.song .nm { font-weight: 700; font-size: 18px; line-height: 1.15; }
+.song .st { font-size: 17px; letter-spacing: 1px; white-space: nowrap; color: var(--line); }
+.song .st em { color: var(--sun); font-style: normal; }
+.song canvas { grid-column: 2 / 4; width: 100%; height: 30px; display: block; }
+footer { margin-top: 30px; color: var(--soft); font-size: 13px; line-height: 1.5; }
+footer a { color: inherit; }
+
+#gate { max-width: 360px; margin: 0 auto; padding: 18vh 20px 20px; display: grid; gap: 12px; }
+#gate label { font-weight: 700; }
+#gate input { font: 700 24px Rubik, sans-serif; padding: 14px 16px; border-radius: 16px; border: 3px solid var(--line); background: var(--panel); color: var(--ink); width: 100%; -webkit-user-select: text; user-select: text; }
+#gate input:focus { outline: 0; border-color: var(--sun); }
+#gate button { background: var(--sun); color: #fff; font-weight: 800; font-size: 20px; min-height: 58px; border-radius: 16px; }
+#gate p { margin: 0; color: var(--soft); min-height: 1.5em; }
+
+#play { position: fixed; inset: 0; background: var(--night); }
+#cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+#bar { z-index: 2; position: absolute; left: 0; right: 0; top: 0; padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left)); display: flex; gap: 8px; align-items: center; pointer-events: none; }
+#bar button { pointer-events: auto; background: var(--panel); border-radius: 16px; min-height: 50px; min-width: 50px; padding: 0 14px; font-weight: 700; font-size: 16px; box-shadow: 0 3px 0 #cdb894; }
+#bar .sp { flex: 1; }
+#modes, #oct { display: flex; gap: 8px; }
+#modes button[aria-pressed=true] { background: var(--sun); color: #fff; }
+@media (max-height: 430px) { #bar { padding-top: 6px; } #bar button { min-height: 44px; } #modes button span { display: none; } }
+@media (max-width: 460px) { #bar button { padding: 0 11px; font-size: 14px; } }
+#fin { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; background: rgba(246, 239, 225, .93); text-align: center; padding: 16px; }
+#fin .big { font-size: clamp(56px, 15vw, 110px); line-height: 1; color: var(--line); }
+#fin .big em { color: var(--sun); font-style: normal; }
+#fin p { margin: 0; font-size: clamp(26px, 6vw, 42px); font-weight: 800; }
+#fin div.row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+#fin button { background: var(--panel); border-radius: 18px; min-height: 60px; padding: 0 22px; font-weight: 700; font-size: 19px; }
+#fin button.main { background: var(--sun); color: #fff; }
+</style>
+</head>
+<body>
+<form id="gate" hidden>
+  <h1>Цимбалы</h1>
+  <label for="code">Секретный код</label>
+  <input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40">
+  <button>Открыть</button>
+  <p id="gateMsg" role="status"></p>
+</form>
+<main id="home" hidden>
+  <h1>Цимбалы</h1>
+  <button id="free"><canvas id="freeCv"></canvas><span>Играть просто так</span></button>
+  <h2>Выучить песенку</h2>
+  <div id="songs"></div>
+  <footer>Расположение струн: белорусские цимбалы «прима» (A. Porakh, Muzyka 2018/2).<br>Звук: MuseScore General / FluidR3 SoundFont, MIT, © Frank Wen, Michael Cowgill, S. Christian Collins. <a href="LICENSE-sounds.txt">Лицензия</a></footer>
+</main>
+<section id="play" hidden>
+  <canvas id="cv"></canvas>
+  <div id="bar">
+    <button id="back" aria-label="К песням">←</button>
+    <span class="sp"></span>
+    <div id="modes">
+      <button data-m="listen" aria-label="Слушать">👂<span> Слушать</span></button>
+      <button data-m="learn" aria-label="Учить">🐢<span> Учить</span></button>
+      <button data-m="tempo" aria-label="Играть">🚀<span> Играть</span></button>
+    </div>
+  </div>
+  <div id="fin" hidden>
+    <div class="big" id="finStars"></div>
+    <p id="finText"></p>
+    <div class="row"><button id="again">Ещё раз</button><button id="next" class="main">Дальше</button></div>
+  </div>
+</section>
+<script src="songs.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
