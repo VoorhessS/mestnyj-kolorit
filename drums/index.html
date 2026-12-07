@@ -46,7 +46,8 @@ footer { margin-top: 26px; color: var(--soft); font-size: 13px; line-height: 1.5
 #play { position: fixed; inset: 0; background: var(--bg); }
 #cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
 #back { z-index: 2; position: absolute; left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); background: var(--panel); border-radius: 6px; width: 48px; height: 44px; font-size: 20px; }
-.sheet { position: absolute; inset: 0; display: grid; place-content: center; gap: 14px; background: rgba(20, 17, 15, .93); padding: 16px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left)); grid-template-columns: min(100%, 440px); overflow: auto; }
+.sheet { position: absolute; inset: 0; display: grid; place-content: safe center; gap: 14px; background: rgba(20, 17, 15, .93); padding: 16px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left)); grid-template-columns: min(100%, 440px); overflow: auto; }
+@media (max-height: 520px) { .sheet { grid-template-columns: min(100%, 640px); gap: 8px; } .sheet > .seg:last-child { position: sticky; bottom: 0; } #prep > .seg button { min-height: 44px; } #prep h3 { padding-left: 60px; font-size: 22px; } #prep p { padding-left: 60px; } }
 .sheet h3 { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 800; overflow-wrap: anywhere; }
 .sheet p { margin: 0; color: var(--soft); line-height: 1.4; }
 .seg { display: flex; gap: 6px; }
@@ -87,6 +88,7 @@ footer { margin-top: 26px; color: var(--soft); font-size: 13px; line-height: 1.5
     <div class="seg" id="speed"><button data-v="0.6">60%</button><button data-v="0.8">80%</button><button data-v="1">100%</button></div>
     <div class="seg" id="diff"><button data-v="0.34">Легко</button><button data-v="0.2">Норм</button><button data-v="0.11">Жесть</button></div>
     <div class="seg" id="auto"><button data-v="0">Бочку бью сам</button><button data-v="1">Бочка сама</button></div>
+    <div class="seg" id="vol" role="group" aria-label="Громкость песни"><button data-v="0.27">Песня тихо</button><button data-v="0.55">Средне</button><button data-v="1">Громко</button></div>
     <button id="tune"></button>
     <div class="seg" id="nudge"><button data-v="-0.02">Полоски опаздывают</button><button data-v="0.02">Полоски спешат</button></div>
     <div class="seg"><button id="listen">Послушать</button><button id="go" class="main">Играть</button></div>
@@ -101,6 +103,6 @@ footer { margin-top: 26px; color: var(--soft); font-size: 13px; line-height: 1.5
 </section>
 <script src="lib.js?v=1"></script>
 <script src="beat.js?v=5"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

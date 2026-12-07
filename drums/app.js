@@ -48,7 +48,7 @@ function hush() { for (const o of live) { try { o.src.stop(); } catch {} } live.
 /* ---------- состояние ---------- */
 const cv = $('cv'), g = cv.getContext('2d'); let W = 0, H = 0, on = false, view = 'free', last = 0, TRACKS = [], best = store.get('best', {});
 let CHARTS = [], wantChart = null; const songHits = () => cur.chart ? thinChart(cur.chart, diff) : chartFromBeats(cur.beats, diff);
-let cur = null, mode = 'play', notes = [], evs = [], evI = 0, startAt = 0, clock = 0, run = false, speed = store.get('speed', 0.8), diff = store.get('diff', 0.2), autoK = store.get('auto', 0), combo = 0, maxCombo = 0, hits = 0, extra = 0, word = null, songSrc = null, wake = null, loadId = 0;
+let cur = null, mode = 'play', notes = [], evs = [], evI = 0, startAt = 0, clock = 0, run = false, speed = store.get('speed', 0.8), diff = store.get('diff', 0.2), autoK = store.get('auto', 0), songVol = store.get('vol', 0.55), combo = 0, maxCombo = 0, hits = 0, extra = 0, word = null, songSrc = null, wake = null, loadId = 0;
 const flash = {}, fingers = new Map();
 
 /* ---------- раскладка ---------- */
@@ -90,6 +90,7 @@ function begin(m) {
     for (const n of c.gtr) evs.push({ t: n.t, go: (w) => guitar(n, w, n.d / r) });
     for (const n of notes) if (m === 'listen' || (n.auto && !cur.song)) evs.push({ t: n.t, go: (w) => drum(n.p, w) });
     evs.sort((a, b) => a.t - b.t); evI = 0;
+    const sv = mode === 'listen' ? 1 : songVol; songBus.gain.value = 0.75 * sv; gtrBus.gain.value = sv; // песня тише, свои удары на полной громкости
     if (cur.song) { songSrc = ac.createBufferSource(); songSrc.buffer = cur.song; songSrc.connect(songBus); songSrc.start(startAt); }
     clock = now(); run = true; pump();
   });
@@ -114,8 +115,8 @@ function leave() { on = false; stop(); cur = null; fingers.clear(); wake?.releas
 window.onpopstate = () => { if (on) leave(); };
 $('back').onclick = () => { if (view === 'lanes' && cur && $('prep').hidden && !cur.busy) { stop(); prep(); } else history.back(); };
 $('free').onclick = () => { audio(); view = 'free'; cur = null; $('prep').hidden = $('fin').hidden = true; if (!on) show(); };
-function segs() { for (const [id, v] of [['speed', speed], ['diff', diff], ['auto', autoK]]) for (const b of $(id).children) b.setAttribute('aria-pressed', Number(b.dataset.v) === v); }
-for (const id of ['speed', 'diff', 'auto']) $(id).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const v = Number(b.dataset.v); if (id === 'speed') speed = v; else if (id === 'diff') diff = v; else autoK = v; store.set(id, v); segs(); if (id === 'diff') about(); };
+function segs() { for (const [id, v] of [['speed', speed], ['diff', diff], ['auto', autoK], ['vol', songVol]]) for (const b of $(id).children) b.setAttribute('aria-pressed', Number(b.dataset.v) === v); }
+for (const id of ['speed', 'diff', 'auto', 'vol']) $(id).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const v = Number(b.dataset.v); if (id === 'speed') speed = v; else if (id === 'diff') diff = v; else if (id === 'vol') songVol = v; else autoK = v; store.set(id, v); segs(); if (id === 'diff') about(); };
 function about() { $('prepAbout').textContent = cur.tr ? cur.tr.about : cur.busy || `Ударов: ${songHits().length}. ` + (cur.chart ? 'Готовая партия, снята с барабанов этой песни.' : (cur.want ? 'Это другая запись, готовая партия не подошла. ' : '') + 'Расставил их на слух по песне, это не точная партия барабанщика.'); }
 function prep() { stop(); notes = []; view = 'lanes'; layout(); $('fin').hidden = true; $('prep').hidden = false; $('prepName').textContent = cur.tr ? cur.tr.name : cur.name; $('speed').hidden = !cur.tr; $('diff').hidden = !!cur.tr; $('listen').hidden = !cur.tr && !cur.chart; $('tune').textContent = calib === null ? 'Подстроить звук под телефон' : `Звук подстроен: ${Math.round(calib * 1000)} мс. Изменить`; $('go').disabled = !!cur.busy; $('go').style.opacity = cur.busy ? 0.4 : 1; segs(); about(); }
 // 12 щелчков, бить в такт: середина ошибок и есть задержка
