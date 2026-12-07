@@ -124,15 +124,17 @@ function finish() {
 }
 function spark(k, c) { if (k) for (let i = 0; i < 12; i++) fx.push({ x: k.x, y: k.y, vx: (Math.random() - 0.5) * 320, vy: -80 - Math.random() * 260, r: 3 + Math.random() * 4, c, life: 0.6, grav: 700 }); }
 
+const late = (n, bps) => 0.35 * bps; // сколько долей после линии ноту ещё можно взять
 function press(p) {
   const now = performance.now(); let good = true;
   if (song && !done && mode === 'learn') {
     if (song.notes[idx].p === p) { st[idx] = 1; idx++; hits++; spark(keyOf(p), color(p)); if (idx >= song.notes.length) finish(); }
     else { good = false; miss++; }
   } else if (song && !done && mode === 'tempo') {
-    const win = 0.35 * song.bpm * 0.8 / 60; let b = -1;
-    song.notes.forEach((n, i) => { if (!st[i] && n.p === p && Math.abs(n.t - pos) < win && (b < 0 || Math.abs(n.t - pos) < Math.abs(song.notes[b].t - pos))) b = i; });
-    if (b >= 0) { st[b] = 1; hits++; spark(keyOf(p), color(p)); } else good = false;
+    // засчитываем чуть раньше линии (но не ближе к прошлой такой же ноте); лишний удар не наказываем
+    const bps = song.bpm * 0.8 / 60; let b = -1, bd = 9, prev = -99;
+    song.notes.forEach((n, i) => { if (n.p !== p) return; const early = Math.min(0.45 * bps, (n.t - prev) * 0.6), d = pos < n.t ? n.t - pos : Math.max(0, pos - n.t - n.d * 0.6); prev = n.t; if (!st[i] && pos > n.t - early && pos < n.t + late(n, bps) && d < bd) { b = i; bd = d; } });
+    if (b >= 0) { st[b] = 1; hits++; spark(keyOf(p), color(p)); }
   }
   flash[p] = { t: now, bad: !good }; return sound(p, good ? 1 : 0.45);
 }
@@ -158,7 +160,7 @@ function step(dt) {
     if (mode === 'listen') {
       while (idx < N.length && N[idx].t <= pos) { const n = N[idx]; st[idx++] = 1; flash[n.p] = { t: performance.now() }; spark(keyOf(n.p), color(n.p)); autoOff.push({ end: n.t + n.d * 0.95, p: n.p, off: sound(n.p) }); }
       autoOff = autoOff.filter((a) => { if (a.end <= pos) a.off(); return a.end > pos; });
-    } else { const win = 0.35 * bps; N.forEach((n, i) => { if (!st[i] && pos > n.t + win) st[i] = 2; }); }
+    } else N.forEach((n, i) => { if (!st[i] && pos > n.t + late(n, bps)) st[i] = 2; });
     if (pos >= song.end) finish();
   }
 }

@@ -133,15 +133,17 @@ function finish() {
 }
 function spark(k, c) { if (k) for (let i = 0; i < 12; i++) fx.push({ x: k.x + k.w / 2, y: keyTop, vx: (Math.random() - 0.5) * 320, vy: -80 - Math.random() * 260, r: 3 + Math.random() * 4, c, life: 0.6, grav: 700 }); }
 
+const late = (n, bps) => Math.max(0.35 * bps, n.d); // сколько долей после линии ноту ещё можно взять
 function press(p) {
   const now = performance.now(); let good = true;
   if (song && !done && mode === 'learn') {
     if (song.notes[idx].p === p) { st[idx] = 1; idx++; hits++; spark(keyOf(p), color(p)); if (idx >= song.notes.length) finish(); }
     else { good = false; miss++; }
   } else if (song && !done && mode === 'tempo') {
-    const win = 0.35 * song.bpm * 0.8 / 60; let b = -1;
-    song.notes.forEach((n, i) => { if (!st[i] && n.p === p && Math.abs(n.t - pos) < win && (b < 0 || Math.abs(n.t - pos) < Math.abs(song.notes[b].t - pos))) b = i; });
-    if (b >= 0) { st[b] = 1; hits++; spark(keyOf(p), color(p)); } else good = false;
+    // засчитываем чуть раньше линии (но не ближе к прошлой такой же ноте) и пока полоска ещё идёт через линию; лишний удар не наказываем
+    const bps = song.bpm * 0.8 / 60; let b = -1, bd = 9, prev = -99;
+    song.notes.forEach((n, i) => { if (n.p !== p) return; const early = Math.min(0.45 * bps, (n.t - prev) * 0.6), d = pos < n.t ? n.t - pos : Math.max(0, pos - n.t - n.d * 0.6); prev = n.t; if (!st[i] && pos > n.t - early && pos < n.t + late(n, bps) && d < bd) { b = i; bd = d; } });
+    if (b >= 0) { st[b] = 1; hits++; spark(keyOf(p), color(p)); }
   }
   flash[p] = { t: now, bad: !good }; return sound(p, good ? 1 : 0.45);
 }
@@ -167,7 +169,7 @@ function step(dt) {
     if (mode === 'listen') {
       while (idx < N.length && N[idx].t <= pos) { const n = N[idx]; st[idx++] = 1; flash[n.p] = { t: performance.now() }; spark(keyOf(n.p), color(n.p)); autoOff.push({ end: n.t + n.d * 0.95, p: n.p, off: sound(n.p) }); }
       autoOff = autoOff.filter((a) => { if (a.end <= pos) a.off(); return a.end > pos; });
-    } else { const win = 0.35 * bps; N.forEach((n, i) => { if (!st[i] && pos > n.t + win) st[i] = 2; }); }
+    } else N.forEach((n, i) => { if (!st[i] && pos > n.t + late(n, bps)) st[i] = 2; });
     if (pos >= song.end) finish();
   }
 }
@@ -180,7 +182,7 @@ function draw(now, dt) {
     g.fillStyle = 'rgba(160,145,240,.13)'; for (const k of keys) if (!k.black) g.fillRect(k.x, 0, 1, keyTop);
     const ppb = Math.max(54, keyTop / 5.2); g.save(); g.beginPath(); g.rect(0, 0, W, keyTop); g.clip();
     song.notes.forEach((n, i) => {
-      if (st[i] === 1 && (mode === 'learn' || pos > n.t + n.d)) return;
+      if (st[i] === 1 && (mode !== 'listen' || pos > n.t + n.d)) return; // сыгранная полоска сразу исчезает
       const k = keyOf(n.p), y1 = keyTop - (n.t - pos) * ppb, h = n.d * ppb - 5, y0 = y1 - h; if (!k || y1 < -10 || y0 > keyTop) return;
       const w = Math.min(k.w * 0.82, 96), x = k.x + (k.w - w) / 2; g.fillStyle = st[i] === 2 ? '#5b5490' : color(n.p);
       rr(x, y0, w, h, Math.min(14, h / 2, w / 2)); g.fill();
