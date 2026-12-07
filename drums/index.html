@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Две бочки</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#14110f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Две бочки">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+@font-face { font-family: Rubik; src: url(rubik-cyr.woff2) format('woff2'); font-weight: 300 900; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; font-display: swap; }
+@font-face { font-family: Rubik; src: url(rubik-lat.woff2) format('woff2'); font-weight: 300 900; font-display: swap; }
+@font-face { font-family: 'Ruslan Display'; src: url(ruslan-cyr.woff2) format('woff2'); unicode-range: U+0400-045F, U+0490-0491, U+2116; font-display: swap; }
+:root { --bg: #14110f; --panel: #241f1b; --line: #4a4038; --bone: #efe6d6; --soft: #a99c8b; --hot: #ff5a1f; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--bone); font-family: Rubik, system-ui, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+button:focus-visible, label:focus-within { outline: 3px solid var(--hot); outline-offset: 3px; }
+[hidden] { display: none !important; }
+h1 { font: 400 clamp(52px, 15vw, 104px)/.9 'Ruslan Display', Rubik, serif; margin: 10px 0 22px; }
+#home { max-width: 900px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
+.big { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.big > * { display: flex; flex-direction: column; justify-content: flex-end; text-align: left; gap: 4px; min-height: 124px; padding: 16px; border-radius: 6px; background: var(--hot); color: #14110f; cursor: pointer; }
+.big > label { background: var(--bone); }
+.big b { font-size: 22px; line-height: 1.05; font-weight: 800; }
+.big span { font-size: 14px; line-height: 1.3; }
+#file { position: absolute; opacity: 0; width: 1px; height: 1px; }
+h2 { font-size: 20px; margin: 30px 0 6px; }
+.tr { display: grid; grid-template-columns: 1fr auto; width: 100%; gap: 3px 12px; text-align: left; background: none; border-top: 1px solid var(--line); padding: 15px 0; align-items: baseline; }
+.tr b { font-size: 20px; font-weight: 700; }
+.tr span { color: var(--soft); font-size: 15px; line-height: 1.35; }
+.tr i { font-style: normal; color: var(--hot); font-weight: 700; font-size: 17px; text-align: right; }
+.tr .lv { font-size: 13px; color: var(--soft); text-align: right; white-space: nowrap; }
+footer { margin-top: 26px; color: var(--soft); font-size: 13px; line-height: 1.5; }
+#gate { max-width: 360px; margin: 0 auto; padding: 14vh 20px; display: grid; gap: 12px; }
+#gate input { font: 700 24px Rubik, sans-serif; padding: 14px 16px; border-radius: 6px; border: 2px solid var(--line); background: var(--panel); color: var(--bone); width: 100%; -webkit-user-select: text; user-select: text; }
+#gate input:focus { outline: 0; border-color: var(--hot); }
+#gate button, .main { background: var(--hot); color: #14110f; font-weight: 800; }
+#gate button { font-size: 20px; min-height: 58px; border-radius: 6px; }
+#gate p { margin: 0; color: var(--soft); min-height: 1.5em; }
+#play { position: fixed; inset: 0; background: var(--bg); }
+#cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+#back { z-index: 2; position: absolute; left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); background: var(--panel); border-radius: 6px; width: 48px; height: 44px; font-size: 20px; }
+.sheet { position: absolute; inset: 0; display: grid; place-content: center; gap: 14px; background: rgba(20, 17, 15, .93); padding: 16px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left)); grid-template-columns: min(100%, 440px); overflow: auto; }
+.sheet h3 { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 800; overflow-wrap: anywhere; }
+.sheet p { margin: 0; color: var(--soft); line-height: 1.4; }
+.seg { display: flex; gap: 6px; }
+.seg button { flex: 1; min-height: 48px; border-radius: 6px; background: var(--panel); font-weight: 700; }
+.seg button[aria-pressed=true] { background: var(--bone); color: #14110f; }
+.seg .main, .seg button.main { background: var(--hot); min-height: 58px; font-size: 19px; color: #14110f; }
+#pct { font-size: clamp(64px, 20vw, 120px); line-height: .9; font-weight: 900; color: var(--hot); }
+</style>
+</head>
+<body>
+<form id="gate" hidden>
+  <h1>Две бочки</h1>
+  <label for="code">Секретный код</label>
+  <input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40">
+  <button>Открыть</button>
+  <p id="gateMsg" role="status"></p>
+</form>
+<main id="home" hidden>
+  <h1>Две бочки</h1>
+  <div class="big">
+    <button id="free"><b>Просто стучать</b><span>Вся установка на экране</span></button>
+    <label for="file"><b>Свой трек</b><span>Выбери песню с телефона</span><input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg"></label>
+  </div>
+  <h2>Тренировки</h2>
+  <div id="list"></div>
+  <footer>Песня со «Своего трека» остаётся на телефоне и никуда не загружается.<br>Звуки: MuseScore General / FluidR3 SoundFont, MIT, © Frank Wen, Michael Cowgill, S. Christian Collins, Michael Schorsch, Ethan Winer. <a href="LICENSE-sounds.txt" style="color:inherit">Лицензия</a></footer>
+</main>
+<section id="play" hidden>
+  <canvas id="cv"></canvas>
+  <button id="back" aria-label="Назад">←</button>
+  <div id="prep" class="sheet" hidden>
+    <h3 id="prepName"></h3>
+    <p id="prepAbout"></p>
+    <div class="seg" id="speed"><button data-v="0.6">60%</button><button data-v="0.8">80%</button><button data-v="1">100%</button></div>
+    <div class="seg" id="diff"><button data-v="0.34">Легко</button><button data-v="0.2">Норм</button><button data-v="0.11">Жесть</button></div>
+    <div class="seg" id="auto"><button data-v="0">Бочку бью сам</button><button data-v="1">Бочка сама</button></div>
+    <div class="seg"><button id="listen">Послушать</button><button id="go" class="main">Играть</button></div>
+  </div>
+  <div id="fin" class="sheet" hidden>
+    <div id="pct"></div>
+    <h3 id="finText"></h3>
+    <p id="finInfo"></p>
+    <div class="seg"><button id="toPrep">Настройки</button><button id="again" class="main">Ещё раз</button></div>
+  </div>
+</section>
+<script src="lib.js?v=1"></script>
+<script src="beat.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

@@ -46,7 +46,7 @@ footer a { color: inherit; }
 
 #play { position: fixed; inset: 0; background: var(--night); }
 #cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
-#bar { position: absolute; left: 0; right: 0; top: 0; padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left)); display: flex; gap: 8px; align-items: center; pointer-events: none; }
+#bar { z-index: 2; position: absolute; left: 0; right: 0; top: 0; padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left)); display: flex; gap: 8px; align-items: center; pointer-events: none; }
 #bar button { pointer-events: auto; background: var(--panel); border-radius: 16px; min-height: 50px; min-width: 50px; padding: 0 14px; font-weight: 700; font-size: 16px; box-shadow: 0 3px 0 #0f0b28; }
 #bar .sp { flex: 1; }
 #modes, #oct { display: flex; gap: 8px; }
