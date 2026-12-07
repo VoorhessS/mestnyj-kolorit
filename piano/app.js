@@ -7,31 +7,45 @@ const isBlack = (p) => [1, 3, 6, 8, 10].includes(p % 12);
 const color = (p) => COL[p % 12];
 
 /* ---------- звук ---------- */
-const SAMPLES = [48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84, 87, 90, 93, 96];
-let ac = null, master = null; const buf = {}, raw = {};
-for (const m of SAMPLES) raw[m] = fetch(`snd/${m}.mp3`).then((r) => r.ok ? r.arrayBuffer() : null).catch(() => null);
+// два инструмента: рояль и домашнее пианино; грузится только выбранный
+const SETS = { up: { dir: 'snd/up/', list: [45, 49, 53, 57, 61, 65, 69, 73, 77, 81, 85, 89, 93, 97] }, grand: { dir: 'snd/', list: [48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84, 87, 90, 93, 96] } };
+let ac = null, master = null, kind = 'up'; try { if (localStorage.getItem('piano-sound') === 'grand') kind = 'grand'; } catch {}
+function fetchSet(k) { const s = SETS[k]; if (s.raw) return; s.raw = {}; s.buf = {}; for (const m of s.list) s.raw[m] = fetch(`${s.dir}${m}.mp3`).then((r) => r.ok ? r.arrayBuffer() : null).catch(() => null); }
+function decodeSet(k) {
+  const s = SETS[k]; fetchSet(k); if (s.ready) return s.ready;
+  return s.ready = Promise.all(s.list.map((m) => s.raw[m].then((a) => a && ac.decodeAudioData(a)).then((b) => {
+    if (!b) return; const d = b.getChannelData(0); let peak = 0.001, on = 0;
+    for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
+    while (on < d.length && Math.abs(d[on]) < peak * 0.03) on++; // тишина в начале mp3 дала бы задержку
+    s.buf[m] = { b, off: Math.max(0, on / b.sampleRate - 0.002), g: k === 'up' ? 1 : 0.5 / peak }; // громкость пианино выровнена в самих файлах
+  }).catch(() => {})));
+}
+fetchSet(kind);
 function audio() {
   if (!ac) {
     ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
     const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
     master = ac.createGain(); master.gain.value = 0.9; master.connect(comp); comp.connect(ac.destination);
-    for (const m of SAMPLES) raw[m].then((a) => a && ac.decodeAudioData(a)).then((b) => {
-      if (!b) return; const d = b.getChannelData(0); let peak = 0.001, on = 0;
-      for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
-      while (on < d.length && Math.abs(d[on]) < peak * 0.03) on++; // тишина в начале mp3 дала бы задержку
-      buf[m] = { b, off: Math.max(0, on / b.sampleRate - 0.002), g: 0.5 / peak };
-    }).catch(() => {});
+    decodeSet(kind);
   }
   if (ac.state !== 'running') ac.resume().catch(() => {});
 }
 function sound(p, vol = 1) { // возвращает функцию «отпустить клавишу»
   audio(); const t = ac.currentTime, g = ac.createGain(); g.connect(master);
-  const near = SAMPLES.reduce((a, m) => Math.abs(m - p) < Math.abs(a - p) ? m : a), s = buf[near]; let src;
+  const S = SETS[kind], near = S.list.reduce((a, m) => Math.abs(m - p) < Math.abs(a - p) ? m : a), s = S.buf[near]; let src;
   if (s) { src = ac.createBufferSource(); src.buffer = s.b; src.playbackRate.value = 2 ** ((p - near) / 12); g.gain.value = s.g * vol; src.connect(g); src.start(t, s.off); }
   else { src = ac.createOscillator(); src.type = 'triangle'; src.frequency.value = 440 * 2 ** ((p - 69) / 12); g.gain.setValueAtTime(0.4 * vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.8); src.connect(g); src.start(t); src.stop(t + 1.9); }
   src.onended = () => g.disconnect(); let off = false;
   return (fade = 0.22) => { if (off) return; off = true; const n = ac.currentTime; try { g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, fade); src.stop(n + fade * 6); } catch {} };
 }
+
+/* ---------- рояль или пианино ---------- */
+const markKind = () => { for (const b of document.querySelectorAll('#kind button')) b.setAttribute('aria-pressed', b.dataset.k === kind); };
+for (const b of document.querySelectorAll('#kind button')) b.onclick = () => {
+  const k = kind = b.dataset.k; try { localStorage.setItem('piano-sound', k); } catch {} markKind(); audio();
+  decodeSet(k).then(() => { if (kind === k) [60, 64, 67, 72].forEach((p, i) => setTimeout(() => { if (kind === k && !$('home').hidden) { const off = sound(p); setTimeout(off, 900); } }, i * 170)); }); // сразу дать послушать
+};
+markKind();
 
 /* ---------- звёзды ---------- */
 let best = {}; try { best = JSON.parse(localStorage.getItem('piano-stars') || '{}') || {}; } catch {}

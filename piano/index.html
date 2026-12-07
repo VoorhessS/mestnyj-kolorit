@@ -25,6 +25,9 @@ h1 { font-size: clamp(30px, 7vw, 52px); font-weight: 800; line-height: 1; margin
 #free i { position: absolute; top: 0; bottom: 0; border-right: 2px solid #d8d2ea; }
 #free b { position: absolute; top: 0; height: 52%; background: #1c1740; border-radius: 0 0 7px 7px; }
 #free span { position: absolute; left: 50%; transform: translateX(-50%); bottom: 14px; white-space: nowrap; background: #fff; padding: 6px 18px 8px; border-radius: 99px; color: #1c1740; font-weight: 800; font-size: clamp(20px, 5vw, 28px); }
+#kind { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 420px; margin: 22px auto 0; }
+#kind button { background: var(--panel); border-radius: 16px; min-height: 54px; font-weight: 700; font-size: 18px; box-shadow: 0 4px 0 #0f0b28; }
+#kind button[aria-pressed=true] { background: var(--sun); color: #1c1740; }
 #free:active, .song:active { transform: translateY(3px); }
 h2 { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
 #songs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
@@ -73,9 +76,10 @@ footer a { color: inherit; }
 <main id="home" hidden>
   <h1>Пианино-радуга</h1>
   <button id="free" aria-label="Играть просто так"><span>Играть просто так</span></button>
+  <div id="kind" role="group" aria-label="Звук"><button data-k="up">Пианино</button><button data-k="grand">Рояль</button></div>
   <h2>Выучить песенку</h2>
   <div id="songs"></div>
-  <footer>Звук рояля: Salamander Grand Piano, Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> (записи укорочены и сжаты).</footer>
+  <footer>Звук рояля: Salamander Grand Piano, Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> (записи укорочены и сжаты). Звук пианино: Simon Dalzell, Ivy Audio, из VSCO 2 Community Edition (Versilian Studios), CC0.</footer>
 </main>
 <section id="play" hidden>
   <canvas id="cv"></canvas>
@@ -96,6 +100,6 @@ footer a { color: inherit; }
   </div>
 </section>
 <script src="songs.js?v=2"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
