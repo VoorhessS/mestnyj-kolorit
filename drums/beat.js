@@ -41,7 +41,7 @@ function alignChart(b, chart) {
   all.sort((x, y) => x - y); const mid = all[all.length >> 1] || 1; return { off: best.off, ratio: best.v / mid, ok: Math.abs(b.dur - chart.dur) < 5 && best.v / mid > 1.35 };
 }
 function thinChart(hits, gap) { // «Жесть» — вся партия, «Норм» и «Легко» — пореже
-  if (gap < 0.12) return hits; const last = {}; return hits.filter((h) => { const k = 'hro'.includes(h.p) ? 'h' : h.p; if (k === 'h' && gap > 0.3) return false; const g = k === 'k' || k === 'h' ? (gap > 0.3 ? 0.5 : 0.26) : 0.12; if (h.t - (last[k] ?? -9) < g) return false; last[k] = h.t; return true; });
+  if (gap < 0.12) return hits; const last = {}; return hits.filter((h) => { const k = 'hrox'.includes(h.p) ? 'h' : h.p, g = k === 'k' || k === 'h' ? (gap > 0.3 ? (k === 'h' ? 0.6 : 0.5) : 0.26) : 0.12; if (h.t - (last[k] ?? -9) < g) return false; last[k] = h.t; return true; });
 }
 // из ударов собрать дорожку; gap — самый короткий промежуток между ударами (сложность)
 function chartFromBeats(b, gap) {
