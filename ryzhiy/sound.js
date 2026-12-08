@@ -28,3 +28,6 @@ export const gag = () => ready() && tone(190, 120, 0.4, 0.2, 'sawtooth');
 export const strain = () => ready() && meow(0.55, 0.7);
 export const click = () => ready() && tone(900, 700, 0.15, 0.05, 'square');
 export function voice(n) { if (!ready() || !bufs[n]) return; const s = ac.createBufferSource(); s.buffer = bufs[n]; s.connect(out); s.start(); }
+export function scream() { if (!ready()) return; meow(1.35, 0.95); meow(0.92, 0.85); meow(1.9, 0.5); hiss(4200, 0.5, 0.5, 0.6); tone(90, 45, 0.9, 0.18); }
+export const thud = (v) => ready() && v > 1 && tone(120, 60, Math.min(0.35, v * 0.05), 0.07);
+export function buzz() { if (ready()) { hiss(3000, 0.3, 0.25, 0.12); tone(60, 58, 0.2, 0.12, 'square'); } }
