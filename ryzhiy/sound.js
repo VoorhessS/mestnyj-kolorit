@@ -23,6 +23,7 @@ export const spray = () => { if (ready()) { hiss(5200, 0.6, 0.45, 0.22); hiss(52
 export function pour() { if (ready()) for (let i = 0; i < 26; i++) hiss(1600 + Math.random() * 2400, 3, 0.28, 0.03, ac.currentTime + i * 0.026 + Math.random() * 0.02); }
 export const wipe = () => { if (ready()) for (let i = 0; i < 3; i++) hiss(3200 + i * 300, 1.4, 0.22, 0.11, ac.currentTime + i * 0.12, 'bandpass', 0.03); };
 export const gallop = () => { if (ready()) for (let i = 0; i < 6; i++) tone(130 + (i % 3) * 25, 70, 0.4, 0.06, 'sine', ac.currentTime + Math.floor(i / 3) * 0.3 + (i % 3) * 0.075); };
+export const bounce = (v = 0.5) => ready() && tone(240, 110, 0.5 * v, 0.09);
 export const gag = () => ready() && tone(190, 120, 0.4, 0.2, 'sawtooth');
 export const strain = () => ready() && meow(0.55, 0.7);
 export const click = () => ready() && tone(900, 700, 0.15, 0.05, 'square');
