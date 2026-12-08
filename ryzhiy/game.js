@@ -1,5 +1,5 @@
 import * as T from './lib/three.module.js';
-import { loadCat } from './cat.js?v=1';
+import { loadCat } from './cat.js?v=2';
 import { buildRoom, PLACE, SEAT } from './room.js?v=1';
 import * as Life from './life.js?v=1';
 import * as Snd from './sound.js?v=1';

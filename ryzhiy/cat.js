@@ -31,7 +31,7 @@ function faceTexture() {
     c = mix(c, L, 0.8 * ss(0.17, 0.135, eye));
     let wh = Math.max(ss(0.02, -0.03, y - (2.04 - Math.max(0, ax - 0.16) * 0.62)), ss(0.055, 0.025, seg(x, y, -0.06, 2.0, -0.085, 2.4) + Math.max(0, y - 2.2) * 0.1)); c = mix(c, WH, wh);
     c = mix(c, G, 0.95 * ss(0.062, 0.034, seg(x, y, 0.045, 2.05, 0.05, 2.36))); c = mix(c, G, 0.75 * ss(0.055, 0.02, Math.hypot(x + 0.175, (y - 1.965) * 1.2)) * (0.85 + n * 0.5));
-    c = mix(c, P, 0.8 * ss(0.014, 0.004, Math.min(seg(X0, Y0, 0, 1.97, 0, 1.9), seg(X0, Y0, 0, 1.9, 0.07, 1.872)))); c = mix(c, K, 0.85 * ss(0.12, 0.106, eye)); c = mix(c, K, 0.7 * ss(0.022, 0.008, seg(ax, y, 0.135, 2.11, 0.108, 2.075)));
+    c = mix(c, P, 0.8 * ss(0.014, 0.004, Math.min(seg(X0, Y0, 0, 1.97, 0, 1.862), seg(X0, Y0, 0, 1.862, 0.05, 1.842), seg(X0, Y0, 0.05, 1.842, 0.1, 1.85)))); c = mix(c, K, 0.85 * ss(0.12, 0.106, eye)); c = mix(c, K, 0.7 * ss(0.022, 0.008, seg(ax, y, 0.135, 2.11, 0.108, 2.075)));
     const o = (j * w + i) * 4; for (let q = 0; q < 3; q++) d[o + q] = 255 * c[q]; d[o + 3] = 255;
   }
   const t = new T.DataTexture(d, w, h); t.colorSpace = T.SRGBColorSpace; t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; return t;
@@ -71,9 +71,9 @@ export class Cat {
     this.eyes = []; this.lids = []; const lg = new T.SphereGeometry(0.172, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), lm = new T.MeshLambertMaterial({ color: '#b98a5e', side: T.DoubleSide });
     for (const x of [0.222, -0.222]) { const e = add(new T.Mesh(eg, new T.MeshStandardMaterial({ map: E.tex, roughness: 0.12, emissive: '#ffffff', emissiveMap: E.tex, emissiveIntensity: 0.22 })), H, h, x, 2.165, 1.668); e.rotation.y = x * 0.75; this.eyes.push(e); const l = add(new T.Mesh(lg, lm), H, h, x, 2.165, 1.668); const ln = new T.Mesh(new T.TorusGeometry(0.173, 0.01, 6, 20, Math.PI), M('#3a2015', 0.8)); ln.rotation.x = Math.PI / 2; l.add(ln); this.lids.push(l); }
     const ng = new T.SphereGeometry(0.056, 18, 14), np = ng.attributes.position; for (let i = 0; i < np.count; i++) np.setX(i, np.getX(i) * (np.getY(i) > 0 ? 1.15 : 1.15 + np.getY(i) * 13)); ng.scale(1, 0.85, 0.7); add(new T.Mesh(ng, M('#d98f8a', 0.5)), H, h, 0, 1.995, 1.9);
-    const mg = new T.SphereGeometry(0.15, 18, 14); mg.scale(1, 0.75, 0.55); this.mouth = add(new T.Mesh(mg, new T.MeshBasicMaterial({ color: '#4a1018' })), H, h, 0, 1.8, 1.8); const tg = new T.SphereGeometry(0.085, 14, 10); tg.scale(1, 0.4, 1.25); this.tongue = add(new T.Mesh(tg, M('#f0808a', 0.4)), J, j, 0, 1.9, 1.85);
+    const mg = new T.SphereGeometry(0.15, 18, 14); mg.scale(1, 0.75, 0.55); this.mouth = add(new T.Mesh(mg, new T.MeshBasicMaterial({ color: '#4a1018' })), H, h, 0, 1.8, 1.845); const tg = new T.SphereGeometry(0.085, 14, 10); tg.scale(1, 0.4, 1.25); this.tongue = add(new T.Mesh(tg, M('#f0808a', 0.4)), J, j, 0, 1.9, 1.85);
     this.teeth = []; const tooth = (par, at, x, y, z, r, l, up) => { const g = new T.ConeGeometry(r, l, 10); g.translate(0, l / 2, 0); const m = add(new T.Mesh(g, M('#fffdf4', 0.25)), par, at, x, y, z); m.rotation.x = up ? 0 : Math.PI; this.teeth.push(m); };
-    for (const x of [1, -1]) { tooth(H, h, x * 0.088, 1.825, 1.885, 0.024, 0.105, false); tooth(J, j, x * 0.07, 1.87, 1.865, 0.018, 0.075, true); } for (let i = -2; i < 3; i++) tooth(H, h, i * 0.026, 1.815, 1.9, 0.012, 0.032, false);
+    for (const x of [1, -1]) { tooth(H, h, x * 0.088, 1.86, 1.925, 0.024, 0.11, false); tooth(J, j, x * 0.07, 1.87, 1.865, 0.018, 0.075, true); } for (let i = -2; i < 3; i++) tooth(H, h, i * 0.026, 1.85, 1.928, 0.012, 0.034, false);
     const wm = new T.MeshBasicMaterial({ color: '#fffaf0', transparent: true, opacity: 0.8 }); for (const s of [1, -1]) for (let i = 0; i < 4; i++) { const a = V(s * 0.2, 1.93 - i * 0.025, 1.87), c = new T.QuadraticBezierCurve3(a, V(s * 0.55, 2.02 - i * 0.08, 1.95), V(s * 0.95, 1.98 - i * 0.14, 1.72)); add(new T.Mesh(new T.TubeGeometry(c, 10, 0.0055, 4), wm), H, h, 0, 0, 0).position.sub(V()).add(V()); }
   }
   // куда перетекать: имя позы + правки
@@ -95,7 +95,7 @@ export class Cat {
       const F = p[`F${s}`], G = p[`H${s}`]; this.leg(`arm${s}`, `fore${s}`, `paw${s}`, V(...F), V(x * 0.15, 0, -1)); this.setQ(this.b(`paw${s}`), Q().setFromAxisAngle(V(1, 0, 0), F[1] > 0.6 ? -1.2 : Math.min(0.9, (F[1] - 0.14) * 2)));
       const off = this.bind[this.id[`meta${s}`]].clone().sub(this.bind[this.id[`foot${s}`]]), ft = V(...G), hk = off.clone().applyAxisAngle(V(1, 0, 0), p.meta).add(ft); this.leg(`thigh${s}`, `shin${s}`, `meta${s}`, hk, V(x * 0.35, 0.1, 1)); this.setQ(this.b(`meta${s}`), Q().setFromAxisAngle(V(1, 0, 0), p.meta)); this.setQ(this.b(`foot${s}`), Q().setFromAxisAngle(V(1, 0, 0), Math.min(0.8, (G[1] - 0.14) * 2)));
     }
-    const lid = Math.max(p.lid, this.shut || 0); for (const l of this.lids) l.rotation.set(-0.95 + lid * 1.75, l.position.x * 0.5, 0); this.mouth.visible = this.tongue.visible = p.jaw > 0.06; for (const m of this.teeth) m.visible = p.jaw > 0.25; this.mouth.scale.y = 0.3 + p.jaw * 1.3; this.mouth.position.y = 1.81 - this.bind[this.id.head].y - p.jaw * 0.07;
+    const lid = Math.max(p.lid, this.shut || 0); for (const l of this.lids) l.rotation.set(-0.95 + lid * 1.75, l.position.x * 0.5, 0); this.mouth.visible = this.tongue.visible = p.jaw > 0.06; for (const m of this.teeth) m.visible = p.jaw > 0.25; this.mouth.scale.y = 0.3 + p.jaw * 1.3; this.mouth.position.y = 1.825 - this.bind[this.id.head].y - p.jaw * 0.07;
   }
   update(dt, k = 7) {
     this.t += dt; const a = 1 - Math.exp(-dt * k); for (const n in BASE) { const v = this.to[n]; if (Array.isArray(v)) for (let i = 0; i < 3; i++) this.p[n][i] += (v[i] - this.p[n][i]) * a; else this.p[n] += (v - this.p[n]) * a; }
