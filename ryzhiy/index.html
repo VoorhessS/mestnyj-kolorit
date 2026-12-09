@@ -31,6 +31,7 @@ a.ic { display: grid; place-content: center; text-decoration: none; }
 #name { width: 100%; font-size: 19px; padding: 13px 14px; border: 2px solid #d9c6a8; border-radius: 14px; background: #fff; user-select: text; -webkit-user-select: text; } #hello label.ck { display: flex; gap: 10px; align-items: center; min-height: 44px; } #swear { width: 24px; height: 24px; accent-color: var(--ging); }
 .go { background: var(--ging); color: #fff; font-weight: 800; font-size: 18px; min-height: 54px; border-radius: 16px; }
 #journal { position: fixed; inset: 0; background: var(--paper); padding: calc(18px + var(--st)) 20px calc(20px + var(--sb)); overflow: auto; } #journal > div { max-width: 560px; margin: auto; } #journal header { display: flex; justify-content: space-between; align-items: center; gap: 12px; } #journal h2 { margin: 0; font-size: 24px; } #journal h3 { margin: 20px 0 6px; font-size: 15px; color: var(--soft); } #list p { margin: 0; padding: 9px 0 9px 58px; text-indent: -58px; font-size: 17px; border-top: 1px solid #eadbc2; } #list b { display: inline-block; width: 54px; text-indent: 0; color: #a34c18; } #close { min-height: 46px; padding: 0 18px; border-radius: 14px; background: #eddcbf; font-weight: 700; }
+#rag { position: fixed; z-index: 6; font-size: 46px; font-style: normal; pointer-events: none; translate: -50% -60%; filter: drop-shadow(0 3px 4px rgba(0,0,0,.3)); } #rag[hidden] { display: none; }
 .heart { position: fixed; color: #e0405c; font-size: 30px; font-style: normal; pointer-events: none; animation: up 1.1s ease-out forwards; } @keyframes up { to { transform: translateY(-110px); opacity: 0; } }
 #cctv { display: none; } .cam #cctv { display: block; position: fixed; inset: 0; pointer-events: none; color: #fff; font: 600 15px ui-monospace, Menlo, Consolas, monospace; background: repeating-linear-gradient(rgba(0,0,0,.13) 0 2px, transparent 2px 5px), radial-gradient(transparent 55%, rgba(0,0,0,.55)); } #cctv b, #stamp { position: absolute; top: calc(18px + var(--st)); text-shadow: 0 1px 3px #000; } #cctv b { left: 18px; } #stamp { right: 18px; }
 #cctv b::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #ff3b30; margin-right: 8px; animation: rec 1.2s steps(2) infinite; } @keyframes rec { 50% { opacity: 0; } }
@@ -53,13 +54,13 @@ a.ic { display: grid; place-content: center; text-decoration: none; }
 <button id="endrep" hidden>✕ Закрыть запись</button>
 <div id="say" role="status" hidden></div>
 <div id="whip" hidden><button data-w="slap">🩴 Хлопнуть тапком об пол</button><button data-w="spray">💦 Пшикнуть водой</button><button data-w="voice">🤬 Отругать</button><button id="sw"></button></div>
-<div id="toys" hidden><button data-p="ball">🎾 Кинуть мяч об стену</button><button data-p="wand">🪶 Удочка с перьями</button><button data-p="hands">🤲 Взять на руки</button></div>
-<button id="stop" data-a="stop" hidden>Убрать удочку</button>
+<div id="toys" hidden><button data-p="ball">🎾 Кинуть мяч об стену</button><button data-p="wand">🪶 Удочка с перьями</button><button data-p="hands">🤲 Взять на руки</button><button data-p="laser">🔴 Лазерная указка</button><button data-p="box">📦 Поставить коробку</button><button data-p="nip">🌿 Котовник</button></div>
+<button id="stop" data-a="stop" hidden>Убрать удочку</button><i id="rag" hidden>🧽</i>
 <nav id="bar"><button data-a="feed"><span>🍗</span>Корм</button><button data-a="call" id="call"><span>🐾</span>Кис-кис</button><button data-a="play"><span>🎾</span>Играть</button><button data-a="teach"><span>🩴</span>Воспитать</button></nav>
 <form id="hello" hidden><h1>К тебе пришёл рыжий кот. Он остаётся</h1><p>Он классный, хоть и не самый хороший кот. Корми, играй, убирай. Пока тебя нет, он живёт своей жизнью.</p><label for="name">Как его зовут?</label><input id="name" maxlength="14" autocomplete="off" placeholder="Например, Персик"><label class="ck"><input type="checkbox" id="swear"> Ругать с матом, 18+ (с писком)</label><button class="go">Впустить</button></form>
 <div id="journal" tabindex="-1" hidden><div><header><h2>Что он делал</h2><button id="close">Закрыть</button></header><div id="list"></div></div></div>
 <div id="load">Кот идёт…</div>
-<script type="module">import('./game.js?v=7').catch((e) => { console.error(e); document.getElementById('load').textContent = 'Кот не дошёл. Проверь интернет и открой ещё раз.'; });</script>
+<script type="module">import('./game.js?v=8').catch((e) => { console.error(e); document.getElementById('load').textContent = 'Кот не дошёл. Проверь интернет и открой ещё раз.'; });</script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});</script>
 </body>
 </html>

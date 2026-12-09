@@ -1,5 +1,6 @@
 // Кот: скелет, шерсть слоями, морда, позы. Лапы ставятся сами (IK), позы — наборы чисел, между ними кот перетекает
 import * as T from './lib/three.module.js';
+const LEG = 0.18; // лапы длиннее (cat.json вытянут .tmp/cat/legs.mjs): стоя бёдра выше, сидя и лёжа — как раньше
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion();
 const strands = () => { const n = 128, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { d[i * 4] = Math.random() * 255; d[i * 4 + 1] = Math.random() * 255; d[i * 4 + 3] = 255; } const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; };
 function furMaterial(h, tex, face) {
@@ -48,7 +49,7 @@ export const POSE = {
   sit: { y: -0.72, z: 0.1, pitch: -0.62, spine: -0.16, chest: 0.1, neck: 0.36, head: 0.3, meta: -1.08, tailUp: -0.95, tailC: -0.16, tailS: 0.34, FL: [0.24, 0.14, 0.5], FR: [-0.24, 0.14, 0.5], HL: [0.5, 0.14, -0.22], HR: [-0.5, 0.14, -0.22] },
   sleep: { y: -0.8, pitch: 0.02, spine: 0.04, chest: 0.12, neck: 0.5, head: -0.12, tilt: 0.16, lid: 0.87, meta: -1.08, ears: 0.15, tailUp: -0.75, tailC: -0.05, tailS: 0.5, FL: [0.3, 0.1, 0.95], FR: [-0.3, 0.1, 0.9], HL: [0.56, 0.12, -0.35], HR: [-0.56, 0.12, -0.35] },
   yell: { y: -0.72, z: 0.1, pitch: -0.62, spine: -0.16, chest: 0.1, neck: 0.3, head: 0.16, jaw: 1, lid: 0.5, meta: -1.08, ears: 0.2, tailUp: -0.95, tailC: -0.16, tailS: -0.34, FL: [0.24, 0.14, 0.5], FR: [-0.24, 0.14, 0.5], HL: [0.5, 0.14, -0.22], HR: [-0.5, 0.14, -0.22] },
-  eat: { y: 0, pitch: 0.2, chest: 0.22, neck: 0.7, head: 0.28, lid: 0.45, tailUp: -0.35, tailC: -0.04, FL: [0.36, 0.14, 0.78], FR: [-0.36, 0.14, 0.78] },
+  eat: { y: -0.15, pitch: 0.2, chest: 0.22, neck: 0.7, head: 0.28, lid: 0.45, tailUp: -0.35, tailC: -0.04, FL: [0.36, 0.14, 0.78], FR: [-0.36, 0.14, 0.78] },
   poop: { y: -0.5, pitch: -0.3, spine: 0.5, chest: 0.12, neck: -0.1, head: 0.1, lid: 0.35, meta: -0.5, ears: 0.1, tailUp: 0.75, tailC: 0.1, HL: [0.48, 0.14, -0.6], HR: [-0.48, 0.14, -0.6], FL: [0.3, 0.14, 0.35], FR: [-0.3, 0.14, 0.35] },
   guilty: { y: -0.5, pitch: 0.08, chest: 0.1, neck: 0.42, head: 0.1, ears: 1, lid: 0.3, meta: -0.6, tailUp: -0.8, tailC: -0.08, tailS: 0.1 },
   scratch: { y: -0.35, pitch: -0.95, spine: -0.1, chest: 0.0, neck: 0.35, head: 0.2, lid: 0.3, meta: -0.6, tailUp: -0.6, tailC: -0.1, FL: [0.28, 2.1, 0.75], FR: [-0.28, 1.75, 0.75], HL: [0.46, 0.14, -0.7], HR: [-0.46, 0.14, -0.7] },
@@ -60,7 +61,7 @@ export const POSE = {
   nap: { pitch: 0.04, spine: 0.12, chest: 0.1, neck: 0.3, head: 0.1, lid: 0.87, meta: 0, ears: 0.1, tailUp: -0.1, tailC: 0, tailS: 0.12, FL: [0.2, 0.75, 1.15], FR: [-0.2, 0.55, 1.3], HL: [0.25, 0.45, -0.35], HR: [-0.25, 0.4, -0.55] },
   splat: { pitch: -1.3, spine: -0.05, neck: 0.78, head: 0.42, jaw: 1, lid: -0.15, ears: 0.8, meta: 0.4, tailUp: -0.3, tailC: 0.15, FL: [0.85, 3.5, 0.9], FR: [-0.85, 3.5, 0.9], HL: [0.8, 0.35, -0.2], HR: [-0.8, 0.35, -0.2] },
   lens: { y: -0.72, z: 0.1, pitch: -0.62, spine: -0.16, chest: 0.1, neck: 0.5, head: 0.24, lid: -0.15, meta: -1.08, tailUp: 0.2, FL: [0.24, 0.14, 0.5], FR: [-0.24, 0.14, 0.5], HL: [0.5, 0.14, -0.22], HR: [-0.5, 0.14, -0.22] },
-  sprawl: { y: -0.62, pitch: 0.02, spine: 0.12, chest: 0.05, neck: 0.5, head: -0.1, lid: 0.5, meta: -0.2, ears: 0.25, tailUp: -0.2, tailC: 0.1, tailS: 0.25, FL: [-0.02, 0.34, 1.3], FR: [-0.22, 0.2, 1.15], HL: [0.0, 0.36, -1.5], HR: [-0.26, 0.22, -1.35] },
+  sprawl: { y: -0.44, pitch: 0.02, spine: 0.12, chest: 0.05, neck: 0.5, head: -0.1, lid: 0.5, meta: -0.2, ears: 0.25, tailUp: -0.2, tailC: 0.1, tailS: 0.25, FL: [-0.02, 0.34, 1.3], FR: [-0.22, 0.2, 1.15], HL: [0.0, 0.36, -1.5], HR: [-0.26, 0.22, -1.35] },
 };
 const STIFF = { lid: 1, jaw: 1, meta: 1, y: 0.8, z: 1 }, clamp = (v, m) => Math.max(-m, Math.min(m, v));
 export async function loadCat(url, { shells = 20 } = {}) { return new Cat(await fetch(url).then((r) => r.json()), shells); }
@@ -98,7 +99,7 @@ export class Cat {
   setQ(bone, q) { const pq = Q(); bone.parent.getWorldQuaternion(pq); bone.quaternion.copy(pq.premultiply(this.rq).invert().multiply(q)); bone.updateMatrixWorld(true); }
   solve() {
     const p = this.p, f = this.ph, R = (n, x = 0, y = 0, z = 0) => this.b(n).rotation.set(x, y, z), h = this.b('hips'), br = Math.sin(this.t * (p.lid > 0.85 ? 1.6 : 2.6)) * 0.012;
-    h.position.set(0, this.bind[0].y + p.y + (this.bob || 0) + clamp(f.sq[0], 0.55), this.bind[0].z + p.z); R('hips', p.pitch + clamp(f.sq[0], 0.5) * -0.3, -f.bend[0] * 0.5, p.roll + f.lean[0]); R('spine', p.spine, f.bend[0]); R('chest', p.chest, f.bend[0] * 0.8, -f.lean[0] * 0.5); this.b('spine').scale.setScalar(1 + br); this.b('chest').scale.setScalar(1 - br * 0.5);
+    h.position.set(0, this.bind[0].y + LEG + p.y - LEG * Math.min(1, Math.max(0, -p.y / 0.5)) + (this.bob || 0) + clamp(f.sq[0], 0.55), this.bind[0].z + p.z); R('hips', p.pitch + clamp(f.sq[0], 0.5) * -0.3, -f.bend[0] * 0.5, p.roll + f.lean[0]); R('spine', p.spine, f.bend[0]); R('chest', p.chest, f.bend[0] * 0.8, -f.lean[0] * 0.5); this.b('spine').scale.setScalar(1 + br); this.b('chest').scale.setScalar(1 - br * 0.5);
     R('neck', p.neck * 0.6 - f.sq[0] * 0.25 + f.gy[0] * 0.5, p.nyaw * 0.5 + f.bend[0] * 0.5 + f.gx[0] * 0.4); R('head', p.neck * 0.4 + p.head - f.sq[0] * 0.2 + f.gy[0] * 0.5, p.yaw + p.nyaw * 0.5 + f.bend[0] * 0.4 + f.gx[0] * 0.6, p.tilt - f.lean[0] * 0.5); R('jaw', p.jaw * 0.95); for (const s of [1, -1]) R(s > 0 ? 'earL' : 'earR', -(p.ears + f.ear[0]) * 0.55, s * p.ears * 0.5 - f.gx[0] * 0.5, -s * (p.ears + f.ear[0]) * 0.75 + (this.twitch === s ? 0.2 : 0));
     for (let i = 0; i < 7; i++) R(`tail${i}`, (i ? -p.tailC : -p.pitch + p.tailUp) + f.tp[i][0], f.ty[i][0] + (i ? p.tailS : p.tailS * 0.6) + Math.sin(this.t * 2.1 - i * 0.7) * 0.05 * (p.lid > 0.85 ? 0.2 : 1 + (p.ears || 0) * 2));
     this.root.updateMatrixWorld(true); this.inv = this.root.matrixWorld.clone().invert(); this.rq = this.root.getWorldQuaternion(Q()).invert();
