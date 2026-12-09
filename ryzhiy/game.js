@@ -1,6 +1,6 @@
 import * as T from './lib/three.module.js';
 import { loadCat } from './cat.js?v=8';
-import { buildRoom, PLACE, SEAT, WIN, TOP, DOOR, ROOMS, roomOf, DZ } from './room.js?v=8';
+import { buildRoom, PLACE, SEAT, WIN, TOP, DOOR, ROOMS, roomOf, DZ } from './room.js?v=9';
 import * as Life from './life.js?v=4';
 import * as Snd from './sound.js?v=3';
 const $ = (i) => document.getElementById(i), rnd = Math.random, pick = (a) => a[Math.floor(rnd() * a.length)], wait = (s) => new Promise((r) => timers.push({ s, r })), clock = () => Date.now() + (window.SHIFT || 0);
@@ -267,7 +267,7 @@ const PLAY = {
     const h = cat.t - t0, best = h > (S.held || 0); if (best) S.held = h; Snd.meow(0.7, 0.4); Life.add(S, clock(), `вырвался с рук через ${h.toFixed(1).replace('.', ',')} с`); save(); say(`Вырвался! ${h.toFixed(1).replace('.', ',')} с на руках${best ? '. Рекорд!' : ''}`, 3); zoomTo = 0; await jump(C.x + 0.5, 0.9, 0, 0.4); if (alive(id)) await go([-1.4, 2], true); C.yawTo = -2.4; if (alive(id)) await hold(id, 'sit', 4, { ears: 0.4 }); }); },
 };
 Object.assign(DO, {
-  async blanket(id) { if (!(await sofa(id, -1.0))) return; C.yawTo = -1.5; await wait(0.4); lumpTo = 1; C.under = 1; C.x = -1.12; if (mode === 'home') say('Залез под покрывало. Его тут нет'); await hold(id, 'sleep', 12 + rnd() * 8, { tailUp: 0.35, tailC: 0.05, tailS: 0 }); if (!alive(id)) return; lumpTo = 0; C.under = 0; await jump(-0.6, -0.6, 0); },
+  async blanket(id) { if (!(await sofa(id, -1.0))) return; C.yawTo = 1.5; await wait(0.4); lumpTo = 1; C.under = 1; C.x = -0.98; C.yaw = 1.5; if (mode === 'home') say('Залез под покрывало. Его тут нет'); await hold(id, 'sleep', 12 + rnd() * 8, { tailUp: -0.2, tailC: 0.5, tailS: 0.9 }); if (!alive(id)) return; lumpTo = 0; C.under = 0; await jump(-0.6, -0.6, 0); },
   async shelf(id) { if (!(await sill(id, 0))) return; await hold(id, 'sit', 0.7, { neck: -0.2 }); if (!alive(id)) return; await jump(-0.07, -2.52, TOP, 0, { h: 0.3 }); if (!alive(id)) return; C.yawTo = 1.4; if (mode === 'home') say(pick(['Залез на стеллаж. Смотрит сверху', 'Отсюда видно, какие вы все маленькие'])); Life.add(S, clock(), 'сидел на стеллаже и всех осуждал'); for (let i = 0; i < 4 && alive(id); i++) await hold(id, 'perch', 3 + rnd() * 2, { nyaw: -0.55 - rnd() * 0.3, yaw: -0.45, lid: i % 2 ? 0.6 : 0.2 }); if (alive(id)) { await jump(-0.55, -1.4, SEAT, 0.5, { h: 0.15 }); if (alive(id)) await jump(-0.3, -0.5, 0, 0.35); } },
   async window(id) { const i = rnd() < 0.5 ? 0 : 1; if (!(await sill(id, i))) return; await hold(id, 'sit', 7 + rnd() * 7, { neck: 0.15, nyaw: 0.3 }); if (alive(id)) await off(i); },
   async birds(id) { let i = rnd() < 0.5 ? 0 : 1; bird = { x: WIN[i] }; room.bird.position.x = WIN[i] + (i ? 0.9 : -0.9); if (mode === 'home') say('ПТИЦА!'); Life.add(S, clock(), 'ловил птицу через стекло. Стекло мешало'); for (let n = 0; n < 4 && alive(id); n++) { if (!(await sill(id, i, true))) break; for (let k = 0; k < 8 && alive(id); k++) { cat.pose('scratch', { y: -0.5, FL: [0.28, k % 2 ? 2.2 : 1.5, 0.75], FR: [-0.28, k % 2 ? 1.5 : 2.2, 0.75], jaw: k % 2 ? 0.5 : 0 }); if (k % 2) Snd.meow(1.7, 0.1); await wait(0.15); } i = 1 - i; if (bird) bird.x = n === 3 ? 6 : WIN[i]; Snd.gallop(); } bird = null; if (alive(id)) { await hold(id, 'sit', 1.5); if (alive(id)) await off(1 - i); } },
