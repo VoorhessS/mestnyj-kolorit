@@ -19,14 +19,14 @@ const pick = (a, r) => a[Math.floor(r() * a.length)];
 export const fresh = (name, swear, now) => ({ name, swear, born: now, last: now, next: now + 25 * MIN, full: 25, bowl: 0, litter: 0, love: 60, good: 0, mess: [], log: [{ t: now, s: 'поселился у тебя и сразу сел на самое видное место' }], sofa: 0, scold: 0 });
 export function add(s, t, text, k) { s.log.push(k ? { t, s: text, k } : { t, s: text }); if (s.log.length > 60) s.log.splice(0, s.log.length - 60); }
 // место для новой лужи: не поверх старых и не под мебелью
-const SPOTS = [[0.1, 0.5], [-0.9, 1.5], [0.8, 1.4], [0, -0.35], [-0.4, 2.1], [0.95, 0.75]];
+const SPOTS = [[0.1, 0.5], [-0.9, 1.5], [0.8, 1.4], [0, -0.35], [-0.4, 2.1], [-1.4, 0.7]], AWAY = [[8.3, 1.9], [7.4, 0.9], [10.7, 2.2], [-8.0, 1.0], [-9.4, 1.9], [-7.3, 0.0]]; // AWAY — кухня и ванная
 export const big = (s) => s.mess.filter((m) => !MESS[m.k].small);
 export function makeMess(s, t, type, r = Math.random) {
   if (big(s).length >= 5 || (['mug', 'pot', 'paper', 'cookie'].includes(type) && s.mess.some((m) => m.k === type))) return null;
-  const free = SPOTS.filter(([x, z]) => !s.mess.some((m) => Math.hypot(m.x - x, m.z - z) < 0.5)), [x, z] = pick(free.length ? free : SPOTS, r), m = { k: type, x, z, t, seen: 0 }; if (type === 'cookie') Object.assign(m, { x: 1.62, z: -1.3, y: 0.75 }); s.mess.push(m); add(s, t, pick(MESS[type].log, r), type); return m;
+  const all = ['poop', 'puke'].includes(type) && r() < 0.5 ? AWAY : SPOTS, free = all.filter(([x, z]) => !s.mess.some((m) => Math.hypot(m.x - x, m.z - z) < 0.5)), [x, z] = pick(free.length ? free : all, r), m = { k: type, x, z, t, seen: 0 }; if (type === 'cookie') Object.assign(m, { x: 1.62, z: -1.3, y: 0.75 }); s.mess.push(m); add(s, t, pick(MESS[type].log, r), type); return m;
 }
 // ест неаккуратно: корм валяется возле миски
-export function spill(s, t) { if (!s.mess.some((m) => m.k === 'crumbs')) s.mess.push({ k: 'crumbs', x: -1.08, z: 1.02, t, seen: 1 }); }
+export function spill(s, t) { if (!s.mess.some((m) => m.k === 'crumbs')) s.mess.push({ k: 'crumbs', x: 9.82, z: 1.27, t, seen: 1 }); }
 // куда сходит кот: он брезгливый, два раза в лоток, потом мимо
 export function toilet(s, t, r = Math.random) { if (s.litter < 2 && r() > 0.08) { s.litter++; add(s, t, 'сходил в лоток. Полчаса закапывал стену'); return 'litter'; } return makeMess(s, t, 'poop', r) ? 'poop' : null; }
 export function eat(s, t) { if (s.bowl <= 0 || s.full > 85) return false; const k = Math.min(s.bowl, 35); s.bowl -= k; s.full = Math.min(100, s.full + k); return true; }

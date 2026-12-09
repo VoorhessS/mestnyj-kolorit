@@ -1,5 +1,5 @@
 // сначала сеть (свежая версия), без сети — из кэша: кот живёт и без интернета
-const CACHE = 'ryzhiy-v12';
+const CACHE = 'ryzhiy-v13';
 const FILES = ['./', './index.html', './game.js', './cat.js', './room.js', './life.js', './sound.js', './cat.json', './lib/three.module.js', './lib/three.core.js', './lib/rubik-cyr.woff2', './lib/rubik-lat.woff2', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', ...['kis1', 'kis2', 'swear1', 'swear2', 'clean1', 'clean2'].map((n) => `./snd/${n}.mp3`)];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => /^ryzhiy-v/.test(k) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
