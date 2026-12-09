@@ -12,17 +12,17 @@ export const MESS = {
 };
 const CALM = {
   night: ['тыгыдык-тыгыдык-тыгыдык', 'орал в пустой коридор', 'бегал по потолку. Почти', 'смотрел в одну точку. Там никого не было', 'охотился на ноги под одеялом', 'спал у тебя на голове'],
-  day: ['спал', 'спал дальше', 'перелёг и опять спал', 'ругался на голубя', 'вылизывался 40 минут', 'точил когти о диван', 'сидел в коробке', 'спал под покрывалом. Не трогать', 'смотрел в окно', 'следил за птицей. Птица победила', 'ждал тебя у двери. Никому не говори'],
+  day: ['спал', 'спал дальше', 'перелёг и опять спал', 'ругался на голубя', 'вылизывался 40 минут', 'точил когти о диван', 'сидел в коробке', 'спал под покрывалом. Не трогать', 'смотрел в окно', 'просился на балкон. Через секунду просился обратно', 'развалился посреди комнаты и всех осуждал', 'спал на покрывале среди игрушек', 'следил за птицей. Птица победила', 'ждал тебя у двери. Никому не говори'],
 };
 const pick = (a, r) => a[Math.floor(r() * a.length)];
 export const fresh = (name, swear, now) => ({ name, swear, born: now, last: now, next: now + 25 * MIN, full: 25, bowl: 0, litter: 0, love: 60, good: 0, mess: [], log: [{ t: now, s: 'поселился у тебя и сразу сел на самое видное место' }], sofa: 0, scold: 0 });
-export function add(s, t, text) { s.log.push({ t, s: text }); if (s.log.length > 60) s.log.splice(0, s.log.length - 60); }
+export function add(s, t, text, k) { s.log.push(k ? { t, s: text, k } : { t, s: text }); if (s.log.length > 60) s.log.splice(0, s.log.length - 60); }
 // место для новой лужи: не поверх старых и не под мебелью
 const SPOTS = [[0.1, 0.5], [-0.9, 1.5], [0.8, 1.4], [0, -0.35], [-0.4, 2.1], [0.95, 0.75]];
 export const big = (s) => s.mess.filter((m) => !MESS[m.k].small);
 export function makeMess(s, t, type, r = Math.random) {
   if (big(s).length >= 5 || (['mug', 'pot', 'paper', 'cookie'].includes(type) && s.mess.some((m) => m.k === type))) return null;
-  const free = SPOTS.filter(([x, z]) => !s.mess.some((m) => Math.hypot(m.x - x, m.z - z) < 0.5)), [x, z] = pick(free.length ? free : SPOTS, r), m = { k: type, x, z, t, seen: 0 }; if (type === 'cookie') Object.assign(m, { x: 1.24, z: -2.08, y: 0.75 }); s.mess.push(m); add(s, t, pick(MESS[type].log, r)); return m;
+  const free = SPOTS.filter(([x, z]) => !s.mess.some((m) => Math.hypot(m.x - x, m.z - z) < 0.5)), [x, z] = pick(free.length ? free : SPOTS, r), m = { k: type, x, z, t, seen: 0 }; if (type === 'cookie') Object.assign(m, { x: 1.62, z: -1.3, y: 0.75 }); s.mess.push(m); add(s, t, pick(MESS[type].log, r), type); return m;
 }
 // ест неаккуратно: корм валяется возле миски
 export function spill(s, t) { if (!s.mess.some((m) => m.k === 'crumbs')) s.mess.push({ k: 'crumbs', x: -1.08, z: 1.02, t, seen: 1 }); }
@@ -38,7 +38,7 @@ export function tick(s, now, r = Math.random) {
     const bad = Math.max(0.1, 0.3 - s.good * 0.06 + (s.love < 35 ? 0.2 : 0)), x = r(); s.good = Math.max(0, s.good - 0.5);
     if (s.full < 70 && s.bowl > 0) { eat(s, t); spill(s, t); add(s, t, 'поел. Сказал, что мало'); if (r() < 0.12) makeMess(s, t + 4 * MIN, 'puke', r); }
     else if (x < 0.2) toilet(s, t, r);
-    else if (x < 0.2 + bad) { const k = pick(['mug', 'pot', 'paper', 'puke', 'cookie', 'mug', 'cookie', 'paper', 'sofa'], r); if (k === 'sofa') { s.sofa = Math.min(6, s.sofa + 1); add(s, t, 'драл диван. Диван сам виноват'); } else if (!makeMess(s, t, k, r)) add(s, t, 'хотел нашкодить, но уже всё сломано'); }
+    else if (x < 0.2 + bad) { const k = pick(['mug', 'pot', 'paper', 'puke', 'cookie', 'mug', 'cookie', 'paper', 'sofa'], r); if (k === 'sofa') { s.sofa = Math.min(6, s.sofa + 1); add(s, t, 'драл диван. Диван сам виноват', 'sofa'); } else if (!makeMess(s, t, k, r)) add(s, t, 'хотел нашкодить, но уже всё сломано'); }
     else add(s, t, pick(night ? CALM.night : CALM.day, r));
     s.next = t + (35 + r() * 70) * MIN;
   }

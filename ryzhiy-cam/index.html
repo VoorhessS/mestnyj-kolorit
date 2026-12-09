@@ -16,7 +16,8 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; } [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1210; color: #fff; font: 500 16px/1.35 Rubik, system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
 #c { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; filter: saturate(.6) contrast(1.1); } .night #c { filter: grayscale(1) sepia(.35) hue-rotate(65deg) contrast(1.2) brightness(1.05); }
-#cctv { position: fixed; inset: 0; pointer-events: none; font: 600 15px ui-monospace, Menlo, Consolas, monospace; background: repeating-linear-gradient(rgba(0,0,0,.13) 0 2px, transparent 2px 5px), radial-gradient(transparent 55%, rgba(0,0,0,.5)); } #cctv b, #stamp { position: absolute; left: 18px; text-shadow: 0 1px 3px #000; } #cctv b { top: calc(18px + var(--st)); } #stamp { top: calc(44px + var(--st)); }
+#cctv { position: fixed; inset: 0; pointer-events: none; font: 600 15px ui-monospace, Menlo, Consolas, monospace; background: repeating-linear-gradient(rgba(0,0,0,.13) 0 2px, transparent 2px 5px), radial-gradient(transparent 55%, rgba(0,0,0,.5)); } #cctv b, #stamp, #motion { position: absolute; left: 18px; text-shadow: 0 1px 3px #000; } #cctv b { top: calc(18px + var(--st)); } #stamp { top: calc(44px + var(--st)); } #motion { top: calc(70px + var(--st)); color: #ffd23f; animation: rec .8s steps(2) infinite; }
+#nosig { position: fixed; inset: 0; display: grid; place-content: center; gap: 18px; text-align: center; font: 700 22px ui-monospace, Menlo, Consolas, monospace; color: #fff; background: repeating-radial-gradient(circle at 37% 61%, #777 0 1px, #222 1px 3px), #222; background-size: 7px 9px; animation: snow .12s steps(3) infinite; } #nosig small { display: block; font-size: 16px; font-weight: 500; opacity: .85; margin-top: 6px; } #nosig button { justify-self: center; background: #fff8ec; color: #2b2320; border-radius: 16px; min-height: 54px; padding: 0 26px; font: 800 17px Rubik, system-ui, sans-serif; } @keyframes snow { 33% { background-position: 3px 5px; } 66% { background-position: 5px 2px; } }
 #cctv b::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #ff3b30; margin-right: 8px; animation: rec 1.2s steps(2) infinite; } @keyframes rec { 50% { opacity: 0; } }
 .glitch #c { transform: translateX(9px) skewX(3deg); filter: hue-rotate(140deg) saturate(2) contrast(1.5); } .glitch #cctv { background: repeating-linear-gradient(rgba(255,255,255,.28) 0 3px, transparent 3px 17px, rgba(0,0,0,.4) 17px 22px); }
 button { font: inherit; border: 0; cursor: pointer; touch-action: manipulation; } button:focus-visible { outline: 3px solid #6fb4ff; outline-offset: 2px; }
@@ -28,7 +29,8 @@ button { font: inherit; border: 0; cursor: pointer; touch-action: manipulation; 
 </head>
 <body>
 <canvas id="c" aria-label="Изображение с домашней камеры"></canvas>
-<div id="cctv"><b>КАМЕРА 1</b><span id="stamp"></span></div>
+<div id="cctv"><b>КАМЕРА 1</b><span id="stamp"></span><span id="motion" hidden>◉ ДВИЖЕНИЕ</span></div>
+<div id="nosig" hidden><div>НЕТ СИГНАЛА<small>Кот перегрыз провод</small></div><button id="fix">🔧 Починить</button></div>
 <button id="shout">🎙 Рявкнуть в камеру</button>
 <div id="tip" hidden><span id="how"></span><button id="ok">Ок</button></div>
 <!-- части игры, которые камере не нужны, но код комнаты к ним обращается -->
@@ -42,10 +44,11 @@ window.CAMERA = true;
   if (!ios) { var l = document.createElement('link'); l.rel = 'manifest'; l.href = '../ryzhiy-cam/manifest.webmanifest'; document.head.appendChild(l); }
   try { seen = localStorage.getItem('ryzhiy-cam-tip'); } catch (e) {}
   if (!app && !seen) { $('how').textContent = ios ? 'Сделай ярлык: «Поделиться» → «На экран „Домой“»' : 'Сделай ярлык: меню браузера → «Добавить на главный экран»'; $('tip').hidden = false; }
+  $('fix').onclick = function () { $('nosig').hidden = true; };
   $('ok').onclick = function () { $('tip').hidden = true; try { localStorage.setItem('ryzhiy-cam-tip', 1); } catch (e) {} };
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../ryzhiy-cam/sw.js').catch(function () {});
 })();
 </script>
-<script type="module">import(new URL('../ryzhiy/game.js?v=5', location.href).href).catch((e) => { console.error(e); document.getElementById('load').textContent = 'Нет сигнала. Проверь интернет и открой ещё раз.'; });</script>
+<script type="module">import(new URL('../ryzhiy/game.js?v=6', location.href).href).catch((e) => { console.error(e); document.getElementById('load').textContent = 'Нет сигнала. Проверь интернет и открой ещё раз.'; });</script>
 </body>
 </html>
