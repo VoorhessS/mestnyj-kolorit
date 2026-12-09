@@ -48,7 +48,7 @@ export const POSE = {
   sit: { y: -0.72, z: 0.1, pitch: -0.62, spine: -0.16, chest: 0.1, neck: 0.36, head: 0.3, meta: -1.08, tailUp: -0.95, tailC: -0.16, tailS: 0.34, FL: [0.24, 0.14, 0.5], FR: [-0.24, 0.14, 0.5], HL: [0.5, 0.14, -0.22], HR: [-0.5, 0.14, -0.22] },
   sleep: { y: -0.8, pitch: 0.02, spine: 0.04, chest: 0.12, neck: 0.5, head: -0.12, tilt: 0.16, lid: 0.87, meta: -1.08, ears: 0.15, tailUp: -0.75, tailC: -0.05, tailS: 0.5, FL: [0.3, 0.1, 0.95], FR: [-0.3, 0.1, 0.9], HL: [0.56, 0.12, -0.35], HR: [-0.56, 0.12, -0.35] },
   yell: { y: -0.72, z: 0.1, pitch: -0.62, spine: -0.16, chest: 0.1, neck: 0.3, head: 0.16, jaw: 1, lid: 0.5, meta: -1.08, ears: 0.2, tailUp: -0.95, tailC: -0.16, tailS: -0.34, FL: [0.24, 0.14, 0.5], FR: [-0.24, 0.14, 0.5], HL: [0.5, 0.14, -0.22], HR: [-0.5, 0.14, -0.22] },
-  eat: { y: -0.08, pitch: 0.26, chest: 0.22, neck: 0.7, head: 0.28, lid: 0.45, tailUp: -0.35, tailC: -0.04, FL: [0.4, 0.14, 0.6], FR: [-0.4, 0.14, 0.6] },
+  eat: { y: 0, pitch: 0.2, chest: 0.22, neck: 0.7, head: 0.28, lid: 0.45, tailUp: -0.35, tailC: -0.04, FL: [0.36, 0.14, 0.78], FR: [-0.36, 0.14, 0.78] },
   poop: { y: -0.5, pitch: -0.3, spine: 0.5, chest: 0.12, neck: -0.1, head: 0.1, lid: 0.35, meta: -0.5, ears: 0.1, tailUp: 0.75, tailC: 0.1, HL: [0.48, 0.14, -0.6], HR: [-0.48, 0.14, -0.6], FL: [0.3, 0.14, 0.35], FR: [-0.3, 0.14, 0.35] },
   guilty: { y: -0.5, pitch: 0.08, chest: 0.1, neck: 0.42, head: 0.1, ears: 1, lid: 0.3, meta: -0.6, tailUp: -0.8, tailC: -0.08, tailS: 0.1 },
   scratch: { y: -0.35, pitch: -0.95, spine: -0.1, chest: 0.0, neck: 0.35, head: 0.2, lid: 0.3, meta: -0.6, tailUp: -0.6, tailC: -0.1, FL: [0.28, 2.1, 0.75], FR: [-0.28, 1.75, 0.75], HL: [0.46, 0.14, -0.7], HR: [-0.46, 0.14, -0.7] },
@@ -60,7 +60,7 @@ export const POSE = {
   nap: { pitch: 0.04, spine: 0.12, chest: 0.1, neck: 0.3, head: 0.1, lid: 0.87, meta: 0, ears: 0.1, tailUp: -0.1, tailC: 0, tailS: 0.12, FL: [0.2, 0.75, 1.15], FR: [-0.2, 0.55, 1.3], HL: [0.25, 0.45, -0.35], HR: [-0.25, 0.4, -0.55] },
   splat: { pitch: -1.3, spine: -0.05, neck: 0.78, head: 0.42, jaw: 1, lid: -0.15, ears: 0.8, meta: 0.4, tailUp: -0.3, tailC: 0.15, FL: [0.85, 3.5, 0.9], FR: [-0.85, 3.5, 0.9], HL: [0.8, 0.35, -0.2], HR: [-0.8, 0.35, -0.2] },
   lens: { y: -0.72, z: 0.1, pitch: -0.62, spine: -0.16, chest: 0.1, neck: 0.5, head: 0.24, lid: -0.15, meta: -1.08, tailUp: 0.2, FL: [0.24, 0.14, 0.5], FR: [-0.24, 0.14, 0.5], HL: [0.5, 0.14, -0.22], HR: [-0.5, 0.14, -0.22] },
-  sprawl: { y: -0.62, pitch: 0.02, spine: 0.12, chest: 0.05, neck: 0.5, head: -0.1, lid: 0.5, meta: -0.2, ears: 0.25, tailUp: -0.2, tailC: 0.1, tailS: 0.25, FL: [0.22, 0.3, 1.3], FR: [-0.2, 0.18, 1.15], HL: [0.25, 0.32, -1.5], HR: [-0.25, 0.2, -1.35] },
+  sprawl: { y: -0.62, pitch: 0.02, spine: 0.12, chest: 0.05, neck: 0.5, head: -0.1, lid: 0.5, meta: -0.2, ears: 0.25, tailUp: -0.2, tailC: 0.1, tailS: 0.25, FL: [-0.02, 0.34, 1.3], FR: [-0.22, 0.2, 1.15], HL: [0.0, 0.36, -1.5], HR: [-0.26, 0.22, -1.35] },
 };
 const STIFF = { lid: 1, jaw: 1, meta: 1, y: 0.8, z: 1 }, clamp = (v, m) => Math.max(-m, Math.min(m, v));
 export async function loadCat(url, { shells = 20 } = {}) { return new Cat(await fetch(url).then((r) => r.json()), shells); }
@@ -102,6 +102,7 @@ export class Cat {
     R('neck', p.neck * 0.6 - f.sq[0] * 0.25 + f.gy[0] * 0.5, p.nyaw * 0.5 + f.bend[0] * 0.5 + f.gx[0] * 0.4); R('head', p.neck * 0.4 + p.head - f.sq[0] * 0.2 + f.gy[0] * 0.5, p.yaw + p.nyaw * 0.5 + f.bend[0] * 0.4 + f.gx[0] * 0.6, p.tilt - f.lean[0] * 0.5); R('jaw', p.jaw * 0.95); for (const s of [1, -1]) R(s > 0 ? 'earL' : 'earR', -(p.ears + f.ear[0]) * 0.55, s * p.ears * 0.5 - f.gx[0] * 0.5, -s * (p.ears + f.ear[0]) * 0.75 + (this.twitch === s ? 0.2 : 0));
     for (let i = 0; i < 7; i++) R(`tail${i}`, (i ? -p.tailC : -p.pitch + p.tailUp) + f.tp[i][0], f.ty[i][0] + (i ? p.tailS : p.tailS * 0.6) + Math.sin(this.t * 2.1 - i * 0.7) * 0.05 * (p.lid > 0.85 ? 0.2 : 1 + (p.ears || 0) * 2));
     this.root.updateMatrixWorld(true); this.inv = this.root.matrixWorld.clone().invert(); this.rq = this.root.getWorldQuaternion(Q()).invert();
+    if (!this.air) for (let i = 1; i < 7; i++) for (let it = 0; it < 5; it++) { const y = V().setFromMatrixPosition(this.b(`tail${i}`).matrixWorld).applyMatrix4(this.inv).y; if (y > 0.16) break; const pb = this.b(`tail${i - 1}`); pb.rotation.x += Math.min(0.6, (0.16 - y) / 0.38); pb.updateMatrixWorld(true); } // хвост лежит на полу, а не под ним
     for (const [s, x] of [['L', 1], ['R', -1]]) {
       const st = this.m.v < 0.05 && !this.m.vy ? Math.min(0.28, Math.max(0, Math.abs(this.m.turn) - 0.4) * 0.07) : 0, up = (o) => st * Math.max(0, Math.sin(this.t * 15 + o)), F = [...p[`F${s}`]], G = [...p[`H${s}`]]; F[1] += up(x * 1.57); G[1] += up(-x * 1.57); /* поворачивается на месте — переступает */ this.leg(`arm${s}`, `fore${s}`, `paw${s}`, V(...F), V(x * 0.15, 0, -1)); this.setQ(this.b(`paw${s}`), Q().setFromAxisAngle(V(1, 0, 0), F[1] > 0.6 ? -1.2 : Math.min(0.9, (F[1] - 0.14) * 2)));
       const off = this.bind[this.id[`meta${s}`]].clone().sub(this.bind[this.id[`foot${s}`]]), ft = V(...G), hk = off.clone().applyAxisAngle(V(1, 0, 0), p.meta).add(ft); this.leg(`thigh${s}`, `shin${s}`, `meta${s}`, hk, V(x * 0.35, 0.1, 1)); this.setQ(this.b(`meta${s}`), Q().setFromAxisAngle(V(1, 0, 0), p.meta)); this.setQ(this.b(`foot${s}`), Q().setFromAxisAngle(V(1, 0, 0), Math.min(0.8, (G[1] - 0.14) * 2)));
@@ -115,7 +116,7 @@ export class Cat {
     for (let s = 0; s < n; s++) {
       for (const N in BASE) { const to = this.to[N], v = this.vel[N]; if (Array.isArray(to)) { const w = kf * 2; for (let i = 0; i < 3; i++) { v[i] += (w * w * (to[i] - this.p[N][i]) - 2 * w * v[i]) * h; this.p[N][i] += v[i] * h; } } else { const z = STIFF[N] || 0.6, w = k * (z < 1 ? 1.6 : 2); this.vel[N] = v + (w * w * (to - this.p[N]) - 2 * z * w * v) * h; this.p[N] += this.vel[N] * h; } }
       spr(f.bend, clamp(m.turn * 0.075, 0.42), 13, 0.65); spr(f.lean, clamp(-m.turn * m.v * 0.016, 0.3), 12, 0.7); spr(f.ear, clamp(m.vy * 0.07 + m.v * 0.02, 0.5), 24, 0.3); spr(f.sq, 0, 17, 0.42); spr(f.gx, this.gl[0] * look, 16, 0.8); spr(f.gy, this.gl[1] * look, 14, 0.8);
-      for (let i = 0; i < 7; i++) { spr(f.ty[i], clamp(-m.turn * 0.05, 0.3), 12 - i * 0.9, 0.32); spr(f.tp[i], clamp(-m.vy * 0.045, 0.28), 12 - i * 0.9, 0.35); }
+      for (let i = 0; i < 7; i++) { spr(f.ty[i], clamp(-m.turn * 0.03, 0.12), 12 - i * 0.9, 0.4); spr(f.tp[i], clamp(-m.vy * 0.04, 0.2), 12 - i * 0.9, 0.4); }
     }
     this.blink -= dt; this.shut = this.blink < 0.14 ? 1 - Math.abs(this.blink - 0.07) / 0.07 : 0; if (this.blink < 0) { this.blink = 1.5 + Math.random() * 4; this.twitch = Math.random() < 0.4 ? (Math.random() < 0.5 ? 1 : -1) : 0; } this.solve();
   }
