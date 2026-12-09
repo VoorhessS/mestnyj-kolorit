@@ -9,16 +9,22 @@ function hiss(f, q, v, d, t = ac.currentTime, type = 'bandpass', a = 0.005) { co
 function tone(f0, f1, v, d, type = 'sine', t = ac.currentTime) { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); o.connect(env(v, 0.006, d, t)); o.start(t); o.stop(t + d + 0.1); }
 // мяу: пила (связки) и дыхание через три подвижные форманты (рот). Каждый раз немного другой
 const V = { m: [330, 1250, 3200], i: [700, 2600, 3900], e: [880, 2250, 3700], a: [1150, 1850, 3500], o: [820, 1300, 3300], u: [520, 1000, 3150], r: [620, 1500, 3300] };
+// плавный переход между опорными точками (без изломов): много мелких шагов по сглаженной кривой
+function glide(p, pts, t, len) { p.setValueAtTime(pts[0][1], t); for (let i = 1; i < pts.length; i++) { const [k0, v0] = pts[i - 1], [k1, v1] = pts[i], n = Math.max(1, Math.round((k1 - k0) * len / 0.02)); for (let j = 1; j <= n; j++) { const u = j / n, e = u * u * (3 - 2 * u); p.linearRampToValueAtTime(v0 + (v1 - v0) * e, t + (k0 + (k1 - k0) * u) * len); } } }
+let glot = null; // «связки»: гармоники мягко спадают, как у живого голоса, а не жужжащая пила
 function cry(o, t = ac.currentTime) {
-  const { f0, len, path, curve, trill = 0, tEnd = 0.45, v = 0.75, breath = 0.1 } = o, R = Math.random, sc = 0.94 + R() * 0.12;
-  const src = ac.createOscillator(), vib = ac.createOscillator(), vg = ac.createGain(), mix = ac.createGain(), am = ac.createGain(), lp = ac.createBiquadFilter(), g = ac.createGain(), ns = ac.createBufferSource(), ng = ac.createGain(), end = t + len + 0.06;
-  src.type = 'sawtooth'; curve.forEach(([k, m], i) => src.frequency[i ? 'linearRampToValueAtTime' : 'setValueAtTime'](f0 * m, t + k * len));
-  vib.frequency.value = 5 + R() * 3; vg.gain.value = f0 * (0.01 + R() * 0.012); vib.connect(vg).connect(src.frequency);
-  ns.buffer = noise; ns.loop = true; ng.gain.value = breath; ns.connect(ng).connect(mix); src.connect(mix);
-  [[5, 1], [8, 0.5], [10, 0.16]].forEach(([q, gv], j) => { const bp = ac.createBiquadFilter(), m = ac.createGain(); bp.type = 'bandpass'; bp.Q.value = q; path.forEach(([k, w], i) => bp.frequency[i ? 'linearRampToValueAtTime' : 'setValueAtTime'](V[w][j] * sc, t + k * len)); m.gain.value = gv; mix.connect(bp).connect(m).connect(am); });
+  const { f0, len, path, curve, trill = 0, tEnd = 0.45, v = 0.8, breath = 0.05 } = o, R = Math.random, sc = 0.94 + R() * 0.12, end = t + len + 0.08;
+  if (!glot) { const N = 48, re = new Float32Array(N), im = new Float32Array(N); for (let n = 1; n < N; n++) im[n] = Math.pow(n, -1.25) * (n % 2 ? 1 : 0.8); glot = ac.createPeriodicWave(re, im); }
+  const src = ac.createOscillator(), mix = ac.createGain(), am = ac.createGain(), pk = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), hp = ac.createBiquadFilter(), g = ac.createGain();
+  src.setPeriodicWave(glot); glide(src.frequency, curve.map(([k, m]) => [k, f0 * m]), t, len);
+  // живая неровность: тон медленно «плавает» и чуть дрожит, громкость тоже не ровная
+  const sh = ac.createGain(); let d = 0; src.detune.setValueAtTime(0, t); sh.gain.setValueAtTime(1, t); for (let k = 0.02; k < len; k += 0.025 + R() * 0.025) { d = d * 0.55 + (R() - 0.5) * 70; src.detune.linearRampToValueAtTime(d, t + k); sh.gain.linearRampToValueAtTime(0.82 + R() * 0.3, t + k); }
+  const ns = ac.createBufferSource(), ng = ac.createGain(); ns.buffer = noise; ns.loop = true; ng.gain.value = breath; ns.connect(ng).connect(mix); src.connect(mix);
+  [[7, 1], [11, 0.75], [13, 0.3]].forEach(([q, gv], j) => { const bp = ac.createBiquadFilter(), m = ac.createGain(); bp.type = 'bandpass'; bp.Q.value = q; glide(bp.frequency, path.map(([k, w]) => [k, V[w][j] * sc]), t, len); m.gain.value = gv; mix.connect(bp).connect(m).connect(am); });
   if (trill) { const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 24 + R() * 6; lg.gain.setValueAtTime(trill * 0.5, t); lg.gain.linearRampToValueAtTime(0, t + len * tEnd); am.gain.setValueAtTime(1 - trill * 0.5, t); am.gain.linearRampToValueAtTime(1, t + len * tEnd); lfo.connect(lg).connect(am.gain); lfo.start(t); lfo.stop(end); }
-  lp.type = 'lowpass'; lp.frequency.value = 5200; const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 320; hp.Q.value = 0.6; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + len * 0.12); g.gain.setValueAtTime(v, t + len * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + len);
-  am.connect(hp).connect(lp).connect(g).connect(out); for (const n of [src, vib]) { n.start(t); n.stop(end); } ns.start(t, R() * 0.5); ns.stop(end);
+  pk.type = 'peaking'; pk.frequency.value = 2600; pk.Q.value = 1; pk.gain.value = 5; lp.type = 'lowpass'; lp.frequency.value = 6500; hp.type = 'highpass'; hp.frequency.value = 380; hp.Q.value = 0.7;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + len * 0.07); g.gain.linearRampToValueAtTime(v * 0.92, t + len * 0.55); g.gain.linearRampToValueAtTime(v * 0.6, t + len * 0.85); g.gain.linearRampToValueAtTime(0.0001, t + len);
+  am.connect(sh).connect(hp).connect(pk).connect(lp).connect(g).connect(out); src.start(t); src.stop(end); ns.start(t, R() * 0.5); ns.stop(end);
 }
 const KINDS = {
   meow: { path: [[0, 'm'], [0.15, 'i'], [0.4, 'a'], [0.62, 'a'], [0.9, 'u'], [1, 'u']], curve: [[0, 0.8], [0.3, 1.35], [0.6, 1.25], [1, 0.75]] },
