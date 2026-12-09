@@ -22,6 +22,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1210; col
 .glitch #c { transform: translateX(9px) skewX(3deg); filter: hue-rotate(140deg) saturate(2) contrast(1.5); } .glitch #cctv { background: repeating-linear-gradient(rgba(255,255,255,.28) 0 3px, transparent 3px 17px, rgba(0,0,0,.4) 17px 22px); }
 button { font: inherit; border: 0; cursor: pointer; touch-action: manipulation; } button:focus-visible { outline: 3px solid #6fb4ff; outline-offset: 2px; }
 #shout { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(22px + var(--sb)); background: #fff8ec; color: #2b2320; border-radius: 16px; min-height: 54px; padding: 0 26px; font-weight: 800; white-space: nowrap; } #shout:active { background: #f0e0c6; }
+.cn { position: fixed; bottom: calc(22px + var(--sb)); width: 50px; min-height: 54px; border-radius: 16px; background: rgba(15,18,16,.78); color: #fff; font: 800 28px/1 Rubik, system-ui, sans-serif; } #cprev { left: 12px; } #cnext { right: 12px; } .cut #c { filter: brightness(2.2) contrast(.6); }
 #tip { position: fixed; left: 16px; right: 16px; bottom: calc(90px + var(--sb)); max-width: 420px; margin: auto; display: flex; gap: 8px; align-items: center; background: rgba(15,18,16,.9); border-radius: 16px; padding: 8px 8px 8px 16px; font-size: 15px; } #tip button { flex: none; min-width: 48px; min-height: 44px; border-radius: 12px; background: #333a35; color: #fff; }
 #load { position: fixed; inset: 0; display: grid; place-content: center; background: #0f1210; font: 600 17px ui-monospace, Menlo, Consolas, monospace; text-align: center; padding: 24px; }
 @media (prefers-reduced-motion: reduce) { #cctv b::before { animation: none; } .glitch #c { transform: none; filter: none; } }
@@ -32,6 +33,7 @@ button { font: inherit; border: 0; cursor: pointer; touch-action: manipulation; 
 <div id="cctv"><b>КАМЕРА 1</b><span id="stamp"></span><span id="motion" hidden>◉ ДВИЖЕНИЕ</span></div>
 <div id="nosig" hidden><div>НЕТ СИГНАЛА<small>Кот перегрыз провод</small></div><button id="fix">🔧 Починить</button></div>
 <button id="shout">🎙 Рявкнуть в камеру</button>
+<button id="cprev" class="cn" aria-label="Предыдущая камера">‹</button><button id="cnext" class="cn" aria-label="Следующая камера">›</button>
 <div id="tip" hidden><span id="how"></span><button id="ok">Ок</button></div>
 <!-- части игры, которые камере не нужны, но код комнаты к ним обращается -->
 <div hidden><div><i id="full"></i></div><div><i id="love"></i></div><i id="nm"></i><i id="call"></i><i id="say"></i><i id="whip"></i><i id="toys"></i><i id="stop"></i><i id="journal"></i><i id="list"></i><button id="close"></button><button id="snd"></button><button id="sw"></button><form id="hello"><input id="name"><input id="swear" type="checkbox"></form></div>
@@ -49,6 +51,6 @@ window.CAMERA = true;
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../ryzhiy-cam/sw.js').catch(function () {});
 })();
 </script>
-<script type="module">import(new URL('../ryzhiy/game.js?v=14', location.href).href).catch((e) => { console.error(e); document.getElementById('load').textContent = 'Нет сигнала. Проверь интернет и открой ещё раз.'; });</script>
+<script type="module">import(new URL('../ryzhiy/game.js?v=15', location.href).href).catch((e) => { console.error(e); document.getElementById('load').textContent = 'Нет сигнала. Проверь интернет и открой ещё раз.'; });</script>
 </body>
 </html>
