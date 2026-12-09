@@ -65,7 +65,7 @@ a.ic { display: grid; place-content: center; text-decoration: none; }
 <div id="journal" tabindex="-1" hidden><div><header><h2>Что он делал</h2><button id="close">Закрыть</button></header><div id="list"></div></div></div>
 <button id="enter" hidden><span>🐾</span><b>Зайти к коту</b><i>со звуком</i></button>
 <div id="load">Кот идёт…</div>
-<script type="module">import('./game.js?v=16').catch((e) => { console.error(e); document.getElementById('load').textContent = 'Кот не дошёл. Проверь интернет и открой ещё раз.'; });</script>
+<script type="module">import('./game.js?v=17').catch((e) => { console.error(e); document.getElementById('load').textContent = 'Кот не дошёл. Проверь интернет и открой ещё раз.'; });</script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});</script>
 </body>
 </html>

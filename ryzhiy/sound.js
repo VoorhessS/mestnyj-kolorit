@@ -21,7 +21,7 @@ function cry(o, t = ac.currentTime) {
   const sh = ac.createGain(); let d = 0; src.detune.setValueAtTime(0, t); sh.gain.setValueAtTime(1, t); for (let k = 0.02; k < len; k += 0.025 + R() * 0.025) { d = d * 0.55 + (R() - 0.5) * 70; src.detune.linearRampToValueAtTime(d, t + k); sh.gain.linearRampToValueAtTime(0.82 + R() * 0.3, t + k); }
   const ns = ac.createBufferSource(), ng = ac.createGain(); ns.buffer = noise; ns.loop = true; ng.gain.value = breath; ns.connect(ng).connect(mix); src.connect(mix);
   [[7, 1], [11, 0.75], [13, 0.3]].forEach(([q, gv], j) => { const bp = ac.createBiquadFilter(), m = ac.createGain(); bp.type = 'bandpass'; bp.Q.value = q; glide(bp.frequency, path.map(([k, w]) => [k, V[w][j] * sc]), t, len); m.gain.value = gv; mix.connect(bp).connect(m).connect(am); });
-  if (trill) { const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 24 + R() * 6; lg.gain.setValueAtTime(trill * 0.5, t); lg.gain.linearRampToValueAtTime(0, t + len * tEnd); am.gain.setValueAtTime(1 - trill * 0.5, t); am.gain.linearRampToValueAtTime(1, t + len * tEnd); lfo.connect(lg).connect(am.gain); lfo.start(t); lfo.stop(end); }
+  if (trill) { const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = o.rate || 24 + R() * 6; lg.gain.setValueAtTime(trill * 0.5, t); lg.gain.linearRampToValueAtTime(0, t + len * tEnd); am.gain.setValueAtTime(1 - trill * 0.5, t); am.gain.linearRampToValueAtTime(1, t + len * tEnd); lfo.connect(lg).connect(am.gain); lfo.start(t); lfo.stop(end); }
   pk.type = 'peaking'; pk.frequency.value = 2600; pk.Q.value = 1; pk.gain.value = 5; lp.type = 'lowpass'; lp.frequency.value = 6500; hp.type = 'highpass'; hp.frequency.value = 380; hp.Q.value = 0.7;
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + len * 0.07); g.gain.linearRampToValueAtTime(v * 0.92, t + len * 0.55); g.gain.linearRampToValueAtTime(v * 0.6, t + len * 0.85); g.gain.linearRampToValueAtTime(0.0001, t + len);
   am.connect(sh).connect(hp).connect(pk).connect(lp).connect(g).connect(out); src.start(t); src.stop(end); ns.start(t, R() * 0.5); ns.stop(end);
@@ -37,11 +37,11 @@ const pickK = (len) => { const l = len < 0.35 ? ['mew', 'mrrp', 'mew'] : len < 0
 export function meow(p = 1, len = 0.8, kind) {
   if (!ready()) return; const K = KINDS[kind] || KINDS[pickK(len)]; cry({ f0: 520 * p * (K.f || 1) * (0.93 + Math.random() * 0.14), len: len * (K.k || 1) * (0.9 + Math.random() * 0.2), path: K.path, curve: K.curve, trill: K.trill, breath: K.breath });
 }
-// «ек-ек-ек» на птицу за окном: щелчок зубами и короткий писк, без всякого «гав»
-export function chatter(n = 3) { if (!ready()) return; const t0 = ac.currentTime; for (let i = 0; i < n; i++) { const t = t0 + i * 0.085 + Math.random() * 0.015; hiss(3800, 1.2, 0.3, 0.012, t, 'highpass', 0.001); cry({ f0: 1100 * (0.94 + Math.random() * 0.12), len: 0.05, path: [[0, 'e'], [1, 'i']], curve: [[0, 1], [1, 1.12]], v: 0.32, breath: 0.35 }, t + 0.004); } }
+// стрекот на птицу: челюсть дрожит, голос рвётся на «э-э-э-э»
+export function chatter(n = 3) { if (!ready()) return; const R = Math.random; cry({ f0: 880 * (0.92 + R() * 0.16), len: 0.12 * n + 0.05, path: [[0, 'e'], [0.5, 'a'], [1, 'e']], curve: [[0, 1], [0.5, 1.08], [1, 0.95]], trill: 1, rate: 11 + R() * 3, tEnd: 1.6, v: 0.55, breath: 0.12 }); }
 let pu = 0; export function purr(s) { if (!ready() || ac.currentTime < pu) return; const t0 = ac.currentTime; pu = t0 + s; for (let t = 0.04; t < s; t += 1 / 24) hiss(Math.floor(t / 0.9) % 2 ? 210 : 150, 1.2, 0.5 * Math.min(1, t * 2, (s - t) * 2), 0.028, t0 + t); }
-// хруст корма: несколько сухих щелчков подряд и глухой «ням» челюстью
-export function crunch() { if (!ready()) return; const t = ac.currentTime, R = Math.random, n = 3 + Math.floor(R() * 3); for (let j = 0; j < n; j++) hiss(1800 + R() * 4200, 0.9, 0.22 + R() * 0.2, 0.008 + R() * 0.014, t + j * (0.011 + R() * 0.012), 'bandpass', 0.0007); tone(210 + R() * 60, 110, 0.18, 0.05, 'triangle', t); }
+// хруст сухого корма: мелкий сухой треск, без глухого удара
+export function crunch() { if (!ready()) return; const t = ac.currentTime, R = Math.random, n = 8 + Math.floor(R() * 7); for (let j = 0; j < n; j++) hiss(2500 + R() * 5000, 1.5, (0.35 + R() * 0.6) * (1 - j / (n + 2)), 0.003 + R() * 0.006, t + j * (0.006 + R() * 0.011), 'bandpass', 0.0003); }
 export const scratch = (v = 1) => ready() && hiss(2600, 0.8, 0.3 * v, 0.13);
 export function crash(p = 1) { if (!ready()) return; const t = ac.currentTime; hiss(1200, 0.5, 0.6, 0.18, t, 'highpass'); for (let i = 0; i < 9; i++) tone((1700 + Math.random() * 2600) * p, (1500 + Math.random() * 2000) * p, 0.16, 0.12 + Math.random() * 0.2, 'triangle', t + i * 0.035); }
 export function slap() { if (!ready()) return; hiss(700, 0.6, 1, 0.09, ac.currentTime, 'lowpass', 0.001); hiss(2400, 0.7, 0.6, 0.05); tone(150, 60, 0.7, 0.12); }

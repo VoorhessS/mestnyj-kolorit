@@ -2,7 +2,7 @@ import * as T from './lib/three.module.js';
 import { loadCat } from './cat.js?v=8';
 import { buildRoom, PLACE, SEAT, WIN, TOP, DOOR, ROOMS, roomOf, DZ, TREE } from './room.js?v=11';
 import * as Life from './life.js?v=5';
-import * as Snd from './sound.js?v=5';
+import * as Snd from './sound.js?v=6';
 const $ = (i) => document.getElementById(i), rnd = Math.random, pick = (a) => a[Math.floor(rnd() * a.length)], wait = (s) => new Promise((r) => timers.push({ s, r })), clock = () => Date.now() + (window.SHIFT || 0);
 const CAM = !!window.CAMERA; let mode = CAM ? 'cam' : 'home', REP = null; // REP — идёт повтор шалости из журнала // ярлык «Камера» запускает ту же комнату, но только смотреть
 let S = null, timers = [], script = 0, calls = 0, need = 0, guiltyUntil = 0;
