@@ -60,7 +60,7 @@ a.ic { display: grid; place-content: center; text-decoration: none; }
 <form id="hello" hidden><h1>К тебе пришёл рыжий кот. Он остаётся</h1><p>Он классный, хоть и не самый хороший кот. Корми, играй, убирай. Пока тебя нет, он живёт своей жизнью.</p><label for="name">Как его зовут?</label><input id="name" maxlength="14" autocomplete="off" placeholder="Например, Персик"><label class="ck"><input type="checkbox" id="swear"> Ругать с матом, 18+ (с писком)</label><button class="go">Впустить</button></form>
 <div id="journal" tabindex="-1" hidden><div><header><h2>Что он делал</h2><button id="close">Закрыть</button></header><div id="list"></div></div></div>
 <div id="load">Кот идёт…</div>
-<script type="module">import('./game.js?v=8').catch((e) => { console.error(e); document.getElementById('load').textContent = 'Кот не дошёл. Проверь интернет и открой ещё раз.'; });</script>
+<script type="module">import('./game.js?v=9').catch((e) => { console.error(e); document.getElementById('load').textContent = 'Кот не дошёл. Проверь интернет и открой ещё раз.'; });</script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});</script>
 </body>
 </html>

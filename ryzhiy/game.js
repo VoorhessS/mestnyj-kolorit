@@ -11,7 +11,7 @@ const save = () => { if (!CAM && !REP) try { localStorage.setItem(Life.KEY, JSON
 
 /* ---------- сцена ---------- */
 const cv = $('c'), R3 = new T.WebGLRenderer({ canvas: cv, antialias: true }); R3.shadowMap.enabled = true; R3.toneMapping = T.ACESFilmicToneMapping; R3.toneMappingExposure = 1.15;
-const scene = new T.Scene(); scene.background = new T.Color('#cdbd9f'); const room = buildRoom(scene), cam = new T.PerspectiveCamera(46, 1, 0.1, 60), cat = await loadCat('cat.json?v=2'), K = 0.3; cat.root.scale.setScalar(K); cat.root.rotation.order = 'YXZ'; scene.add(cat.root);
+const scene = new T.Scene(); scene.background = new T.Color('#cdbd9f'); const room = buildRoom(scene), cam = new T.PerspectiveCamera(46, 1, 0.1, 60), cat = await loadCat('cat.json?v=2'), K = 0.24; cat.root.scale.setScalar(K); cat.root.rotation.order = 'YXZ'; scene.add(cat.root);
 const C = { x: PLACE.off[0], z: PLACE.off[1], y: 0, yaw: -1.5, to: null, run: false, done: null, jump: null }; let zoom = 0, zoomTo = 0, shake = 0;
 const fill = new T.DirectionalLight('#fff0dc', 0.9); scene.add(fill); const messes = new Map(), parts = [];
 function size() { const w = innerWidth, h = innerHeight; R3.setPixelRatio(Math.min(devicePixelRatio, quality > 1 ? 2 : 1.5)); R3.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
