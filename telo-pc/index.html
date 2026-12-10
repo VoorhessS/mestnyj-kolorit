@@ -208,7 +208,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bLang"></button>
 <div id="fsHelp" class="hide"><div class="paper" data-en="<div style=&quot;font-weight:900;font-size:19px;margin-bottom:8px&quot;>Full screen on iPhone</div>Safari can’t go full screen with a button, but it can do this:<br>1. Tap <b>Share</b> at the bottom (the square with an arrow up).<br>2. Choose <b>Add to Home Screen</b> and tap <b>Add</b>.<br>3. A book icon appears on your home screen. Open the book from it: no address bar, full screen.<div style=&quot;margin-top:12px;text-align:center;font-weight:900&quot;>Got it</div>"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b data-en="Paper Body">Бумажное тело</b><div class="bar"><i></i></div><p data-en="Cutting out organs…">Вырезаем органы…</p></div>
-<div id="ver">papercraft 2.27.6</div>
+<div id="ver">papercraft 2.27.7</div>
 
 <script>
 'use strict';
@@ -1606,13 +1606,25 @@ $('pBack').onclick = () => { audio(); swish(.4, .3); go('body'); };
 $('gStart').onclick = () => { if (!game || game.ready) return; audio(); hush(); game.ready = true; game.t = 0; $('gStart').classList.add('hide'); sfx.pop(); };
 $('pTest').onclick = () => { audio(); if (cur) startQuiz(organQuiz(cur)); };
 $('pPlay').onclick = () => { audio(); startGame(cur); };
-$('gX').onclick = () => { audio(); const h = game && game.id === 'human'; game = null; if (h) { go('toc'); return; } go('page'); openPage(cur); };
+$('gX').onclick = () => { audio(); const h = game && (game.id === 'human' || game.daily); game = null; if (h) { go('toc'); return; } go('page'); openPage(cur); };
 $('bHuman').onclick = () => startHuman();
 $('rAgain').onclick = () => { audio(); if (resMode === 'human') { startHuman(); return; } if (resMode === 'doctor') { startDoctor(); return; } if (resMode === 'guess') { startGuess(); return; } if (resMode === 'boss') { startBoss(); return; } if (resMode === 'trip') { startTrip(); return; } if (resMode === 'color') { startColor(); return; } if (resMode === 'quiz') startQuiz(quiz.Q); else if (lastDaily && cur === dailyId()) startDaily(); else startGame(cur); };
-$('rBack').onclick = () => { audio(); if (resMode === 'doctor' || resMode === 'guess' || resMode === 'boss' || resMode === 'trip' || resMode === 'color') { game = null; resMode = 'game'; go('toc'); return; } if (resMode === 'human') { game = null; resMode = 'game'; go('toc'); return; } if (resMode === 'quiz') { const o = quiz && quiz.Q.organ; quiz = null; resMode = 'game'; if (o) openPage(o); else go('toc'); return; } game = null; openPage(cur); };
+$('rBack').onclick = () => { audio(); if (resMode === 'doctor' || resMode === 'guess' || resMode === 'boss' || resMode === 'trip' || resMode === 'color') { game = null; resMode = 'game'; go('toc'); return; } if (resMode === 'human') { game = null; resMode = 'game'; go('toc'); return; } if (resMode === 'quiz') { quizLeave(); return; } const dl = game && game.daily; game = null; if (dl) { go('toc'); return; } openPage(cur); };
 // ── тест: вопрос → выбор (диктор читает) → «Ответить» → верно/нет и объяснение ──
 let quiz = null, resMode = 'game';
+let quizBack = { to: 'toc' };
+function quizFrom(Q) {
+  if (scene === 'res' && resMode === 'quiz') return quizBack;
+  const g = scene === 'res' ? game : null;
+  if (g && g.daily) return { to: 'toc' };
+  if (Q.organ) return { to: 'page', id: Q.organ };
+  if (g && g.id && cur) { const c = (chap && chap.pages.includes(cur)) ? chap : CHAPTERS.find(c => c.pages.includes(cur)); if (c) return { to: 'body', chap: c }; }
+  return { to: 'toc' };
+}
+function quizLeave() { const b = quizBack; quiz = null; resMode = 'game'; if (b.to === 'page') openPage(b.id); else if (b.to === 'body') { chap = b.chap; swish(.4, .3); go('body'); } else go('toc'); }
+const quizBackLabel = () => quizBack.to === 'page' ? ln('К странице', "Back to page") : quizBack.to === 'body' ? ln('К главе', "Back to chapter") : ln('К оглавлению', "Back to contents");
 function startQuiz(Q) {
+  quizBack = quizFrom(Q);
   audio(); sfx.pop(); swish(.4, .3); resMode = 'quiz'; game = null;
   const qs = Q.qs.slice().sort(() => Math.random() - .5).slice(0, 5).map(q => { const idx = q.o.map((_, i) => i).sort(() => Math.random() - .5); return { q: q.q, o: idx.map(i => q.o[i]), a: idx.indexOf(q.a), why: q.why }; });
   quiz = { Q, qs, i: 0, ok: 0, sel: -1, shown: false }; $('qTitle').textContent = Q.name; go('quiz'); showQ();
@@ -1633,17 +1645,17 @@ $('qGo').onclick = () => {
     if (z.Q.organ) speak(q.why, $('qWhy')); else speak($('qWhy')); $('qGo').textContent = z.i + 1 < z.qs.length ? ln('Дальше', "Next") : ln('Итог', "Results"); return; }
   if (z.i + 1 < z.qs.length) { z.i++; showQ(); return; }
   const n = z.qs.length, st = z.ok === n ? 3 : z.ok >= n - 1 ? 2 : z.ok >= n - 2 ? 1 : 0, best = save.quiz[z.Q.name] || 0;
-  if (z.Q.organ) { const oid = z.Q.organ, fresh = st === 3 && !save.sup[oid]; if (st === 3) save.sup[oid] = true; hush(); resMode = 'quiz'; $('rQuiz').classList.add('hide'); $('rBack').textContent = ln('К странице', "Back to page");
+  if (z.Q.organ) { const oid = z.Q.organ, fresh = st === 3 && !save.sup[oid]; if (st === 3) save.sup[oid] = true; hush(); resMode = 'quiz'; $('rQuiz').classList.add('hide'); $('rBack').textContent = quizBackLabel();
     $('rT').textContent = st === 3 ? ln('Без ошибок!', "No mistakes!") : ln('Почти!', "Almost!"); $('rStars').innerHTML = [0, 1, 2].map(i => STAR_SVG(i < st)).join('');
     $('rS').innerHTML = ln(`Правильных ответов: <b>${z.ok} из ${n}</b>.`, `Correct answers: <b>${z.ok} of ${n}</b>.`) + (st === 3 ? `<div class="fact paper super"><div class="sl">⭐ ${fresh ? ln('Супер-факт открыт!', "Super fact unlocked!") : ln('Супер-факт', "Super fact")}</div><div class="say">${SUPER[oid]}</div></div>` : ln('<br>Ответь на все вопросы без ошибок — и откроется супер-факт!', "<br>Answer every question with no mistakes to unlock the super fact!"));
     go('res'); if (st === 3) { sfx.win(); setTimeout(() => scene === 'res' && speak($('rS').querySelector('.super .say')), 900); } else sfx.bad(); return; }
   if (st > best || !save.quiz[z.Q.name]) { save.quiz[z.Q.name] = Math.max(st, best, 0) || .5; store(); }
-  hush(); resMode = 'quiz'; $('rQuiz').classList.add('hide'); $('rBack').textContent = ln('К оглавлению', "Back to contents");
+  hush(); resMode = 'quiz'; $('rQuiz').classList.add('hide'); $('rBack').textContent = quizBackLabel();
   $('rT').textContent = st >= 3 ? ln('Отлично!', "Excellent!") : st === 2 ? ln('Хорошо!', "Good!") : st === 1 ? ln('Неплохо!', "Not bad!") : ln('Попробуй ещё', "Try again");
   $('rStars').innerHTML = [0, 1, 2].map(i => STAR_SVG(i < st)).join(''); $('rS').innerHTML = ln(`Правильных ответов: <b>${z.ok} из ${n}</b>.`, `Correct answers: <b>${z.ok} of ${n}</b>.`) + (st < 3 ? ln('<br>Перечитай страницы и попробуй снова.', "<br>Reread the pages and try again.") : ln('<br>Ты всё запомнил!', "<br>You remembered everything!"));
   go('res'); if (st) sfx.win(); else sfx.bad();
 };
-$('qX').onclick = () => { audio(); const o = quiz && quiz.Q.organ; quiz = null; resMode = 'game'; if (o) openPage(o); else go('toc'); };
+$('qX').onclick = () => { audio(); quizLeave(); };
 
 // ═════════ Рисование кадра ═════════
 function drawDesk() {
@@ -1805,7 +1817,7 @@ function endGame(stars, msg) {
   const id = game.id, best = save.stars[id] || 0, was = QUIZZES.filter(quizOpen); if (stars > best) { save.stars[id] = stars; store(); }
   const newQ = QUIZZES.find(q => quizOpen(q) && !was.includes(q)) || null; resMode = 'game';
   const oq = !newQ && !save.sup[id]; $('rQuiz').textContent = newQ ? ln('Пройти тест', "Take the test") : ln('Тест: ', "Test: ") + ORG[id].name;
-  $('rQuiz').classList.toggle('hide', !newQ && !oq); $('rQuiz').onclick = () => { audio(); startQuiz(newQ || organQuiz(id)); }; $('rBack').textContent = ln('К странице', "Back to page");
+  $('rQuiz').classList.toggle('hide', !newQ && !oq); $('rQuiz').onclick = () => { audio(); startQuiz(newQ || organQuiz(id)); }; $('rBack').textContent = game.daily ? ln('К оглавлению', "Back to contents") : ln('К странице', "Back to page");
   $('rT').textContent = stars >= 3 ? ln('Отлично!', "Excellent!") : stars === 2 ? ln('Хорошо!', "Good!") : stars === 1 ? ln('Неплохо!', "Not bad!") : ln('Попробуй ещё', "Try again");
   $('rStars').innerHTML = [0, 1, 2].map(i => STAR_SVG(i < stars)).join('');
   const br = msg.indexOf('<br>'), fact = br >= 0 ? msg.slice(br + 4) : '';
