@@ -208,7 +208,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bLang"></button>
 <div id="fsHelp" class="hide"><div class="paper" data-en="<div style=&quot;font-weight:900;font-size:19px;margin-bottom:8px&quot;>Full screen on iPhone</div>Safari can’t go full screen with a button, but it can do this:<br>1. Tap <b>Share</b> at the bottom (the square with an arrow up).<br>2. Choose <b>Add to Home Screen</b> and tap <b>Add</b>.<br>3. A book icon appears on your home screen. Open the book from it: no address bar, full screen.<div style=&quot;margin-top:12px;text-align:center;font-weight:900&quot;>Got it</div>"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b data-en="Paper Body">Бумажное тело</b><div class="bar"><i></i></div><p data-en="Cutting out organs…">Вырезаем органы…</p></div>
-<div id="ver">papercraft 2.27.9</div>
+<div id="ver">papercraft 2.28.0</div>
 
 <script>
 'use strict';
@@ -1614,7 +1614,8 @@ $('rBack').onclick = () => { audio(); if (resMode === 'doctor' || resMode === 'g
 let quiz = null, resMode = 'game';
 let quizBack = { to: 'toc' };
 function quizFrom(Q) {
-  if (scene === 'res' && resMode === 'quiz') return quizBack;
+  if (scene === 'res' && resMode === 'quiz' && quiz && quiz.Q === Q) return quizBack;
+  if (scene === 'res' && resMode === 'quiz' && quiz) { if (quizBack.to === 'toc') return quizBack; const o = quiz.Q.organ, c = o && CHAPTERS.find(c => c.pages.includes(o)); return c ? { to: 'body', chap: c } : quizBack; }
   const g = scene === 'res' ? game : null;
   if (g && g.daily) return { to: 'toc' };
   if (Q.organ) return { to: 'page', id: Q.organ };
@@ -1648,6 +1649,9 @@ $('qGo').onclick = () => {
   if (z.Q.organ) { const oid = z.Q.organ, fresh = st === 3 && !save.sup[oid]; if (st === 3) save.sup[oid] = true; hush(); resMode = 'quiz'; $('rQuiz').classList.add('hide'); $('rBack').textContent = quizBackLabel();
     $('rT').textContent = st === 3 ? ln('Без ошибок!', "No mistakes!") : ln('Почти!', "Almost!"); $('rStars').innerHTML = [0, 1, 2].map(i => STAR_SVG(i < st)).join('');
     $('rS').innerHTML = ln(`Правильных ответов: <b>${z.ok} из ${n}</b>.`, `Correct answers: <b>${z.ok} of ${n}</b>.`) + (st === 3 ? `<div class="fact paper super"><div class="sl">⭐ ${fresh ? ln('Супер-факт открыт!', "Super fact unlocked!") : ln('Супер-факт', "Super fact")}</div><div class="say">${SUPER[oid]}</div></div>` : ln('<br>Ответь на все вопросы без ошибок — и откроется супер-факт!', "<br>Answer every question with no mistakes to unlock the super fact!"));
+    const bigQ = QUIZZES.find(q => q.pages.includes(oid) && quizOpen(q) && !save.quiz[q.name]);
+    if (bigQ) { $('rQuiz').textContent = ln('Тест «', "Test “") + bigQ.name + ln('»', "”"); $('rQuiz').classList.remove('hide'); $('rQuiz').onclick = () => { audio(); startQuiz(bigQ); };
+      $('rS').insertAdjacentHTML('beforeend', ln(`<br><br>📝 Открыт большой тест <b>«${bigQ.name}»</b> — по нескольким страницам. Жми кнопку!`, `<br><br>📝 The big test <b>“${bigQ.name}”</b> is unlocked: it covers several pages. Tap the button!`)); }
     go('res'); if (st === 3) { sfx.win(); setTimeout(() => scene === 'res' && speak($('rS').querySelector('.super .say')), 900); } else sfx.bad(); return; }
   if (st > best || !save.quiz[z.Q.name]) { save.quiz[z.Q.name] = Math.max(st, best, 0) || .5; store(); }
   hush(); resMode = 'quiz'; $('rQuiz').classList.add('hide'); $('rBack').textContent = quizBackLabel();
@@ -1816,13 +1820,13 @@ function endGame(stars, msg) {
   const ch0 = CHAPTERS.find(c => c.pages.includes(game.id)), was0 = ch0 ? chapDone(ch0) : true;
   const id = game.id, best = save.stars[id] || 0, was = QUIZZES.filter(quizOpen); if (stars > best) { save.stars[id] = stars; store(); }
   const newQ = QUIZZES.find(q => quizOpen(q) && !was.includes(q)) || null; resMode = 'game';
-  const oq = !newQ && !save.sup[id]; $('rQuiz').textContent = newQ ? ln('Пройти тест', "Take the test") : ln('Тест: ', "Test: ") + ORG[id].name;
-  $('rQuiz').classList.toggle('hide', !newQ && !oq); $('rQuiz').onclick = () => { audio(); startQuiz(newQ || organQuiz(id)); }; $('rBack').textContent = game.daily ? ln('К оглавлению', "Back to contents") : ln('К странице', "Back to page");
+  const oq = !save.sup[id] && ORGQ[id] && ORGQ[id].length, firstQ = oq ? null : newQ; $('rQuiz').textContent = firstQ ? ln('Пройти тест', "Take the test") : ln('Тест: ', "Test: ") + ORG[id].name;
+  $('rQuiz').classList.toggle('hide', !firstQ && !oq); $('rQuiz').onclick = () => { audio(); startQuiz(firstQ || organQuiz(id)); }; $('rBack').textContent = game.daily ? ln('К оглавлению', "Back to contents") : ln('К странице', "Back to page");
   $('rT').textContent = stars >= 3 ? ln('Отлично!', "Excellent!") : stars === 2 ? ln('Хорошо!', "Good!") : stars === 1 ? ln('Неплохо!', "Not bad!") : ln('Попробуй ещё', "Try again");
   $('rStars').innerHTML = [0, 1, 2].map(i => STAR_SVG(i < stars)).join('');
   const br = msg.indexOf('<br>'), fact = br >= 0 ? msg.slice(br + 4) : '';
   if (fact) msg = msg.slice(0, br) + '<div class="say rFact">' + fact + '</div>';
-  $('rS').innerHTML = msg + (stars > best && best ? ln('<br><b>Новый рекорд страницы!</b>', "<br><b>New page record!</b>") : '') + (newQ ? ln(`<br><br><b>Открыт тест «${newQ.name}»!</b>`, `<br><br><b>Test “${newQ.name}” unlocked!</b>`) : oq ? ln('<br><br>Пройди тест без ошибок — и откроется <b>супер-факт</b>!', "<br><br>Pass the test with no mistakes to unlock a <b>super fact</b>!") : '');
+  $('rS').innerHTML = msg + (stars > best && best ? ln('<br><b>Новый рекорд страницы!</b>', "<br><b>New page record!</b>") : '') + (newQ && oq ? ln(`<br><br><b>Открыт тест «${newQ.name}»!</b> Сначала пройди тест этой страницы — потом сразу предложу его.`, `<br><br><b>Test “${newQ.name}” unlocked!</b> Take this page’s test first, then I’ll offer it.`) : newQ ? ln(`<br><br><b>Открыт тест «${newQ.name}»!</b>`, `<br><br><b>Test “${newQ.name}” unlocked!</b>`) : oq ? ln('<br><br>Пройди тест без ошибок — и откроется <b>супер-факт</b>!', "<br><br>Pass the test with no mistakes to unlock a <b>super fact</b>!") : '');
   { let rw = ''; if (stars > 0 && !best) rw += ln(`<br><br>🧩 Новая деталь для человечка: <b>${ORG[id].name}</b>!`, `<br><br>🧩 New piece for the body: <b>${ORG[id].name}</b>!`);
     if (ch0 && !was0 && chapDone(ch0)) rw += ln(`<br>🏅 Глава «${ch0.name}» пройдена — значок в коллекции!`, `<br>🏅 Chapter “${ch0.name}” complete: a new badge in your collection!`);
     if (game.daily) rw += dailyEnd(stars);
