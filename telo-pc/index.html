@@ -208,7 +208,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bLang"></button>
 <div id="fsHelp" class="hide"><div class="paper" data-en="<div style=&quot;font-weight:900;font-size:19px;margin-bottom:8px&quot;>Full screen on iPhone</div>Safari can’t go full screen with a button, but it can do this:<br>1. Tap <b>Share</b> at the bottom (the square with an arrow up).<br>2. Choose <b>Add to Home Screen</b> and tap <b>Add</b>.<br>3. A book icon appears on your home screen. Open the book from it: no address bar, full screen.<div style=&quot;margin-top:12px;text-align:center;font-weight:900&quot;>Got it</div>"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b data-en="Paper Body">Бумажное тело</b><div class="bar"><i></i></div><p data-en="Cutting out organs…">Вырезаем органы…</p></div>
-<div id="ver">papercraft 2.28.4</div>
+<div id="ver">papercraft 2.28.5</div>
 
 <script>
 'use strict';
@@ -4578,7 +4578,7 @@ GAMES.fear = {
   bot(g) { let b = null; for (const o of g.sh) if (o.t > .4 && (!b || o.s > b.s)) b = o; return b ? [b.x, b.y] : null; },
 };
 // ── Злость: дыши по кругу — растёт: держи (вдох), сжимается: отпусти (выдох) ──
-const BR_IN = 3, BR_OUT = 3.5, BR_N = 5;
+const BR_IN = 3, BR_OUT = 3.5, BR_N = 4;
 GAMES.anger = {
   init() { return { el: -1, ok: 0, hold: false, anger: 1, hint: ln('Помоги другу успокоиться. Когда круг растёт — держи палец, это вдох. Когда круг сжимается — отпусти, это выдох.', "Help your friend calm down. When the circle grows, hold your finger: that’s breathing in. When it shrinks, let go: that’s breathing out.") }; },
   ph(g) { const c = BR_IN + BR_OUT, e = Math.max(0, g.el), i = Math.floor(e / c), u = e - i * c; return u < BR_IN ? { inh: true, k: u / BR_IN, left: BR_IN - u, i } : { inh: false, k: 1 - (u - BR_IN) / BR_OUT, left: c - u, i }; },
