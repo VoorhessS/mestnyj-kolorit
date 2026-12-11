@@ -208,7 +208,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bLang"></button>
 <div id="fsHelp" class="hide"><div class="paper" data-en="<div style=&quot;font-weight:900;font-size:19px;margin-bottom:8px&quot;>Full screen on iPhone</div>Safari can’t go full screen with a button, but it can do this:<br>1. Tap <b>Share</b> at the bottom (the square with an arrow up).<br>2. Choose <b>Add to Home Screen</b> and tap <b>Add</b>.<br>3. A book icon appears on your home screen. Open the book from it: no address bar, full screen.<div style=&quot;margin-top:12px;text-align:center;font-weight:900&quot;>Got it</div>"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b data-en="Paper Body">Бумажное тело</b><div class="bar"><i></i></div><p data-en="Cutting out organs…">Вырезаем органы…</p></div>
-<div id="ver">papercraft 2.29.1</div>
+<div id="ver">papercraft 2.30.0</div>
 
 <script>
 'use strict';
@@ -888,7 +888,9 @@ const ORGQ = {
 };
 const organQuiz = id => ({ name: ln('Тест: ', "Test: ") + ORG[id].name, organ: id, qs: ORGQ[id] });
 save.sup = save.sup || {};
-const quizOpen = Q => Q.qs.length && Q.pages.every(id => ready(id) && (save.stars[id] || 0) > 0);
+// страница пройдена: тест страницы сдан без ошибок (3 из 3); у страниц без теста — любая звезда в игре (msg 4614/4633, вариант 1)
+const passed = id => (ORGQ[id] && ORGQ[id].length) ? !!save.sup[id] : (save.stars[id] || 0) > 0;
+const quizOpen = Q => Q.qs.length && Q.pages.every(id => ready(id) && passed(id));
 save.quiz = save.quiz || {};
 const ready = id => !ORG[id].soon;
 const chapStars = c => c.pages.filter(ready).reduce((a, id) => a + (save.stars[id] || 0), 0);
@@ -1647,12 +1649,15 @@ $('qGo').onclick = () => {
     if (z.Q.organ) speak(q.why, $('qWhy')); else speak($('qWhy')); $('qGo').textContent = z.i + 1 < z.qs.length ? ln('Дальше', "Next") : ln('Итог', "Results"); return; }
   if (z.i + 1 < z.qs.length) { z.i++; showQ(); return; }
   const n = z.qs.length, st = z.ok === n ? 3 : z.ok >= n - 1 ? 2 : z.ok >= n - 2 ? 1 : 0, best = save.quiz[z.Q.name] || 0;
-  if (z.Q.organ) { const oid = z.Q.organ, fresh = st === 3 && !save.sup[oid]; if (st === 3) save.sup[oid] = true; hush(); resMode = 'quiz'; $('rQuiz').classList.add('hide'); $('rBack').textContent = quizBackLabel();
+  if (z.Q.organ) { const oid = z.Q.organ, fresh = st === 3 && !save.sup[oid], wasP = passed(oid), chO = CHAPTERS.find(c => c.pages.includes(oid)), wasC = chO ? chapDone(chO) : true; if (st === 3) { save.sup[oid] = true; store(); } hush(); resMode = 'quiz'; $('rQuiz').classList.add('hide'); $('rBack').textContent = quizBackLabel();
     $('rT').textContent = st === 3 ? ln('Без ошибок!', "No mistakes!") : ln('Почти!', "Almost!"); $('rStars').innerHTML = [0, 1, 2].map(i => STAR_SVG(i < st)).join('');
     $('rS').innerHTML = ln(`Правильных ответов: <b>${z.ok} из ${n}</b>.`, `Correct answers: <b>${z.ok} of ${n}</b>.`) + (st === 3 ? `<div class="fact paper super"><div class="sl">⭐ ${fresh ? ln('Супер-факт открыт!', "Super fact unlocked!") : ln('Супер-факт', "Super fact")}</div><div class="say">${SUPER[oid]}</div></div>` : ln('<br>Ответь на все вопросы без ошибок — и откроется супер-факт!', "<br>Answer every question with no mistakes to unlock the super fact!"));
     const bigQ = QUIZZES.find(q => q.pages.includes(oid) && quizOpen(q) && !save.quiz[q.name]);
     if (bigQ) { $('rQuiz').textContent = ln('Тест «', "Test “") + bigQ.name + ln('»', "”"); $('rQuiz').classList.remove('hide'); $('rQuiz').onclick = () => { audio(); startQuiz(bigQ); };
       $('rS').insertAdjacentHTML('beforeend', ln(`<br><br>📝 Открыт большой тест <b>«${bigQ.name}»</b> — по нескольким страницам. Жми кнопку!`, `<br><br>📝 The big test <b>“${bigQ.name}”</b> is unlocked: it covers several pages. Tap the button!`)); }
+    { let rw = ''; if (!wasP && passed(oid) && humanParts().includes(oid)) rw += ln(`<br><br>🧩 Новая деталь для человечка: <b>${ORG[oid].name}</b>!`, `<br><br>🧩 New piece for the body: <b>${ORG[oid].name}</b>!`);
+      if (chO && !wasC && chapDone(chO)) rw += ln(`<br>🏅 Глава «${chO.name}» пройдена — значок в коллекции!`, `<br>🏅 Chapter “${chO.name}” complete: a new badge in your collection!`);
+      if (rw) $('rS').insertAdjacentHTML('beforeend', rw); humanBtn(); }
     go('res'); if (st === 3) { sfx.win(); setTimeout(() => scene === 'res' && speak($('rS').querySelector('.super .say')), 900); } else sfx.bad(); return; }
   if (st > best || !save.quiz[z.Q.name]) { save.quiz[z.Q.name] = Math.max(st, best, 0) || .5; store(); }
   hush(); resMode = 'quiz'; $('rQuiz').classList.add('hide'); $('rBack').textContent = quizBackLabel();
@@ -1819,7 +1824,7 @@ const setHint = s => { $('gHint').textContent = s; $('gHint').classList.toggle('
 const setScore = s => { $('gScore').textContent = s; $('gScore').classList.toggle('hide', s === ''); };
 function endGame(stars, msg) {
   const ch0 = CHAPTERS.find(c => c.pages.includes(game.id)), was0 = ch0 ? chapDone(ch0) : true;
-  const id = game.id, best = save.stars[id] || 0, was = QUIZZES.filter(quizOpen); if (stars > best) { save.stars[id] = stars; store(); }
+  const id = game.id, best = save.stars[id] || 0, was = QUIZZES.filter(quizOpen), wasP = passed(id); if (stars > best) { save.stars[id] = stars; store(); }
   const newQ = QUIZZES.find(q => quizOpen(q) && !was.includes(q)) || null; resMode = 'game';
   const oq = !save.sup[id] && ORGQ[id] && ORGQ[id].length, firstQ = oq ? null : newQ; $('rQuiz').textContent = firstQ ? ln('Пройти тест', "Take the test") : ln('Тест: ', "Test: ") + ORG[id].name;
   $('rQuiz').classList.toggle('hide', !firstQ && !oq); $('rQuiz').onclick = () => { audio(); startQuiz(firstQ || organQuiz(id)); }; $('rBack').textContent = game.daily ? ln('К оглавлению', "Back to contents") : ln('К странице', "Back to page");
@@ -1828,7 +1833,7 @@ function endGame(stars, msg) {
   const br = msg.indexOf('<br>'), fact = br >= 0 ? msg.slice(br + 4) : '';
   if (fact) msg = msg.slice(0, br) + '<div class="say rFact">' + fact + '</div>';
   $('rS').innerHTML = msg + (stars > best && best ? ln('<br><b>Новый рекорд страницы!</b>', "<br><b>New page record!</b>") : '') + (newQ && oq ? ln(`<br><br><b>Открыт тест «${newQ.name}»!</b> Сначала пройди тест этой страницы — потом сразу предложу его.`, `<br><br><b>Test “${newQ.name}” unlocked!</b> Take this page’s test first, then I’ll offer it.`) : newQ ? ln(`<br><br><b>Открыт тест «${newQ.name}»!</b>`, `<br><br><b>Test “${newQ.name}” unlocked!</b>`) : oq ? ln('<br><br>Пройди тест без ошибок — и откроется <b>супер-факт</b>!', "<br><br>Pass the test with no mistakes to unlock a <b>super fact</b>!") : '');
-  { let rw = ''; if (stars > 0 && !best && humanParts().includes(id)) rw += ln(`<br><br>🧩 Новая деталь для человечка: <b>${ORG[id].name}</b>!`, `<br><br>🧩 New piece for the body: <b>${ORG[id].name}</b>!`);
+  { let rw = ''; if (!wasP && passed(id) && humanParts().includes(id)) rw += ln(`<br><br>🧩 Новая деталь для человечка: <b>${ORG[id].name}</b>!`, `<br><br>🧩 New piece for the body: <b>${ORG[id].name}</b>!`);
     if (ch0 && !was0 && chapDone(ch0)) rw += ln(`<br>🏅 Глава «${ch0.name}» пройдена — значок в коллекции!`, `<br>🏅 Chapter “${ch0.name}” complete: a new badge in your collection!`);
     if (game.daily) rw += dailyEnd(stars);
     if (rw) $('rS').insertAdjacentHTML('beforeend', rw); }
@@ -3362,8 +3367,8 @@ function humanAll() { return CHAPTERS.flatMap(c => c.pages).filter(ready); }
 // детали человечка — только части тела: главы «внутри», «движение», «чувства» + кровь, лимфа, миндалины, нервы, позвоночник, пупок (msg 4613)
 const BODY_CH = ['inside', 'move', 'senses'], BODY_X = ['blood', 'lymph', 'tonsils', 'nerves', 'spine', 'navel'];
 function humanParts() { return CHAPTERS.flatMap(c => BODY_CH.includes(c.id) ? c.pages : c.pages.filter(id => BODY_X.includes(id))).filter(ready); }
-function humanGot() { return humanParts().filter(id => (save.stars[id] || 0) > 0); }
-function chapDone(c) { return c.pages.filter(ready).every(id => (save.stars[id] || 0) > 0); }
+function humanGot() { return humanParts().filter(passed); }
+function chapDone(c) { return c.pages.filter(ready).every(passed); }
 function humanBtn() { try { const P = save.placed || {}, all = humanParts(), n = all.filter(id => P[id]).length, nw = humanGot().filter(id => !P[id]).length;
   $('bHuman').textContent = ln(`🧍 Собери человечка ${n}/${all.length}`, `🧍 Build a Body ${n}/${all.length}`) + (nw ? ` · +${nw}` : ''); $('bHuman').classList.toggle('glow', nw > 0); } catch (e) {} }
 // ═════════ Задание дня: игра дня быстрее в DAILY_K раз, нужно 2 звезды; серия дней подряд ═════════
@@ -3950,7 +3955,7 @@ GAMES.human = {
     const g = { mode, queue: mode === 'new' ? shuffle(fresh) : mode === 'speed' ? shuffle(got).slice(0, 12) : [], i: 0, opts: null, ok: 0, bad: 0, el: 0, wait: 0, flash: null, shown: {},
       hint: mode === 'new' ? ln('Новые детали! Посмотри на орган внизу и тапни место на человечке, где он живёт. Если он есть по всему телу — жми «Везде в теле».', "New pieces! Look at the organ at the bottom and tap the spot on the body where it lives. If it’s all over the body, tap “All over the body”.")
         : mode === 'speed' ? ln('Все детали на месте! Собери человечка заново на время: тапай, где живёт каждый орган.', "All your pieces are in place! Build the body again against the clock: tap where each organ lives.")
-        : ln('Деталей пока нет. Пройди игру на любой странице — и получишь первый орган для человечка!', "No pieces yet. Finish a game on any page to get your first organ for the body!") };
+        : ln('Деталей пока нет. Пройди тест любой страницы без ошибок — и получишь первый орган для человечка!', "No pieces yet. Pass any page test with no mistakes to get your first organ for the body!") };
     if (mode !== 'none') this.next(g); return g;
   },
   next(g) {
@@ -3987,7 +3992,7 @@ GAMES.human = {
     if (g.mode === 'new') {
       const all = humanParts(), placed = all.filter(id => save.placed[id]).length, full = placed === all.length;
       if (full && !save.medal) { save.medal = 1; store(); }
-      humanRes(3, ln(`Деталей на месте: <b>${placed}</b> из ${all.length}.`, `Pieces in place: <b>${placed}</b> of ${all.length}.`) + (full ? ln('<br><br>🏅 <b>Человечек собран!</b> Медаль уже на обложке книги.', "<br><br>🏅 <b>The body is complete!</b> Your medal is on the book’s cover.") : ln('<br><br>Проходи игры на других страницах — и получишь новые детали.', "<br><br>Finish games on other pages to get new pieces.")), full ? ln('Человечек собран!', "Body complete!") : ln('Детали на месте!', "Pieces in place!"));
+      humanRes(3, ln(`Деталей на месте: <b>${placed}</b> из ${all.length}.`, `Pieces in place: <b>${placed}</b> of ${all.length}.`) + (full ? ln('<br><br>🏅 <b>Человечек собран!</b> Медаль уже на обложке книги.', "<br><br>🏅 <b>The body is complete!</b> Your medal is on the book’s cover.") : ln('<br><br>Проходи тесты других страниц без ошибок — и получишь новые детали.', "<br><br>Pass the tests on other pages with no mistakes to get new pieces.")), full ? ln('Человечек собран!', "Body complete!") : ln('Детали на месте!', "Pieces in place!"));
     } else { const tm = Math.round(g.el * 10) / 10, best = save.humanBest || 0, rec = !best || tm < best; if (rec) { save.humanBest = tm; store(); }
       humanRes(g.bad === 0 ? 3 : g.bad <= 2 ? 2 : 1, ln(`Собрано за <b>${tm} с</b>, ошибок: ${g.bad}.`, `Built in <b>${tm} s</b>, mistakes: ${g.bad}.`) + (rec && best ? ln('<br><b>Новый рекорд!</b>', "<br><b>New record!</b>") : !rec ? ln(`<br>Рекорд: ${best} с`, `<br>Record: ${best} s`) : ''), ln('Готово!', "Done!")); }
   },
