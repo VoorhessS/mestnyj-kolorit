@@ -3,6 +3,7 @@
 // Размеры — в тех же единицах, что и картонки (низ на y = 0, «вперёд» — +x), чтобы масштабы и места остались прежними.
 import * as THREE from 'three';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
+import { inkToon, INK, INK_OUTLINE } from './ink.js';
 
 const C = {
   leaf: '#5f9a48', leaf2: '#7fae52', leaf3: '#4a8650', dark: '#2f5e44', cypress: '#36664a', trunk: '#7a5236', bark: '#5e3e28',
@@ -96,9 +97,36 @@ const MODELS = {
   sprout: () => [part(cyl(0.03, 0.04, 0.35), C.leaf3, { p: [0, 0.17, 0] }), part(sphere(0.12), '#9ae070', { p: [-0.14, 0.36, 0], s: [1.6, 0.55, 0.9], r: [0, 0, 0.5] }), part(sphere(0.12), '#9ae070', { p: [0.14, 0.38, 0], s: [1.6, 0.55, 0.9], r: [0, 0, -0.5] }), part(sphere(0.09), '#b8f08a', { p: [0, 0.48, 0.05] })],
   carrot: () => [part(cone(0.3, 0.6), C.orange, { p: [0, 0.18, 0], r: [Math.PI, 0, 0] }), part(cyl(0.3, 0.3, 0.12), C.orange, { p: [0, 0.48, 0] }),
     ...[-0.3, 0, 0.3].map((a) => part(sphere(0.13), C.leaf, { p: [Math.sin(a) * 0.4, 0.95, 0], s: [0.7, 2.6, 0.7], r: [0, 0, -a] }))],
-  cabbage: () => [part(sphere(0.5), C.cabbage, { p: [0, 0.5, 0] }), ...[0, 1, 2, 3, 4].map((i) => { const a = i * 1.257; return part(sphere(0.45), C.cabbageD, { p: [Math.cos(a) * 0.45, 0.32, Math.sin(a) * 0.45], s: [1, 0.5, 0.7], r: [0, -a, 0.6] }); })],
-  pumpkin: () => [...[0, 1, 2, 3, 4, 5].map((i) => { const a = i * Math.PI / 3; return part(sphere(0.5), i % 2 ? C.orange : '#f0964a', { p: [Math.cos(a) * 0.32, 0.55, Math.sin(a) * 0.32], s: [0.8, 1.05, 0.8] }); }),
-    part(sphere(0.6), C.orange, { p: [0, 0.55, 0], s: [1, 0.9, 1], lump: 0.03 }), part(cyl(0.07, 0.1, 0.4), C.leaf3, { p: [0, 1.15, 0], r: [0, 0, 0.3] }), part(sphere(0.18), C.leaf, { p: [0.3, 1.05, 0], s: [1.4, 0.4, 1] })],
+  lettuce: () => { const out = [part(sphere(0.32), '#c8e89a', { p: [0, 0.32, 0], s: [1, 0.8, 1] })];
+    for (let i = 0; i < 7; i++) { const a = i * 0.9; out.push(part(sphere(0.32), i % 2 ? '#9ad070' : '#b4e080', { p: [Math.cos(a) * 0.36, 0.25, Math.sin(a) * 0.36], s: [1.2, 0.45, 0.8], r: [0, -a, 0.7] })); }
+    return out; },
+  onion: () => [part(sphere(0.32), '#e8c890', { p: [0, 0.28, 0], s: [1, 0.9, 1] }), part(cone(0.12, 0.25), '#d8a860', { p: [0, 0.6, 0] }),
+    ...[-0.3, 0, 0.3].map((a) => part(cyl(0.045, 0.06, 0.95), C.leaf, { p: [Math.sin(a) * 0.3, 1.1, 0], r: [0, 0, -a] }))],
+  cucumber: () => { const out = [part(sphere(0.55), C.leaf3, { p: [0, 0.5, 0], s: [1.6, 0.85, 1.1], lump: 0.05 })];
+    for (const [x, z, a] of [[-0.6, 0.5, 0.3], [0.15, 0.6, -0.2], [0.7, 0.45, 0.5]]) out.push(part(capsule(0.1, 0.35), '#3e7a2e', { p: [x, 0.25, z], r: [Math.PI / 2, a, 0] }));
+    for (const [x, z] of [[-0.3, 0.4], [0.45, 0.35]]) out.push(part(sphere(0.08), C.yellow, { p: [x, 0.95, z] }));
+    return out; },
+  potato: () => { const out = [];
+    for (let i = 0; i < 6; i++) { const a = i * 1.05; out.push(part(sphere(0.35), i % 2 ? C.leaf : C.leaf2, { p: [Math.cos(a) * 0.4, 0.55 + (i % 3) * 0.08, Math.sin(a) * 0.35], s: [1, 0.7, 1] })); }
+    out.push(part(sphere(0.4), C.leaf3, { p: [0, 0.7, 0], s: [1, 0.8, 1] }));
+    for (const [x, z] of [[-0.3, 0.2], [0.2, -0.25], [0.35, 0.3], [-0.1, 0.4]]) out.push(part(sphere(0.07), C.white, { p: [x, 1.0, z] }));
+    out.push(part(sphere(0.16), '#c8a060', { p: [0.55, 0.1, 0.35], s: [1.3, 0.8, 1] }));
+    return out; },
+  tomato: () => { const out = [part(cyl(0.035, 0.035, 1.6), C.woodD, { p: [0, 0.8, -0.18] }), part(sphere(0.45), C.leaf3, { p: [0, 0.9, 0], s: [0.9, 1.4, 0.8], lump: 0.06 })];
+    for (const [x, y, z] of [[-0.3, 0.7, 0.3], [0.28, 1.05, 0.28], [0.05, 0.5, 0.38], [-0.18, 1.3, 0.22]]) out.push(part(sphere(0.17), '#d8402e', { p: [x, y, z] }));
+    return out; },
+  pepper: () => { const out = [part(sphere(0.42), C.leaf3, { p: [0, 0.8, 0], s: [0.9, 1.2, 0.85], lump: 0.06 })];
+    for (const [x, y, z, c] of [[-0.3, 0.5, 0.3, '#c8301e'], [0.3, 0.75, 0.25, C.yellow], [0, 0.45, 0.4, '#e8742a']]) out.push(part(sphere(0.16), c, { p: [x, y, z], s: [0.9, 1.4, 0.9], lump: 0.03 }), part(cyl(0.03, 0.03, 0.12), C.leaf3, { p: [x, y + 0.27, z] }));
+    return out; },
+  strawberry: () => { const out = [];
+    for (let i = 0; i < 5; i++) { const a = i * 1.257; out.push(part(sphere(0.3), i % 2 ? C.leaf : C.leaf3, { p: [Math.cos(a) * 0.3, 0.3, Math.sin(a) * 0.3], s: [1.1, 0.45, 0.9] })); }
+    for (const [x, z] of [[-0.45, 0.35], [0.4, 0.4], [0.1, -0.5]]) out.push(part(sphere(0.15), '#d83a4a', { p: [x, 0.16, z], s: [1, 1.2, 1] }), part(sphere(0.08), C.leaf3, { p: [x, 0.33, z], s: [1.4, 0.4, 1.4] }));
+    out.push(part(sphere(0.07), C.white, { p: [0, 0.5, 0.2] }), part(sphere(0.07), C.white, { p: [-0.2, 0.48, -0.15] }));
+    return out; },
+  corn: () => { const out = [part(cyl(0.06, 0.08, 2.4), C.leaf3, { p: [0, 1.2, 0] }), part(cone(0.1, 0.35), C.straw, { p: [0, 2.55, 0] })];
+    for (const [y, a, s2] of [[0.5, 0.9, 1], [0.9, -0.9, 1], [1.4, 0.7, 0.85], [1.8, -0.6, 0.75]]) out.push(part(sphere(0.12), C.leaf, { p: [Math.sin(a) * 0.4, y + 0.2, 0], s: [0.6, 4 * s2, 0.6], r: [0, 0, -a] }));
+    out.push(part(sphere(0.12), C.yellow, { p: [0.16, 1.35, 0.06], s: [1, 2.6, 1], r: [0, 0, -0.25] }), part(sphere(0.11), C.leaf2, { p: [0.18, 1.2, 0.1], s: [0.8, 2.4, 0.8], r: [0, 0, -0.35] }));
+    return out; },
   wheat: () => { const out = [];
     for (const [x, a, z] of [[-0.36, -0.2, 0.1], [-0.12, -0.06, -0.1], [0.12, 0.07, 0.12], [0.36, 0.2, -0.05]]) { const tx = x + Math.sin(a) * 1.2;
       out.push(part(cyl(0.035, 0.045, 1.2), C.strawD, { p: [(x + tx) / 2, 0.6, z], r: [0, 0, -a] }), part(sphere(0.12), C.yellow, { p: [tx, 1.35, z], s: [0.9, 2.6, 0.9], r: [0, 0, -a] })); }
@@ -135,13 +163,48 @@ const SEATS = ['#2f86e0', '#e0553a', '#3fb56a', '#b49ae0', '#ff8a2a', '#3a4aa0']
 for (let k = 0; k < 6; k++) MODELS['flag' + k] = () => [part(cyl(0.06, 0.08, 3.0), C.wood, { p: [0, 1.5, 0] }), part(sphere(0.1), C.yellow, { p: [0, 3.05, 0] }),
   part(cone(0.42, 1.5, 3), SEATS[k], { p: [0.78, 2.62, 0], r: [0, 0, -Math.PI / 2], s: [1, 1, 0.12] })];
 
+// камни на целине: несколько угловатых глыб
+MODELS.rock = (v) => { const r = R(17 + v * 7), out = [];
+  for (let i = 0; i < 3; i++) { const s = 0.45 + r() * 0.35; out.push(part(new THREE.DodecahedronGeometry(1, 0), ['#8f8b92', '#a39e9a', '#7a7682'][(i + v) % 3], { p: [(r() - 0.5) * 1.4, s * 0.45, (r() - 0.5) * 0.9], r: [r() * 3, r() * 3, r() * 3], s: [s * 1.2, s * 0.75, s] })); }
+  return out; };
+// ---- ранчо: хозяйство для вида (силос, водонапорная башня, ветряк, трактор, пугало, почтовый ящик, камыш) ----
+MODELS.silo = () => [part(cyl(1.6, 1.6, 9, 18), '#d8d4cc', { p: [0, 4.5, 0] }), part(sphere(1.62), '#a8b0b8', { p: [0, 9, 0], s: [1, 0.6, 1], lump: 0 }),
+  ...[2.5, 5, 7.5].map((y) => part(cyl(1.66, 1.66, 0.22, 18), '#9aa0a8', { p: [0, y, 0] })), part(box(0.3, 8.6, 0.12), '#8a8e96', { p: [0, 4.4, 1.62] })];
+MODELS.watertower = () => [...[[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]].map(([x, z]) => part(cyl(0.14, 0.18, 6, 8), C.woodD, { p: [x, 3, z] })),
+  part(box(2.6, 0.12, 0.12), C.woodD, { p: [0, 3, 1.1] }), part(box(2.6, 0.12, 0.12), C.woodD, { p: [0, 3, -1.1] }),
+  part(cyl(1.9, 1.9, 2.6, 18), C.wood, { p: [0, 7.3, 0] }), ...[6.5, 8.1].map((y) => part(cyl(1.95, 1.95, 0.14, 18), C.ink, { p: [0, y, 0] })), part(cone(2.15, 1.3, 18), '#5a5470', { p: [0, 9.25, 0] })];
+MODELS.windmill = () => { const out = [part(cone(1.5, 9.4, 4), '#e8e2d6', { p: [0, 4.7, 0], r: [0, Math.PI / 4, 0] }), part(box(1.1, 1.0, 1.6), '#c8503c', { p: [0, 9.2, 0] }),
+    part(box(0.12, 1.4, 2.6), '#e8e2d6', { p: [0, 9.3, -1.9] }), part(cyl(0.22, 0.22, 0.5, 10), C.grey, { p: [0, 9.2, 0.95], r: [Math.PI / 2, 0, 0] })];
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + 0.3; out.push(part(box(0.42, 3.2, 0.06), '#f4eee0', { p: [Math.sin(a) * 1.8, 9.2 + Math.cos(a) * 1.8, 1.15], r: [0, 0, -a] })); }
+  return out; };
+MODELS.tractor = () => [part(box(2.0, 1.0, 1.3), '#c8483c', { p: [-0.2, 1.25, 0] }), part(box(1.3, 0.8, 1.05), '#c8483c', { p: [1.3, 1.15, 0] }), part(box(0.1, 0.6, 0.9), C.grey, { p: [1.97, 1.1, 0] }),
+  part(box(1.2, 1.3, 1.2), '#d85a48', { p: [-0.5, 2.4, 0] }), part(box(1.0, 0.7, 1.25), '#9cc0e0', { p: [-0.5, 2.55, 0] }), part(box(1.25, 0.7, 1.0), '#9cc0e0', { p: [-0.5, 2.55, 0] }), part(box(1.5, 0.12, 1.4), '#f4eee0', { p: [-0.5, 3.1, 0] }),
+  ...[-1, 1].map((s) => part(cyl(0.95, 0.95, 0.5, 16), C.ink, { p: [-0.7, 0.95, s * 0.85], r: [Math.PI / 2, 0, 0] })), ...[-1, 1].map((s) => part(cyl(0.4, 0.4, 0.55, 16), C.yellow, { p: [-0.7, 0.95, s * 0.88], r: [Math.PI / 2, 0, 0] })),
+  ...[-1, 1].map((s) => part(cyl(0.52, 0.52, 0.4, 14), C.ink, { p: [1.4, 0.52, s * 0.72], r: [Math.PI / 2, 0, 0] })), part(cyl(0.08, 0.08, 1.0, 8), C.grey, { p: [1.1, 2.0, 0.3] })];
+MODELS.scarecrow = () => [part(cyl(0.08, 0.1, 3.0, 8), C.woodD, { p: [0, 1.5, 0] }), part(box(0.14, 0.14, 2.3), C.woodD, { p: [0, 2.25, 0] }), part(box(0.5, 0.95, 0.9), '#4a78c0', { p: [0, 1.95, 0] }),
+  ...[-1, 1].map((s) => part(sphere(0.14), C.straw, { p: [0, 2.25, s * 1.2] })), part(sphere(0.36), C.straw, { p: [0, 2.8, 0], lump: 0.05 }),
+  part(cyl(0.62, 0.62, 0.06, 16), '#8a5e38', { p: [0, 3.08, 0] }), part(cone(0.36, 0.55, 14), '#8a5e38', { p: [0, 3.36, 0] }), part(sphere(0.05), C.ink, { p: [0.32, 2.86, -0.12] }), part(sphere(0.05), C.ink, { p: [0.32, 2.86, 0.12] })];
+MODELS.mailbox = () => [part(box(0.14, 1.1, 0.14), C.woodD, { p: [0, 0.55, 0] }), part(capsule(0.2, 0.5), '#2f86e0', { p: [0, 1.25, 0], r: [0, 0, Math.PI / 2] }), part(box(0.05, 0.35, 0.1), '#e0553a', { p: [-0.1, 1.5, 0.22] })];
+MODELS.reeds = () => { const out = [], r = R(23); for (let k = 0; k < 7; k++) { const x = (r() - 0.5) * 1.6, z = (r() - 0.5) * 1.0, h = 0.9 + r() * 0.7, a = (r() - 0.5) * 0.3;
+  out.push(part(cyl(0.03, 0.04, h, 5), C.leaf3, { p: [x, h / 2, z], r: [a, 0, a] })); if (k % 2 === 0) out.push(part(capsule(0.07, 0.25), C.brown, { p: [x + Math.sin(a) * h * 0.5, h + 0.1, z], r: [a, 0, a] })); } return out; };
+MODELS.gate = () => [...[-1, 1].map((s) => part(cyl(0.22, 0.26, 3.4, 10), C.woodD, { p: [s * 2.7, 1.7, 0] })), part(box(6.0, 0.7, 0.22), C.wood, { p: [0, 3.2, 0] }), part(box(3.2, 0.5, 0.26), '#f4eee0', { p: [0, 3.2, 0] })];
+// работники: огородник (зелёный комбинезон, соломенная шляпа), скотник (коричневый, кепка), рабочий цеха (синий, каска)
+MODELS.worker = (v) => { const W = [{ suit: '#4a9a3a', shirt: '#f0e4c2', hat: '#f2c04a', cap: false }, { suit: '#8a5e38', shirt: '#e8823a', hat: '#5a5470', cap: true }, { suit: '#3a6ab8', shirt: '#f4eee0', hat: '#f0c64a', cap: 'helmet' }][v % 3];
+  const out = [part(capsule(0.13, 0.42), W.suit, { p: [0, 0.38, 0.13] }), part(capsule(0.13, 0.42), W.suit, { p: [0, 0.38, -0.13] }),
+    part(capsule(0.3, 0.35), W.suit, { p: [0, 1.05, 0], s: [0.85, 1, 1] }), part(box(0.1, 0.32, 0.42), W.shirt, { p: [0.24, 1.15, 0] }),
+    part(capsule(0.09, 0.42), W.shirt, { p: [0, 1.0, 0.4], r: [0.2, 0, 0] }), part(capsule(0.09, 0.42), W.shirt, { p: [0, 1.0, -0.4], r: [-0.2, 0, 0] }),
+    part(sphere(0.27), '#f6d2b0', { p: [0, 1.66, 0], lump: 0 }), part(sphere(0.035), C.ink, { p: [0.24, 1.7, 0.09] }), part(sphere(0.035), C.ink, { p: [0.24, 1.7, -0.09] })];
+  if (W.cap === 'helmet') out.push(part(sphere(0.3), W.hat, { p: [0, 1.78, 0], s: [1, 0.7, 1], lump: 0 }), part(cyl(0.34, 0.34, 0.05, 16), W.hat, { p: [0.03, 1.78, 0] }));
+  else if (W.cap) out.push(part(sphere(0.28), W.hat, { p: [0, 1.8, 0], s: [1, 0.55, 1], lump: 0 }), part(box(0.28, 0.04, 0.34), W.hat, { p: [0.28, 1.8, 0] }));
+  else out.push(part(cyl(0.5, 0.5, 0.05, 18), W.hat, { p: [0, 1.85, 0] }), part(cyl(0.22, 0.26, 0.24, 14), W.hat, { p: [0, 1.98, 0] }));
+  return out; };
 export const KINDS = new Set(Object.keys(MODELS));
 const GEO = {}; let MAT = null;
 // мультяшный свет: три ступени (тень, полутень, свет) без плавных переходов
 function toonMat() {
   const d = new Uint8Array([95, 175, 255]), g = new THREE.DataTexture(d, 3, 1, THREE.RedFormat);
   g.minFilter = g.magFilter = THREE.NearestFilter; g.generateMipmaps = false; g.needsUpdate = true;
-  return new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: g });
+  return inkToon(new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: g }));
 }
 // контур: та же форма, раздутая по нормалям и вывернутая наизнанку, тёмным цветом (обводка как в мультике)
 let OUT_MAT = null; const OUT_GEO = new WeakMap();
@@ -153,10 +216,12 @@ function outlineGeo(geo) {   // нормали усреднены в совпа�
   for (let i = 0; i < P.count; i++) { const a = acc.get(key(i)), l = Math.hypot(...a) || 1; n.set([a[0] / l, a[1] / l, a[2] / l], i * 3); }
   g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); g.deleteAttribute('color'); OUT_GEO.set(geo, g); return g;
 }
-function withOutline(mesh, width = 0.045) {
-  if (!OUT_MAT) { OUT_MAT = new THREE.MeshBasicMaterial({ color: '#2a2234', side: THREE.BackSide });
-    OUT_MAT.onBeforeCompile = (sh) => { sh.uniforms.uOut = { value: width }; sh.vertexShader = 'uniform float uOut;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * uOut;'); };
-    OUT_MAT.customProgramCacheKey = () => 'toon-outline'; }
+function withOutline(mesh, width = INK ? INK_OUTLINE.width : 0.045) {
+  if (!OUT_MAT) { OUT_MAT = new THREE.MeshBasicMaterial({ color: INK ? INK_OUTLINE.color : '#2a2234', side: THREE.BackSide });
+    // ?ink=1: толщина контура гуляет по форме, как линия тушью
+    const grow = INK ? 'normal * uOut * ( 0.7 + 0.55 * sin( position.x * 5.1 + position.y * 3.7 ) * sin( position.z * 4.3 + position.y * 2.9 ) )' : 'normal * uOut';
+    OUT_MAT.onBeforeCompile = (sh) => { sh.uniforms.uOut = { value: width }; sh.vertexShader = 'uniform float uOut;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + ' + grow + ';'); };
+    OUT_MAT.customProgramCacheKey = () => (INK ? 'toon-outline-ink' : 'toon-outline'); }
   const o = new THREE.Mesh(outlineGeo(mesh.geometry), OUT_MAT); o.castShadow = false; o.receiveShadow = false; mesh.add(o); return mesh;
 }
 /** Объёмная фигурка: внешняя группа (её крутит и масштабирует движок) → внутренняя (растёт из земли при появлении). */
@@ -233,4 +298,13 @@ export function house3d({ w = 5, d = 4, wallH = 3, roofH = 2, wall = '#f0e4c2', 
   outer.userData.m3d = true;
   outer.userData.follow = (p) => { const s = Math.max(0.001, p); inner.scale.set(1 + (s - 1) * 0.6, s, 1 + (s - 1) * 0.6); };   // дом «вырастает» вверх
   return outer;
+}
+
+// ---- город: много деталей одной сеткой (кварталы, деревья вдоль улиц — один вызов отрисовки на всё) ----
+export { part, box, cyl, cone, sphere };
+export function bakeMany(items) {
+  const parts = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3();
+  for (const it of items) { const sc = it.s || 1; M.compose(V.set(it.x || 0, it.y || 0, it.z || 0), Q.setFromEuler(E.set(0, it.yaw || 0, 0)), S.set(sc, sc, sc));
+    for (const q of (it.parts || MODELS[it.k](it.v || 0))) parts.push({ ...q, m: M.clone().multiply(q.m), seed: q.seed + (it.x || 0) * 0.37 }); }
+  return parts.length ? meshOf(parts) : null;
 }

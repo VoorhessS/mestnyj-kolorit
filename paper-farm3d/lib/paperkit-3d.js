@@ -80,6 +80,8 @@ function paperLightsChunk() {
  * Dead-matte paper: Lambert with a soft terminator, shadows that leak the world's colour instead of going black, and a back-lit
  * glow. No specular, no environment reflection: any GGX sheen at grazing angles reads as plastic or wet.
  */
+/** Extra shader patches for every paper material (a style probe can add one before materials compile). */
+export const PAPER_HOOKS = [];
 export function paperMaterial({ color = '#ffffff', map = null, normalMap = null, normalScale = 0.4, side = THREE.FrontSide, emissive = null, emissiveIntensity = 1, vertexColors = false, alphaTest = 0 } = {}) {
   const m = new THREE.MeshLambertMaterial({ color, map, normalMap, side, vertexColors, ...(alphaTest > 0 ? { alphaTest } : {}) });
   if (normalMap) m.normalScale.set(normalScale, normalScale);
@@ -92,6 +94,7 @@ export function paperMaterial({ color = '#ffffff', map = null, normalMap = null,
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <lights_lambert_pars_fragment>', LAMBERT_PAPER)
       .replace('#include <lights_fragment_begin>', paperLightsChunk());
+    for (const h of PAPER_HOOKS) h(shader);
   };
   m.customProgramCacheKey = () => (alphaTest > 0 ? 'papercraft-paper-cutout' : 'papercraft-paper');
   return m;
