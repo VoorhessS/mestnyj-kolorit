@@ -106,6 +106,24 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #bDaily{position:fixed;left:calc(env(safe-area-inset-left) + 12px);bottom:calc(env(safe-area-inset-bottom) + 126px);font-size:14px;padding:8px 12px;z-index:2}
 #bDaily.glow{background:#ffe08a;animation:hpulse 1.4s ease-in-out infinite}
 #dTag{font-size:13px;font-weight:900;padding:4px 12px;background:#ffe08a;color:#7a3a10}
+#bNew{position:fixed;left:calc(env(safe-area-inset-left) + 12px);bottom:calc(env(safe-area-inset-bottom) + 178px);font-size:14px;padding:8px 12px;z-index:2}
+#bNew.glow{background:#ffe08a;animation:hpulse 1.4s ease-in-out infinite}
+#nw{position:fixed;inset:0;z-index:8;background:rgba(40,25,12,.6);display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px)}
+#nw > div{width:min(100%,440px);max-height:100%;display:flex;flex-direction:column;padding:12px 12px 10px;animation:pop .45s cubic-bezier(.3,1.55,.5,1) both}
+#nwH{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+#nwH b{font-weight:900;font-size:20px}
+#nwX{font:inherit;font-weight:900;font-size:16px;padding:6px 12px;background:#fff8ea;color:#4a2e1c}
+#nwL{overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:2px 2px 6px;font-size:14px;line-height:1.35;text-align:left}
+.nwV{font-weight:900;font-size:15px;margin-top:4px}
+.nwI{background:#fff8ea;border:1.5px solid #c9b08a;border-radius:12px;padding:8px 10px}
+.nwI .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:900}
+.nwI .hd button{font:inherit;font-weight:900;font-size:13px;padding:5px 10px;background:#ffd36b;color:#4a2e1c;border-radius:10px;border:1.5px solid #4a2e1c;flex:none}
+.nwI ul{margin:6px 0 0;padding-left:18px}
+.nwI li{margin:3px 0}
+.nwI li b{color:#a3341f}
+.nwI .k{color:#8a6a4a;font-size:12px;font-weight:700;margin-top:6px}
+.fact.nw{outline:2.5px solid #f0b430;outline-offset:1px}
+.fact.nw::before{content:attr(data-nw);display:inline-block;margin-right:6px;padding:0 6px;border-radius:6px;background:#ffd36b;color:#4a2e1c;font-size:11px;font-weight:900;vertical-align:1px}
 #bDoc{position:fixed;left:calc(env(safe-area-inset-left) + 12px);bottom:calc(env(safe-area-inset-bottom) + 74px);font-size:14px;padding:8px 12px;z-index:2}
 #modes{position:fixed;inset:0;z-index:8;background:rgba(40,25,12,.6);display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px)}
 #modes > div{width:min(100%,440px);max-height:100%;display:flex;flex-direction:column;gap:8px;padding:12px;animation:pop .45s cubic-bezier(.3,1.55,.5,1) both;overflow-y:auto}
@@ -196,11 +214,13 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bHuman"></button>
 <button class="btn sec paper hide" id="bAw"></button>
 <button class="btn sec paper hide" id="bDaily"></button>
+<button class="btn sec paper hide" id="bNew"></button>
 <button class="btn sec paper hide" id="bDoc" data-en="🎮 Modes">🎮 Режимы</button>
 <div id="night" class="hide"></div>
 <div id="diary" class="hide"><div class="paper"><div id="dyH"><b></b><button class="paper" id="dyX" style="font:inherit;font-weight:900;font-size:16px;padding:6px 12px;background:#fff8ea;color:#4a2e1c">✕</button></div><div id="dyS"></div><div id="dyW"></div><div id="dyL"></div></div></div>
 <div id="qod" class="hide"><div class="paper"><div id="qdH"><b></b><button class="paper" id="qdX" style="font:inherit;font-weight:900;font-size:16px;padding:6px 12px;background:#fff8ea;color:#4a2e1c">✕</button></div><div id="qdS"></div><div class="say" id="qdQ"></div><div id="qdO"></div><div id="qdW"></div></div></div>
 <div id="modes" class="hide"><div class="paper"><div id="modesH"><b></b><button class="paper" id="modesX" style="font:inherit;font-weight:900;font-size:16px;padding:6px 12px;background:#fff8ea;color:#4a2e1c">✕</button></div><div id="modesL"></div></div></div>
+<div id="nw" class="hide"><div class="paper"><div id="nwH"><b></b><button class="paper" id="nwX">✕</button></div><div id="nwL"></div></div></div>
 <div id="aw" class="hide"><div class="paper"><div id="awH"><b></b><button class="paper" id="awX">✕</button></div><div id="awG"></div><div id="awD"></div></div></div>
 <div id="fod" class="paper hide"><div id="fodH"></div><div class="say" id="fodT"></div></div>
 <div id="medal" class="paper hide"></div>
@@ -208,7 +228,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bLang"></button>
 <div id="fsHelp" class="hide"><div class="paper" data-en="<div style=&quot;font-weight:900;font-size:19px;margin-bottom:8px&quot;>Full screen on iPhone</div>Safari can’t go full screen with a button, but it can do this:<br>1. Tap <b>Share</b> at the bottom (the square with an arrow up).<br>2. Choose <b>Add to Home Screen</b> and tap <b>Add</b>.<br>3. A book icon appears on your home screen. Open the book from it: no address bar, full screen.<div style=&quot;margin-top:12px;text-align:center;font-weight:900&quot;>Got it</div>"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b data-en="Paper Body">Бумажное тело</b><div class="bar"><i></i></div><p data-en="Cutting out organs…">Вырезаем органы…</p></div>
-<div id="ver">papercraft 2.31.0</div>
+<div id="ver">papercraft 2.32.0</div>
 
 <script>
 'use strict';
@@ -1318,7 +1338,7 @@ function ui() {
   $('bToc').classList.toggle('hide', scene !== 'body');
   $('bClose').classList.toggle('hide', !['toc', 'body'].includes(scene) || !(typeof use3D === 'function' && use3D())); $('bClose').textContent = ln('📕 Закрыть книгу', '📕 Close the book');
   $('bVoice').classList.add('hide');
-  $('bHuman').classList.toggle('hide', scene !== 'toc'); humanBtn(); coverExtras(); awBtn(); dailyBtn(); $('bDoc').classList.toggle('hide', scene !== 'toc'); $('bDoc').textContent = ln('🎮 Режимы', "🎮 Modes");
+  $('bHuman').classList.toggle('hide', scene !== 'toc'); humanBtn(); coverExtras(); awBtn(); nwBtn(); dailyBtn(); $('bDoc').classList.toggle('hide', scene !== 'toc'); $('bDoc').textContent = ln('🎮 Режимы', "🎮 Modes");
   $('ver').classList.toggle('hide', !['cover', 'toc'].includes(scene));
   $('bFull').classList.toggle('hide', isFull() || !['cover', 'toc', 'body'].includes(scene));
   $('bFull').textContent = scene === 'cover' ? ln('⛶ Во весь экран', "⛶ Full screen") : '⛶';
@@ -1586,6 +1606,7 @@ function openPage(id) {
     + (save.sup[id] ? ln(`<div class="fact paper super" style="animation-delay:${.35 + FACTS[id].length * .18}s"><div class="sl">⭐ Супер-факт</div><div class="say">${SUPER[id]}</div></div>`, `<div class="fact paper super" style="animation-delay:${.35 + FACTS[id].length * .18}s"><div class="sl">⭐ Super fact</div><div class="say">${SUPER[id]}</div></div>`)
       : ln(`<div class="fact paper lock" style="animation-delay:${.35 + FACTS[id].length * .18}s">🔒 Супер-факт откроется, если пройдёшь тест без ошибок</div>`, `<div class="fact paper lock" style="animation-delay:${.35 + FACTS[id].length * .18}s">🔒 Pass the test with no mistakes to unlock the super fact</div>`));
   $('pTest').textContent = save.sup[id] ? ln('⭐ Тест', "⭐ Test") : ln('✓ Тест', "✓ Test");
+  try { markNew(id); } catch (e) {}
   $('pPlay').textContent = '▶ ' + ORG[id].game; go('page');
 }
 function voiceBtn() { const v = VOICES.find(x => x[0] === save.voice); $('bVoice').textContent = ln('Голос: ', "Voice: ") + v[1] + ' ▸'; }
@@ -1630,12 +1651,12 @@ const quizBackLabel = () => quizBack.to === 'page' ? ln('К странице', "
 function startQuiz(Q) {
   quizBack = quizFrom(Q);
   audio(); sfx.pop(); swish(.4, .3); resMode = 'quiz'; game = null;
-  const qs = Q.qs.slice().sort(() => Math.random() - .5).slice(0, 5).map(q => { const idx = q.o.map((_, i) => i).sort(() => Math.random() - .5); return { q: q.q, o: idx.map(i => q.o[i]), a: idx.indexOf(q.a), why: q.why }; });
+  const qs = Q.qs.slice().sort(() => Math.random() - .5).slice(0, 5).map(q => { const idx = q.o.map((_, i) => i).sort(() => Math.random() - .5); return { q: q.q, o: idx.map(i => q.o[i]), a: idx.indexOf(q.a), why: q.why, nw: q.nw }; });
   quiz = { Q, qs, i: 0, ok: 0, sel: -1, shown: false }; $('qTitle').textContent = Q.name; go('quiz'); showQ();
 }
 function showQ() {
   const z = quiz, q = z.qs[z.i]; z.sel = -1; z.shown = false;
-  $('qNum').textContent = ln(`${z.i + 1} из ${z.qs.length}`, `${z.i + 1} of ${z.qs.length}`); $('qQ').textContent = q.q; $('qQ').style.animation = 'none'; void $('qQ').offsetWidth; $('qQ').style.animation = '';
+  $('qNum').textContent = ln(`${z.i + 1} из ${z.qs.length}`, `${z.i + 1} of ${z.qs.length}`) + (q.nw ? ln(' · 🆕 новый', ' · 🆕 new') : ''); $('qQ').textContent = q.q; $('qQ').style.animation = 'none'; void $('qQ').offsetWidth; $('qQ').style.animation = '';
   $('qOpts').innerHTML = q.o.map((o, i) => `<button class="opt paper say" data-i="${i}" style="animation-delay:${.15 + i * .1}s">${o}</button>`).join('');
   $('qWhy').classList.add('hide'); $('qGo').textContent = ln('Ответить', "Answer"); $('qGo').disabled = true; $('qGo').style.opacity = .5;
   $('qOpts').querySelectorAll('.opt').forEach(b => b.onclick = () => { if (z.shown) { speak(b); return; } z.sel = +b.dataset.i; $('qOpts').querySelectorAll('.opt').forEach(x => x.classList.toggle('sel', x === b)); $('qGo').disabled = false; $('qGo').style.opacity = 1; speak(b); tone(600, .06); });
@@ -3444,6 +3465,44 @@ function openAwards() { hush(); const seen = save.awSeen || [], G = $('awG'); G.
 $('bAw').onclick = () => { audio(); openAwards(); };
 $('awX').onclick = () => { hush(); $('aw').classList.add('hide'); };
 $('aw').onclick = e => { if (e.target.id === 'aw') { hush(); $('aw').classList.add('hide'); } };
+// «Что нового» (msg 4643): правки последней версии видны сразу — значок на факте и вопросе плюс список с переходом к странице
+const NEWV = '2.31.0';
+const NEWF = { bigsmall: [0, 1, 2, 3], counts: [1, 2, 3, 4, 'sup'], fastest: [3, 4], brain: [3], strongest: [3, 'sup'], muscles: [2], renew: [1, 'sup'], cold: [1], bones: [1] };
+const NEWQ = { bigsmall: [0, 1, 2], counts: [1, 2], fastest: [1, 2], strongest: [1, 2], muscles: [2], renew: [0], cold: [0], temp: [1, 2], hormones: [2] };
+const NEWQZ = { 1: [2], 10: [5], 11: [3] };
+for (const id in NEWQ) for (const k of NEWQ[id]) if (ORGQ[id] && ORGQ[id][k]) ORGQ[id][k].nw = true;
+for (const i in NEWQZ) for (const k of NEWQZ[i]) if (QUIZZES[i] && QUIZZES[i].qs[k]) QUIZZES[i].qs[k].nw = true;
+const isNewF = (id, k) => !!(NEWF[id] && NEWF[id].includes(k));
+function tagNew(el) { if (el) { el.classList.add('nw'); el.dataset.nw = ln('🆕 новое', '🆕 new'); } }
+function markNew(id) { const els = $('pScroll').querySelectorAll('.fact'); FACTS[id].forEach((_, i) => { if (isNewF(id, i)) tagNew(els[i]); }); if (isNewF(id, 'sup')) tagNew(els[FACTS[id].length]); }
+const NEW_OLD = () => [
+  [ln('2.30.0', '2.30.0'), [ln('Страница засчитывается, когда её тест пройден без ошибок (раньше нужны были звёзды за игру).', 'A page counts as done when its test is passed with no mistakes (it used to need game stars).')]],
+  [ln('2.29.0–2.29.1', '2.29.0–2.29.1'), [ln('Человечек собирается только из деталей тела: главы «Внутри», «Движение», «Чувства», а ещё кровь, лимфоузлы, миндалины, нервы, позвоночник и пупок.', 'The little man is built only from body parts: the Inside, Movement and Senses chapters, plus blood, lymph nodes, tonsils, nerves, spine and navel.'),
+    ln('Игра «Тише, уши» стала проще: шум мешает, только когда он громкий.', 'The quiet-ears game is easier: noise only hurts when it is loud.'),
+    ln('Исправлены ударения в словах «окна», «руки», «ноги».', 'Fixed stresses in three Russian words.')], 'noise']];
+function nwBtn() { try { const on = scene === 'toc'; $('bNew').classList.toggle('hide', !on); if (!on) return;
+  $('bNew').textContent = ln('🆕 Что нового', '🆕 What’s new'); $('bNew').classList.toggle('glow', save.nwSeen !== NEWV); } catch (e) {} }
+function nwGo(id) { hush(); $('nw').classList.add('hide'); chap = CHAPTERS.find(c => c.pages.includes(id)) || chap; openPage(id); }
+function openNew() { hush(); const L = $('nwL'); L.innerHTML = ''; $('nwH').querySelector('b').textContent = ln('🆕 Что нового', '🆕 What’s new');
+  const add = (cls, html) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; L.appendChild(d); return d; };
+  const esc = t => String(t).replace(/<(?!\/?b>)/g, '&lt;');
+  const qli = q => `<li>${esc(q.q)} — <b>${esc(q.o[q.a])}</b></li>`;
+  add('nwV', ln(`Версия ${NEWV}: заменил повторы`, `Version ${NEWV}: replaced repeats`));
+  add('', ln('На страницах новые факты и вопросы отмечены значком 🆕.', 'New facts and questions are marked with 🆕 on the pages.')).style.fontSize = '13px';
+  const ids = [...new Set([...Object.keys(NEWF), ...Object.keys(NEWQ)])].filter(id => ORG[id] && ready(id));
+  for (const id of ids) { const c = CHAPTERS.find(c => c.pages.includes(id)), f = NEWF[id] || [], q = NEWQ[id] || [];
+    const d = add('nwI', `<div class="hd"><span>${ORG[id].name}${c ? ` <span class="k">· ${c.name}</span>` : ''}</span><button>${ln('Открыть', 'Open')}</button></div>`
+      + (f.length ? `<div class="k">${ln('Факты', 'Facts')}</div><ul>${f.map(k => `<li>${k === 'sup' ? '⭐ ' + SUPER[id] : FACTS[id][k]}</li>`).join('')}</ul>` : '')
+      + (q.length ? `<div class="k">${ln('Вопросы теста', 'Test questions')}</div><ul>${q.map(k => qli(ORGQ[id][k])).join('')}</ul>` : ''));
+    d.querySelector('button').onclick = () => { audio(); nwGo(id); }; }
+  for (const i in NEWQZ) { const Q = QUIZZES[i]; if (!Q) continue; add('nwI', `<div class="hd"><span>${Q.name}</span></div><div class="k">${ln('Вопросы', 'Questions')}</div><ul>${NEWQZ[i].map(k => qli(Q.qs[k])).join('')}</ul>`); }
+  for (const [v, items, pg] of NEW_OLD()) { add('nwV', ln('Раньше, ', 'Earlier, ') + v);
+    const d = add('nwI', `<ul>${items.map(t => `<li>${t}</li>`).join('')}</ul>` + (pg && ORG[pg] ? `<div class="hd" style="margin-top:6px"><span>${ORG[pg].name}</span><button>${ln('Открыть', 'Open')}</button></div>` : ''));
+    const b = d.querySelector('button'); if (b) b.onclick = () => { audio(); nwGo(pg); }; }
+  save.nwSeen = NEWV; store(); $('nw').classList.remove('hide'); nwBtn(); L.scrollTop = 0; }
+$('bNew').onclick = () => { audio(); sfx.pop(); openNew(); };
+$('nwX').onclick = () => { hush(); $('nw').classList.add('hide'); };
+$('nw').onclick = e => { if (e.target.id === 'nw') { hush(); $('nw').classList.add('hide'); } };
 // обложка: медаль за собранного человечка и факт дня
 function coverExtras() { try {
   const on = scene === 'cover'; $('medal').classList.toggle('hide', !(on && save.medal)); $('medal').textContent = ln('🏅 Человечек собран!', "🏅 Body complete!");
@@ -4970,6 +5029,6 @@ let toastTimer = 0;
 function toast3(s) { const el = document.getElementById('toast3'); el.textContent = s; el.classList.remove('hide'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hide'), 1800); }
 </script>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "papercraft/": "./papercraft/" } }</script>
-<script type="module" src="./pc-world.js?v=2.27.5"></script>
+<script type="module" src="./pc-world.js?v=2.32.0"></script>
 </body>
 </html>

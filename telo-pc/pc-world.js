@@ -171,6 +171,13 @@ function drawFacts(g, id, side, u) {
     g.fillStyle = 'rgba(74,46,28,.13)'; g.beginPath(); g.roundRect(x + 0.18 * u, y + 0.22 * u, w, h, 0.5 * u); g.fill();
     g.fillStyle = c.kind === 'super' ? '#ffe7a3' : c.kind === 'lock' ? '#eadfc6' : '#fffaf0'; g.strokeStyle = c.kind === 'super' ? '#c98a1a' : 'rgba(74,46,28,.42)'; g.lineWidth = 0.08 * u;
     g.beginPath(); g.roundRect(x, y, w, h, 0.5 * u); g.fill(); g.stroke();
+    let nw = false; try { nw = isNewF(id, c.kind === 'fact' ? c.i : 'sup'); } catch (e) {}
+    if (nw) {   // правка последней версии: жёлтая рамка и ярлык «НОВОЕ» (msg 4643)
+      g.strokeStyle = '#f0b430'; g.lineWidth = 0.24 * u; g.beginPath(); g.roundRect(x - 0.14 * u, y - 0.14 * u, w + 0.28 * u, h + 0.28 * u, 0.62 * u); g.stroke();
+      const t = ln('НОВОЕ', 'NEW'); g.font = `900 ${1.0 * u}px ${FONT}`; const tw = g.measureText(t).width + 1.1 * u, bx = x + w - tw - 0.5 * u, by = y - 0.8 * u;
+      g.fillStyle = '#ffd36b'; g.strokeStyle = '#4a2e1c'; g.lineWidth = 0.07 * u; g.beginPath(); g.roundRect(bx, by, tw, 1.5 * u, 0.45 * u); g.fill(); g.stroke();
+      g.fillStyle = '#4a2e1c'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, bx + tw / 2, by + 0.78 * u);
+    }
     if (c.kind === 'fact') {   // номер факта в кружке цвета главы
       g.fillStyle = ch.tab; g.beginPath(); g.arc(x + (c.pad + 0.95) * u, y + (c.pad + c.lh / 2) * u, 0.95 * u, 0, 7); g.fill();
       ctext(g, String(c.i + 1), x + (c.pad + 0.95) * u, y + (c.pad + c.lh / 2 + 0.04) * u, 1.15 * u, C.ink, 900);
