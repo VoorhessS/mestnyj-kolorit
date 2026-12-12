@@ -647,7 +647,15 @@ function placeMenu() {
 }
 menuEl.addEventListener('pointerdown', (e) => e.stopPropagation());
 menuEl.addEventListener('click', (e) => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; const x = menuEl._o[+b.dataset.k], p = F.menu; closeMenu();
+  if (p && PS(p).mine) return byStaff(p, x.a);
   if (p) enqueue(p, x.a); });
+// на своём участке дело делает его работник (или бригада на целине) — сразу, на всех участках одновременно, фермеру ходить не надо
+function byStaff(p, act) {
+  const me = F.v?.me; if (!me || me.gone) return showJoin();
+  if (p.work) return say('Здесь уже работают — подожди');
+  start(p, act); if (p.wkr) { const a = p.wkr; a.tx = p.x - 0.6 + rng() * 1.2; a.tz = p.z + PL.d / 2 - 1.1; a.wait = (WORK[act.type] || 2) + 0.5; }
+  say(p.wkr ? 'Работник взялся за дело' : 'Бригада взялась за дело');
+}
 // очередь дел: фермер занят — дело встаёт в очередь, он обойдёт участки по порядку
 F.queue = [];
 const busy = () => !!(F.target?.act || PLOTS.some((q) => q.work));
@@ -857,11 +865,12 @@ H.onStep((t, dt) => {
     if (d > 1.0 && F.target.tries < 25 && !(d < 1.8 && F.target.tries > 3)) window.__papercraft.steer(dx, dz);
     else { window.__papercraft.steer(null); if (F.target.p && F.target.act && d < 3) start(F.target.p, F.target.act); F.target = null; } }
   let working = false;
-  for (const p of PLOTS) if (p.work) { working = true; p.work.t += dt;
+  for (const p of PLOTS) if (p.work) { if (!p.wkr && H.hero && Math.hypot(H.hero.group.position.x - p.x, H.hero.group.position.z - p.z) < PL.w) working = true; p.work.t += dt;
     if (p.work.t >= WORK[p.work.a] && !p.work.fin) { const w = p.work; w.fin = true;
       w.req.then((j) => { const r = j.res || {}; p.work = null; say(r.ok ? okMsg(w, r, p) : (r.err || 'Не вышло')); syncPlot(p); hud(); }); } }
   if (body) body.rotation.x = working ? 0.22 + 0.16 * Math.sin(t * 9) : body.rotation.x * 0.8;
   for (const p of PLOTS) if (p.wkr) { const a = p.wkr, g = a.h.group.position, ddx = a.tx - g.x, ddz = a.tz - g.z, d = Math.hypot(ddx, ddz);   // работник ходит по своему участку
+    { const nd = a.h.pivot.children[0]; if (nd) nd.rotation.x = p.work && d < 0.1 ? 0.22 + 0.16 * Math.sin(t * 9) : nd.rotation.x * 0.8; }   // работает — кланяется грядке
     if (d < 0.1) { a.wait -= dt; if (a.wait <= 0) { const edge = p.pen && !PLANT[p.pen.kind]; a.tx = p.x + (edge ? (rng() < 0.5 ? -1 : 1) * (PL.w / 2 - 0.5) : -PL.w / 2 + 0.8 + rng() * (PL.w - 1.6)); a.tz = p.z + (edge ? -PL.d / 2 + 0.6 + rng() * (PL.d - 1.2) : PL.d / 2 - 0.5 - rng() * 1.2); a.wait = 2 + rng() * 4; } }
     else { const sp = Math.min(d, 1.1 * dt); g.x += ddx / d * sp; g.z += ddz / d * sp; const node = a.h.pivot.children[0];
       if (node.userData.m3d) { const want = Math.atan2(-ddz, ddx) - FACE; let d0 = want - node.rotation.y; d0 = Math.atan2(Math.sin(d0), Math.cos(d0)); node.rotation.y += d0 * Math.min(1, dt * 6); } } }
