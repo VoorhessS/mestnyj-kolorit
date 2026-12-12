@@ -480,7 +480,7 @@ const fmt = (ms) => { ms = Math.max(0, ms); const h = Math.floor(ms / 3600e3), m
 async function api(kind, extra = {}) {
   const body = JSON.stringify({ token: TOKEN, ...(ROOMQ ? { room: ROOMQ } : {}), ...extra });
   for (let k = 0; k < 3; k++) {
-    try { const r = await fetch(API + kind, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }); const j = await r.json(); $('hud').classList.remove('off'); if (j.view) applyView(j.view); return j; }
+    try { const r = await fetch(API + kind, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }); const j = await r.json(); $('hud').classList.remove('off'); if (j.view) { try { applyView(j.view); } catch (e) { console.error('applyView', e); say('Ошибка отрисовки: ' + (e.message || e)); } } return j; }
     catch (e) { await new Promise((res) => setTimeout(res, 700 * (k + 1))); }
   }
   $('hud').classList.add('off'); return { res: { ok: false, err: 'Нет связи с сервером — попробуй ещё раз' } };
@@ -543,7 +543,7 @@ function syncPlot(p) {
   if (p.work) return;              // фермер ещё работает тут — покажем, когда закончит
   const s = PS(p); p.tAt = performance.now();
   const soil = s.pen ? (PLANT[s.pen] ? 'gravel' : 'pasture') : s.st === 'cleared' ? ({ crop: 'cleared', pasture: 'pasture', build: 'gravel' })[p.zone] : ({ wild: null, plowed: 'plowed', fert: 'fert', sown: 'sown', grow: s.dry ? 'sown' : 'wet', ripe: 'plowed' })[s.st] ?? null;
-  const items = s.pen ? 'pen:' + s.pen : s.st === 'sown' ? 'mound' : s.st === 'grow' ? 'sprout' : s.st === 'ripe' ? 'crop:' + s.crop : s.st === 'wild' && s.wk && s.wk !== 'weeds' ? 'wild:' + s.wk : '', few = !s.mine;
+  const items = s.pen ? 'pen:' + s.pen : s.st === 'sown' && M3D ? 'mound' : s.st === 'grow' ? 'sprout' : s.st === 'ripe' ? 'crop:' + s.crop : s.st === 'wild' && s.wk && s.wk !== 'weeds' ? 'wild:' + s.wk : '', few = !s.mine;
   if (p.vSoil !== soil) { setSoil(p, soil); p.vSoil = soil; }
   if (p.vItems !== items || p.vFew !== few) {
     clearCrop(p); removePen(p);
