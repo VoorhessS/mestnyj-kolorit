@@ -1,7 +1,7 @@
 // Город вокруг ферм: дома кварталов одной сеткой на кольцо (мультяшные коробки с ленточными окнами, крыши, трубы).
 // Раскладку (где фермы, что в каком квартале) даёт city.js из seed сезона; здесь — только как это выглядит.
 import * as THREE from 'three';
-import { part, box, cyl, cone, sphere, bakeMany } from './toon3d.js?v=0.15';
+import { part, box, cyl, cone, sphere, bakeMany } from './toon3d.js?v=0.16';
 import { CITY, rng, blockCenter } from './city.js?v=0.15';
 
 const WALLS = { towers: ['#9cb8d8', '#b8c4d0', '#e0d6c4', '#a8c8c0', '#c4b4d4'], flats: ['#efe2c4', '#f0c8b4', '#c8dcec', '#e8d89c', '#d8e4c0'], shops: ['#f4e6c8', '#e8c8a0', '#f0d8d8', '#d0e4e8'],

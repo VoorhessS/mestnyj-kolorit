@@ -189,6 +189,7 @@ MODELS.reeds = () => { const out = [], r = R(23); for (let k = 0; k < 7; k++) { 
   out.push(part(cyl(0.03, 0.04, h, 5), C.leaf3, { p: [x, h / 2, z], r: [a, 0, a] })); if (k % 2 === 0) out.push(part(capsule(0.07, 0.25), C.brown, { p: [x + Math.sin(a) * h * 0.5, h + 0.1, z], r: [a, 0, a] })); } return out; };
 MODELS.gate = () => [...[-1, 1].map((s) => part(cyl(0.22, 0.26, 3.4, 10), C.woodD, { p: [s * 2.7, 1.7, 0] })), part(box(6.0, 0.7, 0.22), C.wood, { p: [0, 3.2, 0] }), part(box(3.2, 0.5, 0.26), '#f4eee0', { p: [0, 3.2, 0] })];
 // работники: огородник (зелёный комбинезон, соломенная шляпа), скотник (коричневый, кепка), рабочий цеха (синий, каска)
+MODELS.mound = () => [part(sphere(0.22), '#6b4426', { p: [0, 0.02, 0], s: [1.5, 0.38, 1.1] }), part(sphere(0.05), '#f2d36a', { p: [0.04, 0.1, 0.02] }), part(sphere(0.045), '#f2d36a', { p: [-0.07, 0.09, -0.03] })];
 MODELS.worker = (v) => { const W = [{ suit: '#4a9a3a', shirt: '#f0e4c2', hat: '#f2c04a', cap: false }, { suit: '#8a5e38', shirt: '#e8823a', hat: '#5a5470', cap: true }, { suit: '#3a6ab8', shirt: '#f4eee0', hat: '#f0c64a', cap: 'helmet' }][v % 3];
   const out = [part(capsule(0.13, 0.42), W.suit, { p: [0, 0.38, 0.13] }), part(capsule(0.13, 0.42), W.suit, { p: [0, 0.38, -0.13] }),
     part(capsule(0.3, 0.35), W.suit, { p: [0, 1.05, 0], s: [0.85, 1, 1] }), part(box(0.1, 0.32, 0.42), W.shirt, { p: [0.24, 1.15, 0] }),
@@ -226,6 +227,7 @@ function withOutline(mesh, width = INK ? INK_OUTLINE.width : 0.045) {
 }
 /** Объёмная фигурка: внешняя группа (её крутит и масштабирует движок) → внутренняя (растёт из земли при появлении). */
 export function model3d(k, v = 0) {
+  if (k === 'worker') return worker3d(v);
   const key = k + ':' + v;
   if (!GEO[key]) GEO[key] = merge(MODELS[k](v));
   if (!MAT) MAT = toonMat();
@@ -236,6 +238,48 @@ export function model3d(k, v = 0) {
   return outer;
 }
 
+
+// ---- работник на шарнирах: ноги, руки, корпус наклоняется; инструменты в руках (тяпка, лейка, мешок) ----
+// смотрит в +x (как статуэтка). rig.pose(mode, t, ph, gait): mode — walk | dig | sow | water | pick | carry
+const WCOL = [{ suit: '#4a9a3a', shirt: '#f0e4c2', hat: '#f2c04a', cap: false }, { suit: '#8a5e38', shirt: '#e8823a', hat: '#5a5470', cap: true }, { suit: '#3a6ab8', shirt: '#f4eee0', hat: '#f0c64a', cap: 'helmet' }];
+export function worker3d(v = 0) {
+  const W = WCOL[v % 3], HIP = 0.72, SH = 1.32;
+  const outer = new THREE.Group(), inner = new THREE.Group(); outer.add(inner);
+  const legs = [0.13, -0.13].map((z) => { const h = new THREE.Group(); h.position.set(0, HIP, z);
+    h.add(meshOf([part(capsule(0.13, 0.4), W.suit, { p: [0, -0.32, 0] }), part(sphere(0.14), '#6a3a20', { p: [0.06, -0.66, 0], s: [1.4, 0.6, 1] })])); inner.add(h); return h; });
+  const torso = new THREE.Group(); torso.position.y = HIP; inner.add(torso);
+  const y = (q) => q - HIP, tp = [part(capsule(0.3, 0.35), W.suit, { p: [0, y(1.05), 0], s: [0.85, 1, 1] }), part(box(0.1, 0.32, 0.42), W.shirt, { p: [0.24, y(1.15), 0] }),
+    part(sphere(0.27), '#f6d2b0', { p: [0, y(1.66), 0], lump: 0 }), part(sphere(0.035), C.ink, { p: [0.24, y(1.7), 0.09] }), part(sphere(0.035), C.ink, { p: [0.24, y(1.7), -0.09] })];
+  if (W.cap === 'helmet') tp.push(part(sphere(0.3), W.hat, { p: [0, y(1.78), 0], s: [1, 0.7, 1], lump: 0 }), part(cyl(0.34, 0.34, 0.05, 16), W.hat, { p: [0.03, y(1.78), 0] }));
+  else if (W.cap) tp.push(part(sphere(0.28), W.hat, { p: [0, y(1.8), 0], s: [1, 0.55, 1], lump: 0 }), part(box(0.28, 0.04, 0.34), W.hat, { p: [0.28, y(1.8), 0] }));
+  else tp.push(part(cyl(0.5, 0.5, 0.05, 18), W.hat, { p: [0, y(1.85), 0] }), part(cyl(0.22, 0.26, 0.24, 14), W.hat, { p: [0, y(1.98), 0] }));
+  torso.add(meshOf(tp));
+  const arms = [0.4, -0.4].map((z) => { const a = new THREE.Group(); a.position.set(0, SH - HIP, z);
+    a.add(meshOf([part(capsule(0.09, 0.4), W.shirt, { p: [0, -0.29, 0] }), part(sphere(0.1), '#f6d2b0', { p: [0, -0.58, 0] })])); torso.add(a); return a; });
+  const hand = new THREE.Object3D(); hand.position.set(0.05, -0.62, 0); arms[1].add(hand);
+  const tool = (ps, at = arms[1]) => { const m = meshOf(ps); m.visible = false; at.add(m); return m; };
+  const tools = {
+    hoe: tool([part(cyl(0.035, 0.035, 1.3), '#a8743a', { p: [0.42, -0.6, 0.2], r: [0, 0, Math.PI / 2], s: 1 }), part(box(0.08, 0.32, 0.26), '#9aa4aa', { p: [1.05, -0.74, 0.2] })]),
+    can: tool([part(cyl(0.17, 0.19, 0.3, 12), '#7fa8c8', { p: [0.1, -0.68, 0] }), part(cyl(0.03, 0.045, 0.45, 8), '#7fa8c8', { p: [0.38, -0.6, 0], r: [0, 0, -1.0] }), part(cyl(0.07, 0.05, 0.07, 8), '#7fa8c8', { p: [0.56, -0.47, 0], r: [0, 0, -1.0] })]),
+    bag: tool([part(sphere(0.2), '#d8c08a', { p: [0.05, -0.75, 0], s: [1, 1.2, 1], lump: 0.05 }), part(cyl(0.08, 0.12, 0.1, 10), '#b89a5a', { p: [0.05, -0.55, 0] })], arms[0]),
+    basket: tool([part(cyl(0.26, 0.2, 0.26, 12), '#c98a4a', { p: [0.32, -0.62, -0.38] }), part(sphere(0.1), '#e0553a', { p: [0.28, -0.48, -0.36] }), part(sphere(0.09), '#4cb648', { p: [0.38, -0.47, -0.42] })]),
+  };
+  const pose = (mode, t, ph = 0, gait = 0) => {
+    const sw = Math.sin(ph) * 0.6 * gait;
+    legs[0].rotation.z = sw; legs[1].rotation.z = -sw; arms[0].rotation.z = -sw * 0.8; arms[1].rotation.z = sw * 0.8; arms[0].rotation.x = arms[1].rotation.x = 0;
+    torso.rotation.z = 0; torso.position.y = HIP + Math.abs(Math.sin(ph)) * 0.05 * gait; inner.position.y = 0;
+    for (const k in tools) tools[k].visible = (k === 'hoe' && mode === 'dig') || (k === 'can' && mode === 'water') || (k === 'bag' && mode === 'sow') || (k === 'basket' && (mode === 'pick' || mode === 'carry'));
+    if (mode === 'dig') { const s = Math.sin(t * 5.5); arms[0].rotation.z = arms[1].rotation.z = 1.75 + 1.0 * s; arms[0].rotation.x = -0.35; arms[1].rotation.x = 0.35;
+      torso.rotation.z = -0.12 - 0.22 * (1 - s) / 2; legs[0].rotation.z = 0.3; legs[1].rotation.z = -0.25; }
+    else if (mode === 'sow') { const s = Math.max(0, Math.sin(t * 4)); arms[0].rotation.z = 0.6; arms[1].rotation.z = 0.3 + 1.3 * s; torso.rotation.z = -0.1 - 0.08 * s; }
+    else if (mode === 'water') { arms[1].rotation.z = 1.15 + 0.08 * Math.sin(t * 3); arms[0].rotation.z = 0.25; torso.rotation.z = -0.08; }
+    else if (mode === 'pick') { const s = Math.sin(t * 5); torso.rotation.z = -0.75 - 0.08 * s; arms[0].rotation.z = 1.0 + 0.45 * s; arms[1].rotation.z = 1.0 - 0.45 * s; legs[0].rotation.z = 0.35; legs[1].rotation.z = -0.3; inner.position.y = -0.06; }
+    else if (mode === 'carry') { arms[0].rotation.z = arms[1].rotation.z = 0.85; }
+  };
+  outer.userData.m3d = true; outer.userData.rig = { pose, hand, legs, arms, torso };
+  outer.userData.follow = (p) => { const s = Math.max(0.001, p); inner.scale.set(s, s, s); };
+  pose('walk', 0); return outer;
+}
 // ---- фермер: тело, голова в соломенной шляпе, руки и ноги на шарнирах (шаг — как у бумажного: stride) ----
 const meshOf = (parts) => { if (!MAT) MAT = toonMat(); const m = new THREE.Mesh(merge(parts), MAT); m.castShadow = m.receiveShadow = true; return withOutline(m); };
 export function hero3d() {
@@ -257,15 +301,22 @@ export function hero3d() {
     hip.add(meshOf([part(capsule(0.14, 0.5), F.pants, { p: [0, -0.4, 0] }), part(sphere(0.17), F.boot, { p: [0, -0.86, 0.06], s: [1, 0.6, 1.5] })])); return hip; });
   const arms = [-0.47, 0.47].map((x, i) => { const sh = new THREE.Group(); sh.position.set(x, 1.82, 0); body.add(sh);
     const ps = [part(capsule(0.11, 0.45), F.jacketD, { p: [0, -0.35, 0] }), part(sphere(0.12), F.skin, { p: [0, -0.72, 0] })];
-    if (i === 1) ps.push(part(cyl(0.2, 0.22, 0.34, 12), F.can, { p: [0, -1.0, 0] }), part(cyl(0.035, 0.05, 0.5, 8), F.can, { p: [0, -0.95, 0.3], r: [1.0, 0, 0] }), part(cyl(0.08, 0.06, 0.08, 8), F.can, { p: [0, -0.78, 0.5], r: [1.0, 0, 0] }));
-    sh.add(meshOf(ps)); return sh; });
+    sh.add(meshOf(ps)); if (i === 1) sh.add(meshOf([part(cyl(0.2, 0.22, 0.34, 12), F.can, { p: [0, -1.0, 0] }), part(cyl(0.035, 0.05, 0.5, 8), F.can, { p: [0, -0.95, 0.3], r: [1.0, 0, 0] }), part(cyl(0.08, 0.06, 0.08, 8), F.can, { p: [0, -0.78, 0.5], r: [1.0, 0, 0] })]));
+    return sh; });
+  const can = arms[1].children[1], shovel = meshOf([part(cyl(0.045, 0.045, 1.6), '#a8743a', { p: [0, -0.75, 0.55], r: [Math.PI / 2, 0, 0] }), part(box(0.38, 0.05, 0.46), '#9aa4aa', { p: [0, -0.86, 1.45], r: [-0.5, 0, 0] })]);
+  shovel.visible = false; arms[1].add(shovel);
   const legLen = 1.2, stepLen = 1.2, Rr = stepLen / (2 * legLen);
   const leg = (ph, gait) => { const u = (ph / Math.PI) % 2, A = gait * Rr; if (u >= 1) return A * (3 - 2 * u); const e = u * u * (3 - 2 * u); return A * (2 * e - 1); };
   g.userData.stride = (walked, gait) => {
     const ph = walked / stepLen * Math.PI, l0 = leg(ph, gait), l1 = leg(ph + Math.PI, gait);
     legs[0].rotation.x = -l0; legs[1].rotation.x = -l1; arms[0].rotation.x = l0 * 0.7; arms[1].rotation.x = l1 * 0.2;
     body.position.y = Math.abs(Math.sin(ph)) * 0.05 * gait;
+    const dig = g.userData.dig; shovel.visible = dig != null; can.visible = dig == null;
+    if (dig != null && gait < 0.2) { const s = Math.sin(dig * 5.5); arms[0].rotation.x = arms[1].rotation.x = -(1.7 + 1.0 * s); arms[0].rotation.z = -0.35; arms[1].rotation.z = 0.35;
+      legs[0].rotation.x = -0.3; legs[1].rotation.x = 0.25; }
+    else arms[0].rotation.z = arms[1].rotation.z = 0;
   };
+  g.userData.rig = { body, arms, legs, shovel };
   return g;
 }
 

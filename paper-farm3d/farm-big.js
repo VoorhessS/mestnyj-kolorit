@@ -5,9 +5,9 @@ import { makeCard } from 'papercraft/lib/paperkit-3d.js';
 import { boxHouse } from 'papercraft/examples/built-ground.js';
 import { createHarness } from './harness.js';
 import { VG, flow, strokes, outline, groundStrokes, impasto, OPT } from './vg.js?v=0.15';
-import { model3d, hero3d, house3d, KINDS as M3D_KINDS } from './toon3d.js?v=0.15';
+import { model3d, hero3d, house3d, KINDS as M3D_KINDS } from './toon3d.js?v=0.16';
 import { CITY, TIER, WILD, ZONE, PLOT, SITE_PLOTS, HOUSE_Z, cityLayout, blockCenter } from './city.js?v=0.15';
-import { buildCity } from './city3d.js?v=0.15';
+import { buildCity } from './city3d.js?v=0.16';
 import { ICON, icon } from './icons.js?v=0.15';
 import { PAPER_HOOKS } from 'papercraft/lib/paperkit-3d.js';
 import { INK, inkPaper, INK_LENS } from './ink.js';
@@ -493,7 +493,7 @@ const seatName = (o) => (F.v?.seats[o]?.name || 'сосед');
 const rise = (k, x, z, o = {}) => { const h = piece(k, x, z, o); H.fold(h, true, o.delay || 0); return h; };
 const drop = (h) => { h.dead = true; H.fold(h, false, 0); setTimeout(() => { h.group.parent && h.group.parent.remove(h.group); const k = H.hinges.indexOf(h); if (k >= 0) H.hinges.splice(k, 1); }, 1500); };
 // у соседей ряд короче (3 фигурки вместо 6): карта большая, телефону легче
-const rows = (p, kind, few) => { const out = [], sc = M3D ? ({ sprout: 2.2, lettuce: 1.3, carrot: 1.25, onion: 1.3, cucumber: 1.1, potato: 1.2, tomato: 1.15, pepper: 1.2, strawberry: 1.3, wheat: 1.5, corn: 1.05 }[kind] || 1.3) : kind === 'sprout' ? 2.6 : 2.3;
+const rows = (p, kind, few) => { const out = [], sc = M3D ? ({ mound: 1.7, sprout: 2.2, lettuce: 1.3, carrot: 1.25, onion: 1.3, cucumber: 1.1, potato: 1.2, tomato: 1.15, pepper: 1.2, strawberry: 1.3, wheat: 1.5, corn: 1.05 }[kind] || 1.3) : kind === 'sprout' ? 2.6 : 2.3;
   if (few) { for (let c = 0; c < 3; c++) out.push(rise(kind, p.x - 2.2 + c * 2.2, p.z, { delay: c * 0.08, scale: sc })); return out; }
   for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) out.push(rise(kind, p.x - 2.2 + c * 2.2 + (r ? 0.6 : 0), p.z - 0.9 + r * 1.7, { delay: (r * 3 + c) * 0.06, scale: sc })); return out; };
 const clearCrop = (p) => { p.hs.forEach(drop); p.hs = []; };
@@ -543,19 +543,29 @@ function syncPlot(p) {
   if (p.work) return;              // фермер ещё работает тут — покажем, когда закончит
   const s = PS(p); p.tAt = performance.now();
   const soil = s.pen ? (PLANT[s.pen] ? 'gravel' : 'pasture') : s.st === 'cleared' ? ({ crop: 'cleared', pasture: 'pasture', build: 'gravel' })[p.zone] : ({ wild: null, plowed: 'plowed', fert: 'fert', sown: 'sown', grow: s.dry ? 'sown' : 'wet', ripe: 'plowed' })[s.st] ?? null;
-  const items = s.pen ? 'pen:' + s.pen : s.st === 'grow' ? 'sprout' : s.st === 'ripe' ? 'crop:' + s.crop : s.st === 'wild' && s.wk && s.wk !== 'weeds' ? 'wild:' + s.wk : '', few = !s.mine;
+  const items = s.pen ? 'pen:' + s.pen : s.st === 'sown' ? 'mound' : s.st === 'grow' ? 'sprout' : s.st === 'ripe' ? 'crop:' + s.crop : s.st === 'wild' && s.wk && s.wk !== 'weeds' ? 'wild:' + s.wk : '', few = !s.mine;
   if (p.vSoil !== soil) { setSoil(p, soil); p.vSoil = soil; }
   if (p.vItems !== items || p.vFew !== few) {
     clearCrop(p); removePen(p);
     if (items.startsWith('wild:')) p.hs = wildProps(p, s.wk);
-    else if (items === 'sprout') p.hs = rows(p, 'sprout', few); else if (s.st === 'ripe') p.hs = rows(p, s.crop, few); else if (PLANT[s.pen]) buildPlant(p, s.pen); else if (s.pen) buildPen(p, s.pen, few);
+    else if (items === 'sprout' || items === 'mound') p.hs = rows(p, items, few); else if (s.st === 'ripe') p.hs = rows(p, s.crop, few); else if (PLANT[s.pen]) buildPlant(p, s.pen); else if (s.pen) buildPen(p, s.pen, few);
     p.vItems = items; p.vFew = few;
   }
   if (p.pen) p.pen.ps = s.ps;
+  if (p.wkr && p.vSt && p.vSt !== s.st) { const m = s.st === 'sown' ? 'sow' : s.st === 'grow' && p.vSt === 'sown' ? 'water' : s.st === 'plowed' && p.vSt === 'ripe' ? 'pick' : s.st === 'plowed' || s.st === 'cleared' ? 'dig' : null; if (m) p.wkr.job = { m, left: 3.5 }; }
+  if (p.wkr && p.vPs && p.vPs !== s.ps) p.wkr.job = { m: s.ps === 'ready' ? 'pick' : 'carry', left: 3 };
+  p.vSt = s.st; p.vPs = s.ps;
   const staff = s.o >= 0 && (p.zone === 'crop' ? s.st !== 'wild' : !!s.pen);
   if (staff && !p.wkr) { const v = p.zone === 'crop' ? 0 : p.zone === 'pasture' ? 1 : 2, x = p.x + PL.w / 2 - 0.9, z = p.z + PL.d / 2 - 0.7;
     const h = rise('worker', x, z, { scale: 1.5, delay: 0.3, v }); p.wkr = { h, tx: x, tz: z, wait: 1 + rng() * 3 }; }
   else if (!staff && p.wkr) { drop(p.wkr.h); p.wkr = null; }
+}
+// свободное место для фермера рядом с точкой: не внутри дома, столба или забора (иначе он не может сделать ни шагу)
+function freeSpot(x, z) {
+  const W = H.walk; if (!W?.why) return [x, z];
+  for (let r = 0; r <= 8; r += 0.5) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2 + Math.PI / 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+    if (!W.why(px, pz, 0) && !W.why(px + 0.6, pz, 0) && !W.why(px - 0.6, pz, 0) && !W.why(px, pz + 0.6, 0) && !W.why(px, pz - 0.6, 0)) return [px, pz]; if (!r) break; }
+  return [x, z + 3.5];
 }
 function applyView(v) {
   if (F.v && v.now < F.v.now) return;   // ответ пришёл позже свежего — старый, пропускаем
@@ -565,7 +575,7 @@ function applyView(v) {
   (v.city?.sites || []).forEach((x, k) => syncStead(k, x.seat, x.seat >= 0 ? v.seats[x.seat] : null));
   const me = v.me;
   if (me && !me.gone && me.site >= 0 && !F.placed) { F.placed = true; const S0 = STEAD[me.site];
-    if (S0) { const x = S0.x, z = S0.z + 2.2, pc = window.__papercraft; if (!pc?.place?.(x, z)) { pc?.heroPos?.set(x, 0, z); H.hero.group.position.set(x, 0.02, z); }
+    if (S0) { const [x, z] = freeSpot(S0.x, S0.z + 2.2), pc = window.__papercraft; if (!pc?.place?.(x, z)) { pc?.heroPos?.set(x, 0, z); H.hero.group.position.set(x, 0.02, z); }
       CAM.x = x + 2; CAM.z = z + 2; CAM.dist = 70; } }
   if (me && !me.gone && me.site < 0) showPick(); else $('pick')?.classList.remove('open');
   if (me?.gone) showJoin(`Ты выбыл из комнаты: ${me.gone}. Можно начать заново — с подъёмными.`);
@@ -653,6 +663,7 @@ menuEl.addEventListener('click', (e) => { const b = e.target.closest('button[dat
 function byStaff(p, act) {
   const me = F.v?.me; if (!me || me.gone) return showJoin();
   if (p.work) return say('Здесь уже работают — подожди');
+  if (act.type === 'clear') { F.dig = null; F.queue = []; F.target = { x: p.x + PL.w / 2 + 0.5, z: p.z + 0.4, p, act, dig: true }; return say('Фермер пошёл расчищать — сейчас будет долбить'); }
   start(p, act); if (p.wkr) { const a = p.wkr; a.tx = p.x - 0.6 + rng() * 1.2; a.tz = p.z + PL.d / 2 - 1.1; a.wait = (WORK[act.type] || 2) + 0.5; }
   say(p.wkr ? 'Работник взялся за дело' : 'Бригада взялась за дело');
 }
@@ -702,7 +713,7 @@ function tapAt(nx, ny, r = cv.getBoundingClientRect()) {
   if (p) { if (F.menu === p) return closeMenu(); return openMenu(p); }
   if (F.menu || $('panel').classList.contains('open') || $('skins').classList.contains('open')) return closeAll();
   if (F.queue.length || F.target?.act) return say(F.queue.length ? `Фермер занят: в очереди ${F.queue.length}. Добавить дело — тапни по участку` : 'Фермер занят делом — подожди или тапни по другому участку');
-  F.target = { x: hit.x, z: hit.z, p: null };
+  F.dig = null; F.target = { x: hit.x, z: hit.z, p: null };
 }
 F.tapAt = tapAt; window.__H = H; F.menuFor = menuFor;
 F.choose = (i, k) => { openMenu(PLOTS[i]); menuEl.querySelector(`button[data-k="${k}"]`)?.click(); };
@@ -858,22 +869,79 @@ function updateTags() {
     if (ti?.f != null) el.style.setProperty('--p', Math.max(0, Math.min(1, ti.f)).toFixed(3));
     el.style.left = (r.left + (tmp.x + 1) / 2 * r.width) + 'px'; el.style.top = (r.top + (1 - tmp.y) / 2 * r.height) + 'px'; });
 }
+
+// ---- работники: ходят шагом (ноги и руки на шарнирах), на деле — копают, сеют, поливают, собирают ----
+const WMODE = { plow: 'dig', clear: 'dig', build: 'dig', fert: 'sow', sow: 'sow', water: 'water', harvest: 'pick', feed: 'carry', collect: 'pick' };
+function workerStep(p, t, dt) {
+  const a = p.wkr, g = a.h.group.position, node = a.h.pivot.children[0], rig = node.userData.rig;
+  const jobM = p.work ? WMODE[p.work.a] || 'dig' : a.job ? a.job.m : null;
+  if (a.job) { a.job.left -= dt; if (a.job.left <= 0) a.job = null; }
+  if (jobM && !a.jobAt) { a.jobAt = 1; a.tx = p.x - 1.6 + rng() * 3.2; a.tz = p.z + PL.d / 2 - 1.0 - rng() * 0.8; }   // встал к грядке
+  if (!jobM) a.jobAt = 0;
+  const ddx = a.tx - g.x, ddz = a.tz - g.z, d = Math.hypot(ddx, ddz);
+  let mode = 'walk', gait = 0;
+  if (d >= 0.1) { const sp = Math.min(d, (jobM ? 1.8 : 1.1) * dt); g.x += ddx / d * sp; g.z += ddz / d * sp; a.ph = (a.ph || 0) + sp / 0.55 * Math.PI; gait = 1;
+    if (node.userData.m3d) { const want = Math.atan2(-ddz, ddx) - FACE; let d0 = want - node.rotation.y; d0 = Math.atan2(Math.sin(d0), Math.cos(d0)); node.rotation.y += d0 * Math.min(1, dt * 6); } }
+  else if (jobM) { mode = jobM; faceTo(node, p.x - g.x, (p.z - 0.4) - g.z, dt); }
+  else if (a.idle) { mode = a.idle; a.wait -= dt; faceTo(node, p.x - g.x, p.z - g.z, dt); if (a.wait <= 0) a.idle = null; }
+  else { a.wait -= dt; if (a.wait <= 0) {
+      const s0 = PS(p), busy = s0.st === 'grow' || s0.st === 'ripe' || s0.st === 'sown' || !!s0.pen;
+      if (busy && rng() < 0.55) { a.idle = s0.pen ? (rng() < 0.5 ? 'carry' : 'pick') : s0.st === 'grow' ? (rng() < 0.5 ? 'water' : 'pick') : s0.st === 'sown' ? 'water' : 'pick'; a.wait = 2.5 + rng() * 2.5; }
+      else { const edge = p.pen && !PLANT[p.pen.kind]; a.tx = p.x + (edge ? (rng() < 0.5 ? -1 : 1) * (PL.w / 2 - 0.5) : -PL.w / 2 + 0.8 + rng() * (PL.w - 1.6)); a.tz = p.z + (edge ? -PL.d / 2 + 0.6 + rng() * (PL.d - 1.2) : PL.d / 2 - 0.5 - rng() * 1.2); a.wait = 1.5 + rng() * 3; } } }
+  if (!rig) return;
+  rig.pose(mode, t + (a.seed ??= rng() * 10), a.ph || 0, gait);
+  // брызги из рук: земля от тяпки, семена горстью, вода из лейки, урожай в корзину
+  a.fx = (a.fx || 0) - dt; if (gait || mode === 'walk' || a.fx > 0) return;
+  rig.hand.getWorldPosition(FXP);
+  if (mode === 'dig') { if (Math.sin((t + a.seed) * 5.5) < -0.8) { a.fx = 0.5; parts(FXP.x, 0.1, FXP.z, '#6b4426', 6, 2.2); } }
+  else if (mode === 'sow') { if (Math.sin((t + a.seed) * 4) > 0.9) { a.fx = 0.6; parts(FXP.x, FXP.y, FXP.z, '#f2d36a', 7, 2.6, nodeDir(node)); } }
+  else if (mode === 'water') { a.fx = 0.07; parts(FXP.x, FXP.y, FXP.z, '#6ab4f0', 2, 1.2, nodeDir(node)); }
+  else if (mode === 'pick') { if (Math.sin((t + a.seed) * 5) > 0.95) { a.fx = 0.6; parts(FXP.x, 0.3, FXP.z, '#4cb648', 3, 1.4); } }
+}
+const FXP = new H.THREE.Vector3(), FXD = new H.THREE.Vector3();
+const nodeDir = (node) => { node.getWorldDirection(FXD); FXD.set(1, 0, 0).applyQuaternion(node.getWorldQuaternion(new H.THREE.Quaternion())); return FXD.clone(); };
+function faceTo(node, dx, dz, dt) { if (!node.userData.m3d || Math.hypot(dx, dz) < 0.05) return; const want = Math.atan2(-dz, dx) - FACE; let d0 = want - node.rotation.y; d0 = Math.atan2(Math.sin(d0), Math.cos(d0)); node.rotation.y += d0 * Math.min(1, dt * 6); }
+// ---- частицы: кусочки земли, камня, семена, капли ----
+const PARTS = [], PGEO = new H.THREE.BoxGeometry(0.1, 0.1, 0.1), PMAT = {};
+function parts(x, y, z, color, n, spd, dir = null) {
+  for (let k = 0; k < n; k++) { let q = PARTS.find((o) => !o.visible);
+    if (!q) { if (PARTS.length > 220) return; q = new H.THREE.Mesh(PGEO, PMAT[color] ||= new H.THREE.MeshBasicMaterial({ color })); H.scene.add(q); PARTS.push(q); }
+    q.material = PMAT[color] ||= new H.THREE.MeshBasicMaterial({ color }); q.visible = true; q.position.set(x, y, z);
+    const ang = rng() * Math.PI * 2, r = spd * (0.4 + rng() * 0.6);
+    q.userData.v = dir ? new H.THREE.Vector3(dir.x * r + (rng() - 0.5) * 0.6, 0.6 + rng() * 1.4, dir.z * r + (rng() - 0.5) * 0.6) : new H.THREE.Vector3(Math.cos(ang) * r * 0.6, 1.5 + rng() * spd, Math.sin(ang) * r * 0.6);
+    q.userData.life = 1.2; const sc = 0.6 + rng() * 0.9; q.scale.set(sc, sc, sc); q.rotation.set(rng() * 3, rng() * 3, 0); }
+}
+function stepParts(dt) { for (const q of PARTS) if (q.visible) { const v = q.userData.v; v.y -= 9 * dt; q.position.addScaledVector(v, dt); q.rotation.x += dt * 6; q.userData.life -= dt; if (q.position.y < 0.03 || q.userData.life <= 0) q.visible = false; } }
+// ---- фермер расчищает целину: стоит у участка лицом к нему и долбит лопатой, пока идёт расчистка ----
+function digStep(t, dt) {
+  const D = F.dig; if (!D || !H.hero) { if (doll.userData.dig != null) { doll.userData.dig = null; doll.rotation.y = 0; } return; }
+  const s = PS(D.p), q = H.hero.group.position;
+  if (F.target || (s.st !== 'wild' && D.t > 6) || (!(s.cl > 0) && !D.p.work && D.t > 6) || Math.hypot(D.x - q.x, D.z - q.z) > 4) { F.dig = null; return; }
+  D.t += dt; doll.userData.dig = D.t;
+  const par = doll.parent; par.getWorldQuaternion(DQ); DE.setFromQuaternion(DQ, 'YXZ');
+  doll.rotation.y = Math.atan2(D.p.x - q.x, D.p.z + 0.4 - q.z) - DE.y;
+  if (body) body.rotation.x = 0.12 + 0.18 * (1 - Math.sin(D.t * 5.5)) / 2;
+  const ph = Math.sin(D.t * 5.5);
+  if (ph < -0.85 && !D.hit) { D.hit = true; const wk = s.wk || 'weeds', col = wk === 'stones' ? '#9aa4aa' : wk === 'bush' ? '#4a9a3a' : '#7a5a30';
+    const fx = q.x + Math.sin(doll.rotation.y + DE.y) * 1.3, fz = q.z + Math.cos(doll.rotation.y + DE.y) * 1.3;
+    parts(fx, 0.15, fz, col, 7, 2.6); parts(fx, 0.1, fz, '#6b4426', 4, 1.8); if (window.__farmSnd) window.__farmSnd(wk); }
+  if (ph > 0) D.hit = false;
+}
+const DQ = new H.THREE.Quaternion(), DE = new H.THREE.Euler();
 let crowT = 40; const body = doll.children[0];
 H.onStep((t, dt) => {
   if (F.target && H.hero) { const q = H.hero.group.position, dx = F.target.x - q.x, dz = F.target.z - q.z, d = Math.hypot(dx, dz);
     F.target.tries = (F.target.tries || 0) + dt;
     if (d > 1.0 && F.target.tries < 25 && !(d < 1.8 && F.target.tries > 3)) window.__papercraft.steer(dx, dz);
-    else { window.__papercraft.steer(null); if (F.target.p && F.target.act && d < 3) start(F.target.p, F.target.act); F.target = null; } }
+    else { window.__papercraft.steer(null); if (F.target.p && F.target.act && d < 3) { start(F.target.p, F.target.act); if (F.target.dig) F.dig = { p: F.target.p, t: 0, x: F.target.x, z: F.target.z }; } F.target = null; } }
+  digStep(t, dt);
   let working = false;
   for (const p of PLOTS) if (p.work) { if (!p.wkr && H.hero && Math.hypot(H.hero.group.position.x - p.x, H.hero.group.position.z - p.z) < PL.w) working = true; p.work.t += dt;
     if (p.work.t >= WORK[p.work.a] && !p.work.fin) { const w = p.work; w.fin = true;
       w.req.then((j) => { const r = j.res || {}; p.work = null; say(r.ok ? okMsg(w, r, p) : (r.err || 'Не вышло')); syncPlot(p); hud(); }); } }
-  if (body) body.rotation.x = working ? 0.22 + 0.16 * Math.sin(t * 9) : body.rotation.x * 0.8;
-  for (const p of PLOTS) if (p.wkr) { const a = p.wkr, g = a.h.group.position, ddx = a.tx - g.x, ddz = a.tz - g.z, d = Math.hypot(ddx, ddz);   // работник ходит по своему участку
-    { const nd = a.h.pivot.children[0]; if (nd) nd.rotation.x = p.work && d < 0.1 ? 0.22 + 0.16 * Math.sin(t * 9) : nd.rotation.x * 0.8; }   // работает — кланяется грядке
-    if (d < 0.1) { a.wait -= dt; if (a.wait <= 0) { const edge = p.pen && !PLANT[p.pen.kind]; a.tx = p.x + (edge ? (rng() < 0.5 ? -1 : 1) * (PL.w / 2 - 0.5) : -PL.w / 2 + 0.8 + rng() * (PL.w - 1.6)); a.tz = p.z + (edge ? -PL.d / 2 + 0.6 + rng() * (PL.d - 1.2) : PL.d / 2 - 0.5 - rng() * 1.2); a.wait = 2 + rng() * 4; } }
-    else { const sp = Math.min(d, 1.1 * dt); g.x += ddx / d * sp; g.z += ddz / d * sp; const node = a.h.pivot.children[0];
-      if (node.userData.m3d) { const want = Math.atan2(-ddz, ddx) - FACE; let d0 = want - node.rotation.y; d0 = Math.atan2(Math.sin(d0), Math.cos(d0)); node.rotation.y += d0 * Math.min(1, dt * 6); } } }
+  if (body && !F.dig) body.rotation.x = working ? 0.22 + 0.16 * Math.sin(t * 9) : body.rotation.x * 0.8;
+  stepParts(dt);
+  for (const p of PLOTS) if (p.wkr) workerStep(p, t, dt);
   for (const p of PLOTS) if (p.pen) { const A = ANIMAL[p.pen.kind];
     for (const a of p.pen.animals) { const g = a.h.group.position, ddx = a.tx - g.x, ddz = a.tz - g.z, d = Math.hypot(ddx, ddz);   // животные бродят по загону
       if (d < 0.1) { a.wait -= dt; if (a.wait <= 0) { a.tx = p.x - 2.6 + rng() * 5.2; a.tz = p.z - 1.5 + rng() * 3; a.wait = 1 + rng() * 3; } }
