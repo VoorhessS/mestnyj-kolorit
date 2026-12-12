@@ -679,7 +679,7 @@ function okMsg(w, r, p) {
     case 'collect': return PLANT[PS(p).pen] ? `+${r.got} ${PLANT[PS(p).pen].prod} на склад${lost}` : `+${r.got} на склад${lost} и 💩 навоз`;
   } return 'Готово'; }
 // тап: ворона рядом — прогнать; участок — меню; пустое место — фермер идёт туда (тап, а не протяжка камеры)
-const ray = new H.THREE.Raycaster(), ground = new H.THREE.Plane(new H.THREE.Vector3(0, 1, 0), 0), hit = new H.THREE.Vector3(), tmp = new H.THREE.Vector3();
+const ray = new H.THREE.Raycaster(), ground = new H.THREE.Plane(new H.THREE.Vector3(0, 1, 0), 0), groundUp = new H.THREE.Plane(new H.THREE.Vector3(0, 1, 0), -0.45), hit = new H.THREE.Vector3(), tmp = new H.THREE.Vector3();
 let down = null;
 cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
 cv.addEventListener('pointerup', (e) => { if (!down || moved > 10 || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) { down = null; return; } down = null;
@@ -688,10 +688,12 @@ function tapAt(nx, ny, r = cv.getBoundingClientRect()) {
   for (const c of F.crows) { if (c.st === 'flee') continue; tmp.copy(c.h.group.position); tmp.y += 1; tmp.project(H.camera);
     if (Math.hypot((tmp.x - nx) * r.width / 2, (tmp.y - ny) * r.height / 2) < 46) { c.st = 'flee'; say('Кыш!'); return; } }
   ray.setFromCamera({ x: nx, y: ny }, H.camera); if (!ray.ray.intersectPlane(ground, hit)) return;
-  const p = PLOTS.find((q) => Math.abs(hit.x - q.x) < PL.w / 2 + 0.4 && Math.abs(hit.z - q.z) < PL.d / 2 + 0.4);
+  const near = (h, m) => PLOTS.find((q) => Math.abs(h.x - q.x) < PL.w / 2 + m && Math.abs(h.z - q.z) < PL.d / 2 + m);
+  let p = near(hit, 0.4); if (!p && ray.ray.intersectPlane(groundUp, tmp)) p = near(tmp, 0.4);   // грядки приподняты: тап по верху тоже считается
+  if (!p && (F.queue.length || F.target?.act)) p = near(hit, 1.2);
   if (p) { if (F.menu === p) return closeMenu(); return openMenu(p); }
   if (F.menu || $('panel').classList.contains('open') || $('skins').classList.contains('open')) return closeAll();
-  if (F.queue.length) { F.queue = []; say('Очередь дел сброшена'); }
+  if (F.queue.length || F.target?.act) return say(F.queue.length ? `Фермер занят: в очереди ${F.queue.length}. Добавить дело — тапни по участку` : 'Фермер занят делом — подожди или тапни по другому участку');
   F.target = { x: hit.x, z: hit.z, p: null };
 }
 F.tapAt = tapAt; window.__H = H; F.menuFor = menuFor;
