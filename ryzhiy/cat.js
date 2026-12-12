@@ -62,6 +62,7 @@ export const POSE = {
   splat: { pitch: -1.3, spine: -0.05, neck: 0.78, head: 0.42, jaw: 1, lid: -0.15, ears: 0.8, meta: 0.4, tailUp: -0.3, tailC: 0.15, FL: [0.85, 3.5, 0.9], FR: [-0.85, 3.5, 0.9], HL: [0.8, 0.35, -0.2], HR: [-0.8, 0.35, -0.2] },
   lens: { y: -0.72, z: 0.1, pitch: -0.62, spine: -0.16, chest: 0.1, neck: 0.5, head: 0.24, lid: -0.15, meta: -1.08, tailUp: 0.2, FL: [0.24, 0.14, 0.5], FR: [-0.24, 0.14, 0.5], HL: [0.5, 0.14, -0.22], HR: [-0.5, 0.14, -0.22] },
   sprawl: { y: -0.44, pitch: 0.02, spine: 0.12, chest: 0.05, neck: 0.5, head: -0.1, lid: 0.5, meta: -0.2, ears: 0.25, tailUp: -0.2, tailC: 0.1, tailS: 0.25, FL: [-0.02, 0.34, 1.3], FR: [-0.22, 0.2, 1.15], HL: [0.0, 0.36, -1.5], HR: [-0.26, 0.22, -1.35] },
+  belly: { y: -0.5, pitch: 0.0, spine: 0.1, chest: 0.08, neck: 0.45, head: -0.25, nyaw: -0.55, tilt: 0.35, lid: 0.9, meta: -0.3, ears: 0.2, tailUp: -0.25, tailC: 0.05, tailS: 0.5, FL: [0.2, 1.1, 1.5], FR: [-0.35, 0.5, 1.0], HL: [0.5, 0.55, -1.25], HR: [-0.6, 1.2, -0.3] },
 };
 const STIFF = { lid: 1, jaw: 1, meta: 1, y: 0.8, z: 1 }, clamp = (v, m) => Math.max(-m, Math.min(m, v));
 export async function loadCat(url, { shells = 20 } = {}) { return new Cat(await fetch(url).then((r) => r.json()), shells); }
