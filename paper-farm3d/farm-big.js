@@ -176,7 +176,7 @@ Object.assign(PAINT, {
 const FACE = 34 * Math.PI / 180;
 const MATS = {};
 const piece = (k, x, z, o = {}) => {
-  if (M3D && M3D_KINDS.has(k)) return H.popup(null, null, { x, z, ...o, node: model3d(k, o.v || 0), height: P2.bbox(SH[k]).h, self: true, sight: false, yaw: o.abs ? o.yaw : FACE + (o.yaw || 0) });
+  if (M3D && M3D_KINDS.has(k)) return H.popup(null, null, { x, z, ...o, node: model3d(k, o.v || 0), height: SH[k] ? P2.bbox(SH[k]).h : 0.6, self: true, sight: false, yaw: o.abs ? o.yaw : FACE + (o.yaw || 0) });
   const key = k + (o.v || 0), m = MATS[key];
   const h = H.popup(SH[k], m ? null : PAINT[k], { x, z, effects: 1, ...o, yaw: o.abs ? o.yaw : FACE + (o.yaw || 0), materials: m || null });
   if (!m) MATS[key] = h.pivot.children[0].material;
