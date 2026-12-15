@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC } from './organs-pc.js?v=2.34.1';
+import { buildOrgan, C as OC } from './organs-pc.js?v=2.34.2';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -44,7 +44,7 @@ setInterval(() => { const n = performance.now(), f = H.frames || 0, moving = MOB
 const wake = (sec = 3) => { activeUntil = Math.max(activeUntil, performance.now() + sec * 1000); };
 // поворот телефона: размер кадра у движка обновляется не сразу, поэтому камеру пересчитываем с задержкой (и ещё раз, когда iOS доиграет поворот)
 let reframeT = [];
-function reframe() { wake(1); if (scene === 'cover') shot(coverShot(), 0.3); else if (scene === 'toc' || scene === 'body') shot(pageShot(), 0.3); else if (scene === 'page') shot(pageView.zoom ? factShot(pageView.zoom) : pageView.over ? spreadShot() : organShot(cur), 0.3); }
+function reframe() { wake(1); if (scene === 'cover') shot(coverShot(), 0.3); else if (scene === 'toc' || scene === 'body') shot(pageShot(), 0.3); else if (scene === 'page') shot(pageView.zoom === ORG_ZOOM ? organClose(cur) : pageView.zoom ? factShot(pageView.zoom) : pageView.over ? spreadShot() : organShot(cur), 0.3); }
 const onResize = () => { reframeT.forEach(clearTimeout); reframeT = [120, 450, 900].map((ms) => setTimeout(reframe, ms)); };
 addEventListener('resize', onResize); addEventListener('orientationchange', onResize);
 if (MOBILE) H.maxFps = 40;      // телефон: не гоним 60 кадров, меньше греется
@@ -434,7 +434,7 @@ const ORG_K = { lungs: 1.2, heart: 1.3 };   // кому стать крупне�
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
-  const hh = H.popup(l.pts, l.paint, { x: l.dx * s, z: ORG_Z + l.dz * s, yaw: l.yaw || 0, scale: s, order: 1 + i * 0.01, level: true, res: 0.8 });
+  const hh = H.popup(l.pts, l.paint, { x: l.dx * s, z: ORG_Z + l.dz * s, yaw: l.yaw || 0, scale: s, order: 1 + i * 0.01, level: true, res: Math.min(0.8, 0.8 * (s / 0.85) ** 2) });   // плотность текстуры = 40·res/s² пикс на единицу мира: мелкий масштаб (большой рисунок, как у сердца) давал в 2–3 раза больше пикселей
   hh.group.visible = false; st.hs.push(hh); }
 function dropPend(id) { const st = orgPend[id]; if (!st) return; delete orgPend[id]; for (const h of st.hs) dropHinge(h); }
 function buildOn(id) {
@@ -500,6 +500,9 @@ function factShot(c) { const a = H.frame?.aspect || H.camera.aspect, t = Math.ta
   const hv = (zBot - zTop) * sp + o.top * cp + 2;     // высота кадра: от верха органа до низа карточки
   const d = Math.max((x1 - x0 + 5) / 2 / (t * a), hv / 2 / t / 0.7);
   return { tgt: [(x0 + x1) / 2, o.top * 0.25, (zTop + zBot) / 2], dist: d, pitch: P, azim: 0, lift: a < 0.8 ? 0.12 : 0.08 }; }
+// крупный план раскладушки по тапу: камера подъезжает и держится, пока не тапнешь мимо или по ней снова
+const ORG_ZOOM = { kind: 'organ' };
+const organClose = (id) => { const o = buildOn(id); return { tgt: [o.x, o.top * 0.52, o.z], dist: H.frame.aspect < 0.8 ? Math.max(28, o.half * 5) : Math.max(24, o.top * 2.2), pitch: 14, azim: -0.1, lift: 0.3 }; };
 const organShot = (id) => { const o = buildOn(id); return { tgt: [o.x, o.top * 0.5, o.z], dist: H.frame.aspect < 0.8 ? 44 : 64, pitch: 34, azim: 0, lift: 0.4 }; };
 const cam = { from: coverShot(), to: coverShot(), t0: 0, dur: 1, now: coverShot() };
 const ease = (u) => (u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u));
@@ -538,7 +541,7 @@ function setFact(id, i, noCam) { wake(2.6);
 }
 // ---------- живые раскладушки: орган на странице двигается, пока она открыта ----------
 // Кадры рисуются только на странице органа и реже обычного (LIVE_FPS): телефон не греется, как при перелистывании.
-const LIVE_FPS = MOBILE ? 24 : 30;
+const LIVE_FPS = 30;
 const pulse = (u, c, w) => Math.exp(-(((u - c) / w) ** 2));
 const beatAt = (t) => { const u = (t % 0.85) / 0.85; return pulse(u, 0.07, 0.05) + 0.55 * pulse(u, 0.3, 0.055); };   // «тук-тук», ~70 ударов в минуту
 function cardOf(h) { const c = h.pivot.children[0]; if (!c.userData.base) c.userData.base = { p: c.position.clone(), s: c.scale.clone() }; return c; }
@@ -645,16 +648,18 @@ function sync() {
     turnTo('p:' + id, () => { if (scene === 'page' && cur === id) setOrgan(id); });
     const pv = pageView = { t0: clock, over: false, zoom: null }; shot(organShot(id), 1.5, 0.15);
     setTimeout(() => { if (scene === 'page' && pageView === pv && !pv.zoom && !pv.over) { pv.over = true; shot(spreadShot(), 1.6); } }, 3200);   // мир на паузе — onStep не тикает, поэтому таймер
-    if (!hintShown) { hintShown = true; setTimeout(() => scene === 'page' && toast3(ln('Тапни факт — подвину и прочитаю', 'Tap a fact to zoom in and hear it')), 3400); } }
+    if (!hintShown) { hintShown = true; setTimeout(() => scene === 'page' && toast3(ln('Тапни факт — подвину и прочитаю. Тапни раскладушку — покажу крупно', 'Tap a fact to zoom in and hear it. Tap the pop-up to see it up close')), 3400); } }
 }
 H.onStep(() => { if (scene === 'open' && clock - openT > 1.7) go('toc'); });
 let pageView = { t0: 0, over: false, zoom: null }, hintShown = false;
 let warmQ = [], warmT = 0;
+// пока раскладушка встаёт или складывается, не вырезаем соседние органы: на телефоне слой режется 0,3–1 с и анимация дёргается
+const unfolding = () => H.hinges.some((h) => h.group.visible && h.group.parent && (h.pending || Math.abs(h.p - (h.open ? 1 : 0)) > 0.03));
 function warmChapter(ch) {
   const rd = ch.pages.filter((id) => ready(id)), orgW = MOBILE ? rd.slice(0, KEEP - 1) : [];
   for (const id of Object.keys(orgPend)) if (!orgW.includes(id)) dropPend(id);
   warmQ = rd.slice(0, 3).flatMap((id) => [['floor', 'p:' + id], ['wall', 'p:' + id]]).concat(orgW.map((id) => ['org', id]));
-  clearTimeout(warmT); const step = () => { if (!warmQ.length) return; if (flip || (cam.t0 + cam.dur > clock && !H.paused)) { warmT = setTimeout(step, 250); return; }
+  clearTimeout(warmT); const step = () => { if (!warmQ.length) return; if (flip || (cam.t0 + cam.dur > clock && !H.paused) || unfolding()) { warmT = setTimeout(step, 250); return; }
     const [kind, k] = warmQ.shift();
     if (kind === 'org') { if (!organs[k]) { const st = orgPend[k] || orgStart(k); if (st.hs.length < st.layers.length) { orgLayer(st); warmQ.unshift(['org', k]); } else buildOn(k); } }
     else pageCanvas(kind, k);
@@ -683,6 +688,12 @@ cv.addEventListener('pointerup', (e) => {
 });
 function tapFact() {
   const id = cur, lay = factLayout(id); let found = null;
+  const oh = curOrgan === id && organs[id] ? ray.intersectObjects(organs[id].hs.map((h) => h.group), true) : [];
+  if (oh.length) {
+    if (pageView.zoom === ORG_ZOOM) { pageView.zoom = null; pageView.over = true; shot(spreadShot(), 1.1); }
+    else { pageView.zoom = ORG_ZOOM; pageView.over = true; hush(); shot(organClose(id), 1.0); }
+    return;
+  }
   if (ray.ray.intersectPlane(plane, hit) && Math.abs(hit.z) <= PD / 2 && Math.abs(hit.x) <= PW) {
     const side = hit.x < 0 ? 'L' : 'R', px = side === 'L' ? hit.x + PW : hit.x, py = hit.z + PD / 2;
     found = lay[side].find((c) => px >= c.x0 - 0.3 && px <= c.x0 + c.w + 0.3 && py >= c.y0 - 0.3 && py <= c.y0 + c.h + 0.3) || null;

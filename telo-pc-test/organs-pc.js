@@ -60,10 +60,11 @@ function heartPathPts() {
 // бумажный флажок с подписью (печать поверх выреза); y вверх, поэтому текст переворачиваем
 const T = (ru, en) => (globalThis.ln ? globalThis.ln(ru, en) : ru);
 function tag(g, ink, x, y, txt, col) {
-  const fs = 1.15, w = txt.length * fs * 0.6 + 1.2, h = 1.75;
+  // базовая линия обычная: Safari иначе считает 'middle' при scale(1,-1), и верх букв уходил за край таблички
+  const fs = 1.15, w = txt.length * fs * 0.6 + 1.2, h = 1.95;
   g.fillStyle = ink('#fbf1dc'); g.fillRect(x - w / 2, y - h / 2, w, h);
-  g.save(); g.translate(x, y); g.scale(1, -1); g.font = `900 ${fs}px Rubik, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = ink(col, 'print'); g.fillText(txt, 0, 0.06); g.restore();
+  g.save(); g.translate(x, y); g.scale(1, -1); g.font = `900 ${fs}px Rubik, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.fillStyle = ink(col, 'print'); g.fillText(txt, 0, fs * 0.36); g.restore();
 }
 function heart() {
   // слои сзади вперёд: A сосуды (полая вена, дуга аорты, лёгочные вены) → B лёгочный ствол → C предсердия → D желудочки
