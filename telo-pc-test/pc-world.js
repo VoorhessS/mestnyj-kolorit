@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR } from './organs-pc.js?v=2.37.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM } from './organs-pc.js?v=2.38.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -591,24 +591,25 @@ function runAir(card, layer, open, v, dt, list = AIRFLOW) {
     const [x, y] = f.at(u), [x2, y2] = f.at(Math.min(1, u + 0.01)); d.m.position.set(x, y, 0.16); d.m.rotation.z = Math.atan2(y2 - y, x2 - x) + (v < 0 ? Math.PI : 0);
     const k = (f.loop ? 1 : Math.min(1, u * 7, (1 - u) * 7)) * Math.min(1, Math.abs(v) * 5); d.m.visible = open > 0.6 && k > 0.05; d.m.scale.set(f.r * k, f.r * k, 1); }
 }
-// еда в желудке (координаты stomach в organs-pc.js): 0 — пищевод, 1 — желудок с двенадцатиперстной кишкой
+// еда в желудке (координаты STOM в organs-pc.js): 0 — пищевод и двенадцатиперстная кишка, 1 — желудок изнутри
 const FOOD = '#fff1c2';
 const STOMACH = [
-  { layer: 0, at: (u) => lineAt([[-1.6, 14.0], [-1.25, 8.8]], u), col: FOOD, n: 2, r: 0.7 },
-  { layer: 1, at: (u) => [-2.2 + 2.0 * Math.cos(Math.PI * 2 * u + 1.2), 6.0 + 2.4 * Math.sin(Math.PI * 2 * u + 1.2)], col: FOOD, n: 3, r: 0.6, loop: true },   // перемешивание
-  { layer: 1, at: (u) => polyAt([[0.6, 3.0], [3.6, 3.0], [4.6, 4.6], [5.0, 6.8], [4.5, 8.2]], u), col: FOOD, n: 2, r: 0.55 },   // привратник → кишка
+  { layer: 0, at: (u) => lineAt(STOM.eso, u), col: FOOD, n: 2, r: 0.75 },
+  { layer: 0, at: (u) => polyAt(STOM.duo, u), col: FOOD, n: 3, r: 0.6, ph: 0.2 },
+  { layer: 1, at: (u) => { const [cx, cy, rx, ry] = STOM.mix, a = Math.PI * 2 * u + 1.2; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; }, col: FOOD, n: 4, r: 0.65, loop: true },
+  { layer: 1, at: (u) => polyAt(STOM.out, u), col: FOOD, n: 2, r: 0.55, ph: 0.4 },
 ];
 const CHURN = 2.4;
 const BREATH = 3.6;   // вдох 40 %, выдох 60 %: спокойное дыхание, ~17 раз в минуту
 const breathAt = (t) => { const u = (t % BREATH) / BREATH, e = (x) => x * x * (3 - 2 * x); return u < 0.4 ? e(u / 0.4) : 1 - e((u - 0.4) / 0.6); };
 const LIVE = {
   stomach(o, t) {
-    if (o.hs.length < 2) return;
-    const [hE, hS] = o.hs, open = Math.min(1, Math.max(0, hS.p ?? 1)), a = Math.sin(Math.PI * 2 * t / CHURN) * open, a2 = Math.sin(Math.PI * 2 * t / CHURN - 1.3) * open;
-    squeeze(cardOf(hS), 1 + 0.035 * a, 1 - 0.03 * a2, -1.4, 6.0);   // волна перемешивания: желудок мнёт еду
-    squeeze(cardOf(hE), 1 - 0.04 * Math.max(0, Math.sin(Math.PI * 2 * t / 1.6)) * open, 1, -1.4, 0);   // пищевод проталкивает кусочек
-    runAir(cardOf(hE), 0, open, 0.35 * open, LIVE.dt, STOMACH);
-    runAir(cardOf(hS), 1, open, 0.28 * open, LIVE.dt, STOMACH);
+    if (o.hs.length < 3) return;
+    const [hA, hB, hC] = o.hs, open = Math.min(1, Math.max(0, hC.p ?? 1)), a = Math.sin(Math.PI * 2 * t / CHURN) * open, a2 = Math.sin(Math.PI * 2 * t / CHURN - 1.3) * open;
+    for (const h of [hB, hC]) squeeze(cardOf(h), 1 + 0.035 * a, 1 - 0.03 * a2, -1.4, 7.0);   // стенка и внутренность мнут еду вместе
+    squeeze(cardOf(hA), 1, 1, 0, 0);
+    const sp = 0.3 * open;
+    runAir(cardOf(hA), 0, open, sp, LIVE.dt, STOMACH); runAir(cardOf(hB), 1, open, sp, LIVE.dt, STOMACH);
   },
   lungs(o, t) {
     if (o.hs.length < 5) return;
