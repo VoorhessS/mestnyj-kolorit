@@ -139,6 +139,7 @@ function lungs() {
     tube(g, quad([0, 12.8], [-2.4, 11.4], [-4.8, 8.4]), 1.6, 1.2); tube(g, quad([0, 12.8], [2.4, 11.6], [4.4, 8.8]), 1.5, 1.1);
     stalk(g, ink, P2.shade(C.cart, -0.12), 1.8, 12.4);
     g.fillStyle = ink('#c9d0c8', 'print'); for (let y = 13.2; y < 18.4; y += 0.85) g.fillRect(-1.05, y, 2.1, 0.28);
+    tag(g, ink, 0, 19.4, T('воздух', 'air'), '#3a5f8a');
   }, 11, 20.5, 'trachea');
   return { layers: [L(tr, 0, -2), L(lungPiece(-1), -3.0, 0, 0.1), L(lungPiece(1), 3.0, 0, -0.1)], h: 19 };
 }

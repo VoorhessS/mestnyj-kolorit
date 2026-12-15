@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC } from './organs-pc.js?v=2.34.2';
+import { buildOrgan, C as OC } from './organs-pc.js?v=2.35.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -563,11 +563,11 @@ const FLOW = [
   { layer: 1, at: (u) => polyAt([[1.6, 9], [2.0, 15], [4.6, 16.5], [8.4, 15.4]], u), col: BLUE, n: 3, v: 0.4, r: 0.7, beat: 1, ph: 0.5 },
 ];
 let dotGeo = null;
-function flowDots(card, layer) {
+function flowDots(card, layer, list = FLOW) {
   if (card.userData.dots) return card.userData.dots;
   dotGeo = dotGeo || new THREE.ShapeGeometry(new THREE.Shape([[-0.9, -0.28], [0.05, -0.28], [0.05, -0.7], [0.95, 0], [0.05, 0.7], [0.05, 0.28], [-0.9, 0.28]].map(([x, y]) => new THREE.Vector2(x, y))));   // стрелка по течению
   const dots = [];
-  for (const f of FLOW.filter((f) => f.layer === layer)) { const mat = new THREE.MeshBasicMaterial({ color: f.col, transparent: true, opacity: 0.9, depthWrite: false });
+  for (const f of list.filter((f) => f.layer === layer)) { const mat = new THREE.MeshBasicMaterial({ color: f.col, transparent: true, opacity: 0.9, depthWrite: false });
     for (let i = 0; i < f.n; i++) { const m = new THREE.Mesh(dotGeo, mat); m.renderOrder = 5; card.add(m); dots.push({ m, f, ph: (i + (f.ph || 0)) / f.n, acc: 0 }); } }
   return (card.userData.dots = dots);
 }
@@ -576,7 +576,36 @@ function runDots(card, layer, open, push, dt) {
     const [x, y] = f.at(u), [x2, y2] = f.at(Math.min(1, u + 0.01)); d.m.position.set(x, y, 0.16); d.m.rotation.z = Math.atan2(y2 - y, x2 - x);
     d.m.visible = open > 0.6; const k = Math.min(1, u * 7, (1 - u) * 7); d.m.scale.set(f.r * k, f.r * k, 1); }
 }
+// воздух в лёгких (координаты рисунка lungs/lungPiece в organs-pc.js): слой 0 — трахея, 1 — правое (s = −1), 2 — левое (s = 1)
+const AIR = '#eef8ff';
+const lungAir = (layer, s, w, h) => { const k = w / 4.6, P = (pts) => (u) => polyAt(pts.map(([x, y]) => [s * x, h * y]), u);
+  return [{ layer, at: P([[0.4, 0.6], [2.4, 0.52], [3.3 * k, 0.74], [3.0 * k, 0.88]]), col: AIR, n: 2, r: 0.68 },
+    { layer, at: P([[0.4, 0.6], [2.4, 0.52], [3.6 * k, 0.36], [3.2 * k, 0.18]]), col: AIR, n: 2, r: 0.68, ph: 0.25 },
+    { layer, at: P([[0.4, 0.6], [1.6, 0.55], [2.0 * k, 0.24], [2.6 * k, 0.12]]), col: AIR, n: 2, r: 0.62, ph: 0.5 }]; };
+const AIRFLOW = [
+  { layer: 0, at: (u) => lineAt([[0, 18.2], [0, 12.6]], u), col: AIR, n: 2, r: 0.8 },
+  { layer: 0, at: (u) => polyAt([[0, 12.6], [-2.4, 11.4], [-4.6, 8.6]], u), col: AIR, n: 2, r: 0.7, ph: 0.25 },
+  { layer: 0, at: (u) => polyAt([[0, 12.6], [2.4, 11.6], [4.2, 9.0]], u), col: AIR, n: 2, r: 0.7, ph: 0.75 },
+  ...lungAir(1, -1, 7.2, 17.6), ...lungAir(2, 1, 6.6, 16.8),
+];
+// поток со знаком: v > 0 — по пути вперёд (вдох), v < 0 — назад (выдох); стрелки тают, когда воздух стоит
+function runAir(card, layer, open, v, dt) {
+  for (const d of flowDots(card, layer, AIRFLOW)) { const f = d.f; d.acc += v * dt; const u = (((d.ph + d.acc) % 1) + 1) % 1;
+    const [x, y] = f.at(u), [x2, y2] = f.at(Math.min(1, u + 0.01)); d.m.position.set(x, y, 0.16); d.m.rotation.z = Math.atan2(y2 - y, x2 - x) + (v < 0 ? Math.PI : 0);
+    const k = Math.min(1, u * 7, (1 - u) * 7) * Math.min(1, Math.abs(v) * 5); d.m.visible = open > 0.6 && k > 0.05; d.m.scale.set(f.r * k, f.r * k, 1); }
+}
+const BREATH = 3.6;   // вдох 40 %, выдох 60 %: спокойное дыхание, ~17 раз в минуту
+const breathAt = (t) => { const u = (t % BREATH) / BREATH, e = (x) => x * x * (3 - 2 * x); return u < 0.4 ? e(u / 0.4) : 1 - e((u - 0.4) / 0.6); };
 const LIVE = {
+  lungs(o, t) {
+    if (o.hs.length < 3) return;
+    const [hT, hR, hL] = o.hs, open = Math.min(1, Math.max(0, hL.p ?? 1)), b = breathAt(t) * open, v = (breathAt(t + 0.05) - breathAt(t - 0.05)) / 0.1 * open;
+    squeeze(cardOf(hR), 1 + 0.09 * b, 1 + 0.06 * b, -0.4, 0);    // правое лёгкое растёт наружу и вверх от корня
+    squeeze(cardOf(hL), 1 + 0.09 * b, 1 + 0.06 * b, 0.4, 0);
+    squeeze(cardOf(hT), 1, 1 + 0.015 * b, 0, 0);                  // трахея чуть вытягивается
+    const sp = v * 0.32;
+    runAir(cardOf(hT), 0, open, sp, LIVE.dt); runAir(cardOf(hR), 1, open, sp * 0.8, LIVE.dt); runAir(cardOf(hL), 2, open, sp * 0.8, LIVE.dt);
+  },
   heart(o, t) {
     if (o.hs.length < 4) return;
     const [hA, hB, hC, hD] = o.hs, open = Math.min(1, Math.max(0, hD.p ?? 1)), u = (t % 0.85) / 0.85;
