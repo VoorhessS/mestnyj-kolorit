@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC } from './organs-pc.js?v=2.35.0';
+import { buildOrgan, C as OC, LUNG_BR } from './organs-pc.js?v=2.37.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.2, heart: 1.3 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -576,35 +576,50 @@ function runDots(card, layer, open, push, dt) {
     const [x, y] = f.at(u), [x2, y2] = f.at(Math.min(1, u + 0.01)); d.m.position.set(x, y, 0.16); d.m.rotation.z = Math.atan2(y2 - y, x2 - x);
     d.m.visible = open > 0.6; const k = Math.min(1, u * 7, (1 - u) * 7); d.m.scale.set(f.r * k, f.r * k, 1); }
 }
-// воздух в лёгких (координаты рисунка lungs/lungPiece в organs-pc.js): слой 0 — трахея, 1 — правое (s = −1), 2 — левое (s = 1)
+// воздух в лёгких (координаты lungs в organs-pc.js): 0 — трахея, 1 — правое, 2 — левое (ветви LUNG_BR), 3 — лупа с альвеолами
 const AIR = '#eef8ff';
-const lungAir = (layer, s, w, h) => { const k = w / 4.6, P = (pts) => (u) => polyAt(pts.map(([x, y]) => [s * x, h * y]), u);
-  return [{ layer, at: P([[0.4, 0.6], [2.4, 0.52], [3.3 * k, 0.74], [3.0 * k, 0.88]]), col: AIR, n: 2, r: 0.68 },
-    { layer, at: P([[0.4, 0.6], [2.4, 0.52], [3.6 * k, 0.36], [3.2 * k, 0.18]]), col: AIR, n: 2, r: 0.68, ph: 0.25 },
-    { layer, at: P([[0.4, 0.6], [1.6, 0.55], [2.0 * k, 0.24], [2.6 * k, 0.12]]), col: AIR, n: 2, r: 0.62, ph: 0.5 }]; };
 const AIRFLOW = [
-  { layer: 0, at: (u) => lineAt([[0, 18.2], [0, 12.6]], u), col: AIR, n: 2, r: 0.8 },
-  { layer: 0, at: (u) => polyAt([[0, 12.6], [-2.4, 11.4], [-4.6, 8.6]], u), col: AIR, n: 2, r: 0.7, ph: 0.25 },
-  { layer: 0, at: (u) => polyAt([[0, 12.6], [2.4, 11.6], [4.2, 9.0]], u), col: AIR, n: 2, r: 0.7, ph: 0.75 },
-  ...lungAir(1, -1, 7.2, 17.6), ...lungAir(2, 1, 6.6, 16.8),
+  { layer: 0, at: (u) => lineAt([[0, 20.8], [0, 12.2]], u), col: AIR, n: 3, r: 0.85 },
+  { layer: 0, at: (u) => polyAt([[0, 11.8], [-1.8, 10.6], [-4.2, 9.2]], u), col: AIR, n: 1, r: 0.7, ph: 0.3 },
+  { layer: 0, at: (u) => polyAt([[0, 11.8], [2.2, 11.0], [4.4, 9.6]], u), col: AIR, n: 1, r: 0.7, ph: 0.8 },
+  ...['R', 'L'].flatMap((k, j) => LUNG_BR[k].map((P, i) => ({ layer: 1 + j, at: (u) => polyAt(P, u), col: AIR, n: P.length > 2 ? 2 : 1, r: P.length > 2 ? 0.62 : 0.5, ph: i * 0.23 }))),
+  { layer: 3, at: (u) => bezAt([[-3.6, 10.4], [-2.4, 11.6], [-1.4, 12.4], [-0.6, 13.0]], u), col: AIR, n: 1, r: 0.5 },
 ];
 // поток со знаком: v > 0 — по пути вперёд (вдох), v < 0 — назад (выдох); стрелки тают, когда воздух стоит
-function runAir(card, layer, open, v, dt) {
-  for (const d of flowDots(card, layer, AIRFLOW)) { const f = d.f; d.acc += v * dt; const u = (((d.ph + d.acc) % 1) + 1) % 1;
+function runAir(card, layer, open, v, dt, list = AIRFLOW) {
+  for (const d of flowDots(card, layer, list)) { const f = d.f; d.acc += v * dt; const u = (((d.ph + d.acc) % 1) + 1) % 1;
     const [x, y] = f.at(u), [x2, y2] = f.at(Math.min(1, u + 0.01)); d.m.position.set(x, y, 0.16); d.m.rotation.z = Math.atan2(y2 - y, x2 - x) + (v < 0 ? Math.PI : 0);
-    const k = Math.min(1, u * 7, (1 - u) * 7) * Math.min(1, Math.abs(v) * 5); d.m.visible = open > 0.6 && k > 0.05; d.m.scale.set(f.r * k, f.r * k, 1); }
+    const k = (f.loop ? 1 : Math.min(1, u * 7, (1 - u) * 7)) * Math.min(1, Math.abs(v) * 5); d.m.visible = open > 0.6 && k > 0.05; d.m.scale.set(f.r * k, f.r * k, 1); }
 }
+// еда в желудке (координаты stomach в organs-pc.js): 0 — пищевод, 1 — желудок с двенадцатиперстной кишкой
+const FOOD = '#fff1c2';
+const STOMACH = [
+  { layer: 0, at: (u) => lineAt([[-1.6, 14.0], [-1.25, 8.8]], u), col: FOOD, n: 2, r: 0.7 },
+  { layer: 1, at: (u) => [-2.2 + 2.0 * Math.cos(Math.PI * 2 * u + 1.2), 6.0 + 2.4 * Math.sin(Math.PI * 2 * u + 1.2)], col: FOOD, n: 3, r: 0.6, loop: true },   // перемешивание
+  { layer: 1, at: (u) => polyAt([[0.6, 3.0], [3.6, 3.0], [4.6, 4.6], [5.0, 6.8], [4.5, 8.2]], u), col: FOOD, n: 2, r: 0.55 },   // привратник → кишка
+];
+const CHURN = 2.4;
 const BREATH = 3.6;   // вдох 40 %, выдох 60 %: спокойное дыхание, ~17 раз в минуту
 const breathAt = (t) => { const u = (t % BREATH) / BREATH, e = (x) => x * x * (3 - 2 * x); return u < 0.4 ? e(u / 0.4) : 1 - e((u - 0.4) / 0.6); };
 const LIVE = {
+  stomach(o, t) {
+    if (o.hs.length < 2) return;
+    const [hE, hS] = o.hs, open = Math.min(1, Math.max(0, hS.p ?? 1)), a = Math.sin(Math.PI * 2 * t / CHURN) * open, a2 = Math.sin(Math.PI * 2 * t / CHURN - 1.3) * open;
+    squeeze(cardOf(hS), 1 + 0.035 * a, 1 - 0.03 * a2, -1.4, 6.0);   // волна перемешивания: желудок мнёт еду
+    squeeze(cardOf(hE), 1 - 0.04 * Math.max(0, Math.sin(Math.PI * 2 * t / 1.6)) * open, 1, -1.4, 0);   // пищевод проталкивает кусочек
+    runAir(cardOf(hE), 0, open, 0.35 * open, LIVE.dt, STOMACH);
+    runAir(cardOf(hS), 1, open, 0.28 * open, LIVE.dt, STOMACH);
+  },
   lungs(o, t) {
-    if (o.hs.length < 3) return;
-    const [hT, hR, hL] = o.hs, open = Math.min(1, Math.max(0, hL.p ?? 1)), b = breathAt(t) * open, v = (breathAt(t + 0.05) - breathAt(t - 0.05)) / 0.1 * open;
-    squeeze(cardOf(hR), 1 + 0.09 * b, 1 + 0.06 * b, -0.4, 0);    // правое лёгкое растёт наружу и вверх от корня
-    squeeze(cardOf(hL), 1 + 0.09 * b, 1 + 0.06 * b, 0.4, 0);
-    squeeze(cardOf(hT), 1, 1 + 0.015 * b, 0, 0);                  // трахея чуть вытягивается
+    if (o.hs.length < 5) return;
+    const [hA, hR, hL, hM, hD] = o.hs, open = Math.min(1, Math.max(0, hD.p ?? 1)), b = breathAt(t) * open, v = (breathAt(t + 0.05) - breathAt(t - 0.05)) / 0.1 * open;
+    squeeze(cardOf(hR), 1 + 0.06 * b, 1 + 0.05 * b, -1.6, 18);   // лёгкие растут вбок и вниз, за опускающейся диафрагмой
+    squeeze(cardOf(hL), 1 + 0.06 * b, 1 + 0.05 * b, 1.6, 18);
+    squeeze(cardOf(hA), 1, 1 + 0.012 * b, 0, 0);
+    squeeze(cardOf(hM), 1 + 0.035 * b, 1 + 0.035 * b, 0, 14);    // альвеолы надуваются
+    squeeze(cardOf(hD), 1, 1 - 0.3 * b, 0, 0);                    // диафрагма на вдохе уплощается и опускается
     const sp = v * 0.32;
-    runAir(cardOf(hT), 0, open, sp, LIVE.dt); runAir(cardOf(hR), 1, open, sp * 0.8, LIVE.dt); runAir(cardOf(hL), 2, open, sp * 0.8, LIVE.dt);
+    runAir(cardOf(hA), 0, open, sp, LIVE.dt); runAir(cardOf(hR), 1, open, sp * 0.8, LIVE.dt); runAir(cardOf(hL), 2, open, sp * 0.8, LIVE.dt); runAir(cardOf(hM), 3, open, sp * 0.6, LIVE.dt);
   },
   heart(o, t) {
     if (o.hs.length < 4) return;

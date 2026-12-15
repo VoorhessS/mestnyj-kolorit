@@ -117,31 +117,74 @@ function heart() {
 }
 
 // ---------- лёгкие ----------
-function lungPiece(s) {
-  const big = s < 0;
-  return piece((g, ink) => {
-    const w = big ? 7.2 : 6.6, h = big ? 17.6 : 16.8;   // доли крупные: рядом с трахеей лёгкие казались маленькими
-    const outline = [[s * 0.4, 0], [s * w * 1.05, 0], ...Array.from({ length: 30 }, (_, i) => { const t = i / 29; return [s * (w * 1.05 - w * 0.75 * t * t), 0.6 + t * (h - 1.2)]; }),
-      [s * 1.6, h], [s * 0.6, h - 1.4], [s * 0.5, 7], ...(big ? [[s * 0.4, 3]] : [[s * 1.6, 5.2], [s * 1.4, 2.6], [s * 0.6, 1.4]])];
-    g.fillStyle = ink(C.lung); fillPoly(g, outline);
-    g.fillStyle = ink(C.lungL); ell(g, s * (w * 0.62), h * 0.58, w * 0.3, h * 0.26, s * -0.15);
-    g.fillStyle = ink(C.lungD); fillPoly(g, tubePoly(quad([s * 0.9, h * 0.72], [s * w * 0.55, h * 0.5], [s * w * 1.0, h * 0.18]), 0.34, 0.24));
-    if (big) fillPoly(g, tubePoly(quad([s * 1.2, h * 0.46], [s * w * 0.6, h * 0.44], [s * w * 1.0, h * 0.42]), 0.28, 0.2));
-    g.fillStyle = ink(C.cream);
-    tube(g, [[s * 0.4, h * 0.6], [s * 1.6, h * 0.55], [s * 2.4, h * 0.52]], 0.7, 0.5);
-    for (const [ax, ay, bx, by] of [[2.4, 0.52, 3.3, 0.74], [2.4, 0.52, 3.6, 0.36], [1.6, 0.55, 2.0, 0.24], [3.3, 0.74, 3.0, 0.88], [3.3, 0.74, 3.9, 0.66], [3.6, 0.36, 3.2, 0.18], [3.6, 0.36, 4.0, 0.3], [2.0, 0.24, 2.6, 0.12]])
-      tube(g, [[s * ax * (w / 4.6), h * ay], [s * bx * (w / 4.6), h * by]], 0.36, 0.24);
-  }, 17, 18.6, big ? 'lungR' : 'lungL', (P) => { P.marks('scallop', { color: P2.shade(C.lung, 0.35), alpha: 0.35, size: 0.05 }); P.marks('dot', { color: P2.shade(C.lungD, -0.2), alpha: 0.25, size: 0.04, density: 0.6 }); });
+// подробные лёгкие: A трахея с гортанью и главными бронхами → B правое (3 доли) → C левое (2 доли, вырезка под сердце) → M лупа с альвеолами → D диафрагма
+// ветви бронхов (общие с pc-world.js: по ним бегут стрелки воздуха) — точки от корня лёгкого к доле
+export const LUNG_BR = {
+  R: [[[-1.6, 9.6], [-3.4, 12.6], [-4.8, 15.6]], [[-3.4, 12.6], [-6.6, 13.4]], [[-1.6, 9.6], [-3.0, 8.4], [-4.6, 6.4]], [[-1.6, 9.6], [-3.8, 7.6], [-6.4, 4.0]], [[-3.8, 7.6], [-7.8, 7.2]]],
+  L: [[[1.8, 9.8], [3.4, 12.8], [4.6, 15.6]], [[3.4, 12.8], [6.6, 13.0]], [[1.8, 9.8], [3.6, 8.8], [5.8, 6.6]], [[1.8, 9.8], [4.6, 7.4], [6.8, 3.8]], [[4.6, 7.4], [8.0, 7.4]]],
+};
+function twig(g, x, y, a, len, w, d) {
+  const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len; fillPoly(g, tubePoly([[x, y], [x2, y2]], w, w * 0.7));
+  if (d > 0) { twig(g, x2, y2, a + 0.55, len * 0.66, w * 0.72, d - 1); twig(g, x2, y2, a - 0.5, len * 0.62, w * 0.72, d - 1); }
+}
+function bronchTree(g, ink, br) {
+  g.fillStyle = ink('#6f86c9', 'print'); for (const P of br) fillPoly(g, tubePoly(P.map(([x, y]) => [x + 0.32, y - 0.2]), 0.22, 0.14));   // артерии (кровь к альвеолам)
+  g.fillStyle = ink('#d0606a', 'print'); for (const P of br) fillPoly(g, tubePoly(P.map(([x, y]) => [x - 0.3, y + 0.22]), 0.2, 0.12));   // вены (кровь с кислородом)
+  g.fillStyle = ink(C.cream, 'print');
+  br.forEach((P, i) => { fillPoly(g, tubePoly(P, i % 2 ? 0.42 : 0.62, 0.36)); const [x1, y1] = P[P.length - 2], [x2, y2] = P[P.length - 1]; twig(g, x2, y2, Math.atan2(y2 - y1, x2 - x1), 1.5, 0.3, 2); });
 }
 function lungs() {
-  const tr = piece((g, ink) => {
-    g.fillStyle = ink(C.cart); tube(g, [[0, 18.6], [0, 12.4]], 2.0, 2.2);
-    tube(g, quad([0, 12.8], [-2.4, 11.4], [-4.8, 8.4]), 1.6, 1.2); tube(g, quad([0, 12.8], [2.4, 11.6], [4.4, 8.8]), 1.5, 1.1);
-    stalk(g, ink, P2.shade(C.cart, -0.12), 1.8, 12.4);
-    g.fillStyle = ink('#c9d0c8', 'print'); for (let y = 13.2; y < 18.4; y += 0.85) g.fillRect(-1.05, y, 2.1, 0.28);
-    tag(g, ink, 0, 19.4, T('воздух', 'air'), '#3a5f8a');
-  }, 11, 20.5, 'trachea');
-  return { layers: [L(tr, 0, -2), L(lungPiece(-1), -3.0, 0, 0.1), L(lungPiece(1), 3.0, 0, -0.1)], h: 19 };
+  const A = piece((g, ink) => {
+    g.fillStyle = ink(C.cart); tube(g, [[0, 11.0], [0, 21.4]], 2.2, 2.3);
+    tube(g, quad([0, 11.8], [-1.8, 10.6], [-4.2, 9.2]), 1.7, 1.3); tube(g, quad([0, 11.8], [2.2, 11.0], [4.4, 9.6]), 1.6, 1.2);
+    g.fillStyle = ink('#cfd6cc'); fillPoly(g, [[-1.9, 21.0], [1.9, 21.0], [2.0, 22.8], [0.6, 23.4], [0, 22.8], [-0.6, 23.4], [-2.0, 22.8]]);   // гортань (кадык)
+    g.fillStyle = ink(P2.shade(C.cart, -0.14), 'print'); for (let y = 11.8; y < 20.8; y += 0.8) fillPoly(g, tubePoly(quad([-1.05, y], [0, y - 0.25], [1.05, y], 8), 0.26));   // хрящевые кольца
+    for (const [x, y] of [[-1.4, 11.0], [-2.4, 10.4], [-3.3, 9.8], [1.4, 11.3], [2.5, 10.7], [3.5, 10.1]]) g.fillRect(x - 0.12, y - 0.55, 0.24, 1.1);
+    g.fillStyle = ink(P2.shade(C.cart, 0.12), 'print'); g.fillRect(-0.75, 12, 0.3, 8.6);
+    tag(g, ink, 0, 24.2, T('воздух', 'air'), '#3a5f8a');
+    stalk(g, ink, '#8a6a4a', 0.9, 11.2);
+  }, 12, 25.4, 'lungsA');
+  const Rout = [...bez([-1.4, 15], [-1.6, 18.6], [-5.8, 19.0], [-7.4, 14.2]), ...bez([-7.4, 14.2], [-9.4, 9], [-9.8, 4], [-8.6, 1.6]),
+    ...bez([-8.6, 1.6], [-6.4, 3.0], [-3.6, 3.4], [-1.6, 2.6]), ...bez([-1.6, 2.6], [-1.2, 6], [-1.8, 10], [-1.4, 15])];
+  const B = piece((g, ink) => {
+    g.fillStyle = ink(C.lung); fillPoly(g, Rout);
+    g.fillStyle = ink(C.lungD); fillPoly(g, tubePoly(bez([-1.7, 3.2], [-1.3, 6.4], [-1.9, 10.2], [-1.6, 14.6], 20), 0.9, 0.5));   // тень у корня
+    g.fillStyle = ink(P2.shade(C.lungD, -0.15), 'print');
+    fillPoly(g, tubePoly(bez([-1.5, 10.2], [-4, 10.7], [-6.6, 10.5], [-9.0, 9.4], 20), 0.28, 0.2));    // горизонтальная щель: верхняя | средняя доля
+    fillPoly(g, tubePoly(bez([-9.0, 9.4], [-7.0, 6.6], [-5.0, 4.2], [-3.0, 3.0], 20), 0.28, 0.2));     // косая щель: средняя | нижняя
+    g.fillStyle = ink(C.lungD); g.fillRect(-1.8, 0, 1.4, 3.0);   // ножка-перемычка у основания
+    bronchTree(g, ink, LUNG_BR.R);
+  }, 21, 19.6, 'lungR', (P) => { P.marks('scallop', { color: P2.shade(C.lung, 0.35), alpha: 0.35, size: 0.05 }); P.marks('dot', { color: P2.shade(C.lungD, -0.2), alpha: 0.25, size: 0.04, density: 0.6 }); });
+  const Lout = [...bez([1.4, 15], [1.6, 18.4], [5.6, 18.8], [7.0, 14.2]), ...bez([7.0, 14.2], [9.0, 9], [9.4, 4], [8.4, 1.4]),
+    ...bez([8.4, 1.4], [6.6, 2.4], [4.6, 2.6], [3.4, 2.0]), ...bez([3.4, 2.0], [4.8, 4.4], [4.6, 7.4], [2.2, 8.4]), ...bez([2.2, 8.4], [1.4, 10], [1.6, 12.6], [1.4, 15])];
+  const Cc = piece((g, ink) => {
+    g.fillStyle = ink(C.lung); fillPoly(g, Lout);
+    g.fillStyle = ink(C.lungD); fillPoly(g, tubePoly(bez([2.4, 8.4], [1.4, 10.2], [1.8, 12.6], [1.6, 14.6], 20), 0.8, 0.5)); fillPoly(g, tubePoly(bez([3.6, 2.4], [4.6, 4.4], [4.4, 7.0], [2.6, 8.1], 20), 0.7, 0.5));
+    g.fillStyle = ink(P2.shade(C.lungD, -0.15), 'print'); fillPoly(g, tubePoly(bez([8.9, 10.6], [7.2, 7.6], [5.6, 4.4], [4.2, 2.4], 20), 0.28, 0.2));   // косая щель: верхняя | нижняя
+    g.fillStyle = ink(C.lungD); g.fillRect(6.0, 0, 1.4, 2.6);
+    bronchTree(g, ink, LUNG_BR.L);
+  }, 20, 19.4, 'lungL', (P) => { P.marks('scallop', { color: P2.shade(C.lung, 0.35), alpha: 0.35, size: 0.05 }); P.marks('dot', { color: P2.shade(C.lungD, -0.2), alpha: 0.25, size: 0.04, density: 0.6 }); });
+  const M = piece((g, ink) => {
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#fde8e4'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink(C.cream, 'print'); fillPoly(g, tubePoly(bez([-3.6, 10.4], [-2.4, 11.6], [-1.4, 12.4], [-0.6, 13.0], 12), 0.9, 0.6));   // веточка бронха
+    const al = [[-0.4, 13.6, 1.0], [0.9, 14.6, 1.0], [-0.6, 15.3, 0.95], [1.6, 13.1, 0.9], [0.4, 16.4, 0.85], [-1.8, 14.4, 0.85], [2.2, 15.4, 0.8], [1.0, 12.0, 0.8], [-1.6, 16.4, 0.75], [2.6, 14.0, 0.7]];
+    g.fillStyle = ink('#f2a0a0', 'print'); for (const [x, y, r] of al) circ(g, x, y, r);
+    g.fillStyle = ink('#f8c8c4', 'print'); for (const [x, y, r] of al) circ(g, x - r * 0.3, y + r * 0.3, r * 0.45);
+    g.fillStyle = ink('#c8404c', 'print'); for (const [x, y, r] of al.slice(0, 6)) fillPoly(g, tubePoly(arcPts(x, y, r * 1.02, 0.4, 2.2, 8), 0.12));
+    g.fillStyle = ink('#5a72c0', 'print'); for (const [x, y, r] of al.slice(3)) fillPoly(g, tubePoly(arcPts(x, y, r * 1.02, 3.6, 5.2, 8), 0.12));
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));   // оправа лупы
+    tag(g, ink, 0, 8.6, T('альвеолы', 'alveoli'), '#b8202e');
+  }, 10, 18.8, 'alveoli');
+  const dome = [...bez([10.6, 1.2], [7.6, 4.4], [3.2, 3.8], [0, 2.6]), ...bez([0, 2.6], [-3.4, 4.2], [-7.8, 4.8], [-10.6, 1.2])];
+  const D = piece((g, ink) => {
+    g.fillStyle = ink('#c9625e'); fillPoly(g, [[-10.6, 0], [10.6, 0], ...dome]);
+    g.fillStyle = ink('#e8d8c8'); fillPoly(g, [...bez([-3.2, 3.2], [-1.6, 3.0], [1.6, 2.8], [3.0, 3.0], 12), [2.2, 1.6], [-2.4, 1.6]]);   // сухожильный центр
+    g.fillStyle = ink(P2.shade('#c9625e', -0.18), 'print'); for (let i = -9; i <= 9; i += 1.5) if (Math.abs(i) > 2.6) fillPoly(g, tubePoly([[i * 0.9, 0.2], [i, 2.4 + Math.cos(i / 4) * 1.0]], 0.16));
+    tag(g, ink, 6.6, 1.0, T('диафрагма', 'diaphragm'), '#8a2a2a');
+  }, 22, 5.2, 'diaphragm');
+  return { layers: [L(A, 0, -2.6), L(B, 0, -1.6), L(Cc, 0, -1.6), L(M, 12.6, -0.8), L(D, 0, 0)], h: 25 };
 }
 
 // ---------- мозг ----------
@@ -169,17 +212,19 @@ function stomach() {
   const eso = piece((g, ink) => {
     g.fillStyle = ink(C.stomD); tube(g, [[-1.6, 15.5], [-1.5, 11], [-1.2, 8.5]], 1.5, 1.7);
     stalk(g, ink, C.stomD, 1.6, 9, -1.2);
-  }, 6, 16.5, 'esophagus');
+    tag(g, ink, -1.6, 15.3, T('еда', 'food'), '#8a4a1c');
+  }, 7, 16.5, 'esophagus');
   const body = quad([-1.4, 10.6], [-6.2, 3.2], [1.2, 2.2], 26).concat(quad([1.2, 2.2], [4.6, 2.2], [4.6, 5.0], 10).slice(1));
   const front = piece((g, ink) => {
     stalk(g, ink, C.stomD, 2.4, 3, 0.6);
-    g.fillStyle = ink(C.stom); fillPoly(g, tubePoly(body, 2.6, 2.0));
+    g.fillStyle = ink(C.stom); fillPoly(g, tubePoly(body, 2.6, 2.0)); ell(g, 0.2, 5.8, 2.8, 2.8, 0);   // середина без «дыры»
     g.fillStyle = ink(C.stom); ell(g, -2.6, 6.4, 3.0, 3.6, 0.5); ell(g, -0.4, 9.0, 1.9, 2.0, 0);        // большая кривизна
     g.fillStyle = ink(C.stomD); tube(g, [[4.4, 4.6], [5.0, 6.8], [4.4, 8.4]], 1.2, 1.0);             // двенадцатиперстная
     g.fillStyle = ink(C.stomL); fillPoly(g, tubePoly(quad([-3.6, 9.0], [-4.6, 5.6], [-2.6, 3.6], 14), 0.35, 0.9));
     g.fillStyle = ink(P2.shade(C.stomD, -0.05), 'print');                                            // складки внутри
     for (let i = 0; i < 5; i++) fillPoly(g, tubePoly(quad([-3.4 + i * 0.4, 8.0 - i * 0.9], [-1.0 + i * 0.6, 6.6 - i * 0.6], [1.4 + i * 0.5, 5.2 - i * 0.55], 10), 0.18, 0.14));
-  }, 13, 13, 'stomach', (P) => P.marks('wave', { color: P2.shade(C.stomD, -0.2), alpha: 0.22, size: 0.05, angle: 0.7 }));
+    tag(g, ink, 4.2, 9.5, T('в кишку', 'to gut'), '#8a4a1c');
+  }, 16, 13, 'stomach', (P) => P.marks('wave', { color: P2.shade(C.stomD, -0.2), alpha: 0.22, size: 0.05, angle: 0.7 }));
   return { layers: [L(eso, 0, -1.2), L(front, 0, 0)], h: 15.5 };
 }
 
