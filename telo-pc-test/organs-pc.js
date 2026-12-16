@@ -674,24 +674,85 @@ function liver() {
 }
 
 // ---------- почки ----------
-function kidneys() {
-  const bean = (g, ink, s) => {
-    const cx = s * 3.6, cy = 9.2;
-    g.fillStyle = ink(C.kid); fillPoly(g, [...bez([cx + s * 0.6, cy + 3.6], [cx - s * 3.2, cy + 4.2], [cx - s * 3.2, cy - 4.2], [cx + s * 0.6, cy - 3.6]), ...bez([cx + s * 0.6, cy - 3.6], [cx + s * 2.4, cy - 3.0], [cx + s * 0.6, cy - 0.8], [cx + s * 1.0, cy]), ...bez([cx + s * 1.0, cy], [cx + s * 0.6, cy + 0.8], [cx + s * 2.4, cy + 3.0], [cx + s * 0.6, cy + 3.6])]);
-    g.fillStyle = ink(C.kidL); ell(g, cx - s * 1.2, cy + 1.0, 1.0, 2.0, s * 0.2);
-    g.fillStyle = ink(C.uri); fillPoly(g, blob(cx + s * 0.4, cy, 0.9, 1.2, 0.1, 3));
+// подробные: A позвоночник, аорта и полая вена позади → B почки в разрезе (пирамидки, лоханка), мочеточники и пузырь → M лупа с нефроном-фильтром
+// пути общие с pc-world.js: кровь приходит по артерии и уходит по вене, моча стекает по мочеточникам, в лупе кровь фильтруется
+export const KID = (() => {
+  const beanAt = (s, a) => { const [cx, cy] = s < 0 ? [-5.2, 9.8] : [5.2, 10.6], hA = s < 0 ? 0 : Math.PI;
+    let d = Math.abs(((a - hA) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI); const k = 1 - 0.3 * Math.exp(-((d / 0.55) ** 2));
+    return [cx + Math.cos(a) * 2.3 * k, cy + Math.sin(a) * 3.6 * k]; };
+  const bean = (s) => Array.from({ length: 72 }, (_, i) => beanAt(s, i / 72 * Math.PI * 2));
+  const ctr = (s) => (s < 0 ? [-5.2, 9.8] : [5.2, 10.6]);
+  const hilum = (s) => { const [cx, cy] = ctr(s); return [cx - s * 1.55, cy - 0.4]; };
+  return {
+    bean, ctr, hilum,
+    aorta: [[1.5, 17.4], [1.5, 1.0]], ivc: [[-1.6, 1.0], [-1.6, 17.4]],
+    rart: [[[1.5, 10.9], [-3.6, 9.9]], [[1.5, 10.9], [3.7, 10.7]]],        // почечные артерии: кровь — в почки
+    rvein: [[[-3.6, 9.0], [-1.6, 9.4]], [[3.7, 9.9], [-1.6, 9.6]]],         // почечные вены: чистая кровь — обратно
+    ureter: [-1, 1].map((s) => { const [hx, hy] = hilum(s); return quad([hx, hy - 0.4], [s * 3.2, 4.6], [s * 1.0, 2.8], 14); }),
+    blad: [0, 2.3],
+    pyr: (s) => { const [cx, cy] = ctr(s), hA = s < 0 ? 0 : Math.PI; return [-1.7, -1.05, -0.36, 0.36, 1.05, 1.7].map((j) => hA + Math.PI + j).map((a) => ({
+      base: [[cx + Math.cos(a - 0.24) * 2.3 * 0.8, cy + Math.sin(a - 0.24) * 3.6 * 0.8], [cx + Math.cos(a + 0.24) * 2.3 * 0.8, cy + Math.sin(a + 0.24) * 3.6 * 0.8]],
+      tip: [cx + Math.cos(a) * 2.3 * 0.38, cy + Math.sin(a) * 3.6 * 0.38] })); },
+    // лупа: клубочек в капсуле, каналец с петлёй, собирательная трубка
+    glom: [-1.8, 15.8], aff: [[-4.0, 16.7], [-2.6, 16.1]], eff: quad([-2.5, 15.2], [-3.0, 12.4], [-1.0, 10.9], 14),
+    tub: [...bez([-0.7, 15.0], [0.6, 16.8], [1.7, 15.2], [0.8, 14.4], 10), ...bez([0.8, 14.4], [0.2, 13.8], [0.6, 12.8], [0.6, 12.0], 8).slice(1),
+      ...bez([0.6, 12.0], [0.6, 10.6], [1.8, 10.6], [1.8, 12.0], 10).slice(1), ...bez([1.8, 12.0], [1.8, 13.4], [2.2, 14.0], [2.9, 14.2], 8).slice(1)],
+    cduct: [[2.9, 16.8], [2.9, 11.2]],
+    back: [[[0.6, 12.9], [-1.6, 12.0]], [[0.6, 12.2], [-1.1, 11.2]]],     // вода и нужное — обратно в кровь
   };
-  const back = piece((g, ink) => {
-    g.fillStyle = ink(C.art); tube(g, [[-0.8, 0.4], [-0.8, 15]], 1.1); g.fillStyle = ink(C.vein); tube(g, [[0.9, 0.4], [0.9, 15]], 1.2);
-    g.fillStyle = ink(C.art); tube(g, [[-0.8, 9.6], [-3.2, 9.4]], 0.6); g.fillStyle = ink(C.vein); tube(g, [[0.9, 9.0], [3.2, 9.0]], 0.6);
-  }, 9, 16, 'aorta');
-  const front = piece((g, ink) => {
-    for (const s of [-1, 1]) { g.fillStyle = ink(C.uri); tube(g, quad([s * 4.0, 9.0], [s * 2.6, 5.0], [s * 1.0, 3.0], 10), 0.4, 0.35); }   // мочеточники
-    stalk(g, ink, C.uri, 1.4, 2);
-    g.fillStyle = ink(C.uri); fillPoly(g, blob(0, 2.4, 1.8, 1.4, 0.05, 3));                                   // мочевой пузырь
-    bean(g, ink, -1); bean(g, ink, 1);
-  }, 13, 14.2, 'kidneys', (P) => P.marks('dab', { color: P2.shade(C.kid, -0.3), alpha: 0.16, size: 0.05 }));
-  return { layers: [L(back, 0, -1.0), L(front, 0, 0)], h: 15 };
+})();
+function kidneys() {
+  const V = KID, URI = C.uri, BONE = C.bone, ADR = '#f2c94c';
+  const A = piece((g, ink) => {                                                                                  // позвоночник и крупные сосуды
+    stalk(g, ink, C.boneD, 1.6, 1.2, 0);
+    const col = Array.from({ length: 171 }, (_, i) => { const y = 0.8 + i * 0.1; return [1.0 + 0.22 * Math.cos(Math.PI * 2 * (y - 1.5) / 1.45), y]; });   // позвонки: один кусок с перехватами
+    g.fillStyle = ink(BONE); fillPoly(g, [...col, ...col.slice().reverse().map(([x, y]) => [-x, y])]);
+    g.fillStyle = ink(C.boneD, 'print'); for (let y = 0.9; y < 17.4; y += 1.45) fillPoly(g, tubePoly([[-1.1, y + 1.28], [1.1, y + 1.28]], 0.14));
+    g.fillStyle = ink(C.veinD); for (const P of V.rvein) tube(g, P, 0.85, 0.85);
+    g.fillStyle = ink(C.vein); tube(g, V.ivc, 1.5, 1.5);
+    g.fillStyle = ink(C.veinL, 'print'); fillPoly(g, tubePoly(V.ivc.map(([x, y]) => [x - 0.32, y]), 0.28));
+    g.fillStyle = ink(C.artD); for (const P of V.rart) tube(g, P, 0.75, 0.7);
+    g.fillStyle = ink(C.art); tube(g, V.aorta, 1.35, 1.35);
+    g.fillStyle = ink(C.heartHi, 'print'); fillPoly(g, tubePoly(V.aorta.map(([x, y]) => [x - 0.28, y]), 0.24));
+  }, 9.2, 18.6, 'kidA');
+  const B = piece((g, ink) => {
+    stalk(g, ink, P2.shade(URI, -0.2), 1.2, 1.6, 0);
+    g.fillStyle = ink(P2.shade(URI, -0.12)); for (const P of V.ureter) tube(g, P, 0.62, 0.5);                    // мочеточники
+    g.fillStyle = ink('#f2b3a3'); fillPoly(g, blob(V.blad[0], V.blad[1], 1.8, 1.35, 0.05, 3));                   // пузырь (его страница — следующая)
+    g.fillStyle = ink(P2.shade(URI, 0.1), 'print'); ell(g, V.blad[0], V.blad[1] - 0.2, 1.1, 0.7);
+    for (const s of [-1, 1]) {
+      const [cx, cy] = V.ctr(s), [hx, hy] = V.hilum(s);
+      g.fillStyle = ink(ADR); fillPoly(g, [...quad([cx - 1.6, cy + 3.0], [cx - s * 0.6, cy + 5.4], [cx + 1.6, cy + 3.1], 10), [cx, cy + 3.2]]);   // надпочечник — шапочка
+      g.fillStyle = ink(C.kid); fillPoly(g, V.bean(s));
+      g.fillStyle = ink(C.kidL, 'print'); fillPoly(g, V.bean(s).map(([x, y]) => [cx + (x - cx) * 0.86, cy + (y - cy) * 0.88]));   // кора
+      g.fillStyle = ink(C.kid, 'print'); fillPoly(g, V.bean(s).map(([x, y]) => [cx + (x - cx) * 0.66, cy + (y - cy) * 0.7]));
+      for (const p of V.pyr(s)) { g.fillStyle = ink(C.kidD, 'print'); fillPoly(g, [...p.base, p.tip]);          // пирамидки: здесь собирается моча
+        g.fillStyle = ink(P2.shade(C.kidD, -0.15), 'print'); for (let k = 1; k < 4; k++) fillPoly(g, tubePoly([[p.base[0][0] + (p.base[1][0] - p.base[0][0]) * k / 4, p.base[0][1] + (p.base[1][1] - p.base[0][1]) * k / 4], p.tip], 0.06)); }
+      const pc = [cx - s * 0.75, cy - 0.2];
+      g.fillStyle = ink(URI, 'print'); for (const p of V.pyr(s)) fillPoly(g, tubePoly([pc, p.tip], 0.42, 0.3));     // чашечки и лоханка
+      fillPoly(g, blob(pc[0], pc[1], 0.9, 1.3, 0.06, 3)); fillPoly(g, tubePoly([pc, [hx, hy - 0.3]], 0.9, 0.6));
+      g.fillStyle = ink(P2.shade(C.kid, -0.3), 'print'); fillPoly(g, tubePoly([...V.bean(s), V.bean(s)[0]].slice(0, 73), 0.12));
+    }
+    tag(g, ink, 0, 4.3, T('моча', 'urine'), '#8a3a2c');   // табличка держится за пузырь
+  }, 15.8, 15.2, 'kidB', (P) => P.marks('dab', { color: P2.shade(C.kid, -0.3), alpha: 0.14, size: 0.05 }));
+  const M = piece((g, ink) => {
+    const [gx, gy] = V.glom;
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#fbeee2'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#f3c9b8', 'print'); fillPoly(g, tubePoly(V.cduct, 0.9));                                     // собирательная трубка
+    g.fillStyle = ink(URI, 'print'); fillPoly(g, tubePoly(V.cduct, 0.5));
+    g.fillStyle = ink('#e9b9a6', 'print'); fillPoly(g, tubePoly(V.tub, 0.78));                                       // каналец
+    g.fillStyle = ink('#fbe7b0', 'print'); fillPoly(g, tubePoly(V.tub, 0.42));
+    g.fillStyle = ink(C.artD, 'print'); fillPoly(g, tubePoly(V.aff, 0.5)); fillPoly(g, tubePoly(V.eff, 0.4, 0.34));
+    g.fillStyle = ink('#e36a6a', 'print'); fillPoly(g, tubePoly(V.aff, 0.3)); fillPoly(g, tubePoly(V.eff, 0.22, 0.18));
+    g.fillStyle = ink('#e9b9a6', 'print'); circ(g, gx, gy, 1.35);                                                    // капсула
+    g.fillStyle = ink('#fbe7b0', 'print'); circ(g, gx, gy, 1.1);
+    g.fillStyle = ink(C.art, 'print'); for (let k = 0; k < 7; k++) { const a = k * 0.9; fillPoly(g, tubePoly(arcPts(gx + Math.cos(a) * 0.4, gy + Math.sin(a) * 0.4, 0.42, a, a + 4.2, 10), 0.18)); }   // клубочек
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('фильтр', 'filter'), '#8a3a2c');
+  }, 10, 18.8, 'kidM');
+  return { layers: [L(A, 0, -1.4), L(B, 0, 0), L(M, 13.0, -0.4)], h: 18 };
 }
 
 // ---------- суставы: колено ----------

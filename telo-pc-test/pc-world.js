@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC } from './organs-pc.js?v=2.43.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID } from './organs-pc.js?v=2.44.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -661,6 +661,23 @@ const PANCFLOW = [
   { layer: 3, at: (u) => polyAt(PANC.cap.slice(10), u), col: GOLD, n: 3, r: 0.3, steady: 1, dot: 1, ph: 0.2 },
   { layer: 3, at: (u) => polyAt(PANC.mduct, u), col: JUICE, n: 2, r: 0.28, steady: 1 },
 ];
+// почки (координаты KID в organs-pc.js): 0 — аорта, полая вена и почечные сосуды, 1 — почки и мочеточники, 2 — лупа с нефроном
+const URIC = '#ffe38a';
+const KIDFLOW = [
+  { layer: 0, at: (u) => lineAt(KID.aorta, u), col: PINK, n: 4, r: 0.7, steady: 1 },
+  { layer: 0, at: (u) => lineAt(KID.ivc, u), col: BLUE, n: 4, r: 0.75, steady: 1, ph: 0.3 },
+  ...KID.rart.map((P, i) => ({ layer: 0, at: (u) => lineAt(P, u), col: PINK, n: 1, r: 0.45, steady: 1, ph: i * 0.5 })),     // грязная кровь — в почку
+  ...KID.rvein.map((P, i) => ({ layer: 0, at: (u) => lineAt(P, u), col: BLUE, n: 1, r: 0.45, steady: 1, ph: 0.25 + i * 0.5 })),   // чистая — обратно
+  ...KID.ureter.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u), col: URIC, n: 2, r: 0.45, ph: i * 0.5 })),               // моча — в пузырь, толчками
+  ...[-1, 1].flatMap((s) => { const [cx, cy] = KID.ctr(s), pc = [cx - s * 0.75, cy - 0.2]; return KID.pyr(s).map((p, i) => ({ layer: 1, at: (u) => lineAt([p.tip, pc], u), col: URIC, n: 1, r: 0.26, steady: 1, dot: 1, ph: i * 0.19 })); }),
+  { layer: 2, at: (u) => lineAt(KID.aff, u), col: PINK, n: 1, r: 0.36, steady: 1 },
+  { layer: 2, at: (u) => { const a = -Math.PI * 2 * u; return [KID.glom[0] + Math.cos(a) * 0.55, KID.glom[1] + Math.sin(a) * 0.55]; }, col: '#ff8a80', n: 3, r: 0.24, loop: true, steady: 1, dot: 1 },
+  { layer: 2, at: (u) => polyAt(KID.eff, u), col: PINK, n: 2, r: 0.3, steady: 1, ph: 0.3 },
+  { layer: 2, at: (u) => polyAt(KID.tub, u), col: URIC, n: 5, r: 0.3, steady: 1 },                                          // отфильтрованное — по канальцу
+  ...KID.back.map((P, i) => ({ layer: 2, at: (u) => lineAt(P, u), col: JUICE, n: 1, r: 0.24, steady: 1, dot: 1, ph: i * 0.5 })),   // вода — обратно в кровь
+  { layer: 2, at: (u) => lineAt(KID.cduct, u), col: URIC, n: 2, r: 0.34, steady: 1 },
+];
+const URET = 2.6;   // мочеточник проталкивает мочу волной
 const FEED = 3.0;   // сок выходит порциями, когда идёт еда
 const GALL = 3.2;   // желчный пузырь сжимается и выпускает желчь
 const WAVE = 1.8;   // волна сокращения кишки
@@ -710,6 +727,13 @@ const LIVE = {
     squeeze(cardOf(hG), 1 + 0.008 * w, 1 - 0.006 * w, -4.0, 8.0);
     runAir(cardOf(hA), 0, open, 0.12 * open, LIVE.dt, PANCFLOW); runAir(cardOf(hB), 1, open, (0.08 + 0.25 * j) * open, LIVE.dt, PANCFLOW);
     runAir(cardOf(hG), 2, open, (0.05 + 0.35 * j) * open, LIVE.dt, PANCFLOW); runAir(cardOf(hM), 3, open, 0.18 * open, LIVE.dt, PANCFLOW);
+  },
+  kidneys(o, t) {
+    if (o.hs.length < 3) return;
+    const [hA, hB, hM] = o.hs, open = Math.min(1, Math.max(0, hM.p ?? 1)), q = pulse((t % URET) / URET, 0.4, 0.15) * open, b = beatAt(t) * open;
+    squeeze(cardOf(hB), 1 + 0.006 * b, 1 + 0.006 * b, 0, 10.2);   // почки чуть вздрагивают с каждым ударом сердца
+    runAir(cardOf(hA), 0, open, 0.18 * open, LIVE.dt, KIDFLOW); runAir(cardOf(hB), 1, open, (0.03 + 0.4 * q) * open, LIVE.dt, KIDFLOW);
+    runAir(cardOf(hM), 2, open, 0.16 * open, LIVE.dt, KIDFLOW);
   },
   gut(o, t) {
     if (o.hs.length < 3) return;
