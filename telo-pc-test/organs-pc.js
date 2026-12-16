@@ -58,7 +58,7 @@ function heartPathPts() {
     ...bez([-0.4, 10.9], [1.0, 12.6], [5.0, 12.4], [5.6, 9.2]), ...bez([5.6, 9.2], [6.2, 5.6], [4.0, 2.2], [1.6, 0.5])];
 }
 // бумажный флажок с подписью (печать поверх выреза); y вверх, поэтому текст переворачиваем
-const T = (ru, en) => (globalThis.ln ? globalThis.ln(ru, en) : ru);
+const T = (ru, en) => (typeof ln === 'function' ? ln(ru, en) : ru);   // ln — const из index.html: в globalThis её нет
 function tag(g, ink, x, y, txt, col) {
   // базовая линия обычная: Safari иначе считает 'middle' при scale(1,-1), и верх букв уходил за край таблички
   const fs = 1.15, w = txt.length * fs * 0.6 + 1.2, h = 1.95;
@@ -188,23 +188,100 @@ function lungs() {
 }
 
 // ---------- мозг ----------
+// подробный мозг сбоку (лоб слева): A мозжечок, ствол, глаз со зрительным нервом → B большой мозг из 4 долей со значками → M лупа с нейронами
+// доли и пути сигналов общие с pc-world.js: доли по очереди светятся, по путям бегут сигналы
+export const BRAIN = (() => {
+  const S = [bez([-9.4, 11.5], [-9.4, 15.6], [-4.6, 18.2], [0, 18.0]), bez([0, 18.0], [4.6, 17.8], [9.0, 15.6], [9.6, 11.2]), bez([9.6, 11.2], [9.9, 8.8], [8.6, 7.4], [7.0, 7.2]),
+    bez([7.0, 7.2], [5.0, 7.0], [3.4, 6.6], [1.6, 5.8]), bez([1.6, 5.8], [-0.6, 4.8], [-3.8, 5.0], [-5.2, 6.4]), bez([-5.2, 6.4], [-6.6, 6.6], [-7.0, 8.0], [-6.2, 8.5]),
+    bez([-6.2, 8.5], [-7.4, 8.2], [-9.4, 9.0], [-9.4, 11.5])];
+  const O = S.flatMap((s, i) => (i ? s.slice(1) : s)).slice(0, -1), N = O.length;   // замкнутый контур, стыки кривых — каждые 24 точки
+  const arc = (i, j) => { const r = []; for (let k = i; ; k = (k + 1) % N) { r.push(O[k]); if (k === j) return r; } };
+  let iPo = 24; for (let k = 24; k < 48; k++) if (Math.hypot(O[k][0] - 5.6, O[k][1] - 17.0) < Math.hypot(O[iPo][0] - 5.6, O[iPo][1] - 17.0)) iPo = k;
+  const Lf = bez(O[144], [-3.6, 9.2], [-0.4, 9.8], [3.6, 11.2]), J = Lf[12];                    // боковая борозда
+  const Cs = bez(O[24], [-0.4, 15.6], [-1.8, 13.0], J);                                          // центральная борозда
+  const Po = bez(O[iPo], [6.6, 14.2], [5.6, 10.4], O[72]);                                       // граница затылочной доли
+  let m = 0; Po.forEach(([, y], k) => { if (Math.abs(y - 10.6) < Math.abs(Po[m][1] - 10.6)) m = k; });
+  const TP = quad(Lf[24], [(Lf[24][0] + Po[m][0]) / 2, (Lf[24][1] + Po[m][1]) / 2 + 0.4], Po[m], 8);
+  const rev = (a) => a.slice().reverse();
+  return {
+    out: O, Lf, Cs, Po, TP,
+    lobes: {
+      fr: [...arc(144, 24), ...Cs.slice(1), ...rev(Lf.slice(1, 12))],
+      pa: [...arc(24, iPo), ...Po.slice(1, m + 1), ...TP.slice(1), ...rev(Lf.slice(12, 24)), ...rev(Cs.slice(1, -1))],
+      oc: [...arc(iPo, 72), ...rev(Po.slice(1, -1))],
+      te: [...arc(72, 144), ...Lf.slice(1), ...rev(TP.slice(0, -1)), ...Po.slice(m + 1, -1)],
+    },
+    optic: [[-9.4, 7.0], [-4.2, 4.3], [1.4, 5.4]],
+    axon: bez([-1.0, 14.8], [0.6, 13.8], [0.8, 12.6], [2.2, 11.6], 16),
+  };
+})();
+const LOBE = { fr: '#f4a6b8', pa: '#f6c98a', oc: '#aebcf0', te: '#a9d9a4' };
+function pip(P, x, y) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+function edgeDist(P, x, y) { let d = 1e9; for (let i = 0; i < P.length; i++) { const [ax, ay] = P[i], [bx, by] = P[(i + 1) % P.length], vx = bx - ax, vy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy || 1))); d = Math.min(d, Math.hypot(x - ax - vx * t, y - ay - vy * t)); } return d; }
+// извилины: волнистые бороздки внутри доли (детерминированно), не заходят на значок
+function gyri(g, P, avoid, seed) {
+  let s = seed; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let n = 0, tries = 0; n < 14 && tries < 400; tries++) {
+    const x = -10 + rnd() * 20, y = 5 + rnd() * 13.4, a = rnd() * Math.PI, len = 2.0 + rnd() * 1.4;
+    const pts = Array.from({ length: 13 }, (_, i) => { const u = i / 12 - 0.5, w = Math.sin(u * Math.PI * 3 + seed) * 0.32; return [x + Math.cos(a) * u * len - Math.sin(a) * w, y + Math.sin(a) * u * len + Math.cos(a) * w]; });
+    if (!pts.every(([px, py]) => pip(P, px, py) && edgeDist(P, px, py) > 0.45 && Math.hypot(px - avoid[0], py - avoid[1]) > 1.9)) continue;
+    fillPoly(g, tubePoly(pts, 0.28, 0.12)); n++;
+  }
+}
+const ICON = {
+  fr(g, x, y) { circ(g, x, y + 0.3, 0.72); g.fillRect(x - 0.36, y - 0.75, 0.72, 0.55); g.fillRect(x - 0.26, y - 0.98, 0.52, 0.2);   // лампочка: думаю
+    for (const a of [0.5, 1.57, 2.64]) fillPoly(g, tubePoly([[x + Math.cos(a) * 0.95, y + 0.3 + Math.sin(a) * 0.95], [x + Math.cos(a) * 1.25, y + 0.3 + Math.sin(a) * 1.25]], 0.14)); },
+  pa(g, x, y) { ell(g, x, y - 0.35, 0.62, 0.55); for (let i = 0; i < 4; i++) tube(g, [[x - 0.45 + i * 0.3, y - 0.2], [x - 0.5 + i * 0.32, y + 0.75 - Math.abs(i - 1.5) * 0.12]], 0.22);   // ладонь: чувствую
+    tube(g, [[x + 0.45, y - 0.45], [x + 0.95, y + 0.05]], 0.24); },
+  oc(g, x, y, bg) { fillPoly(g, [...quad([x - 1.05, y], [x, y + 1.0], [x + 1.05, y], 10), ...quad([x + 1.05, y], [x, y - 1.0], [x - 1.05, y], 10)]);   // глаз: вижу
+    g.fillStyle = bg; fillPoly(g, [...quad([x - 0.8, y], [x, y + 0.72], [x + 0.8, y], 10), ...quad([x + 0.8, y], [x, y - 0.72], [x - 0.8, y], 10)]); g.fillStyle = '#4a3050'; circ(g, x, y, 0.34); },
+  te(g, x, y) { fillPoly(g, tubePoly(arcPts(x + 0.1, y + 0.2, 0.68, -0.9, 3.5, 14), 0.26)); fillPoly(g, tubePoly(arcPts(x + 0.1, y + 0.2, 0.3, 0.2, 3.3, 8), 0.2));   // ухо: слышу
+    fillPoly(g, tubePoly([[x - 0.56, y - 0.1], [x - 0.1, y - 0.95]], 0.24)); },
+};
+const ICON_AT = { fr: [-5.4, 13.2], pa: [2.8, 14.6], oc: [7.8, 11.4], te: [-1.6, 7.3] };
 function brain() {
-  const back = piece((g, ink) => {
-    g.fillStyle = ink(C.stem); tube(g, [[0.4, 0.5], [0.2, 4], [0, 7.5]], 2.4, 2.0);                   // ствол мозга
-    g.fillStyle = ink(C.brainD); ell(g, -3.4, 4.6, 3.3, 2.2, 0.15); ell(g, 3.6, 4.6, 3.3, 2.2, -0.15);   // мозжечок
-    g.fillStyle = ink(P2.shade(C.brainD, -0.15), 'print');
-    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) g.fillRect(s * 3.5 - 2.6, 3.4 + i * 0.75, 5.2, 0.16);
-  }, 14, 8.5, 'cerebellum');
-  const front = piece((g, ink) => {
-    stalk(g, ink, C.stem, 2.0, 6);
-    for (const s of [-1, 1]) { g.fillStyle = ink(C.brain); fillPoly(g, blob(s * 3.3, 10.2, 4.0, 4.4, 0.07, 9, s)); }
-    g.fillStyle = ink(C.brainL); for (const s of [-1, 1]) ell(g, s * 3.0 - 0.6, 11.6, 2.0, 2.2, -0.3);
-    g.fillStyle = ink(C.brainD);                                                                         // извилины
-    for (const s of [-1, 1]) for (const [a, b, c, d] of [[1.2, 13.2, 3.6, 12.4], [5.6, 12.6, 6.4, 10.6], [1.0, 10.4, 3.4, 9.0], [4.2, 9.8, 6.6, 8.6], [1.4, 7.6, 3.8, 6.8], [2.0, 12.0, 4.6, 10.6], [4.6, 14.0, 6.0, 12.8]])
-      fillPoly(g, tubePoly(quad([s * a, b], [s * (a + c) / 2 + s * 0.6, (b + d) / 2 + 0.7], [s * c, d], 10), 0.32, 0.26));
-    g.fillStyle = ink(P2.shade(C.brainD, -0.2)); g.fillRect(-0.18, 6.2, 0.36, 8.2);                 // щель между полушариями
-  }, 15, 15.2, 'brain', (P) => P.marks('scallop', { color: P2.shade(C.brain, 0.3), alpha: 0.3, size: 0.045 }));
-  return { layers: [L(back, 0, -1.4), L(front, 0, 0)], h: 15 };
+  const Bx = BRAIN;
+  const A = piece((g, ink) => {
+    g.fillStyle = ink(C.nerve); tube(g, quad(Bx.optic[0], Bx.optic[1], Bx.optic[2], 16), 0.8, 0.7);          // зрительный нерв: от глаза к мозгу
+    g.fillStyle = ink(C.stem); g.fillRect(1.5, 0, 2.0, 2.0); tube(g, [[2.5, 1.6], [2.4, 4.4], [2.0, 7.6]], 2.0, 2.4);   // спинной мозг и ствол
+    g.fillStyle = ink(P2.shade(C.stem, 0.1)); ell(g, 1.6, 6.6, 1.5, 1.2);                                   // мост
+    g.fillStyle = ink(P2.shade(C.stem, -0.18), 'print'); for (const x of [2.0, 2.9]) g.fillRect(x - 0.06, 0.4, 0.12, 4.6);
+    g.fillStyle = ink(C.brainD); fillPoly(g, blob(6.6, 5.3, 3.4, 2.3, 0.04, 9, 0.5));                          // мозжечок
+    g.fillStyle = ink(P2.shade(C.brainD, -0.2), 'print');
+    for (let yy = 3.5; yy < 7.4; yy += 0.5) { const w = 3.4 * Math.sqrt(Math.max(0, 1 - ((yy - 5.3) / 2.3) ** 2)) * 0.86; if (w > 0.6) fillPoly(g, tubePoly(quad([6.6 - w, yy], [6.6, yy + 0.28], [6.6 + w, yy], 10), 0.13)); }
+    g.fillStyle = ink(C.sclera); circ(g, -10.4, 7.2, 1.5);                                                   // глаз
+    g.fillStyle = ink(C.iris, 'print'); circ(g, -11.1, 7.25, 0.72); g.fillStyle = ink('#1d1410', 'print'); circ(g, -11.35, 7.25, 0.34);
+    g.fillStyle = ink('#ffffff', 'print'); circ(g, -11.25, 7.6, 0.16);
+    tag(g, ink, 5.8, 1.3, T('к телу', 'to body'), '#7a4a1c');
+  }, 24.6, 9.2, 'brainA');
+  const B = piece((g, ink) => {
+    stalk(g, ink, C.stem, 2.0, 6.4, 2.4);
+    g.fillStyle = ink(C.brainD); fillPoly(g, Bx.out);
+    for (const k of ['fr', 'pa', 'oc', 'te']) { g.fillStyle = ink(LOBE[k]); fillPoly(g, Bx.lobes[k]); }
+    ['fr', 'pa', 'oc', 'te'].forEach((k, i) => { g.fillStyle = ink(P2.shade(LOBE[k], -0.2), 'print'); gyri(g, Bx.lobes[k], ICON_AT[k], 7 + i * 131); });
+    g.fillStyle = ink(P2.shade(C.brainD, -0.25), 'print');                                                   // главные борозды
+    fillPoly(g, tubePoly(Bx.Lf, 0.42, 0.3)); fillPoly(g, tubePoly(Bx.Cs, 0.36, 0.3)); fillPoly(g, tubePoly(Bx.Po, 0.3, 0.26)); fillPoly(g, tubePoly(Bx.TP, 0.24, 0.2));
+    for (const k of ['fr', 'pa', 'oc', 'te']) { const [x, y] = ICON_AT[k]; g.fillStyle = ink('#fff7ea', 'print'); circ(g, x, y, 1.45); g.fillStyle = ink(P2.shade(LOBE[k], -0.5), 'print'); ICON[k](g, x, y, ink('#fff7ea', 'print')); }
+  }, 20.4, 18.6, 'brainB', (P) => P.marks('scallop', { color: '#ffffff', alpha: 0.18, size: 0.045 }));
+  const M = piece((g, ink) => {
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#fbe7ef'); circ(g, 0, 14, 4.2);
+    const NC = '#9b6fd0', ND = '#6f4aa8';
+    g.fillStyle = ink(NC, 'print');
+    for (const a of [1.2, 1.9, 2.6, 3.3, 4.1]) twig(g, -1.8, 15.4, a, 1.3, 0.34, 2);                          // дендриты: ловят сигналы
+    circ(g, -1.8, 15.4, 1.0);                                                                                   // тело клетки
+    fillPoly(g, tubePoly(Bx.axon, 0.36, 0.3));                                                                 // аксон: передаёт дальше
+    for (const a of [-0.2, -0.9, -1.6]) twig(g, 2.2, 11.6, a, 0.8, 0.24, 1);
+    for (const a of [2.4, 3.0, 1.8]) twig(g, 4.0, 10.0, a, 1.1, 0.3, 1);                                      // следующая клетка
+    circ(g, 4.0, 10.0, 0.95);
+    g.fillStyle = ink(ND, 'print'); circ(g, -1.8, 15.4, 0.42); circ(g, 4.0, 10.0, 0.38);
+    g.fillStyle = ink('#fff3d6', 'print'); for (const u of [0.2, 0.45, 0.7]) { const [x, y] = polyAtS(Bx.axon, u); ell(g, x, y, 0.42, 0.3, Math.atan2(11.6 - 14.8, 2.2 + 1.0)); }   // миелин
+    g.fillStyle = ink(C.nerve, 'print'); for (const [x, y] of [[2.7, 11.0], [2.5, 10.6], [3.1, 11.3]]) circ(g, x, y, 0.16);   // искорки в синапсе
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));          // оправа лупы
+    tag(g, ink, 0, 8.6, T('нейроны', 'neurons'), '#5a2a8a');
+  }, 10, 18.8, 'neuron');
+  return { layers: [L(A, 0, -2.0), L(B, 0, -1.0), L(M, 12.8, 0)], h: 18 };
 }
 
 // ---------- желудок ----------

@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM } from './organs-pc.js?v=2.38.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN } from './organs-pc.js?v=2.39.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -599,6 +599,22 @@ const STOMACH = [
   { layer: 1, at: (u) => { const [cx, cy, rx, ry] = STOM.mix, a = Math.PI * 2 * u + 1.2; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; }, col: FOOD, n: 4, r: 0.65, loop: true },
   { layer: 1, at: (u) => polyAt(STOM.out, u), col: FOOD, n: 2, r: 0.55, ph: 0.4 },
 ];
+// сигналы в мозге (координаты BRAIN в organs-pc.js): 0 — зрительный нерв, 1 — большой мозг, 2 — лупа с нейронами
+const SPARK = '#fff09a';
+const BRAINFLOW = [
+  { layer: 0, at: (u) => polyAt(BRAIN.optic, u), col: SPARK, n: 2, r: 0.6 },
+  { layer: 1, at: (u) => polyAt([[-1.0, 6.6], [3.0, 8.4], [7.4, 10.4]], u), col: SPARK, n: 2, r: 0.6 },                       // от глаза в затылок
+  { layer: 1, at: (u) => bezAt([[7.2, 12.4], [5.6, 17.4], [-3.4, 17.6], [-5.4, 12.6]], u), col: SPARK, n: 3, r: 0.6, ph: 0.3 },   // по коре вперёд, ко лбу
+  { layer: 1, at: (u) => polyAt([[-4.6, 11.2], [-0.8, 9.0], [2.2, 6.6], [2.4, 0.8]], u), col: SPARK, n: 3, r: 0.6, ph: 0.6 },    // команда вниз, к телу
+  { layer: 2, at: (u) => polyAt(BRAIN.axon, u), col: SPARK, n: 2, r: 0.5 },
+];
+const THINK = 4.0, LOBE_ORDER = ['oc', 'te', 'pa', 'fr'];   // вижу → слышу → чувствую → решаю
+function lobeGlow(card) {
+  if (card.userData.glow) return card.userData.glow;
+  return (card.userData.glow = LOBE_ORDER.map((k) => { const P = BRAIN.lobes[k], cx = P.reduce((a, p) => a + p[0], 0) / P.length, cy = P.reduce((a, p) => a + p[1], 0) / P.length;   // чуть меньше доли: кромка остаётся видна
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, y]) => new THREE.Vector2(cx + (x - cx) * 0.93, cy + (y - cy) * 0.93)))),
+      new THREE.MeshBasicMaterial({ color: '#ffd98a', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.z = 0.1; m.renderOrder = 4; card.add(m); return m; }));
+}
 const CHURN = 2.4;
 const BREATH = 3.6;   // вдох 40 %, выдох 60 %: спокойное дыхание, ~17 раз в минуту
 const breathAt = (t) => { const u = (t % BREATH) / BREATH, e = (x) => x * x * (3 - 2 * x); return u < 0.4 ? e(u / 0.4) : 1 - e((u - 0.4) / 0.6); };
@@ -621,6 +637,13 @@ const LIVE = {
     squeeze(cardOf(hD), 1, 1 - 0.3 * b, 0, 0);                    // диафрагма на вдохе уплощается и опускается
     const sp = v * 0.32;
     runAir(cardOf(hA), 0, open, sp, LIVE.dt); runAir(cardOf(hR), 1, open, sp * 0.8, LIVE.dt); runAir(cardOf(hL), 2, open, sp * 0.8, LIVE.dt); runAir(cardOf(hM), 3, open, sp * 0.6, LIVE.dt);
+  },
+  brain(o, t) {
+    if (o.hs.length < 3) return;
+    const [hA, hB, hM] = o.hs, open = Math.min(1, Math.max(0, hM.p ?? 1)), u = (t % THINK) / THINK;
+    lobeGlow(cardOf(hB)).forEach((m, i) => { const c = (i + 0.5) / 4, d = Math.min(Math.abs(u - c), 1 - Math.abs(u - c)); m.material.opacity = 0.42 * Math.exp(-((d / 0.08) ** 2)) * open; });
+    const w = 1 + 0.03 * Math.exp(-((((t % 1.1) / 1.1 - 0.1) / 0.12) ** 2)) * open; squeeze(cardOf(hM), w, w, 0, 14);   // нейрон вспыхивает
+    runAir(cardOf(hA), 0, open, 0.45 * open, LIVE.dt, BRAINFLOW); runAir(cardOf(hB), 1, open, 0.35 * open, LIVE.dt, BRAINFLOW); runAir(cardOf(hM), 2, open, 0.9 * open, LIVE.dt, BRAINFLOW);
   },
   heart(o, t) {
     if (o.hs.length < 4) return;
