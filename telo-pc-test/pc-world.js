@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID } from './organs-pc.js?v=2.44.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD } from './organs-pc.js?v=2.45.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -677,6 +677,15 @@ const KIDFLOW = [
   ...KID.back.map((P, i) => ({ layer: 2, at: (u) => lineAt(P, u), col: JUICE, n: 1, r: 0.24, steady: 1, dot: 1, ph: i * 0.5 })),   // вода — обратно в кровь
   { layer: 2, at: (u) => lineAt(KID.cduct, u), col: URIC, n: 2, r: 0.34, steady: 1 },
 ];
+// мочевой пузырь (координаты BLAD в organs-pc.js): 0 — мочеточники и нерв, 1 — пузырь и выход, 2 — моча (без стрелок), 3 — лупа
+const BLADFLOW = [
+  ...BLAD.ureter.map((P, i) => ({ layer: 0, at: (u) => polyAt(P, u), col: URIC, n: 2, r: 0.45, steady: 1, ph: i * 0.5 })),   // от почек — капля за каплей
+  { layer: 0, at: (u) => polyAt(BLAD.nerve, u), col: SPARK, n: 3, r: 0.55 },                                              // «пора в туалет» — в мозг
+  { layer: 1, at: (u) => lineAt(BLAD.out, u), col: URIC, n: 3, r: 0.55 },
+  { layer: 3, at: (u) => polyAt(BLAD.mnerve, u), col: SPARK, n: 2, r: 0.4 },
+];
+const PEE = 9;   // наполнение ~7 с, опустошение ~2 с
+const peeAt = (t) => { const u = (t % PEE) / PEE; return u < 0.78 ? { f: 0.25 + 0.75 * u / 0.78, out: 0 } : { f: 1 - 0.75 * (u - 0.78) / 0.22, out: 1 }; };
 const URET = 2.6;   // мочеточник проталкивает мочу волной
 const FEED = 3.0;   // сок выходит порциями, когда идёт еда
 const GALL = 3.2;   // желчный пузырь сжимается и выпускает желчь
@@ -734,6 +743,15 @@ const LIVE = {
     squeeze(cardOf(hB), 1 + 0.006 * b, 1 + 0.006 * b, 0, 10.2);   // почки чуть вздрагивают с каждым ударом сердца
     runAir(cardOf(hA), 0, open, 0.18 * open, LIVE.dt, KIDFLOW); runAir(cardOf(hB), 1, open, (0.03 + 0.4 * q) * open, LIVE.dt, KIDFLOW);
     runAir(cardOf(hM), 2, open, 0.16 * open, LIVE.dt, KIDFLOW);
+  },
+  bladder(o, t) {
+    if (o.hs.length < 4) return;
+    const [hA, hB, hU, hM] = o.hs, open = Math.min(1, Math.max(0, hM.p ?? 1)), { f, out } = peeAt(t), k = 1 + (0.88 + 0.16 * f - 1) * open;
+    squeeze(cardOf(hB), k, k, 0, 3.6);                                     // пузырь надувается, как шарик
+    squeeze(cardOf(hU), k, k * (1 + (0.12 + 0.88 * f - 1) * open), 0, BLAD.bottom);   // уровень мочи
+    const sig = f > 0.55 && !out ? 0.5 : 0;                                // от половины — сигнал в мозг
+    runAir(cardOf(hA), 0, open, (0.06 + sig) * open, LIVE.dt, BLADFLOW); runAir(cardOf(hB), 1, open, 0.7 * out * open, LIVE.dt, BLADFLOW);
+    runAir(cardOf(hM), 3, open, sig * 0.8 * open, LIVE.dt, BLADFLOW);
   },
   gut(o, t) {
     if (o.hs.length < 3) return;

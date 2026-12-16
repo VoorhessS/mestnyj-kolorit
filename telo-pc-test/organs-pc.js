@@ -1034,22 +1034,68 @@ function ages() {
   return { layers: [L(adult, 0, -1.4), L(kid, 0, -0.7), L(baby, 0, 0)], h: 15.4 };
 }
 
-// ---------- мочевой пузырь: шарик с мочой и мочеточниками; позади — капля воды ----------
+// ---------- мочевой пузырь ----------
+// подробный: A таз, мочеточники и нерв к мозгу позади → B пузырь-шарик, кольцо-сфинктер и выход → U моча внутри (уровень растёт) → M лупа со стенкой и датчиком
+// пути общие с pc-world.js: моча капает по мочеточникам, пузырь надувается, от половины датчик шлёт сигнал в мозг, потом пузырь опустошается
+export const BLAD = (() => {
+  const wall = [...bez([0.9, 3.6], [4.4, 4.2], [5.4, 7.6], [4.6, 10.6]), ...bez([4.6, 10.6], [3.8, 13.4], [-3.8, 13.4], [-4.6, 10.6]).slice(1), ...bez([-4.6, 10.6], [-5.4, 7.6], [-4.4, 4.2], [-0.9, 3.6]).slice(1)];
+  const cav = wall.map(([x, y]) => [x * 0.8, 8.4 + (y - 8.4) * 0.8]);
+  return {
+    wall, cav, bottom: 4.5,
+    urine: cav.map(([x, y]) => [x, Math.min(y, 10.4)]),                                     // моча с ровной поверхностью
+    ureter: [-1, 1].map((s) => quad([s * 3.2, 17.4], [s * 4.4, 12.0], [s * 1.2, 7.8], 14)),
+    nerve: [[0.4, 9.4], [0.0, 11.6], [0.0, 17.6]],                                         // сигнал по спинному мозгу — в головной
+    out: [[0, 3.6], [0, 0.4]],
+    mnerve: quad([0.6, 14.6], [-0.6, 12.6], [-2.9, 11.0], 12),
+  };
+})();
 function bladder() {
-  const drop = piece((g, ink) => {
-    stalk(g, ink, C.envD, 0.7, 9, 4.4);
-    g.fillStyle = ink(C.fluid); fillPoly(g, [...bez([4.4, 15.6], [3.2, 13.6], [2.2, 12.0], [2.2, 10.8]), ...bez([2.2, 10.8], [2.2, 8.4], [6.6, 8.4], [6.6, 10.8]), ...bez([6.6, 10.8], [6.6, 12.0], [5.6, 13.6], [4.4, 15.6])]);
-    g.fillStyle = ink(C.air, 'print'); ell(g, 3.4, 11.0, 0.6, 1.0, 0.3);
-  }, 14, 16.4, 'drop');
-  const bag = piece((g, ink) => {
-    stalk(g, ink, '#e9a08f', 1.4, 3);
-    g.fillStyle = ink(C.uri); for (const sd of [-1, 1]) tube(g, quad([sd * 5.0, 15.2], [sd * 4.6, 12.6], [sd * 2.6, 11.0], 10), 0.6, 0.5);
-    g.fillStyle = ink('#f2b3a3'); fillPoly(g, blob(0, 7.4, 4.8, 4.6, 0.04, 3)); tube(g, [[0, 2.2], [0, 3.6]], 1.6, 1.8);
-    g.fillStyle = ink(C.uri, 'print'); fillPoly(g, Array.from({ length: 48 }, (_, i) => { const a = i / 48 * Math.PI * 2; return [Math.cos(a) * 3.8, Math.min(7.4 + Math.sin(a) * 3.6, 8.2)]; }));
-    g.fillStyle = ink('#fff4cc', 'print'); g.fillRect(-3.6, 8.0, 7.2, 0.25);
-    g.fillStyle = ink('#c4644c', 'print'); g.fillRect(-1.0, 2.5, 2.0, 0.45);
-  }, 12, 16, 'bladder', (P) => P.marks('dab', { color: P2.shade('#f2b3a3', -0.3), alpha: 0.14, size: 0.05 }));
-  return { layers: [L(drop, 0, -1.2), L(bag, -0.6, 0)], h: 16.4 };
+  const V = BLAD, WALL = '#f2b3a3', WALLD = '#d98a7a', URI = C.uri, BONE = C.bone;
+  const A = piece((g, ink) => {                                                                                  // таз, мочеточники и нерв позади пузыря
+    stalk(g, ink, C.boneD, 1.4, 2.6, 0);
+    g.fillStyle = ink(BONE); for (const s of [-1, 1]) fillPoly(g, blob(s * 6.2, 7.8, 2.8, 3.3, 0.06, 3, s > 0 ? 0.6 : 2.5));   // крылья таза
+    fillPoly(g, [[-2.0, 11.8], [2.0, 11.8], [0.5, 2.4], [-0.5, 2.4]]);                                             // крестец до кольца: деталь одним куском
+    tube(g, quad([-6.2, 5.0], [0, -0.6], [6.2, 5.0], 16), 1.2, 1.2);                                                // кольцо снизу
+    g.fillStyle = ink(C.boneD, 'print'); for (const s of [-1, 1]) fillPoly(g, tubePoly(quad([s * 4.0, 10.4], [s * 6.4, 11.4], [s * 8.4, 9.6], 10), 0.16));
+    for (const y of [7.2, 8.6, 10.0, 11.2]) fillPoly(g, tubePoly([[-1.5 * (y - 2.4) / 9.4 - 0.4, y], [1.5 * (y - 2.4) / 9.4 + 0.4, y]], 0.1));
+    g.fillStyle = ink(P2.shade(URI, -0.12)); for (const P of V.ureter) tube(g, P, 0.62, 0.55);                       // мочеточники: от почек
+    g.fillStyle = ink(C.nerve); tube(g, V.nerve.slice(1), 0.8, 0.7); tube(g, V.nerve.slice(0, 2), 0.4, 0.5);        // нерв
+    g.fillStyle = ink(C.nerveL, 'print'); fillPoly(g, tubePoly(V.nerve.slice(1).map(([x, y]) => [x - 0.18, y]), 0.16));
+  }, 19.4, 18.4, 'bladA');
+  const B = piece((g, ink) => {
+    stalk(g, ink, WALLD, 1.0, 3.8, 0);                                                                             // выход наружу
+    g.fillStyle = ink(WALLD); fillPoly(g, V.wall.map(([x, y]) => [x * 1.04, 8.4 + (y - 8.4) * 1.04]));
+    g.fillStyle = ink(WALL); fillPoly(g, V.wall);
+    g.fillStyle = ink('#fbe3d8', 'print'); fillPoly(g, V.cav);                                                     // внутри пусто, пока не натечёт
+    g.fillStyle = ink(P2.shade(WALL, -0.16), 'print'); for (let k = 0; k < 9; k++) { const a = 0.4 + k * 0.29;    // мышечные волокна стенки
+      fillPoly(g, tubePoly(quad([Math.cos(a) * 4.0, 8.4 + Math.sin(a) * 3.6], [Math.cos(a + 0.6) * 4.6, 8.4 + Math.sin(a + 0.6) * 4.6], [Math.cos(a + 1.2) * 4.1, 8.4 + Math.sin(a + 1.2) * 3.7], 10), 0.1));
+      fillPoly(g, tubePoly(quad([-Math.cos(a) * 4.0, 8.4 - Math.sin(a) * 2.6], [-Math.cos(a + 0.4) * 4.7, 8.4 - Math.sin(a + 0.4) * 3.2], [-Math.cos(a + 0.8) * 4.1, 8.4 - Math.sin(a + 0.8) * 2.7], 10), 0.1)); }
+    g.fillStyle = ink(P2.shade(URI, -0.2), 'print'); for (const s of [-1, 1]) circ(g, s * 1.3, 7.6, 0.3);         // устья мочеточников
+    g.fillStyle = ink('#b4453c', 'print'); fillPoly(g, tubePoly([[-0.95, 3.5], [0.95, 3.5]], 0.55));                // кольцо-сфинктер
+    g.fillStyle = ink('#e57a6e', 'print'); fillPoly(g, tubePoly([[-0.8, 3.6], [0.8, 3.6]], 0.16));
+    tag(g, ink, 3.6, 2.1, T('сфинктер', 'sphincter'), '#8a2a1c');
+  }, 15.2, 14.2, 'bladB', (P) => P.marks('dab', { color: P2.shade(WALL, -0.3), alpha: 0.14, size: 0.05 }));
+  const U = piece((g, ink) => {                                                                                  // моча: в pc-world уровень растёт и падает
+    g.fillStyle = ink(URI); fillPoly(g, V.urine);
+    g.fillStyle = ink('#fbe6a6', 'print'); fillPoly(g, tubePoly([[-3.3, 10.15], [3.3, 10.15]], 0.3));
+    g.fillStyle = ink('#fff4cc', 'print'); for (const [x, y, r] of [[-1.6, 7.0, 0.22], [1.2, 8.4, 0.16], [2.2, 6.0, 0.2], [-0.4, 9.2, 0.14]]) circ(g, x, y, r);
+  }, 8, 11, 'bladU');
+  const M = piece((g, ink) => {
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#f6d3c8'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink(URI, 'print'); const a0 = Math.asin(1.5 / 4.15); fillPoly(g, arcPts(0, 14, 4.15, a0, Math.PI - a0, 24));   // моча внутри пузыря
+    g.fillStyle = ink('#fff4cc', 'print'); for (const [x, y] of [[-1.4, 16.6], [0.8, 17.2], [2.0, 16.2]]) circ(g, x, y, 0.16);
+    g.fillStyle = ink('#f7e6ee', 'print'); for (let x = -3.6; x <= 3.7; x += 1.05) ell(g, x, 15.2, 0.5, 0.38);   // клетки-«зонтики»: при растяжении сплющиваются
+    g.fillStyle = ink('#b88aa0', 'print'); for (let x = -3.6; x <= 3.7; x += 1.05) circ(g, x, 15.2, 0.12);
+    g.fillStyle = ink(C.muscleL, 'print'); for (const [y, o] of [[13.8, 0], [12.8, 0.6], [11.8, 0]]) for (let x = -3.4 + o; x < 3.6; x += 1.3) {   // гладкие мышцы
+      if (Math.hypot(x, y - 14) > 3.6) continue; ell(g, x, y, 0.6, 0.18, 0.1); }
+    g.fillStyle = ink(C.nerve, 'print'); fillPoly(g, tubePoly(V.mnerve, 0.22, 0.34));                               // нервный датчик
+    for (const [dx, dy] of [[-0.6, 0.4], [0, 0.55], [0.6, 0.4]]) fillPoly(g, tubePoly([[0.6, 14.6], [0.6 + dx, 14.6 + dy]], 0.12));
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('датчик', 'sensor'), '#8a2a1c');
+  }, 10, 18.8, 'bladM');
+  return { layers: [L(A, 0, -1.4), L(B, 0, 0), L(U, 0, 0.3), L(M, 12.6, -0.4)], h: 18 };
 }
 
 // ---------- поджелудочная ----------
