@@ -774,6 +774,7 @@ function sync() {
   else if (s === 'page') { book3.target = WALL_A; const id = cur;
     if (curOrgan && curOrgan !== id) setOrgan(null);
     turnTo('p:' + id, () => { if (scene === 'page' && cur === id) setOrgan(id); });
+    warmNext(id);
     const pv = pageView = { t0: clock, over: false, zoom: null }; shot(organShot(id), 1.5, 0.15);
     setTimeout(() => { if (scene === 'page' && pageView === pv && !pv.zoom && !pv.over) { pv.over = true; shot(spreadShot(), 1.6); } }, 3200);   // мир на паузе — onStep не тикает, поэтому таймер
     if (!hintShown) { hintShown = true; setTimeout(() => scene === 'page' && toast3(ln('Тапни факт — подвину и прочитаю. Тапни раскладушку — покажу крупно', 'Tap a fact to zoom in and hear it. Tap the pop-up to see it up close')), 3400); } }
@@ -787,12 +788,20 @@ function warmChapter(ch) {
   const rd = ch.pages.filter((id) => ready(id)), orgW = MOBILE ? rd.slice(0, KEEP - 1) : [];
   for (const id of Object.keys(orgPend)) if (!orgW.includes(id)) dropPend(id);
   warmQ = rd.slice(0, 3).flatMap((id) => [['floor', 'p:' + id], ['wall', 'p:' + id]]).concat(orgW.map((id) => ['org', id]));
-  clearTimeout(warmT); const step = () => { if (!warmQ.length) return; if (flip || (cam.t0 + cam.dur > clock && !H.paused) || unfolding()) { warmT = setTimeout(step, 250); return; }
-    const [kind, k] = warmQ.shift();
-    if (kind === 'org') { if (!organs[k]) { const st = orgPend[k] || orgStart(k); if (st.hs.length < st.layers.length) { orgLayer(st); warmQ.unshift(['org', k]); } else buildOn(k); } }
-    else pageCanvas(kind, k);
-    warmT = setTimeout(step, 90); };
-  warmT = setTimeout(step, 900);
+  clearTimeout(warmT); warmT = setTimeout(warmStep, 900);
+}
+function warmStep() { if (!warmQ.length) return; if (flip || (cam.t0 + cam.dur > clock && !H.paused) || unfolding()) { warmT = setTimeout(warmStep, 250); return; }
+  const [kind, k] = warmQ.shift();
+  if (kind === 'org') { if (!organs[k]) { const st = orgPend[k] || orgStart(k); if (st.hs.length < st.layers.length) { orgLayer(st); warmQ.unshift(['org', k]); } else buildOn(k); } }
+  else pageCanvas(kind, k);
+  warmT = setTimeout(warmStep, 90); }
+// пока читают страницу органа, вырезаем следующий орган главы по слою: иначе его первое открытие ждёт несколько секунд
+function warmNext(id) {
+  const ch = chapOf(id); if (!ch) return;
+  const nx = ch.pages.slice(ch.pages.indexOf(id) + 1).filter((p) => ready(p)).slice(0, 1);
+  for (const p of Object.keys(orgPend)) if (p !== id && !nx.includes(p)) dropPend(p);
+  warmQ = nx.flatMap((p) => [['floor', 'p:' + p], ['wall', 'p:' + p], ...(MOBILE && !organs[p] ? [['org', p]] : [])]);
+  clearTimeout(warmT); if (warmQ.length) warmT = setTimeout(warmStep, 2500);
 }
 // в 3D список фактов и название внизу не нужны: они напечатаны на развороте
 const pcCss = document.createElement('style'); pcCss.textContent = 'body.pc3d #pScroll, body.pc3d #pT { display: none !important }'; document.head.appendChild(pcCss);
