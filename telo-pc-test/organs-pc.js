@@ -602,19 +602,75 @@ function nerves() {
 }
 
 // ---------- печень ----------
+export const LIV = (() => {
+  const outline = [...bez([-9.0, 8.6], [-9.6, 13.0], [-4.0, 15.2], [1.0, 14.4]), ...bez([1.0, 14.4], [5.0, 13.8], [7.8, 12.8], [8.8, 11.4]).slice(1),
+    ...bez([8.8, 11.4], [6.4, 10.2], [3.6, 8.8], [1.6, 7.6]).slice(1), ...bez([1.6, 7.6], [0.8, 7.2], [0.2, 6.6], [-0.4, 6.0]).slice(1), ...bez([-0.4, 6.0], [-3.2, 3.6], [-7.6, 3.6], [-9.0, 8.6]).slice(1, -1)];
+  const hub = [2.2, 8.2], ivcTop = [-3.2, 14.2];
+  return {
+    outline, hub,
+    ivc: [[-3.2, 1.0], [-3.2, 17.0]], portal: [[2.2, 0.8], [2.2, 8.6]], artery: [[4.4, 0.5], [4.4, 10.0]],
+    portalBr: [quad(hub, [-1.2, 8.4], [-6.2, 6.8], 12), quad(hub, [0.6, 10.4], [-2.2, 12.0], 12), quad(hub, [4.6, 9.6], [7.2, 11.2], 12)],   // кровь от кишечника расходится по печени
+    veinBr: [quad([-7.0, 9.4], [-5.4, 12.6], ivcTop, 12), quad([-1.0, 9.8], [-2.0, 12.4], ivcTop, 10), quad([5.6, 12.0], [1.0, 13.8], ivcTop, 14)],   // чистая кровь собирается к полой вене
+    gall: [[0.2, 4.4], [0.7, 6.0], [1.3, 7.2]], duct: quad([1.4, 7.4], [3.2, 6.6], [3.2, 1.9], 14), hduct: [[3.5, 8.6], [3.2, 5.8]], duo: quad([0.2, 1.6], [4.4, 0.6], [8.6, 1.8], 16),
+    lob: [0, 14, 3.3],   // лупа: центр дольки и радиус шестиугольника
+  };
+})();
 function liver() {
-  const back = piece((g, ink) => {
-    g.fillStyle = ink(C.veinD); tube(g, [[-0.6, 0.6], [-0.4, 5], [-0.8, 8]], 1.3, 1.1);                     // воротная вена
-    g.fillStyle = ink(C.art); tube(g, [[1.2, 0.6], [1.0, 5.6]], 0.6, 0.5);
-  }, 6, 9, 'portal');
-  const lobe = piece((g, ink) => {
-    stalk(g, ink, C.liverD, 2.0, 4, -0.4);
-    g.fillStyle = ink(C.liver); fillPoly(g, [...bez([-7.2, 9.6], [-7.6, 12.4], [2.0, 12.6], [6.8, 11.0]), ...bez([6.8, 11.0], [6.4, 9.4], [2.0, 6.8], [-0.6, 5.6]), ...bez([-0.6, 5.6], [-4.0, 4.0], [-7.0, 5.6], [-7.2, 9.6])]);
-    g.fillStyle = ink(C.liverL); fillPoly(g, [...bez([-6.4, 9.8], [-6.4, 11.6], [-1.4, 11.8], [0.6, 11.2]), ...bez([0.6, 11.2], [-1.0, 8.4], [-4.6, 6.6], [-6.4, 9.8])]);
-    g.fillStyle = ink(C.liverD); fillPoly(g, tubePoly(quad([0.6, 11.8], [0.2, 9.0], [-0.6, 6.0], 10), 0.3, 0.22));   // связка между долями
-    g.fillStyle = ink(C.gall); fillPoly(g, [...bez([1.4, 7.4], [0.8, 5.6], [2.0, 4.0], [3.0, 4.6]), ...bez([3.0, 4.6], [3.6, 5.6], [3.2, 7.2], [2.6, 7.6])]);   // желчный пузырь
-  }, 16, 13.2, 'liver', (P) => P.marks('dab', { color: P2.shade(C.liver, -0.3), alpha: 0.18, size: 0.05 }));
-  return { layers: [L(back, 0, -1.0), L(lobe, 0, 0)], h: 12.6 };
+  const V = LIV, PV = '#7d5aa6', BILE = '#6f9e3e', HEXC = P2.shade(C.liver, -0.16);
+  const A = piece((g, ink) => {                                                                                  // сосуды позади печени
+    g.fillStyle = ink(C.veinD); tube(g, V.ivc, 2.0, 2.0);
+    g.fillStyle = ink(C.vein); tube(g, V.ivc, 1.6, 1.6);
+    g.fillStyle = ink(C.veinL, 'print'); fillPoly(g, tubePoly(V.ivc.map(([x, y]) => [x - 0.35, y]), 0.3));
+    g.fillStyle = ink(PV); tube(g, V.portal, 1.5, 1.5);                                                         // воротная вена: кровь от кишечника
+    g.fillStyle = ink('#a487c8', 'print'); fillPoly(g, tubePoly(V.portal.map(([x, y]) => [x - 0.3, y]), 0.26));
+    g.fillStyle = ink(C.art); tube(g, V.artery, 0.75, 0.7);                                                     // печёночная артерия
+    g.fillStyle = ink(C.veinD); tube(g, [[-3.2, 7.6], [2.2, 8.6]], 0.5); tube(g, [[2.2, 8.6], [4.4, 9.8]], 0.4);   // перемычки за печенью: деталь держится одним куском
+  }, 10.8, 18.4, 'livA');
+  const B = piece((g, ink) => {
+    stalk(g, ink, C.liverD, 1.6, 5.2, -5.6);
+    g.fillStyle = ink(C.liver); fillPoly(g, V.outline);
+    g.fillStyle = ink(C.liverL); fillPoly(g, [...bez([-8.2, 9.4], [-8.4, 12.6], [-3.6, 14.2], [0.2, 13.7]), ...bez([0.2, 13.7], [-2.6, 12.6], [-6.4, 10.8], [-8.2, 9.4]).slice(1)]);   // блик сверху
+    g.fillStyle = ink(HEXC, 'print');                                                                            // дольки-шестиугольники
+    for (let r = 0; r < 14; r++) for (let c = 0; c < 18; c++) { const x = -9.4 + c * 1.12 + (r % 2) * 0.56, y = 3.8 + r * 0.97;
+      if (!pip(V.outline, x, y) || edgeDist(V.outline, x, y) < 0.75) continue;
+      fillPoly(g, tubePoly(Array.from({ length: 7 }, (_, k) => [x + 0.5 * Math.cos(k * Math.PI / 3 + Math.PI / 6), y + 0.5 * Math.sin(k * Math.PI / 3 + Math.PI / 6)]), 0.06)); circ(g, x, y, 0.07); }
+    g.fillStyle = ink(P2.shade(C.liverD, -0.1), 'print'); fillPoly(g, tubePoly(V.outline.slice(50, 112).map(([x, y]) => [x, y + 0.32]), 0.34, 0.2));   // тень по нижнему краю
+    for (const P of V.veinBr) { g.fillStyle = ink('#6b7fc0', 'print'); fillPoly(g, tubePoly(P, 0.18, 0.42)); }   // печёночные вены
+    for (const P of V.portalBr) { g.fillStyle = ink('#9a78c4', 'print'); fillPoly(g, tubePoly(P, 0.46, 0.16)); }
+    g.fillStyle = ink('#f3d9c8', 'print'); fillPoly(g, tubePoly(quad([1.6, 14.4], [2.2, 11.4], [1.8, 8.0], 12), 0.22, 0.14));   // связка между долями
+    g.fillStyle = ink(C.liverD, 'print'); circ(g, 1.8, 7.9, 0.3);
+    tag(g, ink, -4.0, 5.6, T('фильтр', 'filter'), '#7d3029');
+  }, 19.2, 15.4, 'livB', (P) => P.marks('dab', { color: P2.shade(C.liver, -0.3), alpha: 0.16, size: 0.05 }));
+  const G = piece((g, ink) => {                                                                                  // желчный пузырь, протоки и двенадцатиперстная кишка
+    stalk(g, ink, C.gutD, 1.2, 1.0, 5.2);
+    g.fillStyle = ink(C.gutD); tube(g, V.duo, 2.2, 2.1);
+    g.fillStyle = ink(C.gut); tube(g, V.duo, 1.8, 1.7);
+    g.fillStyle = ink(C.gutL, 'print'); fillPoly(g, tubePoly(V.duo.map(([x, y]) => [x, y + 0.35]), 0.3));
+    g.fillStyle = ink(BILE); tube(g, V.duct, 0.5, 0.5); tube(g, V.hduct, 0.42, 0.5);
+    g.fillStyle = ink(C.gall); fillPoly(g, tubePoly(V.gall, 2.5, 0.9)); circ(g, 0.2, 4.4, 1.25);
+    g.fillStyle = ink('#a8d07e', 'print'); ell(g, -0.15, 4.7, 0.35, 0.7, 0.3);                                      // блик
+    g.fillStyle = ink(P2.shade(C.gall, -0.25), 'print'); fillPoly(g, tubePoly(quad([-0.6, 3.6], [0.6, 3.3], [1.2, 4.2], 8), 0.14));
+    g.fillStyle = ink(P2.shade(C.gut, -0.25), 'print'); ell(g, 3.2, 1.6, 0.42, 0.3);                                 // сюда капает желчь
+  }, 19.8, 8.6, 'livG', (P) => P.marks('wave', { color: P2.shade(C.gutD, -0.2), alpha: 0.18, size: 0.04 }));
+  const M = piece((g, ink) => {
+    const [cx, cy, R] = V.lob, hexAt = (k, r = R) => [cx + r * Math.cos(k * Math.PI / 3 + Math.PI / 6), cy + r * Math.sin(k * Math.PI / 3 + Math.PI / 6)];
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#f6e4d8'); circ(g, cx, cy, 4.2);
+    g.fillStyle = ink('#f2c7b6', 'print'); fillPoly(g, Array.from({ length: 6 }, (_, k) => hexAt(k)));               // долька
+    for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; for (let r = 0.95; r < (k % 2 ? 2.9 : 2.6); r += 0.52) {   // клетки печени рядами от центра
+      g.fillStyle = ink(C.liverL, 'print'); circ(g, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 0.24);
+      if ((k * 7 + Math.round(r * 3)) % 4 === 0) { g.fillStyle = ink('#f5c84a', 'print'); circ(g, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 0.09); } } }   // запас энергии
+    g.fillStyle = ink(C.liverD, 'print'); fillPoly(g, tubePoly([...Array.from({ length: 6 }, (_, k) => hexAt(k)), hexAt(0)], 0.1));
+    g.fillStyle = ink(C.vein, 'print'); circ(g, cx, cy, 0.55);                                                       // центральная вена
+    for (let k = 0; k < 6; k++) { const [x, y] = hexAt(k), a = k * Math.PI / 3 + Math.PI / 6, t = a + Math.PI / 2;    // в каждом углу — вена, артерия и желчный проток
+      g.fillStyle = ink(PV, 'print'); circ(g, x - Math.cos(t) * 0.28, y - Math.sin(t) * 0.28, 0.24);
+      g.fillStyle = ink(C.art, 'print'); circ(g, x + Math.cos(t) * 0.28, y + Math.sin(t) * 0.28, 0.17);
+      g.fillStyle = ink(BILE, 'print'); circ(g, x + Math.cos(a) * 0.3, y + Math.sin(a) * 0.3, 0.15); }
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(cx, cy, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('долька', 'lobule'), '#7d3029');
+  }, 10, 18.8, 'livM');
+  return { layers: [L(A, 0, -2.0), L(B, 0, -1.0), L(G, 0, 0), L(M, 14.0, -0.4)], h: 18 };
 }
 
 // ---------- почки ----------

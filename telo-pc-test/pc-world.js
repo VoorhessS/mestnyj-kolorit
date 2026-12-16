@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP } from './organs-pc.js?v=2.41.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV } from './organs-pc.js?v=2.42.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -632,6 +632,23 @@ const APPFLOW = [
   ...[[0.12, 0.95, 0], [0.2, 0.9, 0.35], [0.1, 0.8, 0.6], [0.3, 0.98, 0.8]].map(([a, b, ph]) => ({ layer: 1, at: swim(APP.tube, a, b, 0.18), col: GERM, n: 1, r: 0.42, ph, loop: true, steady: 1, dot: 1 })),
   ...[[-1.0, 15.0, 2.0], [1.2, 13.0, 1.6], [-0.4, 12.4, 2.6]].map(([cx, cy, r], i) => ({ layer: 2, at: (u) => { const a = Math.PI * 2 * u * (i % 2 ? -1 : 1) + i; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.7]; }, col: GERM, n: 2, r: 0.5, ph: i * 0.3, loop: true, steady: 1, dot: 1 })),
 ];
+// печень (координаты LIV в organs-pc.js): 0 — сосуды позади, 1 — сама печень, 2 — желчный пузырь и кишка, 3 — лупа с долькой
+const PURP = '#d6b6f2', BILEC = '#c2e889', POISON = '#7fd34e';
+const lobAt = (k, r) => { const [cx, cy] = LIV.lob, a = k * Math.PI / 3 + Math.PI / 6; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+const LIVFLOW = [
+  { layer: 0, at: (u) => lineAt(LIV.portal, u), col: PURP, n: 2, r: 0.75, steady: 1 },                                   // от кишечника — в печень
+  { layer: 0, at: (u) => lineAt(LIV.artery, u), col: PINK, n: 2, r: 0.5, steady: 1, ph: 0.4 },
+  { layer: 0, at: (u) => lineAt(LIV.ivc, u), col: BLUE, n: 4, r: 0.85, steady: 1 },                                      // чистая — к сердцу
+  ...LIV.portalBr.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u), col: PURP, n: 1, r: 0.5, steady: 1, ph: i * 0.33 })),
+  ...LIV.veinBr.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u), col: BLUE, n: 1, r: 0.5, steady: 1, ph: 0.15 + i * 0.3 })),
+  ...LIV.portalBr.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u * 0.6), col: POISON, n: 1, r: 0.4, steady: 1, dot: 1, ph: 0.6 + i * 0.31 })),   // яд застревает и пропадает
+  { layer: 2, at: (u) => polyAt(LIV.duct, u), col: BILEC, n: 3, r: 0.5 },                                                 // желчь — в кишку
+  { layer: 2, at: (u) => lineAt(LIV.hduct, u), col: BILEC, n: 1, r: 0.42, ph: 0.5 },
+  { layer: 2, at: (u) => polyAt(LIV.duo, u), col: FOOD, n: 3, r: 0.6, steady: 1 },
+  ...[0, 1, 2, 3, 4, 5].map((k) => ({ layer: 3, at: (u) => lineAt([lobAt(k, 3.1), lobAt(k, 0.75)], u), col: PURP, n: 1, r: 0.38, steady: 1, ph: k * 0.17 })),   // кровь — к центру дольки
+  ...[0, 1, 2, 3, 4, 5].map((k) => ({ layer: 3, at: (u) => lineAt([lobAt(k + 0.5, 0.9), lobAt(k + 0.5, 2.6)], u), col: BILEC, n: 1, r: 0.32, steady: 1, ph: 0.5 + k * 0.13 })),   // желчь — наружу
+];
+const GALL = 3.2;   // желчный пузырь сжимается и выпускает желчь
 const WAVE = 1.8;   // волна сокращения кишки
 const CHURN = 2.4;
 const BREATH = 3.6;   // вдох 40 %, выдох 60 %: спокойное дыхание, ~17 раз в минуту
@@ -663,6 +680,14 @@ const LIVE = {
     const ww = Math.sin(Math.PI * 2 * t / 2.6); squeeze(cardOf(hB), 1 + 0.012 * ww * open, 1 + 0.02 * ww * open, -1.8, 4.2);   // отросток чуть шевелится
     runAir(cardOf(hA), 0, open, (0.03 + 0.04 * Math.max(0, w)) * open, LIVE.dt, APPFLOW);
     runAir(cardOf(hB), 1, open, 0.09 * open, LIVE.dt, APPFLOW); runAir(cardOf(hM), 2, open, 0.12 * open, LIVE.dt, APPFLOW);
+  },
+  liver(o, t) {
+    if (o.hs.length < 4) return;
+    const [hA, hB, hG, hM] = o.hs, open = Math.min(1, Math.max(0, hM.p ?? 1)), s = pulse((t % GALL) / GALL, 0.2, 0.09) * open;
+    squeeze(cardOf(hG), 1 - 0.035 * s, 1 - 0.04 * s, 0.4, 5.2);
+    const w = 1 + 0.008 * Math.sin(Math.PI * 2 * t / 2.4) * open; squeeze(cardOf(hB), w, w, -0.4, 9.4);   // печень чуть дышит
+    runAir(cardOf(hA), 0, open, 0.2 * open, LIVE.dt, LIVFLOW); runAir(cardOf(hB), 1, open, 0.12 * open, LIVE.dt, LIVFLOW);
+    runAir(cardOf(hG), 2, open, (0.05 + 0.45 * s) * open, LIVE.dt, LIVFLOW); runAir(cardOf(hM), 3, open, 0.22 * open, LIVE.dt, LIVFLOW);
   },
   gut(o, t) {
     if (o.hs.length < 3) return;
