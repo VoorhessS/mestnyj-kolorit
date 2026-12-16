@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN } from './organs-pc.js?v=2.39.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT } from './organs-pc.js?v=2.40.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -585,11 +585,11 @@ const AIRFLOW = [
   ...['R', 'L'].flatMap((k, j) => LUNG_BR[k].map((P, i) => ({ layer: 1 + j, at: (u) => polyAt(P, u), col: AIR, n: P.length > 2 ? 2 : 1, r: P.length > 2 ? 0.62 : 0.5, ph: i * 0.23 }))),
   { layer: 3, at: (u) => bezAt([[-3.6, 10.4], [-2.4, 11.6], [-1.4, 12.4], [-0.6, 13.0]], u), col: AIR, n: 1, r: 0.5 },
 ];
-// поток со знаком: v > 0 — по пути вперёд (вдох), v < 0 — назад (выдох); стрелки тают, когда воздух стоит
+// поток со знаком: v > 0 — по пути вперёд (вдох), v < 0 — назад (выдох); стрелки тают, когда воздух стоит (кроме steady: медленный, но всегда вперёд)
 function runAir(card, layer, open, v, dt, list = AIRFLOW) {
   for (const d of flowDots(card, layer, list)) { const f = d.f; d.acc += v * dt; const u = (((d.ph + d.acc) % 1) + 1) % 1;
     const [x, y] = f.at(u), [x2, y2] = f.at(Math.min(1, u + 0.01)); d.m.position.set(x, y, 0.16); d.m.rotation.z = Math.atan2(y2 - y, x2 - x) + (v < 0 ? Math.PI : 0);
-    const k = (f.loop ? 1 : Math.min(1, u * 7, (1 - u) * 7)) * Math.min(1, Math.abs(v) * 5); d.m.visible = open > 0.6 && k > 0.05; d.m.scale.set(f.r * k, f.r * k, 1); }
+    const k = (f.loop ? 1 : Math.min(1, u * 7, (1 - u) * 7)) * (f.steady ? 1 : Math.min(1, Math.abs(v) * 5)); d.m.visible = open > 0.6 && k > 0.05; d.m.scale.set(f.r * k, f.r * k, 1); }
 }
 // еда в желудке (координаты STOM в organs-pc.js): 0 — пищевод и двенадцатиперстная кишка, 1 — желудок изнутри
 const FOOD = '#fff1c2';
@@ -615,6 +615,14 @@ function lobeGlow(card) {
     const m = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, y]) => new THREE.Vector2(cx + (x - cx) * 0.93, cy + (y - cy) * 0.93)))),
       new THREE.MeshBasicMaterial({ color: '#ffd98a', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.z = 0.1; m.renderOrder = 4; card.add(m); return m; }));
 }
+// еда в кишечнике (координаты GUT в organs-pc.js): 0 — толстая кишка, 1 — тонкая, 2 — лупа с ворсинками
+const GUTFLOW = [
+  { layer: 0, at: (u) => polyAt(GUT.colon, u), col: '#f3d29a', n: 5, r: 0.8, steady: 1 },
+  { layer: 1, at: (u) => polyAt(GUT.small, u), col: FOOD, n: 10, r: 0.62, steady: 1 },
+  ...GUT.villi.map((x, i) => ({ layer: 2, at: (u) => lineAt([[x, 17.6], [x, 11.2]], u), col: '#ffe27a', n: 1, r: 0.45, ph: i * 0.27 })),   // полезное — в ворсинку
+  { layer: 2, at: (u) => lineAt([[-3.8, 10.45], [3.8, 10.45]], u), col: '#ffb0a0', n: 2, r: 0.42 },                                    // и с кровью дальше
+];
+const WAVE = 1.8;   // волна сокращения кишки
 const CHURN = 2.4;
 const BREATH = 3.6;   // вдох 40 %, выдох 60 %: спокойное дыхание, ~17 раз в минуту
 const breathAt = (t) => { const u = (t % BREATH) / BREATH, e = (x) => x * x * (3 - 2 * x); return u < 0.4 ? e(u / 0.4) : 1 - e((u - 0.4) / 0.6); };
@@ -637,6 +645,15 @@ const LIVE = {
     squeeze(cardOf(hD), 1, 1 - 0.3 * b, 0, 0);                    // диафрагма на вдохе уплощается и опускается
     const sp = v * 0.32;
     runAir(cardOf(hA), 0, open, sp, LIVE.dt); runAir(cardOf(hR), 1, open, sp * 0.8, LIVE.dt); runAir(cardOf(hL), 2, open, sp * 0.8, LIVE.dt); runAir(cardOf(hM), 3, open, sp * 0.6, LIVE.dt);
+  },
+  gut(o, t) {
+    if (o.hs.length < 3) return;
+    const [hA, hB, hM] = o.hs, open = Math.min(1, Math.max(0, hM.p ?? 1)), w = Math.sin(Math.PI * 2 * t / WAVE), push = Math.max(0, w) ** 2;
+    squeeze(cardOf(hB), 1 + 0.018 * w * open, 1 - 0.022 * w * open, -0.2, 9.6);   // петли сжимаются волнами
+    const w2 = Math.sin(Math.PI * 2 * t / (WAVE * 2.2)); squeeze(cardOf(hA), 1 + 0.01 * w2 * open, 1 - 0.01 * w2 * open, 0, 9);
+    runAir(cardOf(hB), 1, open, (0.012 + 0.05 * push) * open, LIVE.dt, GUTFLOW);   // еда ползёт толчками
+    runAir(cardOf(hA), 0, open, (0.012 + 0.02 * Math.max(0, w2)) * open, LIVE.dt, GUTFLOW);
+    runAir(cardOf(hM), 2, open, 0.35 * open, LIVE.dt, GUTFLOW);
   },
   brain(o, t) {
     if (o.hs.length < 3) return;

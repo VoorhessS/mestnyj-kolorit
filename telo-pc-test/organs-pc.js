@@ -511,20 +511,56 @@ function germs() {
 }
 
 // ---------- кишечник ----------
+// подробный кишечник спереди: A толстая кишка рамкой (кармашки, аппендикс) → B петли тонкой кишки на брыжейке → M лупа с ворсинками
+// пути общие с pc-world.js: по ним волнами ползёт еда, в лупе полезное уходит в кровь
+export const GUT = (() => {
+  const colon = [[-7.0, 3.0], [-7.5, 6.0], [-7.6, 10.0], [-7.4, 13.8], [-6.4, 16.2], [-3.4, 17.0], [0, 16.6], [3.4, 17.0], [6.6, 16.6], [7.7, 14.4], [7.8, 10.0], [7.5, 6.0], [6.6, 3.4], [4.4, 3.0], [2.6, 3.6], [1.0, 2.6], [0.6, 1.0]];
+  const rows = [14.0, 11.65, 9.3, 6.95, 4.6], small = [[-1.2, 15.6], [-2.8, 14.6]];
+  rows.forEach((y, r) => {
+    const dir = r % 2 ? -1 : 1, x0 = -4.8 * dir, x1 = 4.8 * dir;
+    for (let i = 0; i <= 16; i++) { const x = x0 + (x1 - x0) * i / 16; small.push([x, y + Math.sin(x * 1.3 + r * 2) * 0.32]); }
+    if (r < rows.length - 1) { const yn = rows[r + 1], cy = (y + yn) / 2, rr = (y - yn) / 2; for (let k = 1; k < 8; k++) { const a = Math.PI / 2 - k / 8 * Math.PI; small.push([x1 + dir * Math.cos(a) * rr * 1.0, cy + Math.sin(a) * rr]); } }
+  });
+  small.push([-6.0, 4.2], [-6.5, 3.8]);
+  return { colon, small, villi: [-2.4, -0.8, 0.8, 2.4] };
+})();
 function gut() {
-  const colon = piece((g, ink) => {
-    const path = [[-4.6, 0.6], [-4.9, 6], [-4.4, 10.4], [0, 11.2], [4.4, 10.4], [4.9, 6], [4.2, 2.2], [1.6, 1.4]];
-    g.fillStyle = ink(C.colon); tube(g, path, 2.4, 2.0);
-    g.fillStyle = ink(C.colonD, 'print'); for (let i = 1; i < path.length - 1; i++) { const [x, y] = path[i]; g.fillRect(x - 1.1, y - 0.1, 2.2, 0.22); }
-  }, 13, 12.8, 'colon');
-  const small = piece((g, ink) => {
-    stalk(g, ink, C.gutD, 1.4, 3, 0);
-    const coil = []; for (let i = 0; i <= 90; i++) { const t = i / 90, a = t * Math.PI * 7; coil.push([Math.sin(a) * (2.8 - t * 0.6) + Math.sin(t * 9) * 0.4, 3.0 + t * 5.6 + Math.cos(a) * 0.9]); }
-    g.fillStyle = ink(C.gutD); tube(g, coil.map(([x, y]) => [x + 0.1, y - 0.12]), 1.15);
-    g.fillStyle = ink(C.gut); tube(g, coil, 0.95);
-    g.fillStyle = ink(C.gutL, 'print'); for (let i = 3; i < coil.length; i += 6) circ(g, coil[i][0] - 0.2, coil[i][1] + 0.2, 0.18);
-  }, 9, 10.5, 'smallgut', (P) => P.marks('wave', { color: P2.shade(C.gutD, -0.2), alpha: 0.2, size: 0.04 }));
-  return { layers: [L(colon, 0, -1.0), L(small, 0, 0)], h: 12.5 };
+  const G = GUT, CL = '#d98a6c', CLD = '#b0654b', CLL = '#ecab8c';
+  const A = piece((g, ink) => {
+    g.fillStyle = ink(CLD); tube(g, [[0.6, 0], [0.6, 2.4]], 1.4, 1.6, false);                                   // прямая кишка до сгиба
+    g.fillStyle = ink('#e7a08a'); tube(g, quad([-7.0, 1.8], [-6.6, 0.4], [-5.2, 0.9], 10), 0.7, 0.45);          // аппендикс
+    g.fillStyle = ink(CL); tube(g, G.colon, 2.4, 1.6);
+    g.fillStyle = ink(CL); for (let i = 0; i < 60; i++) { const [x, y] = polyAtS(G.colon, i / 60); if (y > 2.6) circ(g, x, y, i % 2 ? 1.32 : 1.45); }   // кармашки
+    circ(g, -7.1, 2.8, 1.55);                                                                                     // слепая кишка
+    g.fillStyle = ink(CLD, 'print'); for (let i = 1; i < 60; i += 2) { const [x, y] = polyAtS(G.colon, i / 60), [x2, y2] = polyAtS(G.colon, (i + 0.5) / 60), a = Math.atan2(y2 - y, x2 - x) + Math.PI / 2;
+      if (y > 2.6) fillPoly(g, tubePoly([[x - Math.cos(a) * 1.1, y - Math.sin(a) * 1.1], [x + Math.cos(a) * 1.1, y + Math.sin(a) * 1.1]], 0.16)); }
+    g.fillStyle = ink(CLL, 'print'); fillPoly(g, tubePoly(G.colon.slice(0, -2), 0.3));                           // продольная лента
+    g.fillStyle = ink('#7fb6e0', 'print'); for (const [x, y] of [[-8.4, 9.0], [-8.3, 12.8], [8.6, 12.0], [8.5, 7.6], [-2.0, 18.2], [2.6, 18.2]]) fillPoly(g, [[x, y + 0.55], ...arcPts(x, y - 0.05, 0.34, 0.25, Math.PI - 0.25 - 2 * Math.PI, 10)]);   // капли воды уходят в кровь
+  }, 19.4, 19.2, 'gutA', (P) => P.marks('wave', { color: P2.shade(CLD, -0.2), alpha: 0.2, size: 0.05, angle: 1.2 }));
+  const B = piece((g, ink) => {
+    stalk(g, ink, '#e6c27e', 1.4, 3.8, -1.6);
+    g.fillStyle = ink('#f1d08e'); fillPoly(g, blob(-0.2, 9.6, 6.3, 6.4, 0.05, 6, 0.4));                       // брыжейка с жирком
+    g.fillStyle = ink(C.gutD); tube(g, G.small, 1.9, 1.8);
+    g.fillStyle = ink(C.gut); tube(g, G.small, 1.5, 1.4);
+    g.fillStyle = ink(C.gutL, 'print'); fillPoly(g, tubePoly(G.small.map(([x, y]) => [x - 0.12, y + 0.28]), 0.32, 0.26));
+    g.fillStyle = ink(P2.shade(C.gut, -0.16), 'print'); for (let i = 1; i < 90; i++) { const [x, y] = polyAtS(G.small, i / 90), [x2, y2] = polyAtS(G.small, (i + 0.3) / 90), a = Math.atan2(y2 - y, x2 - x) + Math.PI / 2;
+      fillPoly(g, tubePoly([[x - Math.cos(a) * 0.6, y - Math.sin(a) * 0.6], [x + Math.cos(a) * 0.6, y + Math.sin(a) * 0.6]], 0.09)); }
+    g.fillStyle = ink('#c9504e', 'print'); for (const r of [12.8, 10.5, 8.1, 5.8]) fillPoly(g, tubePoly(Array.from({ length: 12 }, (_, i) => [-3.6 + i * 0.66, r + Math.sin(i * 1.7 + r) * 0.12]), 0.12));   // сосуды брыжейки
+  }, 15.4, 16.8, 'gutB', (P) => P.marks('wave', { color: P2.shade(C.gutD, -0.2), alpha: 0.22, size: 0.04 }));
+  const M = piece((g, ink) => {
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#fdf0dc'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#c9504e', 'print'); g.fillRect(-4.4, 10.0, 8.8, 0.9);                                    // сосуд у основания
+    g.fillStyle = ink(C.gut, 'print'); g.fillRect(-4.4, 10.9, 8.8, 0.9);                                        // стенка кишки
+    for (const x of GUT.villi) { g.fillStyle = ink(C.gut, 'print'); tube(g, [[x, 11.2], [x, 15.6 - Math.abs(x) * 0.2]], 1.15, 1.0);   // ворсинка
+      g.fillStyle = ink('#c9504e', 'print'); fillPoly(g, tubePoly([[x - 0.32, 11.0], [x - 0.32, 15.2 - Math.abs(x) * 0.2], [x + 0.32, 15.2 - Math.abs(x) * 0.2], [x + 0.32, 11.0]], 0.12));   // капилляр
+      g.fillStyle = ink('#fff6e6', 'print'); fillPoly(g, tubePoly([[x, 11.0], [x, 14.6 - Math.abs(x) * 0.2]], 0.18)); }
+    g.fillStyle = ink('#f5c84a', 'print'); for (const [x, y] of [[-1.6, 16.8], [0.2, 17.4], [1.6, 16.6], [-3.0, 15.6], [3.1, 15.2], [-0.2, 16.2]]) circ(g, x, y, 0.2);   // полезное из еды
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('ворсинки', 'villi'), '#a23a2a');
+  }, 10, 18.8, 'villi');
+  return { layers: [L(A, 0, -2.0), L(B, 0, -0.8), L(M, 13.0, 0)], h: 18 };
 }
 
 // ---------- зубы: большой коренной зуб, за ним десна с рядом зубов ----------
