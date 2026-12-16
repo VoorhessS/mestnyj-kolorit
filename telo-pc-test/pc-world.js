@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV } from './organs-pc.js?v=2.42.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC } from './organs-pc.js?v=2.43.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -648,6 +648,20 @@ const LIVFLOW = [
   ...[0, 1, 2, 3, 4, 5].map((k) => ({ layer: 3, at: (u) => lineAt([lobAt(k, 3.1), lobAt(k, 0.75)], u), col: PURP, n: 1, r: 0.38, steady: 1, ph: k * 0.17 })),   // кровь — к центру дольки
   ...[0, 1, 2, 3, 4, 5].map((k) => ({ layer: 3, at: (u) => lineAt([lobAt(k + 0.5, 0.9), lobAt(k + 0.5, 2.6)], u), col: BILEC, n: 1, r: 0.32, steady: 1, ph: 0.5 + k * 0.13 })),   // желчь — наружу
 ];
+// поджелудочная (координаты PANC в organs-pc.js): 0 — вена позади, 1 — железа, 2 — желудок и кишка, 3 — лупа с островком
+const GOLD = '#ffe27a', JUICE = '#d9f2ff';
+const PANCFLOW = [
+  { layer: 0, at: (u) => polyAt(PANC.vein, u), col: BLUE, n: 4, r: 0.55, steady: 1 },
+  { layer: 0, at: (u) => polyAt(PANC.vein, u), col: GOLD, n: 2, r: 0.36, steady: 1, dot: 1, ph: 0.5 },                    // инсулин уплывает с кровью
+  { layer: 1, at: (u) => polyAt(PANC.duct, u), col: JUICE, n: 5, r: 0.42, steady: 1 },                                     // сок — по протоку к кишке
+  ...PANC.up.map((P, i) => ({ layer: 1, at: (u) => lineAt(P, u), col: GOLD, n: 1, r: 0.3, steady: 1, dot: 1, ph: i * 0.17 })),
+  { layer: 2, at: (u) => polyAt(PANC.duo, u), col: FOOD, n: 5, r: 0.65, steady: 1 },
+  { layer: 2, at: (u) => polyAt([PANC.papilla, ...PANC.duo.slice(19)], u), col: JUICE, n: 3, r: 0.45 },                   // сок брызгает к еде
+  { layer: 3, at: (u) => polyAt(PANC.cap, u), col: '#ffffff', n: 3, r: 0.32, steady: 1 },
+  { layer: 3, at: (u) => polyAt(PANC.cap.slice(10), u), col: GOLD, n: 3, r: 0.3, steady: 1, dot: 1, ph: 0.2 },
+  { layer: 3, at: (u) => polyAt(PANC.mduct, u), col: JUICE, n: 2, r: 0.28, steady: 1 },
+];
+const FEED = 3.0;   // сок выходит порциями, когда идёт еда
 const GALL = 3.2;   // желчный пузырь сжимается и выпускает желчь
 const WAVE = 1.8;   // волна сокращения кишки
 const CHURN = 2.4;
@@ -688,6 +702,14 @@ const LIVE = {
     const w = 1 + 0.008 * Math.sin(Math.PI * 2 * t / 2.4) * open; squeeze(cardOf(hB), w, w, -0.4, 9.4);   // печень чуть дышит
     runAir(cardOf(hA), 0, open, 0.2 * open, LIVE.dt, LIVFLOW); runAir(cardOf(hB), 1, open, 0.12 * open, LIVE.dt, LIVFLOW);
     runAir(cardOf(hG), 2, open, (0.05 + 0.45 * s) * open, LIVE.dt, LIVFLOW); runAir(cardOf(hM), 3, open, 0.22 * open, LIVE.dt, LIVFLOW);
+  },
+  pancreas(o, t) {
+    if (o.hs.length < 4) return;
+    const [hA, hB, hG, hM] = o.hs, open = Math.min(1, Math.max(0, hM.p ?? 1)), j = pulse((t % FEED) / FEED, 0.3, 0.12) * open, w = Math.sin(Math.PI * 2 * t / WAVE) * open;
+    squeeze(cardOf(hB), 1 - 0.01 * j, 1 - 0.012 * j, -5.6, 6.4);
+    squeeze(cardOf(hG), 1 + 0.008 * w, 1 - 0.006 * w, -4.0, 8.0);
+    runAir(cardOf(hA), 0, open, 0.12 * open, LIVE.dt, PANCFLOW); runAir(cardOf(hB), 1, open, (0.08 + 0.25 * j) * open, LIVE.dt, PANCFLOW);
+    runAir(cardOf(hG), 2, open, (0.05 + 0.35 * j) * open, LIVE.dt, PANCFLOW); runAir(cardOf(hM), 3, open, 0.18 * open, LIVE.dt, PANCFLOW);
   },
   gut(o, t) {
     if (o.hs.length < 3) return;

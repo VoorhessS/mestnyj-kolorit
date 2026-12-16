@@ -991,21 +991,86 @@ function bladder() {
   return { layers: [L(drop, 0, -1.2), L(bag, -0.6, 0)], h: 16.4 };
 }
 
-// ---------- поджелудочная: длинная железа с островками; позади — желудок ----------
+// ---------- поджелудочная ----------
+// подробная: A селезёнка и вена позади → B железа с протоком и островками → G желудок и двенадцатиперстная кишка спереди → M лупа с островком
+// пути общие с pc-world.js: по протоку течёт сок в кишку, из островков инсулин уходит в кровь
+export const PANC = (() => {
+  const outline = [...bez([-8.6, 7.6], [-8.4, 9.8], [-5.0, 10.4], [-3.2, 9.6]), ...bez([-3.2, 9.6], [0.2, 10.2], [4.6, 11.6], [8.0, 11.8]).slice(1),
+    ...bez([8.0, 11.8], [9.6, 11.8], [9.8, 9.8], [8.2, 9.6]).slice(1), ...bez([8.2, 9.6], [4.8, 9.0], [1.0, 7.2], [-2.2, 5.6]).slice(1),
+    ...bez([-2.2, 5.6], [-2.4, 3.2], [-6.8, 2.6], [-8.4, 4.2]).slice(1), ...bez([-8.4, 4.2], [-9.2, 5.2], [-9.0, 6.8], [-8.6, 7.6]).slice(1, -1)];
+  const duct = [...bez([8.2, 10.7], [4.2, 10.3], [0.6, 8.4], [-2.8, 7.0], 16), ...bez([-2.8, 7.0], [-5.0, 6.1], [-7.4, 5.8], [-9.0, 5.6], 10).slice(1)];
+  const along = (P, u) => { const d = P.slice(1).map((q, i) => Math.hypot(q[0] - P[i][0], q[1] - P[i][1])); let r = u * d.reduce((a, b) => a + b, 0);   // polyAtS объявлен ниже по файлу
+    for (let i = 0; i < d.length; i++) { if (r <= d[i] || i === d.length - 1) { const k = Math.min(1, r / d[i]); return [P[i][0] + (P[i + 1][0] - P[i][0]) * k, P[i][1] + (P[i + 1][1] - P[i][1]) * k]; } r -= d[i]; } };
+  const at = (u) => along(duct, u), nrm = (u) => { const [x0, y0] = at(Math.max(0, u - 0.01)), [x1, y1] = at(Math.min(1, u + 0.01)), l = Math.hypot(x1 - x0, y1 - y0) || 1; return [-(y1 - y0) / l, (x1 - x0) / l]; };
+  const islets = [[0.1, 1, 0.72], [0.27, -1, 0.66], [0.44, 1, 0.68], [0.62, -1, 0.8], [0.74, 1, 1.25], [0.86, -1, 1.25]].map(([u, s, d]) => { const [x, y] = at(u), [nx, ny] = nrm(u); return [x + nx * d * s, y + ny * d * s]; });
+  const up = islets.map(([x, y]) => { let t = y; while (pip(outline, x, t + 0.1) && t < y + 6) t += 0.1; return [[x, y + 0.4], [x, t + 0.5]]; });   // инсулин — из островка в кровь
+  return {
+    outline, duct, islets, up,
+    vein: [[9.2, 13.6], [6.0, 12.9], [3.0, 12.2], [0.0, 11.3], [-2.6, 10.3], [-5.6, 9.5]],   // селезёночная вена: вдоль железы, к печени
+    spleen: [9.6, 14.8, 1.2, 2.0],
+    stomach: [...bez([1.8, 18.2], [1.0, 15.6], [-1.4, 14.4], [-3.6, 13.2]), ...bez([-3.6, 11.0], [-0.4, 12.0], [3.0, 13.2], [6.0, 13.4]), ...bez([6.0, 13.4], [8.6, 13.6], [8.8, 17.6], [6.4, 19.0]).slice(1), ...bez([6.4, 19.0], [4.6, 19.8], [2.6, 19.4], [1.8, 18.2]).slice(1, -1)],
+    duo: [...bez([-3.4, 12.0], [-8.6, 12.4], [-10.4, 8.2], [-9.8, 5.0], 18), ...bez([-9.8, 5.0], [-9.2, 1.8], [-4.4, 1.6], [-0.6, 3.2], 16).slice(1)],
+    papilla: [-9.0, 5.5],
+    isl: [-0.6, 14.4], cap: bez([-3.0, 11.0], [-1.6, 12.2], [-0.2, 15.6], [3.1, 16.9], 20), mduct: [[0.6, 12.6], [2.0, 11.8], [2.9, 11.2]],   // лупа: островок, капилляр, проточек
+  };
+})();
 function pancreas() {
-  const stom = piece((g, ink) => {
-    stalk(g, ink, C.stomD, 0.8, 9, 1.0);
-    g.fillStyle = ink(C.stom); fillPoly(g, [...bez([-3.4, 17.0], [-2.6, 13.6], [-4.4, 10.4], [-1.6, 8.6]), ...bez([-1.6, 8.6], [1.6, 6.6], [6.4, 8.6], [5.8, 12.6]), ...bez([5.8, 12.6], [5.4, 15.6], [1.6, 16.2], [-0.8, 17.2])]);
-    g.fillStyle = ink(C.stomL, 'print'); ell(g, 2.0, 12.0, 1.6, 2.4, 0.4);
-  }, 14, 17.6, 'stomach');
-  const panc = piece((g, ink) => {
-    stalk(g, ink, '#d9a24e', 1.2, 5.6, -3.0);
-    g.fillStyle = ink('#f2c27a'); fillPoly(g, [...bez([-6.6, 6.0], [-7.4, 9.6], [-4.0, 10.4], [-2.2, 9.2]), ...bez([-2.2, 9.2], [1.0, 9.6], [4.4, 11.4], [6.6, 11.2]), ...bez([6.6, 11.2], [7.6, 11.0], [7.4, 9.4], [6.2, 9.2]), ...bez([6.2, 9.2], [3.6, 8.6], [0.4, 7.0], [-2.0, 5.6]), ...bez([-2.0, 5.6], [-3.6, 4.4], [-6.2, 4.4], [-6.6, 6.0])]);
-    g.fillStyle = ink('#d9a24e', 'print'); for (const [x, y] of [[-5.0, 6.6], [-3.6, 8.2], [-1.0, 7.6], [1.6, 8.8], [4.0, 9.8], [5.8, 10.2], [-4.8, 8.6]]) circ(g, x, y, 0.42);
-    g.fillStyle = ink('#ef8f98', 'print'); for (const [x, y] of [[-2.6, 7.0], [0.8, 8.4], [4.6, 10.4]]) circ(g, x, y, 0.55);
-    g.fillStyle = ink('#c98a36', 'print'); fillPoly(g, tubePoly(quad([-5.6, 6.6], [0, 7.6], [6.4, 10.2], 16), 0.25, 0.18));
-  }, 16, 12, 'pancreas', (P) => P.marks('dab', { color: P2.shade('#f2c27a', -0.3), alpha: 0.14, size: 0.05 }));
-  return { layers: [L(stom, 0.8, -1.2), L(panc, 0, 0)], h: 17.6 };
+  const V = PANC, PC = '#f2c27a', PCD = '#d9a24e', PCL = '#f8dca6', ISL = '#ef8f98', DUCT = '#c98a36', SPL = '#8a4a7a', GOLD = '#f5c84a';
+  const A = piece((g, ink) => {                                                                                  // селезёнка и вена позади железы
+    stalk(g, ink, C.vein, 1.0, 9.8, -5.6);                                                                        // ножка прячется за головкой железы
+    g.fillStyle = ink(C.vein); fillPoly(g, tubePoly(V.vein, 1.1, 1.0));
+    g.fillStyle = ink(C.veinL); fillPoly(g, tubePoly(V.vein, 0.74, 0.66));
+    g.fillStyle = ink('#c9d6f2', 'print'); fillPoly(g, tubePoly(V.vein.map(([x, y]) => [x, y + 0.18]), 0.14));
+    const [sx, sy, rx, ry] = V.spleen; g.fillStyle = ink(SPL); ell(g, sx, sy, rx, ry, -0.25);
+    g.fillStyle = ink('#a8689a', 'print'); ell(g, sx - 0.3, sy + 0.5, 0.4, 1.0, -0.25);
+  }, 21.6, 17.2, 'pancA');
+  const B = piece((g, ink) => {
+    stalk(g, ink, PCD, 1.4, 3.6, -5.6);
+    g.fillStyle = ink(PC); fillPoly(g, V.outline);
+    g.fillStyle = ink(PCL, 'print'); fillPoly(g, tubePoly(V.outline.slice(2, 44).map(([x, y]) => [x, y - 0.45]), 0.42, 0.3));   // блик по верхнему краю
+    for (let r = 0; r < 12; r++) for (let c = 0; c < 26; c++) { const x = -9.2 + c * 0.74 + (r % 2) * 0.37, y = 2.8 + r * 0.8;   // дольки-бугорки
+      if (!pip(V.outline, x, y) || edgeDist(V.outline, x, y) < 0.45 || V.islets.some(([ix, iy]) => Math.hypot(x - ix, y - iy) < 0.95) || edgeDist(V.duct, x, y) < 0.42) continue;
+      g.fillStyle = ink(P2.shade(PC, -0.12), 'print'); fillPoly(g, tubePoly(arcPts(x, y, 0.27, 0.3, Math.PI * 1.9, 10), 0.07)); }
+    g.fillStyle = ink(P2.shade(PCD, -0.08), 'print'); fillPoly(g, tubePoly(V.outline.slice(75, 120).map(([x, y]) => [x, y + 0.3]), 0.32, 0.2));   // тень по нижнему краю
+    g.fillStyle = ink(DUCT, 'print'); fillPoly(g, tubePoly(V.duct, 0.24, 0.42));                                  // главный проток: сок — к кишке
+    for (const u of [0.12, 0.3, 0.5, 0.68, 0.82]) for (const s of [-1, 1]) { const [x, y] = polyAtS(V.duct, u); fillPoly(g, tubePoly([[x, y], [x + 0.5, y + s * 0.85]], 0.1, 0.06)); }
+    for (const [x, y] of V.islets) { g.fillStyle = ink(ISL, 'print'); circ(g, x, y, 0.52);                     // островки: здесь делается инсулин
+      g.fillStyle = ink('#f8c0c6', 'print'); circ(g, x - 0.14, y + 0.14, 0.24);
+      g.fillStyle = ink(GOLD, 'print'); for (const [dx, dy] of [[0.22, -0.12], [-0.2, -0.22], [0.05, 0.28]]) circ(g, x + dx, y + dy, 0.08); }
+    tag(g, ink, 2.6, 6.0, T('островки', 'islets'), '#a2563a');
+  }, 20.0, 12.6, 'pancB', (P) => P.marks('dab', { color: P2.shade(PC, -0.3), alpha: 0.14, size: 0.05 }));
+  const G = piece((g, ink) => {                                                                                  // желудок и двенадцатиперстная кишка: лежат спереди
+    stalk(g, ink, C.gutD, 1.2, 1.4, -5.0);
+    g.fillStyle = ink(C.gutD); tube(g, V.duo, 2.3, 2.1);
+    g.fillStyle = ink(C.gut); tube(g, V.duo, 1.9, 1.7);
+    g.fillStyle = ink(C.gutL, 'print'); fillPoly(g, tubePoly(V.duo.slice(2, 30).map(([x, y]) => [x + 0.3, y + 0.25]), 0.3));
+    g.fillStyle = ink(C.stomD); fillPoly(g, V.stomach);
+    g.fillStyle = ink(C.stom); fillPoly(g, V.stomach.map(([x, y]) => [2.6 + (x - 2.6) * 0.93, 15.6 + (y - 15.6) * 0.9]));
+    g.fillStyle = ink(C.stomL, 'print'); ell(g, 5.4, 16.6, 1.2, 1.8, 0.5);
+    g.fillStyle = ink(P2.shade(C.stom, -0.14), 'print'); for (const k of [0, 1, 2]) fillPoly(g, tubePoly(quad([-1.6 + k * 2.4, 13.6 + k * 0.3], [0.2 + k * 2.4, 15.2 + k * 0.4], [0.4 + k * 2.6, 17.4], 10), 0.13));   // складки
+    g.fillStyle = ink(P2.shade(C.gut, -0.3), 'print'); ell(g, V.papilla[0], V.papilla[1], 0.34, 0.44);              // сосочек: сюда течёт сок
+    g.fillStyle = ink('#d9f2ff', 'print'); circ(g, V.papilla[0], V.papilla[1], 0.16);
+  }, 23.4, 19.8, 'pancG', (P) => P.marks('wave', { color: P2.shade(C.gutD, -0.2), alpha: 0.18, size: 0.04 }));
+  const M = piece((g, ink) => {
+    const [ix, iy] = V.isl;
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#fbefd6'); circ(g, 0, 14, 4.2);
+    for (const [cx, cy] of [[2.2, 12.4], [2.6, 15.0], [-2.6, 16.4], [-2.8, 13.0], [0.8, 17.2], [0.4, 11.1], [-1.6, 11.0]]) {   // клетки сока розетками
+      if (Math.hypot(cx, cy - 14) > 3.6) continue;
+      for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.fillStyle = ink(PC, 'print'); circ(g, cx + Math.cos(a) * 0.5, cy + Math.sin(a) * 0.5, 0.36); }
+      g.fillStyle = ink('#d9f2ff', 'print'); circ(g, cx, cy, 0.18); }
+    g.fillStyle = ink(DUCT, 'print'); fillPoly(g, tubePoly(V.mduct, 0.14, 0.24));
+    g.fillStyle = ink('#f7c6cc', 'print'); fillPoly(g, blob(ix, iy, 2.0, 1.8, 0.08, 6, 0.4));                      // островок
+    g.fillStyle = ink(ISL, 'print'); for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) { const x = ix - 1.5 + c * 0.75 + (r % 2) * 0.37, y = iy - 1.4 + r * 0.7;
+      if (Math.hypot((x - ix) / 1.8, (y - iy) / 1.6) > 1) continue; circ(g, x, y, 0.3);
+      g.fillStyle = ink(GOLD, 'print'); circ(g, x + 0.08, y - 0.06, 0.09); g.fillStyle = ink(ISL, 'print'); }   // золотые зёрна — запас инсулина
+    g.fillStyle = ink(C.artD, 'print'); fillPoly(g, tubePoly(V.cap, 0.66));                                           // капилляр: кровь уносит инсулин
+    g.fillStyle = ink('#e36a6a', 'print'); fillPoly(g, tubePoly(V.cap, 0.46));
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('инсулин', 'insulin'), '#a2563a');
+  }, 10, 18.8, 'pancM');
+  return { layers: [L(A, 0, -2.0), L(B, 0, -1.0), L(G, 0, 0), L(M, 15.2, -0.4)], h: 19.6 };
 }
 
 // ---------- аппендикс ----------
