@@ -952,22 +952,52 @@ function pancreas() {
   return { layers: [L(stom, 0.8, -1.2), L(panc, 0, 0)], h: 17.6 };
 }
 
-// ---------- аппендикс: толстая кишка, тонкая сбоку и пальчик вниз; позади — полезный микроб ----------
+// ---------- аппендикс ----------
+// подробный: A слепая и восходящая толстая кишка, тонкая кишка справа → B аппендикс в разрезе (полезные микробы, клетки-защитники) → M лупа с микробами
+// пути общие с pc-world.js: в аппендиксе и лупе плавают микробы, по кишке идёт еда
+export const APP = {
+  tube: bez([-1.8, 4.2], [-4.4, 1.6], [-9.0, 1.6], [-9.6, 6.8], 24),
+  colon: [[-1.0, 4.6], [-1.0, 17.0]],
+  ileum: [[7.8, 9.6], [4.2, 8.4], [1.3, 7.6]],
+};
+function microbe(g, x, y, a, len, r) { fillPoly(g, tubePoly([[x - Math.cos(a) * len / 2, y - Math.sin(a) * len / 2], [x + Math.cos(a) * len / 2, y + Math.sin(a) * len / 2]], r * 2)); circ(g, x - Math.cos(a) * len / 2, y - Math.sin(a) * len / 2, r); circ(g, x + Math.cos(a) * len / 2, y + Math.sin(a) * len / 2, r); }
 function appendix() {
-  const mic = piece((g, ink) => {
-    stalk(g, ink, C.germD, 0.7, 10, 4.2);
-    g.fillStyle = ink(C.germ); circ(g, 4.2, 12.4, 2.6);
-    g.fillStyle = ink(C.ink, 'print'); circ(g, 3.3, 12.9, 0.32); circ(g, 5.1, 12.9, 0.32);
-    fillPoly(g, tubePoly(Array.from({ length: 9 }, (_, i) => { const a = Math.PI * (1.15 + i / 8 * 0.7); return [4.2 + Math.cos(a) * 1.1, 12.3 + Math.sin(a) * 1.1]; }), 0.28));
-  }, 14, 15.6, 'microbe');
-  const gut = piece((g, ink) => {
-    stalk(g, ink, C.colon, 3.0, 3, -1.0);
-    g.fillStyle = ink(C.gut); tube(g, quad([6.2, 8.0], [3.6, 7.0], [1.2, 8.2], 12), 1.8, 1.8);
-    g.fillStyle = ink(C.colon); tube(g, [[-1.0, 4.4], [-1.0, 15.4]], 4.2, 4.0);
-    g.fillStyle = ink(C.colonD, 'print'); for (const y of [7.6, 10.4, 13.2]) g.fillRect(-3.0, y, 4.0, 0.22);
-    g.fillStyle = ink(C.gut); tube(g, quad([-2.4, 3.4], [-5.4, 2.0], [-5.8, 5.6], 12), 1.1, 0.85);
-  }, 14, 17, 'appendix', (P) => P.marks('dab', { color: P2.shade(C.colon, -0.3), alpha: 0.14, size: 0.05 }));
-  return { layers: [L(mic, 0, -1.2), L(gut, 0, 0)], h: 17 };
+  const CL = '#d98a6c', CLD = '#b0654b', CLL = '#ecab8c', AW = '#e58a78', AL = '#f8cdb8';
+  const A = piece((g, ink) => {
+    stalk(g, ink, CLD, 2.6, 3, -1.0);
+    g.fillStyle = ink(C.gutD); tube(g, quad(APP.ileum[0], APP.ileum[1], APP.ileum[2], 14), 2.1, 2.1);           // тонкая кишка
+    g.fillStyle = ink(C.gut); tube(g, quad(APP.ileum[0], APP.ileum[1], APP.ileum[2], 14), 1.7, 1.7);
+    g.fillStyle = ink(C.gutL, 'print'); fillPoly(g, tubePoly(quad([7.8, 9.9], [4.2, 8.7], [1.6, 7.9], 14), 0.3));
+    g.fillStyle = ink(CL); tube(g, [[-1.0, 5.0], [-1.0, 16.6]], 4.0, 3.8);                                          // восходящая толстая кишка
+    for (let y = 6.0; y < 17; y += 1.9) { circ(g, -2.4, y, 1.25); circ(g, 0.4, y + 0.5, 1.2); }                       // кармашки
+    circ(g, -1.2, 4.6, 2.7);                                                                                          // слепая кишка
+    g.fillStyle = ink(CLD, 'print'); for (let y = 6.9; y < 17; y += 1.9) fillPoly(g, tubePoly(quad([-3.4, y], [-1.0, y + 0.45], [1.4, y], 10), 0.18));
+    g.fillStyle = ink(CLL, 'print'); fillPoly(g, tubePoly([[-1.2, 3.4], [-1.0, 17.4]], 0.34));
+    g.fillStyle = ink(P2.shade(C.gut, -0.25), 'print'); ell(g, 1.5, 7.6, 0.35, 0.75);                                // клапан: еда из тонкой кишки
+  }, 19.0, 18.6, 'appA', (P) => P.marks('wave', { color: P2.shade(CLD, -0.2), alpha: 0.2, size: 0.05, angle: 1.2 }));
+  const B = piece((g, ink) => {
+    stalk(g, ink, AW, 1.0, 1.6, -5.6);
+    g.fillStyle = ink(AW); tube(g, APP.tube, 3.0, 2.3);                                                                // стенка
+    g.fillStyle = ink(AL); tube(g, APP.tube.slice(3), 1.6, 1.2);                                                     // внутри (разрез)
+    g.fillStyle = ink('#f3eefa', 'print'); for (let i = 2; i < 24; i += 2) for (const s of [-1, 1]) {                  // клетки-защитники в стенке
+      const [x, y] = APP.tube[i], [x2, y2] = APP.tube[i + 1], a = Math.atan2(y2 - y, x2 - x) + Math.PI / 2, w = 1.12 - i / 24 * 0.22; circ(g, x + Math.cos(a) * w * s, y + Math.sin(a) * w * s, 0.24); }
+    g.fillStyle = ink('#9a6fc8', 'print'); for (let i = 2; i < 24; i += 2) for (const s of [-1, 1]) { const [x, y] = APP.tube[i], [x2, y2] = APP.tube[i + 1], a = Math.atan2(y2 - y, x2 - x) + Math.PI / 2, w = 1.12 - i / 24 * 0.22; circ(g, x + Math.cos(a) * w * s, y + Math.sin(a) * w * s, 0.1); }
+    g.fillStyle = ink(C.germD, 'print'); for (const [u, a] of [[0.3, 0.4], [0.5, 2.0], [0.68, 1.0], [0.84, 2.6]]) { const [x, y] = polyAtS(APP.tube, u); microbe(g, x, y, a, 0.6, 0.2); }
+    tag(g, ink, -6.6, 8.5, T('аппендикс', 'appendix'), '#8a2a1c');   // флажок на кончике, вправо: влево орган налезал на заголовок страницы
+  }, 23.0, 9.8, 'appB', (P) => P.marks('dab', { color: P2.shade(AW, -0.3), alpha: 0.16, size: 0.05 }));
+  const M = piece((g, ink) => {
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#eef5e2'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink(C.germ, 'print'); for (const [x, y, a] of [[-1.6, 16.2, 0.4], [1.4, 16.8, -0.3], [2.2, 14.0, 1.2], [-2.6, 13.4, 2.0], [0.2, 12.2, 0.2]]) microbe(g, x, y, a, 1.1, 0.42);
+    g.fillStyle = ink(C.ink, 'print'); for (const [x, y] of [[-1.6, 16.2], [1.4, 16.8]]) { circ(g, x - 0.22, y + 0.12, 0.09); circ(g, x + 0.22, y + 0.12, 0.09); fillPoly(g, tubePoly(arcPts(x, y + 0.05, 0.25, Math.PI * 1.15, Math.PI * 1.85, 6), 0.07)); }
+    g.fillStyle = ink('#c4e3a8', 'print'); for (const [x, y] of [[-0.4, 15.0], [0.4, 15.4], [3.0, 15.8], [-3.0, 15.4], [1.0, 10.8], [-1.2, 11.0]]) circ(g, x, y, 0.32);   // шарики-кокки
+    g.fillStyle = ink('#f7f3fb', 'print'); fillPoly(g, blob(-2.0, 11.2, 1.15, 1.0, 0.12, 5, 0.3));                         // клетка-защитник
+    g.fillStyle = ink('#9a6fc8', 'print'); for (const [x, y] of [[-2.3, 11.4], [-1.8, 11.0], [-1.6, 11.5]]) circ(g, x, y, 0.28);
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('микробы', 'good germs'), '#3f7a2a');
+  }, 11, 18.8, 'appM');
+  return { layers: [L(A, 0, -1.8), L(B, 0, 0), L(M, 12.6, -0.6)], h: 18 };
 }
 
 // ---------- пупок: живот с пупком; позади — витая пуповина ----------

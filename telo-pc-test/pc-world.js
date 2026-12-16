@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT } from './organs-pc.js?v=2.40.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP } from './organs-pc.js?v=2.41.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -562,13 +562,14 @@ const FLOW = [
   { layer: 1, at: (u) => polyAt([[1.6, 9], [2.0, 15], [0.4, 16.3], [-2.0, 15.6]], u), col: BLUE, n: 3, v: 0.4, r: 0.7, beat: 1 },   // из сердца в лёгкие
   { layer: 1, at: (u) => polyAt([[1.6, 9], [2.0, 15], [4.6, 16.5], [8.4, 15.4]], u), col: BLUE, n: 3, v: 0.4, r: 0.7, beat: 1, ph: 0.5 },
 ];
-let dotGeo = null;
+let dotGeo = null, blobGeo = null;   // blobGeo: кругляш-микроб вместо стрелки (f.dot)
 function flowDots(card, layer, list = FLOW) {
   if (card.userData.dots) return card.userData.dots;
   dotGeo = dotGeo || new THREE.ShapeGeometry(new THREE.Shape([[-0.9, -0.28], [0.05, -0.28], [0.05, -0.7], [0.95, 0], [0.05, 0.7], [0.05, 0.28], [-0.9, 0.28]].map(([x, y]) => new THREE.Vector2(x, y))));   // стрелка по течению
   const dots = [];
   for (const f of list.filter((f) => f.layer === layer)) { const mat = new THREE.MeshBasicMaterial({ color: f.col, transparent: true, opacity: 0.9, depthWrite: false });
-    for (let i = 0; i < f.n; i++) { const m = new THREE.Mesh(dotGeo, mat); m.renderOrder = 5; card.add(m); dots.push({ m, f, ph: (i + (f.ph || 0)) / f.n, acc: 0 }); } }
+    blobGeo = blobGeo || new THREE.CircleGeometry(0.62, 14);
+    for (let i = 0; i < f.n; i++) { const m = new THREE.Mesh(f.dot ? blobGeo : dotGeo, mat); m.renderOrder = 5; card.add(m); dots.push({ m, f, ph: (i + (f.ph || 0)) / f.n, acc: 0 }); } }
   return (card.userData.dots = dots);
 }
 function runDots(card, layer, open, push, dt) {
@@ -622,6 +623,15 @@ const GUTFLOW = [
   ...GUT.villi.map((x, i) => ({ layer: 2, at: (u) => lineAt([[x, 17.6], [x, 11.2]], u), col: '#ffe27a', n: 1, r: 0.45, ph: i * 0.27 })),   // полезное — в ворсинку
   { layer: 2, at: (u) => lineAt([[-3.8, 10.45], [3.8, 10.45]], u), col: '#ffb0a0', n: 2, r: 0.42 },                                    // и с кровью дальше
 ];
+// аппендикс (координаты APP в organs-pc.js): 0 — толстая и тонкая кишка, 1 — аппендикс, 2 — лупа; микробы — кругляши, плавают туда-сюда
+const GERM = '#86c763';
+const swim = (P, a, b, wob) => (u) => { const k = a + (b - a) * (0.5 - 0.5 * Math.cos(Math.PI * 2 * u)), [x, y] = polyAt(P, k); return [x + Math.sin(u * 37) * wob, y + Math.cos(u * 29) * wob]; };
+const APPFLOW = [
+  { layer: 0, at: (u) => lineAt(APP.colon, u), col: FOOD, n: 3, r: 0.85, steady: 1 },
+  { layer: 0, at: (u) => polyAt(APP.ileum, u), col: FOOD, n: 2, r: 0.7, steady: 1 },
+  ...[[0.12, 0.95, 0], [0.2, 0.9, 0.35], [0.1, 0.8, 0.6], [0.3, 0.98, 0.8]].map(([a, b, ph]) => ({ layer: 1, at: swim(APP.tube, a, b, 0.18), col: GERM, n: 1, r: 0.42, ph, loop: true, steady: 1, dot: 1 })),
+  ...[[-1.0, 15.0, 2.0], [1.2, 13.0, 1.6], [-0.4, 12.4, 2.6]].map(([cx, cy, r], i) => ({ layer: 2, at: (u) => { const a = Math.PI * 2 * u * (i % 2 ? -1 : 1) + i; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.7]; }, col: GERM, n: 2, r: 0.5, ph: i * 0.3, loop: true, steady: 1, dot: 1 })),
+];
 const WAVE = 1.8;   // волна сокращения кишки
 const CHURN = 2.4;
 const BREATH = 3.6;   // вдох 40 %, выдох 60 %: спокойное дыхание, ~17 раз в минуту
@@ -645,6 +655,14 @@ const LIVE = {
     squeeze(cardOf(hD), 1, 1 - 0.3 * b, 0, 0);                    // диафрагма на вдохе уплощается и опускается
     const sp = v * 0.32;
     runAir(cardOf(hA), 0, open, sp, LIVE.dt); runAir(cardOf(hR), 1, open, sp * 0.8, LIVE.dt); runAir(cardOf(hL), 2, open, sp * 0.8, LIVE.dt); runAir(cardOf(hM), 3, open, sp * 0.6, LIVE.dt);
+  },
+  appendix(o, t) {
+    if (o.hs.length < 3) return;
+    const [hA, hB, hM] = o.hs, open = Math.min(1, Math.max(0, hM.p ?? 1)), w = Math.sin(Math.PI * 2 * t / (WAVE * 1.6));
+    squeeze(cardOf(hA), 1 + 0.012 * w * open, 1 - 0.01 * w * open, -1.0, 4.6);
+    const ww = Math.sin(Math.PI * 2 * t / 2.6); squeeze(cardOf(hB), 1 + 0.012 * ww * open, 1 + 0.02 * ww * open, -1.8, 4.2);   // отросток чуть шевелится
+    runAir(cardOf(hA), 0, open, (0.03 + 0.04 * Math.max(0, w)) * open, LIVE.dt, APPFLOW);
+    runAir(cardOf(hB), 1, open, 0.09 * open, LIVE.dt, APPFLOW); runAir(cardOf(hM), 2, open, 0.12 * open, LIVE.dt, APPFLOW);
   },
   gut(o, t) {
     if (o.hs.length < 3) return;
