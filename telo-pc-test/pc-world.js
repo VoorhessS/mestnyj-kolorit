@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD } from './organs-pc.js?v=2.64.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD, GERMS } from './organs-pc.js?v=2.65.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1, nails: 1.15, blood: 1.1 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1, nails: 1.15, blood: 1.1, germs: 1.15 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -794,6 +794,13 @@ const BLOODFLOW = [
   ...BLOOD.caps.map((P, i) => ({ layer: 0, at: (u) => polyAt(P, u), col: '#c8323c', n: 2, r: 0.16, steady: 1, dot: 1, v0: 0.09, ph: i * 0.3 })),   // кровь по капиллярам
   ...BLOOD.o2.map((P, i) => ({ layer: 4, at: (u) => lineAt(P, u), col: O2C, n: 1, r: 0.3, steady: 1, dot: 1, v0: 0.25, ph: i * 0.25 })),   // кислород садится на эритроцит
 ];
+// иммунитет (координаты GERMS в organs-pc.js): 0 — ткань, 1 — заноза, 2 — палочка, 3 — макрофаг, 4 — кокки, 5 — лупа
+const ABY = '#f2c94a';
+const GERMFLOW = [
+  ...GERMS.leuk.map((P, i) => ({ layer: 0, at: (u) => polyAt(P, u), col: '#f4eef8', n: 1, r: 0.42, steady: 1, dot: 1, v0: 0.12, ph: i * 0.5 })),   // лейкоциты идут к микробам
+  ...GERMS.abs.map((P, i) => ({ layer: 0, at: (u) => polyAt(P, u), col: ABY, n: 2, r: 0.18, steady: 1, dot: 1, v0: 0.22, ph: i * 0.3 })),          // антитела летят к коккам
+  ...GERMS.vabs.map((P, i) => ({ layer: 5, at: (u) => lineAt(P, u), col: ABY, n: 1, r: 0.26, steady: 1, dot: 1, v0: 0.2, ph: i * 0.25 })),          // и садятся на вирус
+];
 const PEE = 9;   // наполнение ~7 с, опустошение ~2 с
 const peeAt = (t) => { const u = (t % PEE) / PEE; return u < 0.78 ? { f: 0.25 + 0.75 * u / 0.78, out: 0 } : { f: 1 - 0.75 * (u - 0.78) / 0.22, out: 1 }; };
 const URET = 2.6;   // мочеточник проталкивает мочу волной
@@ -861,6 +868,14 @@ const LIVE = {
     swing(cardOf(h1), 5 * Math.sin(Math.PI * 2 * t / 2.3) * Math.PI / 180 * open, ...SKIN.hair[0]);   // волоски качаются
     swing(cardOf(h2), 5 * Math.sin(Math.PI * 2 * t / 2.3 + 1.4) * Math.PI / 180 * open, ...SKIN.hair[1]);
     runAir(cardOf(hA), 0, open, 0.7 * p, LIVE.dt, SKINFLOW); runAir(cardOf(hM), 4, open, 0.06 * open, LIVE.dt, SKINFLOW);
+  },
+  germs(o, t) {
+    if (o.hs.length < 6) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[5].p ?? 1));
+    swing(cardOf(hs[2]), 8 * Math.sin(Math.PI * 2 * t / 0.9) * Math.PI / 180 * open, ...GERMS.rod);     // палочка дёргается, пытается вырваться
+    swing(cardOf(hs[4]), 5 * Math.sin(Math.PI * 2 * t / 1.4) * Math.PI / 180 * open, ...GERMS.cocci);
+    const m = 1 + 0.04 * Math.sin(Math.PI * 2 * t / 2.2) * open; squeeze(cardOf(hs[3]), m, 2 - m, ...GERMS.mac);   // макрофаг «дышит» и подтягивает добычу
+    runAir(cardOf(hs[0]), 0, open, 0, LIVE.dt, GERMFLOW); runAir(cardOf(hs[5]), 5, open, 0, LIVE.dt, GERMFLOW);
   },
   blood(o, t) {
     if (o.hs.length < 5) return;

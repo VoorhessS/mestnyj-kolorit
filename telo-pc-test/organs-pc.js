@@ -1038,27 +1038,77 @@ function blood() {
 }
 
 
-// ---------- иммунитет: белая клетка ловит микробов ----------
+// ---------- иммунитет ----------
+// как в учебнике: ткань под кожей, куда пробрались бактерии. Слои: S ткань (кожа сверху, капилляр снизу, из него выходит лейкоцит; B-лимфоцит пускает антитела) → P заноза — через неё микробы попали внутрь → R бактерия-палочка → Mf макрофаг обнимает её ложноножками, внутри переваривает другую → K кокки, облепленные антителами → M лупа: вирус
+// пути общие с pc-world.js (там GERMS — GERM занят цветом): лейкоциты идут из капилляра к микробам, антитела летят от B-лимфоцита к коккам, в лупе антитела садятся на вирус
+export const GERMS = {
+  dx: -1.6, mDx: 12.4, rod: [-2.05, 8.45], mac: [1.0, 6.8], cocci: [4.4, 9.2],
+  leuk: [[[-4.6, 3.9], [-4.2, 5.6], [-3.2, 7.4]], [[-1.6, 3.8], [-1.0, 5.2], [-0.2, 6.0]]],
+  abs: [[[5.0, 5.9], [4.9, 7.2], [4.5, 8.3]], [[5.4, 5.8], [5.7, 7.4], [5.1, 8.6]], [[4.6, 5.8], [3.8, 7.0], [3.7, 8.4]]],
+  vabs: [[[-3.8, 17.4], [-1.6, 15.6]], [[3.8, 17.2], [1.7, 15.5]], [[-3.6, 10.8], [-1.6, 12.5]], [[3.7, 11.0], [1.6, 12.5]]],
+};
 function germs() {
-  const germ = (g, ink, x, y, r) => {
-    g.fillStyle = ink(C.germD); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; tube(g, [[x, y], [x + Math.cos(a) * r * 1.5, y + Math.sin(a) * r * 1.5]], 0.28, 0.18); }
-    g.fillStyle = ink(C.germ); fillPoly(g, blob(x, y, r, r * 0.9, 0.1, 5));
-    g.fillStyle = ink(C.germD, 'print'); circ(g, x - r * 0.3, y + r * 0.2, r * 0.18); circ(g, x + r * 0.35, y - r * 0.1, r * 0.14);
-  };
-  const back = piece((g, ink) => {
-    stalk(g, ink, C.germD, 0.6, 9, -4.6); stalk(g, ink, C.germD, 0.6, 12, 4.4);
-    germ(g, ink, -4.6, 10.4, 1.5); germ(g, ink, 4.4, 13.0, 1.3);
-  }, 15, 16, 'germs');
-  const cell = piece((g, ink) => {
-    stalk(g, ink, C.whiteD, 2.0, 3);
-    g.fillStyle = ink(C.white); fillPoly(g, blob(0, 7.2, 4.6, 4.3, 0.09, 7, 1));
-    g.fillStyle = ink('#c9a6d6'); fillPoly(g, blob(0.4, 7.0, 2.0, 1.6, 0.18, 3, 0.5));               // ядро
-    g.fillStyle = ink('#e2d6f0'); circ(g, -2.2, 8.6, 0.7); circ(g, 2.4, 9.2, 0.5);
-    g.fillStyle = ink(C.germ); fillPoly(g, blob(3.2, 4.6, 1.0, 0.9, 0.1, 5));                           // проглоченный микроб
-    g.fillStyle = ink(P2.shade(C.whiteD, -0.1), 'print'); for (let i = 0; i < 18; i++) circ(g, ((i * 31) % 60) / 60 * 6 - 3, 4 + ((i * 47) % 50) / 50 * 6, 0.1);
-  }, 11, 12, 'whitecell', (P) => P.marks('dot', { color: '#6a5a7a', alpha: 0.15, size: 0.04, density: 0.6 }));
-  return { layers: [L(back, 0, -1.2), L(cell, 0, 0)], h: 14.5 };
+  const V = GERMS, GR = C.germ, GD = C.germD, TIS = '#f6d2c6', TISD = '#e3b2a4';
+  const Y = (g, ink, x, y, a, s = 0.32, w = 0.09) => { const c = Math.cos(a), si = Math.sin(a), P = (u, v) => [x + c * u - si * v, y + si * u + c * v]; fillPoly(g, tubePoly([P(0, 0), P(0, s * 1.2)], w)); fillPoly(g, tubePoly([P(0, s * 1.2), P(-s * 0.8, s * 2.0)], w)); fillPoly(g, tubePoly([P(0, s * 1.2), P(s * 0.8, s * 2.0)], w)); };   // антитело — буква Y
+  const S = piece((g, ink) => {                                                                                  // ткань под кожей
+    stalk(g, ink, TISD, 1.4, 2.6, 0);
+    g.fillStyle = ink(TISD); g.beginPath(); g.roundRect(-7.3, 2.3, 14.6, 9.5, 0.5); g.fill();
+    g.fillStyle = ink(TIS); g.beginPath(); g.roundRect(-7.15, 2.45, 14.3, 9.2, 0.4); g.fill();
+    g.fillStyle = ink(P2.shade(TIS, -0.06), 'print'); for (let i = 0; i < 22; i++) { const x = -6.6 + (i * 37 % 132) / 10, y = 4.6 + (i * 53 % 52) / 10; fillPoly(g, tubePoly(quad([x, y], [x + 0.6, y + 0.3], [x + 1.2, y], 6), 0.05)); }   // волокна
+    g.fillStyle = ink(C.skin, 'print'); fillPoly(g, [[-7.15, 10.5], [-3.55, 10.5], [-3.3, 11.65], [-7.15, 11.65]]); fillPoly(g, [[-2.6, 10.5], [7.15, 10.5], [7.15, 11.65], [-2.85, 11.65]]);   // кожа — первая стена
+    g.fillStyle = ink(C.skinD, 'print'); fillPoly(g, tubePoly([[-7.15, 10.55], [-3.55, 10.55]], 0.1)); fillPoly(g, tubePoly([[-2.6, 10.55], [7.15, 10.55]], 0.1));
+    g.fillStyle = ink(C.art, 'print'); fillPoly(g, tubePoly([[-7.15, 3.5], [7.15, 3.5]], 1.0));                     // капилляр
+    g.fillStyle = ink('#e0505a', 'print'); fillPoly(g, tubePoly([[-7.15, 3.5], [7.15, 3.5]], 0.7));
+    g.fillStyle = ink('#b8262f', 'print'); for (const x of [-6.2, -3.2, -0.2, 2.4, 6.0]) ell(g, x, 3.5, 0.3, 0.22);
+    g.fillStyle = ink('#f4eef8', 'print'); fillPoly(g, blob(-4.6, 4.0, 0.62, 0.72, 0.12, 3));                        // лейкоцит протискивается из сосуда
+    g.fillStyle = ink('#8a5ab8', 'print'); circ(g, -4.75, 4.15, 0.22); circ(g, -4.45, 3.95, 0.2);
+    g.fillStyle = ink('#b8d0f0', 'print'); circ(g, 5.0, 5.0, 1.0);                                                    // B-лимфоцит: делает антитела
+    g.fillStyle = ink('#5a7ab8', 'print'); circ(g, 5.05, 4.95, 0.66);
+    g.fillStyle = ink('#f2c94a', 'print'); for (const [x, y, a] of [[6.3, 5.6, -0.6], [3.8, 5.8, 0.7], [6.2, 4.2, -1.9]]) Y(g, ink, x, y, a);
+    g.fillStyle = ink(GD, 'print'); for (const [x, y] of [[-3.1, 9.8], [-2.8, 10.2], [-5.6, 9.2]]) { fillPoly(g, tubePoly([[x - 0.3, y], [x + 0.3, y + 0.1]], 0.3)); }   // ещё микробы
+    g.fillStyle = ink('#d9707a', 'print'); fillPoly(g, blob(-3.05, 10.6, 0.55, 0.3, 0.2, 4));                         // ранка краснеет
+  }, 15, 12, 'germsS', (P) => P.marks('dot', { color: P2.shade(TISD, -0.2), alpha: 0.1, size: 0.04, density: 0.4 }));
+  const P = piece((g, ink) => {                                                                                  // заноза
+    g.fillStyle = ink('#8a5a2c'); fillPoly(g, [[-3.95, 15.2], [-3.45, 15.3], [-2.95, 9.6], [-3.1, 9.4]]);
+    g.fillStyle = ink('#c9925a'); fillPoly(g, [[-3.85, 15.1], [-3.55, 15.15], [-3.05, 9.8], [-3.12, 9.65]]);
+    g.fillStyle = ink(GR, 'print'); for (const [x, y] of [[-3.55, 12.2], [-3.35, 11.0], [-3.7, 13.6]]) ell(g, x, y, 0.16, 0.26);   // на ней микробы
+  }, 9, 16, 'germsP');
+  const R = piece((g, ink) => {                                                                                  // бактерия-палочка
+    const [x, y] = V.rod;
+    g.fillStyle = ink(GD); for (let k = 0; k < 3; k++) fillPoly(g, tubePoly(Array.from({ length: 8 }, (_, i) => [x - 0.9 - i * 0.22, y - 0.3 + k * 0.3 + Math.sin(i * 1.4 + k) * 0.12]), 0.07));   // жгутики
+    fillPoly(g, tubePoly([[x - 0.85, y - 0.2], [x + 0.85, y + 0.25]], 0.82));
+    g.fillStyle = ink(GR); fillPoly(g, tubePoly([[x - 0.85, y - 0.2], [x + 0.85, y + 0.25]], 0.66));
+    g.fillStyle = ink(P2.shade(GR, 0.25), 'print'); fillPoly(g, tubePoly([[x - 0.5, y], [x + 0.5, y + 0.28]], 0.12));
+  }, 8, 12, 'germsR');
+  const Mf = piece((g, ink) => {                                                                                 // макрофаг: «большой едок»
+    const [cx, cy] = V.mac, body = blob(cx, cy, 2.2, 1.9, 0.1, 5, 0.8), arm1 = [[cx - 0.8, cy + 1.0], [-1.6, 9.5], [-2.9, 9.35]], arm2 = [[cx - 1.0, cy - 0.1], [-1.7, 7.15], [-2.85, 7.6]];
+    g.fillStyle = ink('#c9b8d8'); fillPoly(g, body.map(([x, y]) => [cx + (x - cx) * 1.06, cy + (y - cy) * 1.06])); fillPoly(g, tubePoly(arm1, 0.95, 0.5)); fillPoly(g, tubePoly(arm2, 0.95, 0.5));
+    g.fillStyle = ink('#efe6f6'); fillPoly(g, body); fillPoly(g, tubePoly(arm1, 0.75, 0.36)); fillPoly(g, tubePoly(arm2, 0.75, 0.36));   // ложноножки обнимают микроба
+    g.fillStyle = ink('#8a5ab8', 'print'); fillPoly(g, blob(cx + 0.6, cy - 0.3, 0.9, 0.62, 0.2, 2, 1.2));            // ядро
+    g.fillStyle = ink('#d8c8ec', 'print'); circ(g, cx - 0.3, cy + 0.6, 0.62);                                         // пузырёк, где переваривается микроб
+    g.fillStyle = ink(GD, 'print'); fillPoly(g, tubePoly([[cx - 0.6, cy + 0.45], [cx - 0.05, cy + 0.75]], 0.26)); circ(g, cx - 0.2, cy + 0.35, 0.08);
+    g.fillStyle = ink('#a070c8', 'print'); for (const [dx, dy] of [[0.8, 0.9], [1.4, 0.3], [0.2, -1.0], [-0.6, -0.7], [1.2, -1.1]]) circ(g, cx + dx, cy + dy, 0.12);   // пузырьки с ферментами
+  }, 9, 12, 'germsMf');
+  const K = piece((g, ink) => {                                                                                  // кокки, облепленные антителами
+    const [x, y] = V.cocci, cs = [[-0.55, 0.0], [0.15, 0.35], [0.7, -0.15], [0.05, -0.55]];
+    g.fillStyle = ink(GD); for (const [dx, dy] of cs) circ(g, x + dx, y + dy, 0.5);
+    g.fillStyle = ink('#8cc26a'); for (const [dx, dy] of cs) circ(g, x + dx, y + dy, 0.4);
+    g.fillStyle = ink('#f2c94a'); for (const [a, r] of [[0.3, 1.0], [1.4, 1.05], [2.4, 1.1], [3.3, 1.05], [4.4, 1.0], [5.4, 1.05]]) Y(g, ink, x + Math.cos(a) * 0.75, y + Math.sin(a) * 0.75, a - Math.PI / 2, 0.34, 0.17);   // антитела: метят чужих
+  }, 12, 12, 'germsK');
+  const M = piece((g, ink) => {                                                                                  // лупа: вирус
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#eef4f8'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#c25a3a', 'print'); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; fillPoly(g, tubePoly([[Math.cos(a) * 1.5, 14 + Math.sin(a) * 1.5], [Math.cos(a) * 2.35, 14 + Math.sin(a) * 2.35]], 0.13)); circ(g, Math.cos(a) * 2.4, 14 + Math.sin(a) * 2.4, 0.22); }   // шипы
+    g.fillStyle = ink('#e07a5a', 'print'); circ(g, 0, 14, 1.65);
+    g.fillStyle = ink('#f3a888', 'print'); for (const [x, y] of [[-0.6, 14.5], [0.5, 14.6], [0.1, 13.6], [-0.7, 13.5], [0.8, 13.7]]) circ(g, x, y, 0.2);
+    g.fillStyle = ink('#9a3a2a', 'print'); fillPoly(g, tubePoly(Array.from({ length: 12 }, (_, i) => [-0.8 + i * 0.15, 14 + Math.sin(i * 1.3) * 0.35]), 0.07));   // внутри — инструкция, как делать новые вирусы
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('вирус', 'virus'), '#7a3a2a');
+  }, 10, 18.8, 'germsM');
+  return { layers: [L(S, V.dx, -0.8), L(P, V.dx, -0.5), L(R, V.dx, -0.55), L(Mf, V.dx, -0.42), L(K, V.dx, -0.32), L(M, V.mDx, -0.4)], h: 18.8 };
 }
+
 
 // ---------- кишечник ----------
 // подробный кишечник спереди: A толстая кишка рамкой (кармашки, аппендикс) → B петли тонкой кишки на брыжейке → M лупа с ворсинками
