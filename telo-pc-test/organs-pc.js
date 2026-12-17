@@ -3147,13 +3147,58 @@ function strongest() {
   return { layers: [L(Hd, V.hDx, -0.62), L(Jw, V.hDx, -0.55), L(Lg, V.lDx, -0.62), L(Ft, V.lDx, -0.56), L(Lb, V.bDx, -0.55), L(M, V.mDx, -0.55), L(Ht, V.mDx, -0.48)], h: 18.8 };
 }
 
-// ---------- тело в цифрах: табличка «206» позади, спереди — косточка ----------
+// ---------- тело в цифрах ----------
+// как в учебнике: инфографика. Слои: Xr рентген кисти «206 костей» → Gb глобус → Wk человечек (обходит Землю) → Gs мерный стакан «слюна 1 л» → Sv слюна (набирается) → Bb облачко «16 000 слов» → Ck часы: треть — сон → Hn стрелка
+export const CNP = {
+  xDx: -12.8, gDx: -5.0, sDx: 2.6, bDx: 7.0, cDx: 12.4, globe: [0, 8.6], sv: [0, 3.1], bub: [0, 10.3], clock: [0, 8.6],
+};
 function counts() {
-  const tag = piece((g, ink) => { stalk(g, ink, '#a89a80', 1.0, 8, 2.6); g.fillStyle = ink(C.cream); g.beginPath(); g.roundRect(-2.2, 7.6, 9.6, 5.4, 0.8); g.fill(); g.fillStyle = ink(C.ink); fillPoly(g, tubePoly([[-2.2, 7.6], [7.4, 7.6], [7.4, 13.0], [-2.2, 13.0], [-2.2, 7.6]], 0.3));
-    g.fillStyle = ink('#a3341f', 'print'); g.save(); g.translate(2.6, 8.8); g.scale(1, -1); g.font = '900 3.6px Rubik, Arial'; g.textAlign = 'center'; g.fillText('206', 0, 0); g.restore(); }, 15, 13.4, 'tag');
-  const bone = piece((g, ink) => { g.fillStyle = ink(C.bone); g.fillRect(-4.4, 1.0, 7.6, 1.6); for (const x of [-4.6, 3.4]) { circ(g, x, 1.0, 1.0); circ(g, x, 2.6, 1.0); } g.fillStyle = ink(C.boneD, 'print'); g.fillRect(-3.4, 1.2, 5.6, 0.25); }, 13, 4.0, 'bone');
-  return { layers: [L(tag, 0, -1.2), L(bone, -0.4, 0)], h: 13.4 };
+  const V = CNP, txt = (g, ink, x, y, s, px, c, al) => { g.save(); g.translate(x, y); g.scale(1, -1); g.font = `900 ${px}px Rubik, sans-serif`; g.textAlign = al || 'center'; g.fillStyle = ink(c, 'print'); g.fillText(s, 0, 0); g.restore(); };
+  const Xr = piece((g, ink) => {                                                                                 // рентген кисти
+    stalk(g, ink, '#5a5a6a', 0.9, 2.6, 0);
+    tag(g, ink, 0, 1.4, T('206 костей', '206 bones'), '#2a3a6a');
+    g.fillStyle = ink('#2a3450'); g.beginPath(); g.roundRect(-3.1, 2.4, 6.2, 9.4, 0.3); g.fill(); g.fillStyle = ink('#3a4a6a', 'print'); g.fillRect(-2.95, 2.55, 5.9, 9.1);
+    g.fillStyle = ink('#e8eef6', 'print');
+    for (const [x, y] of [[-0.9, 4.4], [-0.3, 4.3], [0.3, 4.35], [0.9, 4.5], [-0.75, 5.0], [-0.2, 5.05], [0.35, 5.0], [0.85, 5.1]]) circ(g, x, y, 0.26);   // запястье
+    const fing = [[-1.2, 0.0, 3], [-0.45, 0.0, 3], [0.3, 0.0, 3], [1.0, 0.0, 3]];
+    fing.forEach(([x], i) => { const tilt = (i - 1.5) * 0.12; let px = x * 0.6, py = 5.4; const segs = [2.1, 1.3, 0.85, 0.6]; segs.forEach((L, k) => { const nx = px + Math.sin(tilt) * L, ny = py + Math.cos(tilt) * L; fillPoly(g, tubePoly([[px, py + 0.08], [nx, ny - 0.08]], 0.32 - k * 0.04, 0.26 - k * 0.04)); px = nx; py = ny + 0.12; }); });
+    { let px = -1.1, py = 5.2; for (const [L, a] of [[1.4, -0.75], [1.0, -0.55], [0.7, -0.4]]) { const nx = px + Math.sin(a) * L, ny = py + Math.cos(a) * L; fillPoly(g, tubePoly([[px, py], [nx, ny]], 0.34, 0.28)); px = nx - 0.05; py = ny + 0.1; } }   // большой палец
+    fillPoly(g, tubePoly([[-0.4, 2.6], [-0.5, 4.0]], 0.45)); fillPoly(g, tubePoly([[0.5, 2.6], [0.55, 4.0]], 0.38));
+    txt(g, ink, 1.75, 3.1, T('27 в кисти', '27 per hand'), 0.36, '#bfe0f5');
+  }, 8.6, 12.2, 'cnXr');
+  const Gb = piece((g, ink) => {                                                                                 // глобус
+    stalk(g, ink, '#8a6a4a', 0.9, 5.7, 0);
+    tag(g, ink, 0, 2.2, T('Земля ×4', 'Earth ×4'), '#2a5a8a');
+    g.fillStyle = ink('#8a6a4a'); fillPoly(g, tubePoly(arcPts(0, 8.6, 3.35, -Math.PI / 2 - 0.9, -Math.PI / 2 + 2.6, 20), 0.18));   // подставка-дуга
+    g.fillStyle = ink('#3a7ac8'); circ(g, ...V.globe, 3.0); g.fillStyle = ink('#5aa0e0', 'print'); circ(g, ...V.globe, 2.85);
+    g.fillStyle = ink('#5aa05a', 'print'); for (const [x, y, rx, ry, a] of [[-1.1, 9.8, 1.1, 0.8, 0.4], [-0.6, 7.6, 0.6, 1.1, -0.3], [1.3, 9.4, 0.9, 0.7, 0.2], [1.5, 7.4, 0.5, 0.8, 0.5]]) fillPoly(g, blob(x, y, rx, ry, 0.2, a));
+    g.fillStyle = ink('#ffffff', 'print'); fillPoly(g, tubePoly(Array.from({ length: 13 }, (_, i) => [-2.85 + i * 0.475, 8.6 + 0.0]), 0.03));
+  }, 13.2, 12.4, 'cnGb');
+  const Wk = piece((g, ink) => { const x = 0, y = 11.6; g.translate(0, 11.6); g.scale(2, 2); g.translate(0, -11.6); g.fillStyle = ink('#d84a3a'); circ(g, x, y + 0.95, 0.22); fillPoly(g, tubePoly([[x, y + 0.75], [x, y + 0.3]], 0.22)); for (const s of [-1, 1]) fillPoly(g, tubePoly([[x, y + 0.32], [x + s * 0.22, y]], 0.12)); for (const s of [-1, 1]) fillPoly(g, tubePoly([[x, y + 0.65], [x + s * 0.28, y + 0.4]], 0.09)); }, 13.2, 14.2, 'cnWk');
+  const Gs = piece((g, ink) => {                                                                                 // мерный стакан
+    stalk(g, ink, '#7a7a8a', 0.9, 3.0, 0);
+    tag(g, ink, 0, 1.8, T('слюна 1 л', 'saliva 1 L'), '#3a6a9a');
+    g.fillStyle = ink('#9ab0c8'); fillPoly(g, [[-1.15, 2.9], [1.15, 2.9], [1.45, 8.7], [-1.45, 8.7]]); g.fillStyle = ink('#eef6fc'); fillPoly(g, [[-1.0, 3.05], [1.0, 3.05], [1.3, 8.6], [-1.3, 8.6]]);
+    g.fillStyle = ink('#5a7a9a', 'print'); for (const [y, s] of [[5.5, '½'], [7.8, '1 л']]) { g.fillRect(0.55, y, 0.6, 0.05); txt(g, ink, 0.4, y - 0.1, s, 0.36, '#4a6a8a', 'right'); }
+  }, 8.6, 9.2, 'cnGs');
+  const Sv = piece((g, ink) => { g.fillStyle = ink('#bfe4f6'); fillPoly(g, [[-1.0, 3.1], [1.0, 3.1], [1.25, 7.85], [-1.25, 7.85]]); g.fillStyle = ink('#ffffff', 'print'); for (const [x, y] of [[-0.4, 5.2], [0.3, 6.4], [0.5, 4.2]]) circ(g, x, y, 0.1); }, 8.6, 9.2, 'cnSv');
+  const Bb = piece((g, ink) => {                                                                                 // облачко «16 000 слов»
+    stalk(g, ink, '#8a6a4a', 0.6, 8.6, 0);
+    g.fillStyle = ink('#e0a040'); g.beginPath(); g.roundRect(-2.25, 8.9, 4.5, 2.9, 0.9); g.fill(); fillPoly(g, [[-0.4, 9.0], [0.4, 9.0], [0, 8.4]]); g.fillStyle = ink('#fff4d8'); g.beginPath(); g.roundRect(-2.1, 9.05, 4.2, 2.6, 0.8); g.fill();
+    txt(g, ink, 0, 10.35, '16 000', 0.95, '#a05a10'); txt(g, ink, 0, 9.45, T('слов в день', 'words a day'), 0.42, '#7a5a2a');
+  }, 5.2, 12.2, 'cnBb');
+  const Ck = piece((g, ink) => {                                                                                 // часы жизни
+    stalk(g, ink, '#7a5a3a', 0.9, 5.9, 0);
+    tag(g, ink, 0, 1.8, T('сон — треть', 'sleep — ⅓'), '#2a3a7a');
+    g.fillStyle = ink('#5a4a3a'); circ(g, ...V.clock, 2.95); g.fillStyle = ink('#fbf4e2'); circ(g, ...V.clock, 2.75);
+    g.fillStyle = ink('#2a3a7a', 'print'); fillPoly(g, [V.clock, ...arcPts(...V.clock, 2.75, Math.PI / 2 - Math.PI * 2 / 3, Math.PI / 2, 24)].map((p) => p)); g.fillStyle = ink('#f2d860', 'print'); circ(g, 1.1, 9.8, 0.38); g.fillStyle = ink('#2a3a7a', 'print'); circ(g, 1.28, 9.92, 0.32);   // ночь — треть круга
+    g.fillStyle = ink('#5a4a3a', 'print'); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; fillPoly(g, tubePoly([[Math.cos(a) * 2.4, 8.6 + Math.sin(a) * 2.4], [Math.cos(a) * 2.65, 8.6 + Math.sin(a) * 2.65]], 0.08)); }
+    txt(g, ink, -1.1, 7.6, T('день', 'day'), 0.42, '#8a6a2a'); txt(g, ink, 1.6, 8.0, T('сон', 'sleep'), 0.42, '#f2d860');
+  }, 10.4, 11.8, 'cnCk');
+  const Hn = piece((g, ink) => { g.fillStyle = ink('#c03a2a'); fillPoly(g, tubePoly([[0, 8.6], [0, 10.9]], 0.16, 0.08)); fillPoly(g, [[-0.22, 10.75], [0.22, 10.75], [0, 11.2]]); circ(g, ...V.clock, 0.22); }, 10.4, 11.8, 'cnHn');
+  return { layers: [L(Xr, V.xDx, -0.6), L(Gb, V.gDx, -0.62), L(Wk, V.gDx, -0.55), L(Gs, V.sDx, -0.6), L(Sv, V.sDx, -0.55), L(Bb, V.bDx, -0.58), L(Ck, V.cDx, -0.6), L(Hn, V.cDx, -0.53)], h: 18.8 };
 }
+
 
 // ---------- новорождённый ----------
 // как в учебнике: череп с родничком, рефлексы, зрение на 30 см и мамин голос. Слои: Sk череп сверху с табличкой «300 → 206» → Fo родничок (закрывается) → Cb колыбель с малышом → Fc/Fy лицо спокойное / плачет → Mo мама с линейкой «30 см» → M лупа: палец взрослого → Ho/Hc ладошка раскрыта / сжата (хватательный рефлекс)
