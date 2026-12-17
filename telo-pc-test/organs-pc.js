@@ -3047,14 +3047,56 @@ function bigsmall() {
   return { layers: [L(Bd, V.bDx, -0.65), L(Ao, V.bDx, -0.58), L(Lg, V.lDx, -0.6), L(M, V.mDx, -0.55), L(Cr, V.mDx, -0.48)], h: 18.8 };
 }
 
-// ---------- самое быстрое: секундомер позади, спереди — молния ----------
+// ---------- самое быстрое ----------
+// как в учебнике: гонка скоростей и опыт с падающей линейкой. Слои: Rb табло-трасса на три дорожки → Zp молния (нервный сигнал) → Cr гоночная машина → Rn бегун → Rt стойка «реакция» → Ru линейка (падает) → Ho/Hc пальцы раскрыты / сжаты → M лупа → Eo/Ec глаз открыт / закрыт
+export const FSP = {
+  rDx: -9.6, tDx: 2.4, mDx: 11.6, lanes: [7.6, 5.6, 3.6], x0: -3.4, len: 7.6, speeds: [430, 300, 45], ruler: [-0.5, 8.3], hand: [0.6, 5.2], eye: [0, 14], RF: 1.4, RS: 1.5,
+};
 function fastest() {
-  const watch = piece((g, ink) => { stalk(g, ink, '#a89a80', 1.0, 8, 3.2); g.fillStyle = ink('#c9c3b8'); g.fillRect(2.4, 15.6, 1.6, 1.2); g.fillStyle = ink(C.cream); circ(g, 3.2, 11.8, 4.0); g.fillStyle = ink(C.ink); fillPoly(g, tubePoly(arcPts(3.2, 11.8, 4.0, 0, Math.PI * 2, 24), 0.4));
-    g.fillStyle = ink(C.ink, 'print'); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; fillPoly(g, tubePoly([[3.2 + Math.cos(a) * 3.0, 11.8 + Math.sin(a) * 3.0], [3.2 + Math.cos(a) * 3.5, 11.8 + Math.sin(a) * 3.5]], 0.2)); }
-    g.fillStyle = ink('#d8343f', 'print'); fillPoly(g, tubePoly([[3.2, 11.8], [5.2, 13.6]], 0.3)); g.fillStyle = ink(C.ink, 'print'); circ(g, 3.2, 11.8, 0.4); }, 15, 17.0, 'stopwatch');
-  const bolt = piece((g, ink) => { g.fillStyle = ink(C.sun); fillPoly(g, [[-1.6, 0], [1.8, 6.0], [-0.2, 6.0], [1.6, 11.0], [-3.2, 4.4], [-1.2, 4.4], [-2.6, 0.6]]); }, 13, 11.4, 'bolt');
-  return { layers: [L(watch, 0, -1.2), L(bolt, -0.4, 0)], h: 17.0 };
+  const V = FSP;
+  const Rb = piece((g, ink) => {                                                                                 // трасса
+    g.scale(1.4, 1.4);
+    stalk(g, ink, '#7a5a3a', 0.9, 2.4, 0);
+    tag(g, ink, 0, 1.2, T('скорость', 'speed'), '#8a4a1a');
+    g.fillStyle = ink('#5a5a5a'); g.beginPath(); g.roundRect(-5.2, 2.2, 10.4, 7.1, 0.35); g.fill(); g.fillStyle = ink('#8a8a8a'); g.beginPath(); g.roundRect(-5.05, 2.35, 10.1, 6.8, 0.3); g.fill();
+    g.fillStyle = ink('#ffffff', 'print'); for (const y of [4.6, 6.6]) for (let x = -4.8; x < 4.6; x += 0.8) g.fillRect(x, y - 0.04, 0.45, 0.08);
+    for (let r = 0; r < 14; r++) for (let c = 0; c < 2; c++) { g.fillStyle = ink((r + c) % 2 ? '#ffffff' : '#1a1a1a', 'print'); g.fillRect(4.3 + c * 0.25, 2.5 + r * 0.47, 0.25, 0.47); }   // финиш
+    const txt = (x, y, s) => { g.save(); g.translate(x, y); g.scale(1, -1); g.font = '900 0.4px Rubik, sans-serif'; g.textAlign = 'left'; g.fillStyle = ink('#ffffff', 'print'); g.fillText(s, 0, 0); g.restore(); };
+    V.lanes.forEach((y, i) => txt(-4.85, y - 0.72, [T('нерв 430 км/ч', 'nerve 430 km/h'), T('машина 300 км/ч', 'race car 300 km/h'), T('бегун 45 км/ч', 'runner 45 km/h')][i]));
+  }, 15.2, 13.6, 'fsRb');
+  const Zp = piece((g, ink) => { g.scale(1.4, 1.4); const [x, y] = [V.x0, V.lanes[0]]; g.fillStyle = ink('#a07a10'); fillPoly(g, [[x - 0.3, y + 0.62], [x + 0.35, y + 0.62], [x + 0.05, y + 0.1], [x + 0.45, y + 0.1], [x - 0.35, y - 0.68], [x - 0.08, y - 0.08], [x - 0.48, y - 0.08]]); g.fillStyle = ink('#ffe040'); fillPoly(g, [[x - 0.22, y + 0.52], [x + 0.2, y + 0.52], [x - 0.06, y + 0.02], [x + 0.3, y + 0.02], [x - 0.24, y - 0.5], [x - 0.12, y - 0.16], [x - 0.36, y - 0.16]]); }, 15.2, 13.6, 'fsZp');
+  const Cr = piece((g, ink) => { g.scale(1.4, 1.4); const [x, y] = [V.x0, V.lanes[1]]; g.fillStyle = ink('#c02a2a'); fillPoly(g, [[x - 0.8, y - 0.2], [x + 0.85, y - 0.2], [x + 0.85, y + 0.05], [x + 0.2, y + 0.15], [x - 0.05, y + 0.45], [x - 0.45, y + 0.45], [x - 0.6, y + 0.15], [x - 0.8, y + 0.15]]); g.fillStyle = ink('#bfe0f5', 'print'); fillPoly(g, [[x - 0.4, y + 0.2], [x - 0.05, y + 0.2], [x - 0.12, y + 0.4], [x - 0.35, y + 0.4]]); g.fillStyle = ink('#1a1a1a'); for (const dx of [-0.48, 0.5]) circ(g, x + dx, y - 0.22, 0.22); }, 15.2, 13.6, 'fsCr');
+  const Rn = piece((g, ink) => { g.scale(1.4, 1.4); const [x, y] = [V.x0, V.lanes[2]]; g.fillStyle = ink('#2a5ab0'); circ(g, x + 0.1, y + 0.5, 0.2); fillPoly(g, tubePoly([[x + 0.1, y + 0.45], [x - 0.08, y - 0.1]], 0.18)); fillPoly(g, tubePoly([[x - 0.08, y - 0.1], [x + 0.2, y - 0.35], [x + 0.1, y - 0.62]], 0.1)); fillPoly(g, tubePoly([[x - 0.08, y - 0.1], [x - 0.3, y - 0.35], [x - 0.5, y - 0.45]], 0.1)); fillPoly(g, tubePoly([[x + 0.0, y + 0.2], [x + 0.3, y + 0.05], [x + 0.35, y + 0.22]], 0.08)); fillPoly(g, tubePoly([[x + 0.0, y + 0.2], [x - 0.25, y + 0.1], [x - 0.35, y - 0.05]], 0.08)); }, 15.2, 13.6, 'fsRn');
+  const Rt = piece((g, ink) => { g.scale(1.5, 1.5); stalk(g, ink, '#7a5a3a', 0.9, 2.4, 1.6); tag(g, ink, 0.6, 1.2, T('реакция 0,25 с', 'reaction 0.25 s'), '#3a5a8a'); g.fillStyle = ink('#7a5a3a'); g.fillRect(1.15, 2.3, 0.9, 1.2); }, 20.2, 6.0, 'fsRt');
+  const Ru = piece((g, ink) => {                                                                                 // линейка
+    g.scale(1.5, 1.5);
+    const [x, y] = V.ruler; g.fillStyle = ink('#c8a030'); g.fillRect(x - 0.32, y - 3.4, 0.64, 7.0); g.fillStyle = ink('#f6d860'); g.fillRect(x - 0.27, y - 3.35, 0.54, 6.9);
+    g.fillStyle = ink('#5a4a1a', 'print'); for (let k = 0; k < 28; k++) g.fillRect(x - 0.27, y - 3.3 + k * 0.25, k % 4 ? 0.12 : 0.24, 0.03);
+    for (let k = 0; k <= 6; k++) { g.save(); g.translate(x + 0.12, y + 3.25 - k * 1.0 - 0.15); g.scale(1, -1); g.font = '900 0.26px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink('#5a4a1a', 'print'); g.fillText(String(k * 5), 0, 0); g.restore(); }
+  }, 20.2, 20.2, 'fsRu');
+  const hand = (closed) => piece((g, ink) => {                                                                   // большой и указательный пальцы
+    g.scale(1.5, 1.5);
+    const d = (c, w) => { g.fillStyle = ink(c); fillPoly(g, tubePoly([[2.5, 3.4], [1.3, 4.8]], 1.0 + w, 0.9 + w)); ell(g, 1.0, 5.2, 0.85 + w, 0.75 + w);
+      fillPoly(g, tubePoly([[0.8, 5.65], closed ? [-0.7, 5.7] : [0.05, 6.1]], 0.42 + w, 0.34 + w)); fillPoly(g, tubePoly([[0.7, 4.75], closed ? [-0.65, 5.15] : [0.0, 4.45]], 0.46 + w, 0.38 + w)); };
+    d(C.skinD, 0.08); d(C.skin, 0);
+  }, 20.2, 20.2, closed ? 'fsHc' : 'fsHo');
+  const M = piece((g, ink) => {                                                                                  // лупа: моргание
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#f6d4c0'); circ(g, ...V.eye, 4.2);
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(...V.eye, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('моргание 0,3 с', 'blink 0.3 s'), '#6a3a2a');
+  }, 13, 18.8, 'fsM');
+  const eye = (shut) => piece((g, ink) => { const [x, y] = V.eye;
+    if (!shut) { g.fillStyle = ink('#c89a80'); fillPoly(g, [...arcPts(x, y - 1.4, 3.0, 0.48, Math.PI - 0.48, 20), ...arcPts(x, y + 1.4, 3.0, Math.PI + 0.48, Math.PI * 2 - 0.48, 20)]); g.fillStyle = ink('#ffffff'); fillPoly(g, [...arcPts(x, y - 1.3, 2.8, 0.5, Math.PI - 0.5, 20), ...arcPts(x, y + 1.3, 2.8, Math.PI + 0.5, Math.PI * 2 - 0.5, 20)]);
+      g.fillStyle = ink('#4a8ac0', 'print'); circ(g, x, y, 1.0); g.fillStyle = ink('#1a1a1a', 'print'); circ(g, x, y, 0.45); g.fillStyle = ink('#ffffff', 'print'); circ(g, x + 0.3, y + 0.3, 0.16);
+      g.fillStyle = ink('#3a2418'); for (let k = -4; k <= 4; k++) { const a = Math.PI / 2 + k * 0.17, px = x + Math.cos(a) * 2.75, py = y - 1.35 + Math.sin(a) * 2.75; fillPoly(g, tubePoly([[px, py - 0.05], [px + Math.cos(a) * 0.55, py + Math.sin(a) * 0.55]], 0.1, 0.03)); } }
+    else { g.fillStyle = ink('#e8b8a0'); fillPoly(g, [...arcPts(x, y - 1.4, 3.0, 0.48, Math.PI - 0.48, 20), ...arcPts(x, y + 1.4, 3.0, Math.PI + 0.48, Math.PI * 2 - 0.48, 20)]); g.fillStyle = ink('#a07a60', 'print'); fillPoly(g, tubePoly(arcPts(x, y + 1.6, 2.6, Math.PI + 0.5, Math.PI * 2 - 0.5, 16), 0.08));
+      g.fillStyle = ink('#3a2418'); for (let k = -4; k <= 4; k++) { const a = -Math.PI / 2 + k * 0.17, px = x + Math.cos(a) * 2.6, py = y + 1.6 + Math.sin(a) * 2.6; fillPoly(g, tubePoly([[px, py + 0.05], [px + Math.cos(a) * 0.5, py + Math.sin(a) * 0.5]], 0.1, 0.03)); } }
+  }, 8, 18, shut ? 'fsEc' : 'fsEo');
+  return { layers: [L(Rb, V.rDx, -0.65), L(Zp, V.rDx, -0.55), L(Cr, V.rDx, -0.55), L(Rn, V.rDx, -0.55), L(Rt, V.tDx, -0.6), L(Ru, V.tDx, -0.62), L(hand(false), V.tDx, -0.52), L(hand(true), V.tDx, -0.51), L(M, V.mDx, -0.55), L(eye(false), V.mDx, -0.48), L(eye(true), V.mDx, -0.47)], h: 18.8 };
 }
+
 // ---------- самое сильное: гантель позади, спереди — рука-силач ----------
 function strongest() {
   const bell = piece((g, ink) => { stalk(g, ink, '#7a7a7a', 1.0, 9, 3.2); g.fillStyle = ink('#8a8a8a'); g.fillRect(0.0, 10.6, 6.4, 1.0); g.fillStyle = ink('#555555'); g.beginPath(); g.roundRect(-0.6, 8.8, 1.8, 4.6, 0.4); g.fill(); g.beginPath(); g.roundRect(5.2, 8.8, 1.8, 4.6, 0.4); g.fill();
