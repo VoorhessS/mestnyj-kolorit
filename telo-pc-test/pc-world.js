@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD } from './organs-pc.js?v=2.45.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE } from './organs-pc.js?v=2.46.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -546,6 +546,10 @@ const pulse = (u, c, w) => Math.exp(-(((u - c) / w) ** 2));
 const beatAt = (t) => { const u = (t % 0.85) / 0.85; return pulse(u, 0.07, 0.05) + 0.55 * pulse(u, 0.3, 0.055); };   // «тук-тук», ~70 ударов в минуту
 function cardOf(h) { const c = h.pivot.children[0]; if (!c.userData.base) c.userData.base = { p: c.position.clone(), s: c.scale.clone() }; return c; }
 function squeeze(c, kx, ky, cx, cy) { const B = c.userData.base; c.scale.set(B.s.x * kx, B.s.y * ky, B.s.z); c.position.set(B.p.x + B.s.x * (1 - kx) * cx, B.p.y + B.s.y * (1 - ky) * cy, B.p.z); }
+// поворот слоя в своей плоскости вокруг точки рисунка (cx, cy): рука машет вокруг плеча
+function swing(c, a, cx, cy) { const B = c.userData.base; if (B.r === undefined) B.r = c.rotation.z;
+  const px = B.s.x * cx, py = B.s.y * cy, rot = (r) => [Math.cos(r) * px - Math.sin(r) * py, Math.sin(r) * px + Math.cos(r) * py], [x0, y0] = rot(B.r), [x1, y1] = rot(B.r + a);
+  c.rotation.z = B.r + a; c.position.set(B.p.x + x0 - x1, B.p.y + y0 - y1, B.p.z); }
 const bezAt = (P, u) => { const m = 1 - u; return [0, 1].map((k) => m * m * m * P[0][k] + 3 * m * m * u * P[1][k] + 3 * m * u * u * P[2][k] + u * u * u * P[3][k]); };
 const lineAt = (P, u) => [P[0][0] + (P[1][0] - P[0][0]) * u, P[0][1] + (P[1][1] - P[0][1]) * u];
 const polyAt = (P, u) => { let L = 0; const d = []; for (let i = 1; i < P.length; i++) { d.push(Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); L += d[i - 1]; }
@@ -684,6 +688,17 @@ const BLADFLOW = [
   { layer: 1, at: (u) => lineAt(BLAD.out, u), col: URIC, n: 3, r: 0.55 },
   { layer: 3, at: (u) => polyAt(BLAD.mnerve, u), col: SPARK, n: 2, r: 0.4 },
 ];
+// кости (координаты BONE в organs-pc.js): 0 — скелет, 1 — рука, 2 — бедренная кость, 3 — лупа с костным мозгом
+const RBC = '#ff9da3', RBCM = '#e5525c', WBC = '#ffffff';
+const BONEFLOW = [
+  { layer: 2, at: (u) => polyAt(BONE.art, u), col: PINK, n: 3, r: 0.42, steady: 1 },                                      // кровь — в кость
+  ...BONE.cells.map((P, i) => ({ layer: 2, at: (u) => polyAt(P, u), col: RBC, n: 3, r: 0.32, steady: 1, dot: 1, ph: i * 0.17 })),   // новые клетки — из мозга в вену
+  { layer: 2, at: (u) => polyAt(BONE.cells[0], u), col: WBC, n: 1, r: 0.3, steady: 1, dot: 1, ph: 0.5 },
+  ...BONE.mout.map((P, i) => ({ layer: 3, at: (u) => polyAt(P, u), col: i === 1 ? WBC : RBCM, n: 1, r: 0.42, steady: 1, dot: 1, ph: i * 0.33 })),   // клетка-мама делит детей
+  { layer: 3, at: (u) => polyAt(BONE.ves, u), col: RBCM, n: 4, r: 0.4, steady: 1, dot: 1 },
+  { layer: 3, at: (u) => polyAt(BONE.ves, u), col: WBC, n: 1, r: 0.38, steady: 1, dot: 1, ph: 0.12 },
+];
+const HELLO = 1.3;   // взмах руки
 const PEE = 9;   // наполнение ~7 с, опустошение ~2 с
 const peeAt = (t) => { const u = (t % PEE) / PEE; return u < 0.78 ? { f: 0.25 + 0.75 * u / 0.78, out: 0 } : { f: 1 - 0.75 * (u - 0.78) / 0.22, out: 1 }; };
 const URET = 2.6;   // мочеточник проталкивает мочу волной
@@ -743,6 +758,12 @@ const LIVE = {
     squeeze(cardOf(hB), 1 + 0.006 * b, 1 + 0.006 * b, 0, 10.2);   // почки чуть вздрагивают с каждым ударом сердца
     runAir(cardOf(hA), 0, open, 0.18 * open, LIVE.dt, KIDFLOW); runAir(cardOf(hB), 1, open, (0.03 + 0.4 * q) * open, LIVE.dt, KIDFLOW);
     runAir(cardOf(hM), 2, open, 0.16 * open, LIVE.dt, KIDFLOW);
+  },
+  bones(o, t) {
+    if (o.hs.length < 4) return;
+    const [hA, hR, hB, hM] = o.hs, open = Math.min(1, Math.max(0, hM.p ?? 1));
+    swing(cardOf(hR), 0.22 * Math.sin(Math.PI * 2 * t / HELLO) * open, ...BONE.shoulder);   // скелет машет: «привет!»
+    runAir(cardOf(hB), 2, open, 0.12 * open, LIVE.dt, BONEFLOW); runAir(cardOf(hM), 3, open, 0.16 * open, LIVE.dt, BONEFLOW);
   },
   bladder(o, t) {
     if (o.hs.length < 4) return;

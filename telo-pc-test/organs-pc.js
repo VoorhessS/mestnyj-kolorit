@@ -328,26 +328,115 @@ function stomach() {
   return { layers: [L(A, 0, -2.4), L(B, 0, -1.2), L(Cw, 0, 0)], h: 22 };
 }
 
-// ---------- скелет: грудная клетка спереди, череп за ней ----------
+// ---------- кости ----------
+// подробные: A скелет целиком → R правая рука (машет) → B бедренная кость в разрезе → M лупа с костным мозгом
+// пути общие с pc-world.js: в кость по артерии течёт кровь, из костного мозга по вене выходят новые клетки крови
+export const BONE = (() => {
+  const shaft = bez([0.15, 15.2], [0.5, 11], [-0.4, 7], [0, 3.0], 20);
+  const shx = (y) => { for (let i = 1; i < shaft.length; i++) { const [x0, y0] = shaft[i - 1], [x1, y1] = shaft[i]; if (y <= y0 && y >= y1) return x0 + (x1 - x0) * (y0 - y) / (y0 - y1 || 1); } return 0; };
+  const side = (d, y0, y1) => Array.from({ length: 9 }, (_, i) => { const y = y0 + (y1 - y0) * i / 8; return [shx(Math.max(3, y)) + d, y]; });   // вплотную к кости: иначе в щели остаётся бумага
+  const vein = [[0.1, 10.0], [shx(9.95) + 1.4, 9.95], ...side(2.2, 9.6, 0.3)];       // вена уходит вниз, в тело
+  const ves = bez([-3.5, 16.0], [-1.4, 17.6], [1.4, 17.0], [3.6, 15.2], 20);
+  return {
+    shoulder: [3.0, 12.75], shaft,                                                         // рука машет вокруг плеча
+    cav: bez([0.15, 14.0], [0.45, 11], [-0.35, 7], [0, 4.4], 20),                   // полость с костным мозгом
+    art: [...side(1.62, 0.3, 8.9), [shx(9.25) + 1.0, 9.25], [0.1, 9.3]],                           // артерия: кровь в кость
+    vein,                                                                            // вена: новые клетки — в кровь
+    cells: [[[0.0, 5.2], [-0.2, 7.4], ...vein], [[0.3, 13.6], [0.3, 11.6], ...vein]],
+    stem: [-1.0, 13.4], ves,                                                         // лупа: клетка-мама и сосуд
+    mout: [[[-1.0, 13.4], [-0.4, 15.0], [0.0, 16.85]], [[-1.0, 13.4], [1.0, 14.0], [1.86, 16.3]], [[-1.0, 13.4], [-2.2, 14.4], [-2.5, 16.55]]],
+  };
+})();
 function bones() {
-  const skull = piece((g, ink) => {
-    stalk(g, ink, C.boneD, 1.6, 10);
-    g.fillStyle = ink(C.bone); circ(g, 0, 15.2, 4.2); g.beginPath(); g.roundRect(-2.6, 10.0, 5.2, 3.6, 1.2); g.fill();
-    g.fillStyle = ink(C.boneL); ell(g, -1.4, 16.8, 1.6, 1.1, -0.4);
-    g.fillStyle = ink(C.ink); ell(g, -1.6, 14.4, 1.1, 1.25); ell(g, 1.6, 14.4, 1.1, 1.25);
-    fillPoly(g, [[0, 13.2], [-0.5, 12.3], [0.5, 12.3]]);
-    g.fillStyle = ink(C.boneD, 'print'); for (let i = -2; i <= 2; i++) g.fillRect(i * 0.8 - 0.06, 10.3, 0.12, 1.3);
-  }, 10, 19.6, 'skull');
-  const cage = piece((g, ink) => {
-    g.fillStyle = ink(C.boneD); for (let i = 0; i < 9; i++) { g.beginPath(); g.roundRect(-0.9, 0.2 + i * 1.18, 1.8, 0.95, 0.3); g.fill(); }   // позвонки
-    for (let k = 0; k < 5; k++) for (const s of [-1, 1]) {
-      const y = 9.6 - k * 1.55, w = 4.4 + Math.sin((k + 1) / 6 * Math.PI) * 1.4;
-      g.fillStyle = ink(C.bone); tube(g, quad([s * 0.7, y], [s * w * 1.05, y + 0.6], [s * w * 0.55, y - 1.4], 14), 0.75, 0.6);
+  const V = BONE, BN = C.bone, BD = C.boneD, MAR = '#c9434c';
+  const skel = (g, e) => {                                                                                        // e — запас для тёмной кромки
+    ell(g, 0, 17.1, 2.05 + e, 2.15 + e); g.beginPath(); g.roundRect(-1.35 - e, 13.95 - e, 2.7 + 2 * e, 1.9 + 2 * e, 0.8); g.fill();   // череп и челюсть
+    tube(g, [[0, 14.2], [0, 12.9]], 0.7 + e);
+    tube(g, quad([-3.0, 12.95], [0, 12.55], [3.0, 12.95], 10), 0.42 + e);                                          // ключицы
+    tube(g, [[0, 13.0], [0, 6.8]], 0.75 + e);                                                                      // позвоночник
+    for (let k = 0; k < 6; k++) { const y = 12.35 - k * 0.6, w = 2.3 + 0.5 * Math.sin((k + 1) / 7 * Math.PI);
+      for (const s of [-1, 1]) tube(g, quad([s * 0.3, y], [s * (w + 0.5), y + 0.25], [s * w * 0.55, y - 1.25], 12), 0.34 + e, 0.28 + e); }   // рёбра
+    g.beginPath(); g.roundRect(-0.35 - e, 9.7 - e, 0.7 + 2 * e, 3.0 + 2 * e, 0.3); g.fill();                        // грудина
+    for (const s of [-1, 1]) fillPoly(g, blob(s * 1.55, 7.05, 1.45 + e, 1.1 + e, 0.08, 3, s > 0 ? 0.4 : 2.7));     // таз
+    tube(g, [[-3.0, 12.75], [-3.45, 9.5]], 0.55 + e, 0.45 + e); circ(g, -3.45, 9.5, 0.36 + e);                      // левая рука висит
+    tube(g, [[-3.3, 9.4], [-3.55, 6.75]], 0.26 + e); tube(g, [[-3.62, 9.4], [-4.0, 6.8]], 0.26 + e); circ(g, -3.8, 6.55, 0.42 + e);
+    for (let i = 0; i < 4; i++) tube(g, [[-3.5 - i * 0.2, 6.4], [-3.45 - i * 0.26, 5.1 + (i === 0 || i === 3 ? 0.25 : 0)]], 0.16 + e);
+    tube(g, [[-3.4, 6.5], [-3.0, 5.7]], 0.17 + e);
+    circ(g, 3.0, 12.75, 0.38 + e);                                                                                 // плечо: сюда крепится правая рука
+    for (const s of [-1, 1]) {                                                                                     // ноги
+      tube(g, [[s * 1.45, 6.6], [s * 1.6, 3.5]], 0.62 + e, 0.5 + e); circ(g, s * 1.6, 3.4, 0.42 + e);
+      tube(g, [[s * 1.5, 3.3], [s * 1.5, 0.75]], 0.42 + e); tube(g, [[s * 1.95, 3.1], [s * 1.95, 0.85]], 0.2 + e);
+      fillPoly(g, [[s * (1.1 - e), 0], [s * (2.9 + e), 0], [s * (2.7 + e), 0.45 + e], [s * 1.9, 0.75 + e], [s * (1.2 - e), 0.8 + e]]);
     }
-    g.fillStyle = ink(C.cart); g.beginPath(); g.roundRect(-0.55, 4.2, 1.1, 6.2, 0.4); g.fill();        // грудина
-    g.fillStyle = ink(C.bone); fillPoly(g, [...bez([-4.6, 0], [-5.2, 2.4], [-2.4, 2.8], [0, 1.4]), ...bez([0, 1.4], [2.4, 2.8], [5.2, 2.4], [4.6, 0])]);   // таз
-  }, 13, 12, 'ribcage', (P) => P.marks('hatch', { color: P2.shade(C.boneD, -0.3), alpha: 0.18, size: 0.05, angle: 1.2 }));
-  return { layers: [L(skull, 0, -1.3), L(cage, 0, 0)], h: 19.5 };
+  };
+  const A = piece((g, ink) => {                                                                                    // скелет: 206 костей
+    g.fillStyle = ink(BD); skel(g, 0.18);
+    g.fillStyle = ink(BN); skel(g, 0);
+    g.fillStyle = ink(C.boneL, 'print'); ell(g, -0.8, 18.1, 0.9, 0.55, -0.4);
+    g.fillStyle = ink(C.ink, 'print'); ell(g, -0.78, 16.65, 0.55, 0.62); ell(g, 0.78, 16.65, 0.55, 0.62); fillPoly(g, [[0, 15.95], [-0.3, 15.3], [0.3, 15.3]]);
+    g.fillStyle = ink(BD, 'print'); for (let i = -3; i <= 3; i++) g.fillRect(i * 0.34 - 0.04, 14.15, 0.08, 0.8);     // зубы
+    fillPoly(g, tubePoly([[-1.1, 14.55], [1.1, 14.55]], 0.07));
+    for (let y = 7.1; y < 12.9; y += 0.5) fillPoly(g, tubePoly([[-0.36, y], [0.36, y]], 0.07));                      // позвонки
+    for (const s of [-1, 1]) { ell(g, s * 1.3, 6.75, 0.36, 0.3); circ(g, s * 1.6, 3.4, 0.16); }                      // дырки в тазу и коленные чашечки
+    g.fillStyle = ink('#f3c46c', 'print'); fillPoly(g, tubePoly([[1.45, 6.4], [1.6, 3.7]], 0.34, 0.26));           // бедро — оно и есть в разрезе рядом
+  }, 12, 19.4, 'boneA');
+  const arm = (g, e) => {
+    circ(g, 3.0, 12.75, 0.4 + e); tube(g, [[3.0, 12.75], [4.35, 14.85]], 0.55 + e, 0.45 + e); circ(g, 4.4, 14.95, 0.36 + e);
+    tube(g, [[4.3, 15.05], [4.55, 17.35]], 0.26 + e); tube(g, [[4.62, 14.95], [4.92, 17.3]], 0.26 + e); circ(g, 4.75, 17.55, 0.42 + e);
+    for (let i = 0; i < 4; i++) tube(g, [[4.45 + i * 0.2, 17.75], [4.35 + i * 0.26, 19.0 - (i === 0 || i === 3 ? 0.25 : 0)]], 0.16 + e);
+    tube(g, [[4.35, 17.5], [3.85, 18.2]], 0.17 + e);
+  };
+  const R = piece((g, ink) => {                                                                                    // правая рука: «привет!»
+    g.fillStyle = ink(BD); arm(g, 0.18);
+    g.fillStyle = ink(BN); arm(g, 0);
+    g.fillStyle = ink(BD, 'print'); circ(g, 4.4, 14.95, 0.13);
+  }, 12, 19.4, 'boneR');
+  const femur = (g, e) => {                                                                                        // бедренная кость
+    tube(g, V.shaft, 2.4 + 2 * e);
+    tube(g, [[0.2, 15.0], [-1.65, 16.25]], 1.6 + 2 * e); circ(g, -1.75, 16.3, 1.4 + e);                            // шейка и головка
+    fillPoly(g, blob(1.35, 16.0, 0.95 + e, 1.3 + e, 0.06, 3, 1));                                                  // большой вертел
+    circ(g, -0.9, 13.8, 0.45 + e);
+    fillPoly(g, tubePoly([[0, 4.6], [0, 2.2]], 2.4 + 2 * e, 3.6 + 2 * e)); circ(g, -1.15, 1.55, 1.4 + e); circ(g, 1.15, 1.55, 1.4 + e);   // мыщелки у колена
+  };
+  const B = piece((g, ink) => {
+    stalk(g, ink, BD, 1.0, 1.2, 0);
+    g.fillStyle = ink(C.art); tube(g, V.art, 0.6, 0.45);                                                          // сосуды входят в кость
+    g.fillStyle = ink(C.vein); tube(g, V.vein, 0.5, 0.65);
+    g.fillStyle = ink(BD); femur(g, 0.16);
+    g.fillStyle = ink(BN); femur(g, 0);
+    g.fillStyle = ink('#f6dcb4', 'print');                                                                         // губчатые концы
+    circ(g, -1.75, 16.3, 1.05); fillPoly(g, blob(1.2, 15.7, 0.7, 0.9, 0.06, 3, 1)); fillPoly(g, tubePoly([[0.1, 15.2], [-1.4, 16.1]], 1.0));
+    circ(g, -1.15, 1.6, 1.05); circ(g, 1.15, 1.6, 1.05); fillPoly(g, tubePoly([[0, 4.4], [0, 2.0]], 1.6, 2.8));
+    let sd = 7; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    const pores = (cx, cy, rx, ry, n) => { for (let i = 0; i < n; i++) { const a = rnd() * 6.283, r = Math.sqrt(rnd());
+      g.fillStyle = ink(rnd() < 0.45 ? '#e0727a' : '#dcb083', 'print'); ell(g, cx + Math.cos(a) * rx * r, cy + Math.sin(a) * ry * r, 0.17 + rnd() * 0.1, 0.12 + rnd() * 0.08, rnd() * 3); } };
+    pores(-1.75, 16.3, 0.85, 0.85, 14); pores(1.2, 15.6, 0.55, 0.75, 7); pores(-0.6, 15.6, 0.6, 0.4, 5);
+    pores(-1.15, 1.6, 0.85, 0.8, 11); pores(1.15, 1.6, 0.85, 0.8, 11); pores(0, 3.3, 1.0, 0.7, 8);
+    g.fillStyle = ink(MAR, 'print'); fillPoly(g, tubePoly(V.cav, 1.15));                                          // красный костный мозг
+    g.fillStyle = ink('#e77a80', 'print'); for (let i = 1; i < 20; i += 2) { const [x, y] = V.cav[i]; circ(g, x + (i % 4 ? 0.25 : -0.25), y, 0.13); }
+    g.fillStyle = ink('#9fd3ec', 'print');                                                                         // зоны роста из хряща
+    fillPoly(g, tubePoly(quad([-2.75, 15.45], [-1.75, 15.95], [-0.8, 16.95], 10), 0.24));
+    fillPoly(g, tubePoly(quad([-2.25, 2.75], [0, 3.2], [2.25, 2.75], 12), 0.26));
+  }, 7, 18, 'boneB', (P) => P.marks('hatch', { color: P2.shade(BD, -0.3), alpha: 0.12, size: 0.05, angle: 1.2 }));
+  const M = piece((g, ink) => {                                                                                    // лупа: в костном мозге рождается кровь
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#f6cfc8'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink(BN, 'print'); fillPoly(g, tubePoly(quad([-3.9, 12.4], [-2.4, 10.2], [-0.2, 9.9], 12), 0.9));   // перекладинка губчатой кости
+    g.fillStyle = ink('#fbefd6', 'print'); for (const [x, y, r] of [[2.7, 11.9, 0.7], [-3.0, 15.2, 0.55], [3.1, 13.6, 0.5]]) circ(g, x, y, r);   // жировые клетки
+    g.fillStyle = ink('#e88a8f', 'print'); fillPoly(g, tubePoly(V.ves, 1.0));                                      // сосуд: отсюда клетки уходят в кровь
+    g.fillStyle = ink('#f4b0b3', 'print'); fillPoly(g, tubePoly(V.ves, 0.5));
+    g.fillStyle = ink('#c9a0dc', 'print'); circ(g, V.stem[0], V.stem[1], 0.95);                                    // клетка-мама
+    g.fillStyle = ink('#8e5fae', 'print'); circ(g, V.stem[0], V.stem[1], 0.5);
+    for (const [x, y] of [[1.3, 12.3], [2.2, 14.6], [-2.4, 12.4], [0.3, 11.2], [-1.6, 11.4]]) {                    // красные клетки
+      g.fillStyle = ink('#e5525c', 'print'); ell(g, x, y, 0.5, 0.42); g.fillStyle = ink('#f08a90', 'print'); ell(g, x, y, 0.2, 0.16); }
+    for (const [x, y] of [[-2.6, 14.0], [1.0, 15.1]]) {                                                            // белые клетки
+      g.fillStyle = ink('#fbf8f2', 'print'); circ(g, x, y, 0.55); g.fillStyle = ink('#9b7ac0', 'print'); ell(g, x - 0.15, y, 0.2, 0.28); ell(g, x + 0.18, y + 0.05, 0.18, 0.24); }
+    g.fillStyle = ink('#f3b06a', 'print'); for (const [x, y] of [[0.2, 13.0], [-0.2, 12.1], [2.0, 13.2]]) ell(g, x, y, 0.2, 0.13, 0.6);   // пластинки
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('костный мозг', 'bone marrow'), '#8a2a1c');
+  }, 10, 18.8, 'boneM');
+  return { layers: [L(A, -4.6, -1.4), L(R, -4.6, -1.2), L(B, 4.4, 0), L(M, 13.8, -0.4)], h: 19.4 };
 }
 
 // ---------- мышцы: согнутая рука с бицепсом ----------
