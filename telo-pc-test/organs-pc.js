@@ -3101,12 +3101,62 @@ function newborn() {
   return { layers: [L(Sk, V.sDx, -0.6), L(Fo, V.sDx, -0.52), L(Cb, V.cDx, -0.65), L(face(false), V.cDx, -0.57), L(face(true), V.cDx, -0.56), L(Mo, V.oDx, -0.7), L(M, V.mDx, -0.55), L(hand(false), V.mDx, -0.48), L(hand(true), V.mDx, -0.4)], h: 18.8 };
 }
 
-// ---------- обновление: старая серая клетка позади, спереди — свежие розовые ----------
+// ---------- обновление ----------
+// как в учебнике: сколько живут клетки и как обновляется кожа. Слои: Ch график «срок жизни» (шкала времени) → B0–B3 полоски времени (растут) → Sk кожа в разрезе: снизу рождаются клетки, сверху отшелушиваются → M лупа: край века → Lo старая ресница (выпадает) → Ln новая ресница (растёт)
+const RN_DAYS = [90, 120, 3650, 30000];
+export const RNP = {
+  cDx: -10.6, kDx: 0.8, mDx: 10.8, rows: [8.6, 7.0, 5.4, 3.8], x0: -0.1, len: RN_DAYS.map((d) => 4.0 * Math.log10(d) / Math.log10(30000)), lash: [0, 13.0],
+  up: [-2.6, -1.0, 0.6, 2.2].map((x) => [[x, 4.8], [x + 0.2, 6.6], [x - 0.1, 8.4], [x + 0.1, 9.7]]),
+  off: [[[-2.2, 10.0], [-1.6, 10.9], [-0.8, 11.3]], [[1.2, 10.0], [1.9, 10.8], [2.8, 11.2]]],
+};
 function renew() {
-  const old = piece((g, ink) => { stalk(g, ink, '#a8977f', 1.0, 9, 3.2); g.fillStyle = ink('#c9b8a2'); circ(g, 3.2, 12.6, 3.8); g.fillStyle = ink('#8a7a62', 'print'); circ(g, 3.4, 12.6, 1.2); fillPoly(g, tubePoly([[1.0, 14.0], [2.0, 13.2]], 0.25)); }, 15, 16.8, 'oldcell');
-  const fresh = piece((g, ink) => { stalk(g, ink, '#d98a86', 1.2, 4, -1.2); g.fillStyle = ink('#f7b5b0'); circ(g, -1.2, 6.6, 3.0); circ(g, -4.0, 9.2, 2.4); circ(g, 1.8, 9.6, 2.4); g.fillStyle = ink('#c95a64', 'print'); circ(g, -1.0, 6.6, 0.9); circ(g, -4.0, 9.4, 0.7); circ(g, 1.9, 9.8, 0.7); }, 14, 12.4, 'cells');
-  return { layers: [L(old, 0, -1.2), L(fresh, -0.4, 0)], h: 16.8 };
+  const V = RNP;
+  const Ch = piece((g, ink) => {                                                                                 // график «срок жизни»
+    g.scale(1.25, 1.25);
+    stalk(g, ink, '#7a5a3a', 0.9, 2.6, 0);
+    tag(g, ink, 0, 1.4, T('срок жизни', 'lifespan'), '#3a5a8a');
+    g.fillStyle = ink('#c9b48a'); g.beginPath(); g.roundRect(-4.4, 2.4, 8.8, 7.4, 0.35); g.fill(); g.fillStyle = ink('#fbf4e2'); g.beginPath(); g.roundRect(-4.25, 2.55, 8.5, 7.1, 0.3); g.fill();
+    const txt = (x, y, s, px, c) => { g.save(); g.translate(x, y); g.scale(1, -1); g.font = `900 ${px}px Rubik, sans-serif`; g.textAlign = 'left'; g.fillStyle = ink(c, 'print'); g.fillText(s, 0, 0); g.restore(); };
+    const names = [T('ресница', 'eyelash'), T('эритроцит', 'red cell'), T('кость', 'bone'), T('мозг', 'brain')], when = [T('3 мес', '3 months'), T('4 мес', '4 months'), T('10 лет', '10 years'), T('вся жизнь', 'lifetime')];
+    V.rows.forEach((y, i) => {
+      g.fillStyle = ink('#e4dcc8', 'print'); g.fillRect(V.x0, y - 0.22, 4.0, 0.44);
+      txt(-3.3, y - 0.14, names[i], 0.56, '#3a3a3a'); txt(V.x0, y - 0.74, when[i], 0.44, '#7a6a5a');
+      const ix = -3.75; g.fillStyle = ink(['#3a2a1a', '#d83a3a', '#e8dcc0', '#f0a0b8'][i], 'print');
+      if (i === 0) fillPoly(g, tubePoly(quad([ix - 0.1, y - 0.3], [ix - 0.15, y + 0.1], [ix + 0.2, y + 0.35], 6), 0.07, 0.02));
+      else if (i === 1) { circ(g, ix, y, 0.3); g.fillStyle = ink('#f07a7a', 'print'); circ(g, ix, y, 0.13); }
+      else if (i === 2) { fillPoly(g, tubePoly([[ix - 0.2, y - 0.2], [ix + 0.2, y + 0.2]], 0.14)); for (const [dx, dy] of [[-0.22, -0.12], [-0.12, -0.24], [0.22, 0.12], [0.12, 0.24]]) circ(g, ix + dx, y + dy, 0.1); }
+      else { ell(g, ix, y, 0.34, 0.26); g.fillStyle = ink('#c06a8a', 'print'); fillPoly(g, tubePoly(quad([ix - 0.2, y], [ix, y + 0.15], [ix + 0.2, y], 5), 0.03)); }
+    });
+  }, 11.8, 12.8, 'rnCh');
+  const bars = V.rows.map((y, i) => piece((g, ink) => { g.scale(1.25, 1.25); g.fillStyle = ink(['#6a4a3a', '#d84a4a', '#c8b080', '#d870a0'][i]); g.beginPath(); g.roundRect(V.x0, y - 0.2, V.len[i], 0.4, 0.15); g.fill(); }, 11.8, 12.8, 'rnB' + i));
+  const Sk = piece((g, ink) => {                                                                                 // кожа в разрезе
+    stalk(g, ink, '#a06a5a', 0.9, 3.0, 0);
+    tag(g, ink, 0, 1.8, T('кожа', 'skin'), '#8a3a3a');
+    g.fillStyle = ink('#c07a6a'); g.fillRect(-3.75, 2.8, 7.5, 7.45);
+    g.fillStyle = ink('#f2b8a8'); g.fillRect(-3.6, 2.95, 7.2, 1.5); g.fillStyle = ink('#d83a3a', 'print'); fillPoly(g, tubePoly(Array.from({ length: 14 }, (_, i) => [-3.4 + i * 0.52, 3.6 + 0.2 * Math.sin(i)]), 0.12));   // дерма с сосудом
+    g.fillStyle = ink('#f6d4c4'); g.fillRect(-3.6, 4.45, 7.2, 5.65);
+    g.fillStyle = ink('#b07ab8', 'print'); for (let i = 0; i < 10; i++) circ(g, -3.25 + i * 0.72, 4.8, 0.3);          // молодые клетки
+    g.fillStyle = ink('#eab8a8', 'print'); for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) ell(g, -2.9 + i * 0.72 + (r % 2) * 0.36, 5.7 + r * 0.8, 0.32, 0.3 - r * 0.04);
+    g.fillStyle = ink('#e0c0a8', 'print'); for (let r = 0; r < 2; r++) for (let i = 0; i < 8; i++) ell(g, -2.9 + i * 0.85 + r * 0.4, 8.25 + r * 0.45, 0.42, 0.13);
+    g.fillStyle = ink('#d8c8b0', 'print'); for (let r = 0; r < 3; r++) g.fillRect(-3.6, 9.3 + r * 0.26, 7.2, 0.1);   // роговой слой
+    const txt = (y, s, c) => { g.save(); g.translate(3.45, y); g.scale(1, -1); g.font = '900 0.34px Rubik, sans-serif'; g.textAlign = 'right'; g.fillStyle = ink(c, 'print'); g.fillText(s, 0, 0); g.restore(); };
+    txt(9.75, T('старые', 'old'), '#7a6a5a'); txt(5.15, T('новые', 'new'), '#6a3a7a');
+  }, 8.4, 10.8, 'rnSk');
+  const M = piece((g, ink) => {                                                                                  // лупа: край века
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#f8f4ec'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#f2c8b0', 'print'); fillPoly(g, [[-4.2, 9.8], [4.2, 9.8], [4.2, 12.9], ...Array.from({ length: 17 }, (_, i) => [4.0 - i * 0.5, 12.9 + 0.35 * Math.sin(i * 0.4)])]);   // веко
+    g.fillStyle = ink('#d8a088', 'print'); fillPoly(g, tubePoly(Array.from({ length: 17 }, (_, i) => [4.0 - i * 0.5, 12.9 + 0.35 * Math.sin(i * 0.4)]), 0.1));
+    g.fillStyle = ink('#3a2418', 'print'); for (const x of [-2.0, 0, 2.0]) ell(g, x, 12.3, 0.25, 0.4);              // луковицы
+    for (const x of [-2.0, 2.0]) fillPoly(g, tubePoly(quad([x, 12.5], [x - 0.2, 15.0], [x + 0.6, 16.6], 10), 0.13, 0.03));
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('ресница', 'eyelash'), '#6a4a2a');
+  }, 11, 18.8, 'rnM');
+  const lash = (nw) => piece((g, ink) => { g.fillStyle = ink(nw ? '#4a2a1a' : '#2a1a10'); ell(g, 0, 12.4, 0.26, 0.42); fillPoly(g, tubePoly(quad([0, 12.5], [-0.2, 15.2], [0.65, 16.9], 10), 0.15, 0.04)); }, 3, 17.4, nw ? 'rnLn' : 'rnLo');
+  return { layers: [L(Ch, V.cDx, -0.6), ...bars.map((b) => L(b, V.cDx, -0.54)), L(Sk, V.kDx, -0.6), L(M, V.mDx, -0.55), L(lash(false), V.mDx, -0.48), L(lash(true), V.mDx, -0.47)], h: 18.8 };
 }
+
 // ---------- старение: дедушка в очках ----------
 function aging() {
   const book = piece((g, ink) => { stalk(g, ink, '#7a5a8a', 1.0, 8, 3.4); g.fillStyle = ink('#9a7ab0'); g.beginPath(); g.roundRect(0.2, 8.4, 6.4, 7.6, 0.4); g.fill(); g.fillStyle = ink(C.cream, 'print'); g.fillRect(1.0, 9.0, 4.8, 6.4); g.fillStyle = ink('#9a8aa8', 'print'); for (let y = 10; y < 15; y += 1.0) g.fillRect(1.4, y, 4.0, 0.2); }, 15, 16.4, 'book');
