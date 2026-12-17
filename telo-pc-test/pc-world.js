@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN } from './organs-pc.js?v=2.60.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN } from './organs-pc.js?v=2.61.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -753,8 +753,8 @@ const TNGFLOW = [
   ...TNG.nerves.map((P, i) => ({ layer: 6, at: (u) => polyAt(P, u), col: SPARK, n: 1, r: 0.34, steady: 1, ph: i * 0.5 })),   // «вкусно!» — в мозг
 ];
 const LICK = 1.4;
-// голос (координаты VOX в organs-pc.js): 0 — голова, 1 — ноты, 2 — лупа, 3 и 4 — связки
-const VOXFLOW = [{ layer: 0, at: (u) => polyAt(VOX.air, u), col: AIR, n: 6, r: 0.42 }];   // вдох — вниз, пение — вверх и изо рта
+// голос (координаты VOX в organs-pc.js): 0–7 — голова в разрезе, 8 — гортань (на ней воздух), 9 — ноты, 10 — лупа, 11 и 12 — связки
+const VOXFLOW = [{ layer: 8, at: (u) => polyAt(VOX.air, u), col: AIR, n: 8, r: 0.38 }];   // вдох — вниз, пение — вверх и изо рта
 const SING = 4.0;   // вдох ~1.2 с, потом поём
 const singAt = (t) => { const u = (t % SING) / SING; return u < 0.3 ? 1 : u < 0.36 ? 1 - (u - 0.3) / 0.06 : u > 0.94 ? (u - 0.94) / 0.06 : 0; };   // 1 — связки раскрыты (вдох)
 // кожа (координаты SKIN в organs-pc.js): 0 — кожа в разрезе, 1 и 2 — волоски, 3 — палец, 4 — лупа с отпечатком
@@ -835,12 +835,13 @@ const LIVE = {
     runAir(cardOf(hA), 0, open, 0.7 * p, LIVE.dt, SKINFLOW); runAir(cardOf(hM), 4, open, 0.06 * open, LIVE.dt, SKINFLOW);
   },
   voice(o, t) {
-    if (o.hs.length < 5) return;
-    const [hA, hN, hM, hL, hR] = o.hs, open = Math.min(1, Math.max(0, hR.p ?? 1)), oo = singAt(t), buzz = (1 - oo) * 1.3 * Math.sin(Math.PI * 2 * 11 * t);
+    if (o.hs.length < 13) return;
+    const hs = o.hs, hX = hs[8], hN = hs[9], hL = hs[11], hR = hs[12], open = Math.min(1, Math.max(0, hR.p ?? 1)), oo = singAt(t), buzz = (1 - oo) * 1.3 * Math.sin(Math.PI * 2 * 11 * t);
     swing(cardOf(hL), (-19 * oo + buzz) * Math.PI / 180 * open, ...VOX.front);         // на вдохе связки расходятся буквой V
     swing(cardOf(hR), (19 * oo - buzz) * Math.PI / 180 * open, ...VOX.front);          // когда поём — смыкаются и дрожат
+    const z = 1 + 0.035 * (1 - oo) * Math.sin(Math.PI * 2 * 9 * t) * open; squeeze(cardOf(hX), z, z, ...VOX.lar);   // гортань дрожит — пальцами на шее это слышно
     const n = 0.02 + 0.98 * (1 - oo) * open; squeeze(cardOf(hN), n, n, ...VOX.mouth);   // ноты вылетают, только когда поём
-    runAir(cardOf(hA), 0, open, (oo > 0.5 ? -0.35 : 0.28) * open, LIVE.dt, VOXFLOW);
+    runAir(cardOf(hX), 8, open, (oo > 0.5 ? -0.3 : 0.24) * open, LIVE.dt, VOXFLOW);
   },
   tongue(o, t) {
     if (o.hs.length < 7) return;
