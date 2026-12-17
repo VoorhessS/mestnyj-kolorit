@@ -2313,22 +2313,55 @@ function cells() {
 }
 
 
-// ---------- ДНК: скрученная лестница с разноцветными ступеньками ----------
+// ---------- ДНК ----------
+// как в учебнике: от хромосомы к двойной спирали. Слои: Xm/Xd хромосомы от мамы и от папы → Th нить ДНК разматывается из хромосомы → Hx двойная спираль: два остова и ступеньки-пары А–Т, Г–Ц → M лупа: пары букв
+// пути общие с pc-world.js: по нити бегут искорки к спирали, по остову спирали — «чтение» инструкции
+export const DNA = (() => {
+  const y0 = 3.2, y1 = 16.4, R = 1.8, turn = 6.6, ph = (y) => (y - y0) * Math.PI * 2 / turn;
+  const strand = (s) => Array.from({ length: 81 }, (_, i) => { const y = y0 + (y1 - y0) * i / 80; return [s * R * Math.sin(ph(y)), y]; });
+  const thread = Array.from({ length: 33 }, (_, i) => { const u = i / 32, x = -6.2 + 5.6 * u; return [x, 9.7 + 0.5 * Math.sin(u * Math.PI * 7) * (1 - u * 0.6) + 0.4 * u]; });
+  return { y0, y1, R, ph, A: strand(1), B: strand(-1), thread, hDx: 0.8, xm: -11.0, xd: -6.6, mDx: 11.4, seq: 'АТГЦЦГТААТГЦГАТЦГТАГЦА' };
+})();
 function dna() {
-  const helix = piece((g, ink) => {
-    stalk(g, ink, '#8a5aa8', 1.2, 2.6);
-    const xs = (y, s) => s * 2.6 * Math.sin((y - 2.2) * 0.62);
-    g.fillStyle = ink('#9c6bc2'); for (const s of [-1, 1]) fillPoly(g, tubePoly(Array.from({ length: 40 }, (_, i) => { const y = 2.2 + i * 0.33; return [xs(y, s), y]; }), 0.55, 0.55));
-    const cols = ['#e8574a', '#f5c84a', '#7eba6e', '#5aa0d8'];
-    for (let k = 0; k < 11; k++) { const y = 2.9 + k * 1.15, x = xs(y, 1); if (Math.abs(x) < 0.4) continue; g.fillStyle = ink(cols[k % 4]); g.fillRect(-Math.abs(x), y - 0.2, Math.abs(x), 0.4); g.fillStyle = ink(cols[(k + 2) % 4]); g.fillRect(0, y - 0.2, Math.abs(x), 0.4); }
-  }, 7.6, 15.6, 'helix', (P) => P.marks('dot', { color: '#5f3f7a', alpha: 0.12, size: 0.04, density: 0.4 }));
-  const nucleus = piece((g, ink) => {
-    stalk(g, ink, '#c98a9a', 0.9, 7.6, 3.4);
-    g.fillStyle = ink('#f4c6cf'); circ(g, 3.4, 10.4, 3.4);
-    g.fillStyle = ink('#b85a78', 'print'); circ(g, 3.4, 10.4, 1.9);
-  }, 15, 14.2, 'nucleus');
-  return { layers: [L(nucleus, 0, -1.0), L(helix, 0, 0)], h: 15.6 };
+  const V = DNA, SA = '#e08a3a', SB = '#7a5ad0', BC = { 'А': '#e0504a', 'Т': '#f2c23a', 'Г': '#4ab070', 'Ц': '#4a8ae0' }, PAIR = { 'А': 'Т', 'Т': 'А', 'Г': 'Ц', 'Ц': 'Г' };
+  const chromo = (col, colD, name, lab) => piece((g, ink) => {                                                    // хромосома
+    stalk(g, ink, colD, 0.6, 6.9, 0);
+    const arms = [[[-1.0, 9.6], [-0.55, 8.2], [-0.28, 6.9], [-0.6, 5.4], [-1.0, 4.3]], [[1.0, 9.6], [0.55, 8.2], [0.28, 6.9], [0.6, 5.4], [1.0, 4.3]]];
+    g.fillStyle = ink(colD); for (const P of arms) fillPoly(g, tubePoly(P, 0.86)); circ(g, 0, 6.9, 0.5);
+    g.fillStyle = ink(col); for (const P of arms) fillPoly(g, tubePoly(P, 0.7)); circ(g, 0, 6.9, 0.36);
+    g.fillStyle = ink(colD, 'print'); for (const P of arms) for (const u of [0.1, 0.22, 0.3, 0.62, 0.75, 0.88]) { const i = Math.min(3, Math.floor(u * 4)), k = u * 4 - i, x = P[i][0] + (P[i + 1][0] - P[i][0]) * k, y = P[i][1] + (P[i + 1][1] - P[i][1]) * k; fillPoly(g, tubePoly([[x - 0.32, y], [x + 0.32, y]], 0.09)); }   // полоски-гены
+    tag(g, ink, 0, 2.6, lab, colD);
+  }, 4.6, 10.4, name);
+  const Xm = chromo('#f09ac0', '#b04a78', 'dnaXm', T('мама', 'mom')), Xd = chromo('#8ab8f0', '#2a5aa8', 'dnaXd', T('папа', 'dad'));
+  const Th = piece((g, ink) => {                                                                                 // нить разматывается
+    g.fillStyle = ink('#9a6ab8'); fillPoly(g, tubePoly(V.thread, 0.24, 0.16));
+    g.fillStyle = ink('#c9a0e0'); fillPoly(g, tubePoly(V.thread, 0.13, 0.08));
+  }, 14, 12, 'dnaTh');
+  const Hx = piece((g, ink) => {                                                                                 // двойная спираль
+    stalk(g, ink, '#8a6a4a', 0.7, V.y0 + 0.1, 0);
+    const seg = (P, front) => { const out = []; let cur = [], prev = null; for (const p of P) { const f = Math.cos(V.ph(p[1])) * (P === V.A ? 1 : -1) >= 0; if (f === front) { if (!cur.length && prev) cur.push(prev); cur.push(p); } else if (cur.length) { cur.push(p); out.push(cur); cur = []; } prev = p; } if (cur.length) out.push(cur); return out.filter((c) => c.length > 1); };
+    for (const [P, c] of [[V.A, SA], [V.B, SB]]) { g.fillStyle = ink(P2.shade(c, -0.35)); for (const S of seg(P, false)) fillPoly(g, tubePoly(S, 0.34)); }   // задние витки
+    [...V.seq].forEach((b, i) => { const y = V.y0 + 0.35 + i * 0.58; if (y > V.y1 - 0.3) return; const xa = V.R * Math.sin(V.ph(y)), xb = -xa, xm = (xa + xb) / 2;
+      g.fillStyle = ink(P2.shade(BC[b], -0.25)); fillPoly(g, tubePoly([[xa, y], [xm, y]], 0.3)); g.fillStyle = ink(P2.shade(BC[PAIR[b]], -0.25)); fillPoly(g, tubePoly([[xm, y], [xb, y]], 0.3));
+      g.fillStyle = ink(BC[b]); fillPoly(g, tubePoly([[xa, y], [xm, y]], 0.2)); g.fillStyle = ink(BC[PAIR[b]]); fillPoly(g, tubePoly([[xm, y], [xb, y]], 0.2)); });   // ступеньки-пары
+    for (const [P, c] of [[V.A, SA], [V.B, SB]]) { const S = seg(P, true); g.fillStyle = ink(P2.shade(c, -0.2)); for (const s of S) fillPoly(g, tubePoly(s, 0.42)); g.fillStyle = ink(c); for (const s of S) fillPoly(g, tubePoly(s, 0.3)); }   // передние витки
+  }, 5.4, 17, 'dnaHx');
+  const M = piece((g, ink) => {                                                                                  // лупа: пары букв
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#f4f0fa'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink(SA, 'print'); fillPoly(g, tubePoly([[-2.9, 10.4], [-2.9, 17.6]], 0.42)); g.fillStyle = ink(SB, 'print'); fillPoly(g, tubePoly([[2.9, 10.4], [2.9, 17.6]], 0.42));   // остовы
+    const lab = { 'А': 'A', 'Т': 'T', 'Г': 'G', 'Ц': 'C' };
+    ['А', 'Г', 'Т', 'Ц'].forEach((b, i) => { const y = 16.4 - i * 1.6, c = PAIR[b];
+      g.fillStyle = ink(BC[b], 'print'); g.beginPath(); g.roundRect(-2.75, y - 0.5, 2.7, 1.0, 0.3); g.fill(); g.fillStyle = ink(BC[c], 'print'); g.beginPath(); g.roundRect(0.05, y - 0.5, 2.7, 1.0, 0.3); g.fill();
+      g.fillStyle = ink('#ffffff', 'print'); for (const x of [-0.1, 0.1]) circ(g, x, y, 0.08);
+      for (const [x, ch] of [[-1.45, b], [1.45, c]]) { g.save(); g.translate(x, y); g.scale(1, -1); g.font = '900 0.95px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink('#ffffff', 'print'); g.fillText(T(ch, lab[ch]), 0, 0.34); g.restore(); } });
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('пары букв', 'letter pairs'), '#7a3a2a');
+  }, 11, 18.8, 'dnaM');
+  return { layers: [L(Xm, V.xm, -0.5), L(Xd, V.xd, -0.55), L(Th, V.hDx, -0.62), L(Hx, V.hDx, -0.7), L(M, V.mDx, -0.4)], h: 18.8 };
 }
+
 
 // ---------- рост: длинная кость с зонами роста, за ней линейка ----------
 function growth() {
