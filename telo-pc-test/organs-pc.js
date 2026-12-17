@@ -2588,24 +2588,73 @@ function appendix() {
   return { layers: [L(A, 0, -1.8), L(B, 0, 0), L(M, 12.6, -0.6)], h: 18 };
 }
 
-// ---------- пупок: живот с пупком; позади — витая пуповина ----------
+// ---------- пупок ----------
+// как в учебнике: малыш в животе у мамы. Слои: U матка с околоплодными водами → Pl плацента → Cd пуповина (две артерии и вена) → Fe малыш → B живот с пупком → M лупа: пуповина в разрезе
+// пути общие с pc-world.js: по вене пуповины к малышу идут еда и кислород (красные), по артериям обратно — отработанное (синие)
+export const NAV = (() => {
+  const P0 = [-0.85, 9.9], C1 = [-3.4, 9.0], C2 = [-3.9, 11.6], P3 = [-2.45, 12.85];
+  const cord = Array.from({ length: 25 }, (_, i) => { const u = i / 24, v = 1 - u; return [0, 1].map((k) => v ** 3 * P0[k] + 3 * v * v * u * C1[k] + 3 * v * u * u * C2[k] + u ** 3 * P3[k]); });
+  return { dx: 0.6, bDx: -11.0, mDx: 11.8, cord, toBaby: [...cord].reverse(), fe: [0.6, 9.6], belly: [0, 3.2] };
+})();
 function navel() {
-  const cord = piece((g, ink) => {
-    stalk(g, ink, '#b9c4dc', 0.8, 5, 4.4);
-    g.fillStyle = ink('#d7def0'); fillPoly(g, tubePoly(Array.from({ length: 30 }, (_, i) => { const t = i / 29; return [4.4 + Math.sin(t * 7) * 1.0, 4.6 + t * 11.6]; }), 1.8));
-    g.fillStyle = ink('#e58f86', 'print'); for (let i = 0; i < 8; i++) { const y = 5.6 + i * 1.4; fillPoly(g, tubePoly([[3.6 + Math.sin((y - 4.6) / 11.6 * 7), y], [5.2 + Math.sin((y - 4.6) / 11.6 * 7), y + 0.9]], 0.32)); }
-  }, 14, 17, 'cord');
-  const belly = piece((g, ink) => {
-    stalk(g, ink, C.skinD, 1.6, 3);
-    g.fillStyle = ink(C.skin); fillPoly(g, blob(0, 9.0, 6.2, 6.4, 0.03, 3));
-    g.fillStyle = ink(C.skinL, 'print'); ell(g, -2.6, 11.6, 1.6, 2.2, 0.5);
-    g.fillStyle = ink(C.skinD, 'print'); ell(g, 0, 9.4, 0.9, 1.5);
-    g.fillStyle = ink('#8a4a30', 'print'); ell(g, 0, 9.1, 0.45, 1.0);
-    g.fillStyle = ink('#5aa0d8', 'print'); fillPoly(g, blob(0, 9.0, 6.2, 6.4, 0.03, 3).map(([x, y]) => [x, Math.min(y, 4.8)]));
-    g.fillStyle = ink('#fbf1dc', 'print'); g.fillRect(-6.0, 4.0, 12.0, 0.3);
-  }, 14, 16, 'belly');
-  return { layers: [L(cord, 0, -1.2), L(belly, 0, 0)], h: 17 };
+  const V = NAV, WALL = '#e88a90', WALLD = '#b0505a', FL = '#d6ecf6', PL = '#a8303a', JL = '#f0e4cc', JLD = '#c9b890';
+  const U = piece((g, ink) => {                                                                                  // матка
+    stalk(g, ink, WALLD, 1.0, 4.0, 0);
+    g.fillStyle = ink(WALLD); ell(g, 0, 10.2, 5.05, 5.75); fillPoly(g, tubePoly([[0, 5.0], [0, 3.6]], 1.7, 1.3));
+    g.fillStyle = ink(WALL); ell(g, 0, 10.2, 4.88, 5.58); fillPoly(g, tubePoly([[0, 5.0], [0, 3.7]], 1.5, 1.1));
+    g.fillStyle = ink(P2.shade(WALL, -0.12), 'print'); for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; fillPoly(g, tubePoly([[Math.cos(a) * 4.3, 10.2 + Math.sin(a) * 5.0], [Math.cos(a + 0.12) * 4.75, 10.2 + Math.sin(a + 0.12) * 5.45]], 0.06)); }   // мышечные волокна стенки
+    g.fillStyle = ink(FL, 'print'); ell(g, 0, 10.2, 4.1, 4.8);                                                         // околоплодные воды
+    g.fillStyle = ink('#b8dcee', 'print'); for (const [x, y] of [[2.6, 12.4], [2.9, 8.4], [-2.6, 7.2], [1.6, 14.2], [-3.4, 10.4]]) circ(g, x, y, 0.14);
+    g.fillStyle = ink(WALLD, 'print'); fillPoly(g, tubePoly([[0, 5.3], [0, 3.8]], 0.12));                               // шейка
+  }, 10.4, 16.2, 'navelU');
+  const Pl = piece((g, ink) => {                                                                                 // плацента
+    g.save(); g.translate(-2.65, 13.35); g.rotate(0.72);
+    g.fillStyle = ink(P2.shade(PL, -0.25)); ell(g, 0, 0, 1.75, 0.82); g.fillStyle = ink(PL); ell(g, 0, 0, 1.62, 0.7);
+    g.fillStyle = ink('#d05a60', 'print'); for (const x of [-1.0, -0.35, 0.35, 1.0]) ell(g, x, 0.05, 0.28, 0.4);       // дольки
+    g.restore();
+    g.fillStyle = ink('#d84a50', 'print'); for (const [a, b] of [[[-2.45, 12.85], [-2.9, 13.6]], [[-2.45, 12.85], [-1.9, 13.8]], [[-2.45, 12.85], [-3.3, 12.9]]]) fillPoly(g, tubePoly([a, b], 0.08, 0.03));   // сосуды плаценты
+  }, 10.4, 16.2, 'navelPl');
+  const Cd = piece((g, ink) => {                                                                                 // пуповина
+    g.fillStyle = ink(JLD); fillPoly(g, tubePoly(V.cord, 0.52, 0.46));
+    g.fillStyle = ink(JL); fillPoly(g, tubePoly(V.cord, 0.4, 0.36));
+    for (const [col, ph] of [['#d04040', 0], ['#4a6ad0', 2.1], ['#4a6ad0', 4.2]]) {                                    // вена и две артерии вьются
+      const S = V.cord.map(([x, y], i) => { const j = Math.min(i + 1, V.cord.length - 1), k = Math.max(i - 1, 0), dx = V.cord[j][0] - V.cord[k][0], dy = V.cord[j][1] - V.cord[k][1], l = Math.hypot(dx, dy) || 1, o = 0.13 * Math.sin(i * 1.3 + ph); return [x - dy / l * o, y + dx / l * o]; });
+      g.fillStyle = ink(col, 'print'); fillPoly(g, tubePoly(S, 0.07)); }
+  }, 10.4, 16.2, 'navelCd');
+  const Fe = piece((g, ink) => {                                                                                 // малыш вниз головой
+    const SK = '#f6c8b0', SKD = '#d8987c';
+    const limbs = [[[1.3, 11.5], [-0.95, 11.95], [-0.25, 13.45]], [[0.55, 9.2], [-0.65, 8.55], [-1.15, 7.75]]];
+    g.fillStyle = ink(SKD); circ(g, 0.2, 7.2, 1.62); ell(g, 0.85, 10.15, 1.85, 2.5); for (const P of limbs) fillPoly(g, tubePoly(P, 0.82, 0.62)); ell(g, -0.2, 13.55, 0.5, 0.32);
+    g.fillStyle = ink(SK); circ(g, 0.2, 7.2, 1.48); ell(g, 0.85, 10.15, 1.72, 2.36); for (const P of limbs) fillPoly(g, tubePoly(P, 0.66, 0.5)); ell(g, -0.2, 13.55, 0.38, 0.22);
+    for (const P of limbs) { g.fillStyle = ink(SKD, 'print'); fillPoly(g, tubePoly(P, 0.74, 0.56)); g.fillStyle = ink(SK, 'print'); fillPoly(g, tubePoly(P, 0.6, 0.44)); }   // ножка и ручка поверх тела
+    g.fillStyle = ink(SKD, 'print'); ell(g, -0.2, 13.55, 0.5, 0.32); circ(g, -1.2, 7.7, 0.38); g.fillStyle = ink(SK, 'print'); ell(g, -0.2, 13.55, 0.38, 0.22); circ(g, -1.2, 7.7, 0.27);   // стопа, кулачок
+    g.fillStyle = ink('#6a4030', 'print'); fillPoly(g, tubePoly(quad([-0.9, 7.1], [-0.65, 6.92], [-0.4, 7.1], 6), 0.07)); g.fillStyle = ink(SKD, 'print'); ell(g, 0.8, 7.3, 0.24, 0.34); ell(g, -1.25, 6.7, 0.14, 0.2);   // закрытый глаз, ухо, носик
+    g.fillStyle = ink('#d87878', 'print'); ell(g, -0.95, 6.3, 0.2, 0.08);
+  }, 10.4, 16.2, 'navelFe');
+  const B = piece((g, ink) => {                                                                                  // живот с пупком — после рождения
+    stalk(g, ink, '#b07860', 0.9, 3.2, 0);
+    tag(g, ink, 0, 1.9, T('пупок', 'navel'), '#7a3a2a');
+    g.fillStyle = ink(C.skinD); g.beginPath(); g.roundRect(-2.35, 2.95, 4.7, 7.0, 1.4); g.fill();
+    g.fillStyle = ink(C.skin); g.beginPath(); g.roundRect(-2.2, 3.1, 4.4, 6.7, 1.3); g.fill();
+    g.fillStyle = ink('#4a7ad0'); g.fillRect(-2.2, 3.1, 4.4, 1.3);                                                       // шорты
+    g.fillStyle = ink(C.skinD, 'print'); ell(g, 0, 6.2, 0.36, 0.48); g.fillStyle = ink('#8a5040', 'print'); ell(g, 0, 6.12, 0.18, 0.3);   // впуклый пупок
+    g.fillStyle = ink('#fbe0cc', 'print'); fillPoly(g, tubePoly(quad([-0.4, 6.75], [0, 6.95], [0.4, 6.75], 6), 0.06));
+    g.fillStyle = ink(C.skinD, 'print'); for (const s of [-1, 1]) circ(g, s * 1.2, 8.6, 0.12);                           // соски
+  }, 6.4, 10.2, 'navelB');
+  const M = piece((g, ink) => {                                                                                  // лупа: пуповина в разрезе
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink(FL); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink(JLD, 'print'); circ(g, 0, 14, 3.1); g.fillStyle = ink(JL, 'print'); circ(g, 0, 14, 2.95);          // студенистая оболочка
+    g.fillStyle = ink('#8a2020', 'print'); circ(g, -0.2, 15.0, 1.05); g.fillStyle = ink('#d04040', 'print'); circ(g, -0.2, 15.0, 0.82);   // вена: еда и кислород к малышу
+    for (const [x, y] of [[-1.3, 13.0], [1.1, 13.1]]) { g.fillStyle = ink('#2a3a8a', 'print'); circ(g, x, y, 0.68); g.fillStyle = ink('#4a6ad0', 'print'); circ(g, x, y, 0.5); }   // две артерии
+    g.fillStyle = ink('#ffffff', 'print'); for (const [x, y] of [[-0.45, 15.3], [-1.45, 13.2], [0.95, 13.3]]) circ(g, x, y, 0.12);
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('пуповина', 'cord'), '#7a3a2a');
+  }, 10, 18.8, 'navelM');
+  return { layers: [L(U, V.dx, -0.9), L(Pl, V.dx, -0.8), L(Cd, V.dx, -0.74), L(Fe, V.dx, -0.68), L(B, V.bDx, -0.4), L(M, V.mDx, -0.4)], h: 18.8 };
 }
+
 
 // ---------- вода: стакан; позади — капля ----------
 function water() {
