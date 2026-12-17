@@ -899,19 +899,56 @@ function kidneys() {
   return { layers: [L(A, 0, -1.4), L(B, 0, 0), L(M, 13.0, -0.4)], h: 18 };
 }
 
-// ---------- суставы: колено ----------
+// ---------- суставы ----------
+// подробные: колено-петля (A стул и бедро со смазкой → S голень с хрящом, связками и надколенником, машет вокруг колена)
+// и тазобедренный шар (H бедренная кость с шаром, качается → P таз с чашкой спереди)
+export const JNT = { K: [-0.4, 9.0], ball: [0, 11], fluid: [-0.35, 7.55, 1.15, 0.3], kneeDx: -3.6, hipDx: 8.8 };
 function joints() {
-  const bonesK = piece((g, ink) => {
-    g.fillStyle = ink(C.bone); tube(g, [[0, 0.4], [0, 6.0]], 2.0, 2.2); ell(g, -1.0, 6.4, 1.6, 1.0); ell(g, 1.0, 6.4, 1.6, 1.0);   // голень
-    tube(g, [[0, 8.6], [0, 15.0]], 2.2, 2.0); ell(g, -1.2, 8.3, 1.6, 1.1); ell(g, 1.2, 8.3, 1.6, 1.1);                              // бедро
-    g.fillStyle = ink(C.cart); g.beginPath(); g.roundRect(-2.6, 7.0, 5.2, 0.6, 0.3); g.fill();                                       // хрящ
-    g.fillStyle = ink(C.boneD, 'print'); g.fillRect(-0.12, 1, 0.24, 4.4); g.fillRect(-0.12, 9.6, 0.24, 4.6);
-  }, 8, 15.6, 'knee', (P) => P.marks('hatch', { color: P2.shade(C.boneD, -0.3), alpha: 0.18, size: 0.05, angle: 1.4 }));
-  const cap = piece((g, ink) => {
-    g.fillStyle = ink(C.tendon); g.fillRect(-0.8, 0, 1.6, 6.4); g.fillRect(-1.0, 8.6, 2.0, 2.6);                                      // связки
-    g.fillStyle = ink(C.boneL); fillPoly(g, blob(0, 7.4, 1.5, 1.7, 0.05, 3));                                                          // надколенник
-  }, 4, 11.6, 'patella');
-  return { layers: [L(bonesK, 0, -0.8), L(cap, 0, 0)], h: 15 };
+  const V = JNT, BN = C.bone, BD = C.boneD, CART = '#e6f4f7', SYN = '#bfe3f5', WOOD = '#c99a6b', WOODD = '#a5774c';
+  const A = piece((g, ink) => {                                                                                  // стул и бедро: колено — петля
+    g.fillStyle = ink(WOODD); for (const x of [-5.6, -2.4]) tube(g, [[x, 0], [x, 8.2]], 0.6, 0.6, false);
+    g.fillStyle = ink(WOOD); g.beginPath(); g.roundRect(-6.4, 7.95, 5.0, 0.8, 0.3); g.fill();
+    g.fillStyle = ink(SYN); ell(g, ...V.fluid.slice(0, 2), 1.5, 0.6);                                              // суставная смазка
+    g.fillStyle = ink(BD); tube(g, [[-6.4, 9.3], [-0.6, 9.25]], 1.45, 1.3); circ(g, -6.4, 9.5, 1.05); circ(g, ...V.K, 1.25);
+    g.fillStyle = ink(BN); tube(g, [[-6.4, 9.3], [-0.6, 9.25]], 1.25, 1.1); circ(g, -6.4, 9.5, 0.9); circ(g, ...V.K, 1.1);   // бедренная кость
+    g.fillStyle = ink(CART, 'print'); fillPoly(g, tubePoly(arcPts(...V.K, 0.98, -2.7, -0.45, 14), 0.26));          // хрящ на конце кости
+    g.fillStyle = ink(C.boneL, 'print'); fillPoly(g, tubePoly([[-5.6, 9.5], [-1.4, 9.45]], 0.16));
+    g.fillStyle = ink('#9fd3ec', 'print'); for (const [x, y] of [[-1.2, 7.4], [0.5, 7.6], [-0.3, 7.2]]) circ(g, x, y, 0.12);
+    tag(g, ink, -3.0, 10.78, T('как петля', 'like a hinge'), '#6a4a1c');
+  }, 17, 12, 'jointA', (P) => P.marks('hatch', { color: P2.shade(BD, -0.3), alpha: 0.12, size: 0.05, angle: 1.4 }));
+  const S = piece((g, ink) => {                                                                                  // голень: сгибается только вперёд-назад
+    g.fillStyle = ink(BD); tube(g, [[0.35, 6.5], [0.3, 1.6]], 0.5);
+    fillPoly(g, tubePoly([[-0.4, 7.3], [-0.4, 6.0]], 2.5, 1.4)); tube(g, [[-0.4, 6.3], [-0.35, 1.3]], 1.2, 1.0); circ(g, -0.35, 1.1, 0.72);
+    fillPoly(g, [[-1.25, 1.4], [-1.35, 0.1], [2.75, 0.05], [2.85, 0.62], [1.0, 1.2], [-0.2, 1.75]]);               // стопа
+    g.fillStyle = ink(BN); tube(g, [[0.35, 6.5], [0.3, 1.6]], 0.36);                                               // малоберцовая
+    fillPoly(g, tubePoly([[-0.4, 7.2], [-0.4, 6.05]], 2.3, 1.2)); tube(g, [[-0.4, 6.3], [-0.35, 1.3]], 1.05, 0.85); circ(g, -0.35, 1.1, 0.6);   // большеберцовая
+    fillPoly(g, [[-1.1, 1.3], [-1.2, 0.2], [2.6, 0.15], [2.7, 0.5], [1.0, 1.05], [-0.2, 1.55]]);
+    g.fillStyle = ink(CART, 'print'); fillPoly(g, tubePoly([[-1.45, 7.12], [0.65, 7.12]], 0.24));                  // хрящ на голени
+    g.fillStyle = ink(BD, 'print'); for (const x of [1.4, 1.85, 2.3]) fillPoly(g, tubePoly([[x, 0.25], [x - 0.15, 0.75]], 0.07));
+    fillPoly(g, tubePoly([[-0.38, 5.6], [-0.36, 1.8]], 0.12));
+    g.fillStyle = ink(C.tendon); tube(g, [[-0.9, 7.2], [-0.05, 8.35]], 0.28); tube(g, [[0.1, 7.2], [-0.85, 8.35]], 0.28);   // связки крест-накрест
+    tube(g, [[0.95, 8.6], [0.3, 6.0]], 0.5, 0.4);                                                                  // связка надколенника
+    g.fillStyle = ink(BD); ell(g, 0.95, 9.3, 0.62, 0.92); g.fillStyle = ink(C.boneL); ell(g, 0.95, 9.3, 0.5, 0.8);  // надколенник
+  }, 6, 10.4, 'jointS');
+  const H = piece((g, ink) => {                                                                                  // бедренная кость с шаром
+    g.fillStyle = ink(BD); circ(g, ...V.ball, 1.35); tube(g, [[0, 11], [1.4, 9.9]], 1.2); fillPoly(g, blob(1.8, 10.3, 0.85, 0.85, 0.05, 3));
+    tube(g, [[1.5, 10.0], [1.0, 2.4]], 1.2, 1.05); circ(g, 1.0, 2.0, 0.95);
+    g.fillStyle = ink(BN); circ(g, ...V.ball, 1.2); tube(g, [[0, 11], [1.4, 9.9]], 1.0); fillPoly(g, blob(1.8, 10.3, 0.7, 0.7, 0.05, 3));
+    tube(g, [[1.5, 10.0], [1.0, 2.4]], 1.0, 0.85); circ(g, 1.0, 2.0, 0.8);
+    g.fillStyle = ink(CART, 'print'); fillPoly(g, tubePoly(arcPts(...V.ball, 1.02, -0.6, Math.PI + 0.6, 18), 0.24));
+    g.fillStyle = ink(C.boneL, 'print'); fillPoly(g, tubePoly([[1.4, 9.2], [1.05, 3.2]], 0.16));
+  }, 6, 12.6, 'jointH');
+  const P = piece((g, ink) => {                                                                                  // таз: шар сидит в чашке
+    stalk(g, ink, BD, 1.0, 8.6, -2.0);
+    g.fillStyle = ink(BD); fillPoly(g, blob(-0.6, 14.4, 2.75, 2.35, 0.1, 3, 0.5)); fillPoly(g, blob(-1.7, 9.2, 1.05, 1.55, 0.08, 3));
+    fillPoly(g, tubePoly(arcPts(...V.ball, 1.5, -0.35, Math.PI + 0.35, 20), 0.8));
+    g.fillStyle = ink(BN); fillPoly(g, blob(-0.6, 14.4, 2.6, 2.2, 0.1, 3, 0.5)); fillPoly(g, blob(-1.7, 9.2, 0.9, 1.4, 0.08, 3));
+    fillPoly(g, tubePoly(arcPts(...V.ball, 1.5, -0.35, Math.PI + 0.35, 20), 0.6));                               // край чашки
+    g.fillStyle = ink(CART, 'print'); fillPoly(g, tubePoly(arcPts(...V.ball, 1.28, -0.2, Math.PI + 0.2, 18), 0.16));
+    g.fillStyle = ink(BD, 'print'); ell(g, -1.7, 9.3, 0.38, 0.6); fillPoly(g, tubePoly(quad([-2.6, 15.6], [-0.6, 16.6], [1.4, 15.4], 10), 0.1));
+    tag(g, ink, -0.6, 14.4, T('шар', 'ball'), '#6a4a1c');
+  }, 7.8, 17.4, 'jointP');
+  return { layers: [L(A, V.kneeDx, -1.0), L(S, V.kneeDx, -0.6), L(H, V.hipDx, -0.8), L(P, V.hipDx, -0.2)], h: 17 };
 }
 
 // ---------- сон: месяц на подушке облака, звёзды за ним ----------

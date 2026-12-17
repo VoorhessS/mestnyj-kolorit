@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC } from './organs-pc.js?v=2.47.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT } from './organs-pc.js?v=2.48.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -706,6 +706,11 @@ const MUSCFLOW = [
 ];
 const CURL = 3.4;   // подъём гантели ~1.4 с, пауза, опускание ~1.4 с
 const curlAt = (t) => { const u = (t % CURL) / CURL, e = (x) => x * x * (3 - 2 * x); return u < 0.4 ? e(u / 0.4) : u < 0.5 ? 1 : u < 0.9 ? 1 - e((u - 0.5) / 0.4) : 0; };
+// суставы (координаты JNT в organs-pc.js): 0 — стул и бедро со смазкой, 1 — голень, 2 — бедренная кость с шаром, 3 — таз
+const JNTFLOW = [
+  { layer: 0, at: (u) => { const [cx, cy, rx, ry] = JNT.fluid, a = Math.PI * 2 * u; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; }, col: '#ffffff', n: 4, r: 0.3, loop: true, dot: 1 },   // смазка перемешивается, когда колено двигается
+];
+const KICK = 2.6, SWAY = 3.2;   // колено машет голенью, нога в тазу качается шире и в своём ритме
 const PEE = 9;   // наполнение ~7 с, опустошение ~2 с
 const peeAt = (t) => { const u = (t % PEE) / PEE; return u < 0.78 ? { f: 0.25 + 0.75 * u / 0.78, out: 0 } : { f: 1 - 0.75 * (u - 0.78) / 0.22, out: 1 }; };
 const URET = 2.6;   // мочеточник проталкивает мочу волной
@@ -765,6 +770,13 @@ const LIVE = {
     squeeze(cardOf(hB), 1 + 0.006 * b, 1 + 0.006 * b, 0, 10.2);   // почки чуть вздрагивают с каждым ударом сердца
     runAir(cardOf(hA), 0, open, 0.18 * open, LIVE.dt, KIDFLOW); runAir(cardOf(hB), 1, open, (0.03 + 0.4 * q) * open, LIVE.dt, KIDFLOW);
     runAir(cardOf(hM), 2, open, 0.16 * open, LIVE.dt, KIDFLOW);
+  },
+  joints(o, t) {
+    if (o.hs.length < 4) return;
+    const [hA, hS, hH, hP] = o.hs, open = Math.min(1, Math.max(0, hP.p ?? 1)), k = 0.5 - 0.5 * Math.cos(Math.PI * 2 * t / KICK), kv = Math.sin(Math.PI * 2 * t / KICK);
+    swing(cardOf(hS), 50 * k * Math.PI / 180 * open, ...JNT.K);                       // петля: только вперёд и обратно
+    swing(cardOf(hH), 32 * Math.sin(Math.PI * 2 * t / SWAY) * Math.PI / 180 * open, ...JNT.ball);   // шар крутится в чашке
+    runAir(cardOf(hA), 0, open, (0.15 + 0.6 * Math.abs(kv)) * kv * open, LIVE.dt, JNTFLOW);
   },
   muscles(o, t) {
     if (o.hs.length < 6) return;
