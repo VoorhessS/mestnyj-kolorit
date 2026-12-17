@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD, GERMS, LYMPH, TONS, SNZ, TEMP, NERV, SPN, HORM, BAL, SLP, CELL, DNA, NAV, GRW, AGES, WAT, VIT, PLATEP, ENG, PUL, SWT, WRM, AGL, EMO, FEAR0, ANG, LGH, SUNP, COLDP, AIRP, NOIS, BACP, VIRP, MITP, MICP, NBP, RNP, AGP, LLP, BSP, FSP, STP, CNP, TLP, CTP, BRP } from './organs-pc.js?v=3.10.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD, GERMS, LYMPH, TONS, SNZ, TEMP, NERV, SPN, HORM, BAL, SLP, CELL, DNA, NAV, GRW, AGES, WAT, VIT, PLATEP, ENG, PUL, SWT, WRM, AGL, EMO, FEAR0, ANG, LGH, SUNP, COLDP, AIRP, NOIS, BACP, VIRP, MITP, MICP, NBP, RNP, AGP, LLP, BSP, FSP, STP, CNP, TLP, CTP, BRP, NBL } from './organs-pc.js?v=3.11.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1, nails: 1.15, blood: 1.1, germs: 1.15, lymph: 1.0, tonsils: 1.05, sneeze: 1.0, temp: 0.95, nerves: 1.25, spine: 1.15, hormones: 1.15, balance: 1.2, sleep: 0.95, cells: 1.08, dna: 1.0, navel: 1.15, growth: 1.05, ages: 1.0, water: 1.05, vitamins: 1.12, plate: 1.05, energy: 1.05, pulse: 1.05, sweat: 1.05, warmup: 1.0, agility: 1.12, emotions: 1.05, fear: 1.05, anger: 1.0, laugh: 1.2, sun: 1.05, cold: 1.0, air: 1.0, noise: 1.05, bacteria: 1.0, virus: 1.0, mites: 1.2, microscope: 1.1, newborn: 1.05, renew: 1.05, aging: 1.05, longlife: 1.35, bigsmall: 1.15, fastest: 1.1, strongest: 1.1, counts: 1.15, tell: 1.15, cut: 1.1, burn: 1.1 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1, nails: 1.15, blood: 1.1, germs: 1.15, lymph: 1.0, tonsils: 1.05, sneeze: 1.0, temp: 0.95, nerves: 1.25, spine: 1.15, hormones: 1.15, balance: 1.2, sleep: 0.95, cells: 1.08, dna: 1.0, navel: 1.15, growth: 1.05, ages: 1.0, water: 1.05, vitamins: 1.12, plate: 1.05, energy: 1.05, pulse: 1.05, sweat: 1.05, warmup: 1.0, agility: 1.12, emotions: 1.05, fear: 1.05, anger: 1.0, laugh: 1.2, sun: 1.05, cold: 1.0, air: 1.0, noise: 1.05, bacteria: 1.0, virus: 1.0, mites: 1.2, microscope: 1.1, newborn: 1.05, renew: 1.05, aging: 1.05, longlife: 1.35, bigsmall: 1.15, fastest: 1.1, strongest: 1.1, counts: 1.15, tell: 1.15, cut: 1.1, burn: 1.1, nosebleed: 1.15 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -1036,6 +1036,11 @@ const CUTC = 12.0;
 const STEAMK = BRP.steam.map((P, i) => ({ layer: 0, at: (u) => polyAt(P, u), col: '#ffffff', n: 2, r: 0.26, steady: 1, dot: 1, v0: 0.4, ph: i * 0.5 }));
 const COOLW = BRP.drip.map((P, i) => ({ layer: 4, at: (u) => polyAt(P, u).map((v) => v * BRP.HS), col: '#8ac8f0', n: 3, r: 0.17, steady: 1, dot: 1, v0: 0.6, ph: i * 0.5 }));
 const BURNC = 12.0;
+// кровь из носа (координаты NBL в organs-pc.js): 0 «так», 1/2 рука лежит/зажимает, 3 галочка, 4 «не так», 5 крестик, 6 часы, 7 стрелка, 8 лупа, 9 пальцы
+const NDRIP = NBL.drip.map((P) => ({ layer: 0, at: (u) => polyAt(P, u).map((v) => v * NBL.KS), col: '#c02a2a', n: 2, r: 0.16, dot: 1 }));   // капает вперёд
+const NTHROAT = NBL.throat.map((P) => ({ layer: 4, at: (u) => polyAt(P, u).map((v) => v * NBL.KS), col: '#c02a2a', n: 3, r: 0.15, steady: 1, dot: 1, v0: 0.4 }));   // стекает в горло
+const NLEAK = NBL.leak.map((P) => ({ layer: 8, at: (u) => polyAt(P, u), col: '#c02a2a', n: 2, r: 0.2, dot: 1 }));
+const NOSEC = 12.0;
 const PEE = 9;   // наполнение ~7 с, опустошение ~2 с
 const peeAt = (t) => { const u = (t % PEE) / PEE; return u < 0.78 ? { f: 0.25 + 0.75 * u / 0.78, out: 0 } : { f: 1 - 0.75 * (u - 0.78) / 0.22, out: 1 }; };
 const URET = 2.6;   // мочеточник проталкивает мочу волной
@@ -1103,6 +1108,15 @@ const LIVE = {
     swing(cardOf(h1), 5 * Math.sin(Math.PI * 2 * t / 2.3) * Math.PI / 180 * open, ...SKIN.hair[0]);   // волоски качаются
     swing(cardOf(h2), 5 * Math.sin(Math.PI * 2 * t / 2.3 + 1.4) * Math.PI / 180 * open, ...SKIN.hair[1]);
     runAir(cardOf(hA), 0, open, 0.7 * p, LIVE.dt, SKINFLOW); runAir(cardOf(hM), 4, open, 0.06 * open, LIVE.dt, SKINFLOW);
+  },
+  nosebleed(o, t) {
+    if (o.hs.length < 10) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[8].p ?? 1)), u = (t % NOSEC) / NOSEC, pin = u > 0.28 && u < 0.95 && open > 0.5;
+    const sw = (i, on, c) => squeeze(cardOf(hs[i]), on ? 1 : 0.02, on ? 1 : 0.02, ...c);
+    const K = NBL.KS; sw(1, !pin, [0.5 * K, 7.1 * K]); sw(2, pin, [0.5 * K, 7.1 * K]); sw(9, pin, [0, 17.6]);               // зажали нос — кровь остановилась
+    runAir(cardOf(hs[0]), 0, open, pin ? 0 : 0.6, LIVE.dt, NDRIP); runAir(cardOf(hs[8]), 8, open, pin ? 0 : 0.6, LIVE.dt, NLEAK); runAir(cardOf(hs[4]), 4, open, 0, LIVE.dt, NTHROAT);
+    const p3 = 1 + 0.12 * Math.max(0, Math.sin(t * 5)); squeeze(cardOf(hs[3]), p3, p3, ...NBL.gk.map((v) => v * K)); squeeze(cardOf(hs[5]), p3, p3, ...NBL.xk.map((v) => v * K));
+    swing(cardOf(hs[7]), -smooth01((u - 0.28) / 0.67) * Math.PI / 3 * open, ...NBL.clock);   // 10 минут
   },
   burn(o, t) {
     if (o.hs.length < 8) return;
