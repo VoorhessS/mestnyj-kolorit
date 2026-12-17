@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT } from './organs-pc.js?v=2.48.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH } from './organs-pc.js?v=2.49.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -711,6 +711,14 @@ const JNTFLOW = [
   { layer: 0, at: (u) => { const [cx, cy, rx, ry] = JNT.fluid, a = Math.PI * 2 * u; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; }, col: '#ffffff', n: 4, r: 0.3, loop: true, dot: 1 },   // смазка перемешивается, когда колено двигается
 ];
 const KICK = 2.6, SWAY = 3.2;   // колено машет голенью, нога в тазу качается шире и в своём ритме
+// зубы (координаты TTH в organs-pc.js): 0 — верхняя челюсть, 1 — нижняя (жуёт), 2 — зуб в разрезе, 3 — лупа
+const ACID = '#d4f06a';
+const TTHFLOW = [
+  ...TTH.canals.map((P, i) => ({ layer: 2, at: (u) => polyAt(P, u), col: PINK, n: 3, r: 0.32, steady: 1, dot: 1, ph: i * 0.5 })),   // кровь кормит зуб изнутри
+  ...[[-2.9, 13.2, 1.1, 0.5], [2.9, 13.6, 0.9, 0.45], [0.2, 15.6, 1.4, 0.5]].map(([cx, cy, rx, ry], i) => ({ layer: 3, at: (u) => { const a = Math.PI * 2 * u * (i % 2 ? -1 : 1) + i; return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]; }, col: GERM, n: 1, r: 0.55, ph: i * 0.3, loop: true, steady: 1, dot: 1 })),   // микробы ползают к сахару
+  ...TTH.acid.map((P, i) => ({ layer: 3, at: (u) => lineAt(P, u), col: ACID, n: 1, r: 0.3, steady: 1, dot: 1, ph: i * 0.33 })),   // кислота капает на эмаль
+];
+const CHEW = 1.2;   // жуём ~50 раз в минуту
 const PEE = 9;   // наполнение ~7 с, опустошение ~2 с
 const peeAt = (t) => { const u = (t % PEE) / PEE; return u < 0.78 ? { f: 0.25 + 0.75 * u / 0.78, out: 0 } : { f: 1 - 0.75 * (u - 0.78) / 0.22, out: 1 }; };
 const URET = 2.6;   // мочеточник проталкивает мочу волной
@@ -770,6 +778,12 @@ const LIVE = {
     squeeze(cardOf(hB), 1 + 0.006 * b, 1 + 0.006 * b, 0, 10.2);   // почки чуть вздрагивают с каждым ударом сердца
     runAir(cardOf(hA), 0, open, 0.18 * open, LIVE.dt, KIDFLOW); runAir(cardOf(hB), 1, open, (0.03 + 0.4 * q) * open, LIVE.dt, KIDFLOW);
     runAir(cardOf(hM), 2, open, 0.16 * open, LIVE.dt, KIDFLOW);
+  },
+  teeth(o, t) {
+    if (o.hs.length < 4) return;
+    const [hU, hJ, hB, hM] = o.hs, open = Math.min(1, Math.max(0, hM.p ?? 1)), c = 0.5 - 0.5 * Math.cos(Math.PI * 2 * t / CHEW);
+    swing(cardOf(hJ), -13 * c * Math.PI / 180 * open, ...TTH.tmj);                    // нижняя челюсть ходит вокруг сустава
+    runAir(cardOf(hB), 2, open, 0.12 * open, LIVE.dt, TTHFLOW); runAir(cardOf(hM), 3, open, 0.22 * open, LIVE.dt, TTHFLOW);
   },
   joints(o, t) {
     if (o.hs.length < 4) return;
