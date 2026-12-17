@@ -1562,22 +1562,79 @@ function voice() {
     L(X, V.headDx, -0.26), L(N, V.notesDx, -0.4), L(M, V.mDx, -0.5), L(cord(-1), V.mDx, -0.3), L(cord(1), V.mDx, -0.3)], h: 18.8 };
 }
 
-// ---------- волосы и ногти: кончик пальца с ногтем, перед ним кожа с луковицами и волосами ----------
+// ---------- ногти ----------
+// как в учебнике: кончик пальца в продольном разрезе. Слои: A палец (кожа, кость, сухожилия, подушечка, сосуды) → B ногтевое ложе и корень → N ногтевая пластина → F кожная складка с кутикулой → P пилочка → M лупа: ноготь сверху с лункой
+// пути общие с pc-world.js: ноготь рождается в корне и ползёт к краю, кровь бежит по сосуду, пилочка стачивает край — летит пыль
+export const NAIL = {
+  dx: -3.2, mDx: 11.6, handle: [9.2, 13.4],
+  plate: [[-2.4, 9.25], [-0.4, 9.5], [2.0, 9.6], [4.5, 9.55], [5.6, 9.3], [5.85, 9.05]],
+  blood: [[-7.6, 5.55], [-2.0, 5.45], [2.4, 5.3], [3.9, 6.1], [3.4, 7.0], [1.6, 6.7]],
+  dust: [[[5.9, 9.0], [6.4, 6.6], [6.7, 4.2]], [[5.8, 9.1], [5.5, 6.8], [5.9, 4.4]]],
+};
 function nails() {
-  const finger = piece((g, ink) => {
-    stalk(g, ink, C.skinD, 1.2, 4, 2.6);
-    g.fillStyle = ink(C.skin); g.beginPath(); g.roundRect(0.4, 3.0, 4.6, 12.4, [0.4, 0.4, 2.3, 2.3]); g.fill();
-    g.fillStyle = ink('#f7dccf', 'print'); g.beginPath(); g.roundRect(1.1, 10.2, 3.2, 4.6, [0.6, 0.6, 1.6, 1.6]); g.fill();     // ноготь
-    g.fillStyle = ink('#fff6ee', 'print'); ell(g, 2.7, 10.8, 1.2, 0.5);                                                       // лунка
-    g.fillStyle = ink(C.skinD, 'print'); for (const y of [5.2, 7.4]) g.fillRect(0.8, y, 3.8, 0.18);                            // складки
-  }, 12, 15.6, 'finger');
-  const file = piece((g, ink) => {             // за пальцем — пилочка для ногтей
-    stalk(g, ink, C.envD, 0.8, 4, -2.6);
-    g.fillStyle = ink('#c9a7e8'); fillPoly(g, tubePoly([[-2.6, 3.4], [-1.4, 14.6]], 1.6, 1.2));
-    g.fillStyle = ink('#8f6fb8', 'print'); for (let i = 0; i < 9; i++) { const t = i / 8; g.fillRect(-2.9 + t * 1.2, 5.2 + t * 8.4, 0.6, 0.16); }
-  }, 12, 15.6, 'file');
-  return { layers: [L(file, 0, -1.0), L(finger, -1.6, 0)], h: 15.6 };
+  const V = NAIL, SK = C.skin, SD = C.skinD, INN = '#f0b8a8', PLATE = '#f7d9d2', EDGE = '#fbf3ea';
+  const skin = [[-7.6, 4.3], [2.0, 4.3], ...bez([2.0, 4.3], [4.6, 4.2], [5.6, 6.2], [5.4, 8.9], 14).slice(1), [5.0, 9.15], [-0.3, 9.3], [-0.3, 9.85], [-0.8, 10.25], [-3.4, 10.3], [-7.6, 9.9]];
+  const A = piece((g, ink) => {                                                                                  // палец в разрезе
+    stalk(g, ink, SD, 1.4, 4.4, -4.0);
+    g.fillStyle = ink(SD); fillPoly(g, skin.map(([x, y]) => [-1 + (x + 1) * 1.02, 7.2 + (y - 7.2) * 1.04]));
+    g.fillStyle = ink(SK); fillPoly(g, skin);
+    g.fillStyle = ink(INN, 'print'); fillPoly(g, skin.map(([x, y]) => [-1.2 + (x + 1.2) * 0.95, 7.2 + (y - 7.2) * 0.86]));   // под кожей — мягкая ткань
+    g.fillStyle = ink(C.fat, 'print'); for (const [x, y, r] of [[-0.4, 5.3, 0.55], [0.8, 5.0, 0.5], [2.0, 5.2, 0.55], [3.1, 5.6, 0.5], [3.9, 6.6, 0.45], [1.4, 6.0, 0.4], [-1.6, 5.2, 0.45]]) circ(g, x, y, r);   // жировая подушечка
+    g.fillStyle = ink(P2.shade(SD, -0.15), 'print'); for (let i = 0; i < 9; i++) { const x = -2.2 + i * 0.6; fillPoly(g, tubePoly(arcPts(x, 4.42, 0.22, Math.PI, 2 * Math.PI, 6), 0.08)); }   // узор пальца снизу
+    g.fillStyle = ink(C.tendon, 'print'); fillPoly(g, tubePoly([[-7.6, 8.95], [-4.2, 8.85], [-2.5, 8.45]], 0.36, 0.26));   // сухожилия: разгибает и сгибает палец
+    fillPoly(g, tubePoly([[-7.6, 5.15], [-3.6, 5.3], [-1.5, 5.85]], 0.36, 0.26));
+    g.fillStyle = ink(C.boneD, 'print'); ell(g, -4.95, 7.2, 1.6, 1.42); fillPoly(g, [...bez([-2.75, 8.6], [0.0, 8.45], [3.4, 8.55], [3.9, 7.8], 12), ...bez([3.9, 7.8], [4.3, 6.9], [3.2, 6.7], [2.2, 6.95], 8).slice(1), ...bez([2.2, 6.95], [0.4, 6.7], [-1.4, 6.3], [-2.8, 5.95], 10).slice(1)]);
+    g.fillStyle = ink(C.bone, 'print'); ell(g, -4.95, 7.2, 1.45, 1.28); fillPoly(g, [...bez([-2.6, 8.45], [0.0, 8.3], [3.3, 8.4], [3.75, 7.8], 12), ...bez([3.75, 7.8], [4.1, 7.0], [3.2, 6.85], [2.2, 7.1], 8).slice(1), ...bez([2.2, 7.1], [0.4, 6.85], [-1.4, 6.45], [-2.65, 6.1], 10).slice(1)]);   // кость кончика пальца
+    g.fillStyle = ink('#e9b9a0', 'print'); fillPoly(g, tubePoly([[-3.2, 6.1], [-3.2, 8.4]], 0.26));                  // сустав
+    g.fillStyle = ink('#f7e9d0', 'print'); ell(g, 0.2, 7.45, 1.6, 0.32); ell(g, -4.95, 7.2, 0.8, 0.5);             // костный мозг
+    g.fillStyle = ink(C.art, 'print'); fillPoly(g, tubePoly(V.blood, 0.18));                                        // сосуд
+  }, 15.8, 10.8, 'nailsA', (P) => P.marks('dot', { color: P2.shade(SD, -0.2), alpha: 0.12, size: 0.04, density: 0.4 }));
+  const B = piece((g, ink) => {                                                                                  // ногтевое ложе и корень
+    g.fillStyle = ink('#e88a8e'); fillPoly(g, tubePoly([[-0.4, 8.92], [2.0, 9.0], [4.95, 8.95]], 0.6));          // ложе: ноготь лежит на нём
+    g.fillStyle = ink('#f6d0c6'); fillPoly(g, tubePoly([[-2.65, 8.85], [-1.5, 8.95], [-0.2, 9.05]], 0.62, 0.42));  // корень — тут рождается ноготь
+    g.fillStyle = ink('#d9707a', 'print'); for (let x = 0.2; x < 4.8; x += 0.45) fillPoly(g, tubePoly([[x, 8.88], [x + 0.1, 9.18]], 0.05));   // капилляры — от них ноготь розовый
+    g.fillStyle = ink('#e8b4a8', 'print'); for (const x of [-2.3, -1.8, -1.3, -0.8]) circ(g, x, 8.9, 0.1);
+  }, 11, 10, 'nailsB');
+  const N = piece((g, ink) => {                                                                                  // ногтевая пластина
+    g.fillStyle = ink(P2.shade(PLATE, -0.25)); fillPoly(g, tubePoly(V.plate, 0.56, 0.46));
+    g.fillStyle = ink(PLATE); fillPoly(g, tubePoly(V.plate, 0.42, 0.34));
+    g.fillStyle = ink(EDGE, 'print'); fillPoly(g, tubePoly(V.plate.slice(3), 0.3, 0.26).filter(([x]) => x > 4.95));   // свободный край — белый
+    fillPoly(g, tubePoly([[4.95, 9.55], [5.6, 9.3], [5.85, 9.05]], 0.3, 0.26));
+    g.fillStyle = ink('#fff8f2', 'print'); fillPoly(g, tubePoly([[-0.35, 9.53], [0.6, 9.58]], 0.24));                 // лунка
+    g.fillStyle = ink('#ffffff', 'print'); fillPoly(g, tubePoly([[1.0, 9.68], [3.4, 9.68]], 0.06));
+  }, 13, 10.4, 'nailsN');
+  const F = piece((g, ink) => {                                                                                  // складка кожи над корнем и кутикула
+    const fold = [[-3.7, 10.38], [-0.8, 10.32], [-0.25, 9.95], [-0.2, 9.66], [-0.9, 9.62], [-2.6, 9.58], [-3.7, 9.62]];
+    g.fillStyle = ink(SD); fillPoly(g, fold.map(([x, y]) => [-2 + (x + 2) * 1.04, 9.95 + (y - 9.95) * 1.2]));
+    g.fillStyle = ink(SK); fillPoly(g, fold);
+    g.fillStyle = ink('#f3e2d6', 'print'); fillPoly(g, tubePoly([[-0.3, 9.66], [0.35, 9.66]], 0.12, 0.06));            // кутикула
+  }, 9, 11, 'nailsF');
+  const P = piece((g, ink) => {                                                                                  // пилочка
+    const a = [5.6, 8.85], b = V.handle;
+    g.fillStyle = ink('#8f6fb8'); fillPoly(g, tubePoly([a, b], 0.8, 0.9));
+    g.fillStyle = ink('#c9a7e8'); fillPoly(g, tubePoly([a, [7.9, 11.6]], 0.62, 0.66));
+    g.fillStyle = ink('#a989cc', 'print'); for (let i = 0; i < 9; i++) { const t = 0.08 + i * 0.1, x = a[0] + (7.9 - a[0]) * t, y = a[1] + (11.6 - a[1]) * t; circ(g, x, y, 0.07); circ(g, x + 0.14, y - 0.1, 0.05); }
+    g.fillStyle = ink('#6f4f98', 'print'); fillPoly(g, tubePoly([[8.0, 11.75], [9.05, 13.2]], 0.3));
+  }, 20, 14, 'nailsP');
+  const M = piece((g, ink) => {                                                                                  // лупа: ноготь сверху
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#f3e6da'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink(SD, 'print'); g.beginPath(); g.roundRect(-2.75, 9.8, 5.5, 8.4, [0, 0, 2.6, 2.6]); g.fill();
+    g.fillStyle = ink(SK, 'print'); g.beginPath(); g.roundRect(-2.6, 9.8, 5.2, 8.25, [0, 0, 2.5, 2.5]); g.fill();   // палец сверху
+    g.fillStyle = ink(SD, 'print'); for (const y of [10.5, 10.9]) fillPoly(g, tubePoly(quad([-1.4, y], [0, y - 0.25], [1.4, y], 8), 0.05));   // морщинки сустава
+    g.fillStyle = ink('#eaa8a4', 'print'); g.beginPath(); g.roundRect(-1.95, 12.1, 3.9, 5.6, [1.3, 1.3, 1.7, 1.7]); g.fill();   // ноготь
+    g.fillStyle = ink(EDGE, 'print'); g.beginPath(); g.roundRect(-1.95, 16.9, 3.9, 0.95, [0, 0, 1.7, 1.7]); g.fill();   // свободный край
+    g.fillStyle = ink('#fff4ee', 'print'); fillPoly(g, [...arcPts(0, 12.1, 1.4, 0, Math.PI, 16).map(([x, y]) => [x, 12.1 + (y - 12.1) * 0.7]), [-1.4, 12.1]]);   // лунка
+    g.fillStyle = ink(SD, 'print'); fillPoly(g, tubePoly(quad([-1.95, 12.15], [0, 11.75], [1.95, 12.15], 12), 0.12));   // кутикула
+    for (const s of [-1, 1]) fillPoly(g, tubePoly([[s * 2.0, 12.3], [s * 2.0, 16.8]], 0.08));                        // боковые валики
+    g.fillStyle = ink('#ffffff', 'print'); ell(g, -0.8, 15.0, 0.22, 0.9);
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('лунка', 'lunula'), '#7a3a2a');
+  }, 10, 18.8, 'nailsM');
+  return { layers: [L(A, V.dx, -0.8), L(B, V.dx, -0.62), L(N, V.dx, -0.5), L(F, V.dx, -0.4), L(P, V.dx, -0.3), L(M, V.mDx, -0.4)], h: 18.8 };
 }
+
 // ---------- волосы ----------
 // как в учебнике: кожа в разрезе с волосяным фолликулом. Слои: A кожа (эпидермис, дерма, жир, сосуды, ещё два волоска) → F фолликул (луковица, сосочек, сальная железа) → R мышца, поднимающая волос → S волос над кожей → U линейка «+1 см» (за месяц) → M лупа: волос с чешуйками
 // пути общие с pc-world.js: кровь приносит в сосочек еду, новые клетки толкают волос вверх, сало смазывает волос; на холоде мышца сжимается и волос встаёт — «мурашки»

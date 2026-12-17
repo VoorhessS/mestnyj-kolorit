@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR } from './organs-pc.js?v=2.62.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL } from './organs-pc.js?v=2.63.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1, nails: 1.15 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -777,6 +777,14 @@ const HAIRFLOW = [
 ];
 const GOOSE = 5.0;   // ~1,6 с холодно: мышца сжимается, волос встаёт
 const coldAt = (t) => pulse((t % GOOSE) / GOOSE, 0.55, 0.2);
+// ногти (координаты NAIL в organs-pc.js): 0 — палец, 1 — ложе, 2 — пластина, 3 — складка, 4 — пилочка, 5 — лупа
+const NAILFLOW = [
+  { layer: 0, at: (u) => polyAt(NAIL.blood, u), col: '#e0505a', n: 4, r: 0.24, steady: 1, dot: 1, v0: 0.1 },          // кровь
+  { layer: 2, at: (u) => polyAt(NAIL.plate, u), col: '#ffffff', n: 4, r: 0.18, steady: 1, dot: 1, v0: 0.03 },         // ноготь ползёт от корня к краю
+  ...NAIL.dust.map((P, i) => ({ layer: 4, at: (u) => polyAt(P, u), col: '#f3e6da', n: 2, r: 0.18, dot: 1, ph: i * 0.5 })),   // пыль от пилочки
+  { layer: 5, at: (u) => lineAt([[0, 12.4], [0, 17.4]], u), col: '#ffffff', n: 2, r: 0.22, steady: 1, dot: 1, v0: 0.05 },
+];
+const FILE = 0.9;   // пилочка — туда-сюда
 const PEE = 9;   // наполнение ~7 с, опустошение ~2 с
 const peeAt = (t) => { const u = (t % PEE) / PEE; return u < 0.78 ? { f: 0.25 + 0.75 * u / 0.78, out: 0 } : { f: 1 - 0.75 * (u - 0.78) / 0.22, out: 1 }; };
 const URET = 2.6;   // мочеточник проталкивает мочу волной
@@ -844,6 +852,13 @@ const LIVE = {
     swing(cardOf(h1), 5 * Math.sin(Math.PI * 2 * t / 2.3) * Math.PI / 180 * open, ...SKIN.hair[0]);   // волоски качаются
     swing(cardOf(h2), 5 * Math.sin(Math.PI * 2 * t / 2.3 + 1.4) * Math.PI / 180 * open, ...SKIN.hair[1]);
     runAir(cardOf(hA), 0, open, 0.7 * p, LIVE.dt, SKINFLOW); runAir(cardOf(hM), 4, open, 0.06 * open, LIVE.dt, SKINFLOW);
+  },
+  nails(o, t) {
+    if (o.hs.length < 6) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[5].p ?? 1)), w = Math.sin(Math.PI * 2 * t / FILE);
+    swing(cardOf(hs[4]), 4 * w * Math.PI / 180 * open, ...NAIL.handle);                // пилочка стачивает край
+    runAir(cardOf(hs[0]), 0, open, 0, LIVE.dt, NAILFLOW); runAir(cardOf(hs[2]), 2, open, 0, LIVE.dt, NAILFLOW);
+    runAir(cardOf(hs[4]), 4, open, 0.5 * open, LIVE.dt, NAILFLOW); runAir(cardOf(hs[5]), 5, open, 0, LIVE.dt, NAILFLOW);
   },
   hair(o, t) {
     if (o.hs.length < 6) return;
