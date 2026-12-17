@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD, GERMS, LYMPH, TONS } from './organs-pc.js?v=2.67.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD, GERMS, LYMPH, TONS, SNZ } from './organs-pc.js?v=2.68.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1, nails: 1.15, blood: 1.1, germs: 1.15, lymph: 1.0, tonsils: 1.05 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1, nails: 1.15, blood: 1.1, germs: 1.15, lymph: 1.0, tonsils: 1.05, sneeze: 1.0 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -818,6 +818,18 @@ const TONSFLOW = [
   ...TONS.mgerms.map((P, i) => ({ layer: 9, at: (u) => polyAt(P, u), col: GERM, n: 1, r: 0.28, steady: 1, dot: 1, v0: 0.15, ph: i * 0.5 })),   // и застревают в ямках
 ];
 const ANGINA = 7.0;
+// чих (координаты SNZ в organs-pc.js): 0–7 голова, 8 нерв, 9 рука, 10 лупа
+const POLLEN = '#f5c542', DROP = '#bfe6ff';
+const SNZFLOW = [
+  { layer: 6, at: (u) => polyAt(SNZ.pollen, u), col: POLLEN, n: 3, r: 0.3, dot: 1 },                                  // пыльца залетает в нос
+  { layer: 8, at: (u) => polyAt(SNZ.nerve, u), col: SPARK, n: 3, r: 0.34 },                                          // «щекотно!» — в центр чиха
+  { layer: 5, at: (u) => polyAt(SNZ.inhale, u), col: AIR, n: 6, r: 0.36 },                                           // глубокий вдох
+  { layer: 7, at: (u) => polyAt(SNZ.burstN, u), col: DROP, n: 8, r: 0.3, dot: 1 },                                   // «апчхи!» — через нос
+  { layer: 7, at: (u) => polyAt(SNZ.burstM, u), col: DROP, n: 8, r: 0.3, dot: 1, ph: 0.4 },                          // и через рот — прямо в локоть
+  { layer: 10, at: (u) => polyAt(SNZ.mucus, u), col: '#7a6a5a', n: 3, r: 0.18, steady: 1, dot: 1, v0: 0.08 },        // реснички гонят слизь с пылью
+];
+const SNEEZE = 6.0;
+const smooth01 = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
 const PEE = 9;   // наполнение ~7 с, опустошение ~2 с
 const peeAt = (t) => { const u = (t % PEE) / PEE; return u < 0.78 ? { f: 0.25 + 0.75 * u / 0.78, out: 0 } : { f: 1 - 0.75 * (u - 0.78) / 0.22, out: 1 }; };
 const URET = 2.6;   // мочеточник проталкивает мочу волной
@@ -885,6 +897,15 @@ const LIVE = {
     swing(cardOf(h1), 5 * Math.sin(Math.PI * 2 * t / 2.3) * Math.PI / 180 * open, ...SKIN.hair[0]);   // волоски качаются
     swing(cardOf(h2), 5 * Math.sin(Math.PI * 2 * t / 2.3 + 1.4) * Math.PI / 180 * open, ...SKIN.hair[1]);
     runAir(cardOf(hA), 0, open, 0.7 * p, LIVE.dt, SKINFLOW); runAir(cardOf(hM), 4, open, 0.06 * open, LIVE.dt, SKINFLOW);
+  },
+  sneeze(o, t) {
+    if (o.hs.length < 11) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[10].p ?? 1)), u = (t % SNEEZE) / SNEEZE, on = (a, b) => (u > a && u < b ? open : 0);
+    const up = smooth01((u - 0.45) / 0.12) * (1 - smooth01((u - 0.8) / 0.12));
+    swing(cardOf(hs[9]), -20 * (1 - up) * Math.PI / 180 * open, ...SNZ.shoulder);    // рука поднимается: чихаем в локоть
+    runAir(cardOf(hs[6]), 6, open, 0.3 * on(0, 0.36), LIVE.dt, SNZFLOW); runAir(cardOf(hs[8]), 8, open, 0.9 * on(0.33, 0.56), LIVE.dt, SNZFLOW);
+    runAir(cardOf(hs[5]), 5, open, 0.55 * on(0.4, 0.6), LIVE.dt, SNZFLOW); runAir(cardOf(hs[7]), 7, open, 1.6 * on(0.62, 0.72), LIVE.dt, SNZFLOW);
+    runAir(cardOf(hs[10]), 10, open, 0, LIVE.dt, SNZFLOW);
   },
   tonsils(o, t) {
     if (o.hs.length < 10) return;

@@ -1549,26 +1549,53 @@ function lymph() {
 }
 
 
-// ---------- чих: нос анфас выдувает облачко с пыльцой и микробом ----------
+// ---------- чих ----------
+// как в учебнике: рефлекс чиха на голове в разрезе (та же, что у носа и голоса, лицом направо). Слои: голова (8 слоёв) → N нерв от носа к стволу мозга → R рука: чихаем в локоть → M лупа: реснички гонят слизь с пылью наверх
+// пути общие с pc-world.js: пыльца залетает в нос → сигнал по нерву в мозг → глубокий вдох → рука поднимается → «апчхи!»: капли летят из носа и рта в локоть
+export const SNZ = (() => {
+  const m = (P) => P.map(([x, y]) => [-x, y]);
+  const nose = m([[-6.6, 6.7], [-6.1, 7.6], [-4.6, 8.0], [-2.0, 7.95], [0.2, 8.4], [1.1, 7.6], [1.2, 5.0], [0.0, 4.2], [-1.0, 3.4], [-1.05, 0.6]]);   // снаружи — в трахею
+  return {
+    headDx: -6.0, mDx: 13.4, shoulder: [11.0, 0.3],
+    pollen: [[11.6, 12.4], [9.6, 10.6], [7.6, 8.3], [6.3, 7.7], [4.6, 8.0], [3.0, 8.5]],
+    nerve: [[3.4, 8.85], [2.2, 9.55], [0.4, 10.05], [-1.6, 10.3], [-2.6, 9.9]],
+    inhale: nose,
+    burstN: [...nose.slice().reverse(), [7.7, 7.3], [8.1, 7.05]],
+    burstM: m([[-1.05, 0.5], [-1.0, 2.0], [-1.1, 3.4], [-0.4, 4.35], [0.9, 5.0], [1.1, 6.6], [0.4, 7.25], [-1.2, 7.55], [-3.0, 7.55], [-4.6, 6.9], [-5.6, 6.25], [-7.7, 6.5], [-8.1, 6.8]]),
+    mucus: [[3.6, 15.6], [1.2, 15.75], [-1.2, 15.6], [-3.6, 15.75]],
+  };
+})();
 function sneeze() {
-  const puff = piece((g, ink) => {
-    stalk(g, ink, C.airD, 0.8, 8, -1.2);
-    g.fillStyle = ink(C.air); fillPoly(g, blob(0, 10.0, 5.2, 3.6, 0.16, 6, 0.6));
-    g.fillStyle = ink(C.airD, 'print'); for (const [x, y, r] of [[-2.8, 11.6, 0.35], [3.0, 12.0, 0.3], [2.2, 8.2, 0.28], [-2.0, 8.4, 0.25], [4.0, 9.8, 0.22]]) circ(g, x, y, r);   // капельки
-    g.fillStyle = ink(C.pollen); fillPoly(g, Array.from({ length: 16 }, (_, i) => { const a = i / 16 * Math.PI * 2, r = i % 2 ? 0.55 : 1.0; return [1.4 + Math.cos(a) * r, 10.6 + Math.sin(a) * r]; }));
-    g.fillStyle = ink(C.germ); fillPoly(g, blob(-1.2, 9.6, 0.8, 0.7, 0.14, 6));
-  }, 13.4, 14.4, 'puff', (P) => P.marks('dot', { color: P2.shade(C.airD, -0.3), alpha: 0.14, size: 0.04, density: 0.5 }));
-  const nose = piece((g, ink) => {
-    stalk(g, ink, C.skinD, 2.0, 4);
-    g.fillStyle = ink(C.skin);
-    fillPoly(g, [...bez([-0.9, 12.4], [-1.2, 9.6], [-2.0, 7.6], [-2.4, 6.0], 10), ...bez([2.4, 6.0], [2.0, 7.6], [1.2, 9.6], [0.9, 12.4], 10)]);   // спинка
-    circ(g, -2.5, 4.6, 1.7); circ(g, 2.5, 4.6, 1.7); circ(g, 0, 5.0, 2.3);                                                                     // крылья и кончик
-    g.fillStyle = ink(C.skinL); ell(g, -0.6, 6.0, 0.8, 0.6, 0.3); fillPoly(g, tubePoly(quad([-0.3, 11.6], [-0.6, 9.4], [-0.8, 7.2], 8), 0.45, 0.35));
-    g.fillStyle = ink(C.mouth, 'print'); ell(g, -1.3, 3.6, 0.75, 0.4, 0.25); ell(g, 1.3, 3.6, 0.75, 0.4, -0.25);                               // ноздри
-    g.fillStyle = ink(C.skinD, 'print'); fillPoly(g, tubePoly(quad([-3.6, 5.6], [-3.9, 4.4], [-3.2, 3.4], 8), 0.14, 0.1)); fillPoly(g, tubePoly(quad([3.6, 5.6], [3.9, 4.4], [3.2, 3.4], 8), 0.14, 0.1));
-  }, 9.0, 13.0, 'nose', (P) => P.marks('dab', { color: P2.shade(C.skinD, -0.3), alpha: 0.12, size: 0.05 }));
-  return { layers: [L(puff, 3.6, -1.0), L(nose, -1.6, 0)], h: 14.6 };
+  const V = SNZ, SLV = '#5b8ad6', SLVD = '#3f6ab0';
+  const { A0, A1, A2, A3, A4, A5, A6, A7 } = headCut('sneeze', true);
+  const N = piece((g, ink) => {                                                                                  // нерв: «в носу щекотно!»
+    g.fillStyle = ink(C.nerveD); fillPoly(g, tubePoly(V.nerve, 0.36, 0.3)); circ(g, ...V.nerve[V.nerve.length - 1], 0.42);
+    g.fillStyle = ink(C.nerve); fillPoly(g, tubePoly(V.nerve, 0.22, 0.18)); circ(g, ...V.nerve[V.nerve.length - 1], 0.3);   // центр чиха в стволе мозга
+  }, 9, 12, 'sneezeN');
+  const R = piece((g, ink) => {                                                                                  // рука: чихаем в локоть
+    const [sx, sy] = V.shoulder, el = [8.5, 6.9], hand = [11.3, 12.7];
+    g.fillStyle = ink(SLVD); fillPoly(g, tubePoly([[sx, sy], el], 1.75, 1.5)); fillPoly(g, tubePoly([el, hand], 1.5, 1.3)); circ(g, ...el, 0.95);
+    g.fillStyle = ink(SLV); fillPoly(g, tubePoly([[sx, sy], el], 1.55, 1.3)); fillPoly(g, tubePoly([el, hand], 1.3, 1.1)); circ(g, ...el, 0.82);   // рукав
+    g.fillStyle = ink(C.skinD); fillPoly(g, blob(hand[0] + 0.25, hand[1] + 0.55, 0.62, 0.72, 0.1, 4));
+    g.fillStyle = ink(C.skin); fillPoly(g, blob(hand[0] + 0.25, hand[1] + 0.55, 0.52, 0.62, 0.1, 4));               // кулак
+    g.fillStyle = ink(SLVD, 'print'); fillPoly(g, tubePoly([[hand[0] - 0.55, hand[1] - 0.25], [hand[0] + 0.6, hand[1] - 0.05]], 0.22));
+    g.fillStyle = ink(P2.shade(SLV, 0.25), 'print'); fillPoly(g, tubePoly(quad([8.0, 7.6], [8.2, 6.9], [8.0, 6.2], 8), 0.12));   // сгиб локтя
+  }, 25, 14.4, 'sneezeR');
+  const M = piece((g, ink) => {                                                                                  // лупа: реснички в горле и бронхах
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#f7e3dc'); circ(g, 0, 14, 4.2);
+    for (let i = 0; i < 7; i++) { const x = -3.3 + i * 1.1; g.fillStyle = ink('#f2b6b8', 'print'); g.beginPath(); g.roundRect(x - 0.5, 10.2, 1.0, 4.0, 0.25); g.fill(); g.fillStyle = ink('#b85a6a', 'print'); ell(g, x, 11.6, 0.3, 0.42); }   // клетки
+    g.fillStyle = ink('#d9707a', 'print'); for (let i = 0; i < 28; i++) { const x = -3.7 + i * 0.27, a = 0.35 * Math.sin(i * 0.9); fillPoly(g, tubePoly([[x, 14.2], [x + 0.3 * a, 14.7], [x + 0.6 * a, 15.15]], 0.06, 0.04)); }   // реснички — как щётки
+    g.fillStyle = ink('#e6f0b0', 'print'); fillPoly(g, [...arcPts(0, 14, 4.15, 0.5, Math.PI - 0.5, 20).reverse(), [-3.75, 15.3], ...bez([-3.75, 15.3], [-1.2, 15.0], [1.2, 15.4], [3.75, 15.2], 12)].filter(([, y]) => y >= 15.0));   // слизь
+    g.fillStyle = ink('#7a6a5a', 'print'); for (const [x, y] of [[-2.4, 15.7], [0.6, 15.6], [2.6, 15.8]]) circ(g, x, y, 0.14);   // пыль в слизи
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('реснички', 'cilia'), '#7a3a2a');
+  }, 10, 18.8, 'sneezeM');
+  return { layers: [L(A0, V.headDx, -1.3), L(A1, V.headDx, -1.12), L(A2, V.headDx, -1.0), L(A3, V.headDx, -0.88), L(A4, V.headDx, -0.74), L(A5, V.headDx, -0.6), L(A6, V.headDx, -0.5), L(A7, V.headDx, -0.38),
+    L(N, V.headDx, -0.32), L(R, V.headDx, -0.2), L(M, V.mDx, -0.4)], h: 18.8 };
 }
+
 
 // ---------- спинной мозг: столбик позвонков, за ним жёлтый тяж с нервами в стороны ----------
 function spine() {
