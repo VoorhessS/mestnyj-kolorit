@@ -2432,12 +2432,56 @@ const person = (g, ink, x, h, col) => {
   g.fillStyle = ink(C.skin); circ(g, x, 2.4 + h - head, head);
   g.fillStyle = ink(C.skinD); g.fillRect(x - 0.3, 0, 0.6, 2.6);
 };
+// ---------- возрасты ----------
+// как в учебнике: пропорции тела в разном возрасте. Слои: Bd доска с сеткой из восьми частей → F0–F4 фигуры одного роста: новорождённый, 2, 6, 12 и 25 лет (голова от ¼ до ⅛ роста) → St табличка «1 год» → Tl/Tr ножки и Tb малыш, который учится ходить
+// пути общие с pc-world.js: фигуры по очереди «выходят вперёд», малыш шагает вперевалку
+export const AGES = (() => {
+  const H = 8.8, yb = 3.4, ages = [0, 2, 6, 12, 25], head = [1 / 4, 1 / 5, 1 / 6, 1 / 7, 1 / 8], legs = [0.36, 0.41, 0.45, 0.47, 0.5], wid = [0.19, 0.16, 0.14, 0.13, 0.14];
+  return { H, yb, ages, head, legs, wid, xs: [-5.2, -2.6, 0, 2.6, 5.2], dx: -3.4, tDx: 9.8, hip: [[-0.42, 2.95], [0.42, 2.95]], waist: [0, 2.8] };
+})();
 function ages() {
-  const adult = piece((g, ink) => person(g, ink, 2.6, 12.6, '#5aa0d8'), 12, 15.4, 'adult');
-  const kid = piece((g, ink) => person(g, ink, -0.2, 9.0, '#7eba6e'), 9, 11.8, 'kid');
-  const baby = piece((g, ink) => person(g, ink, -2.8, 5.6, '#f3a960'), 13, 8.6, 'baby');
-  return { layers: [L(adult, 0, -1.4), L(kid, 0, -0.7), L(baby, 0, 0)], h: 15.4 };
+  const V = AGES, COLS = ['#f6d06a', '#f09a6a', '#6ab0e0', '#7ac08a', '#9a7ad0'];
+  const fig = (i) => piece((g, ink) => {                                                                         // фигура одного роста
+    const H = V.H, y0 = V.yb, hh = H * V.head[i], lg = H * V.legs[i], w = H * V.wid[i], tr = H - hh - lg, top = y0 + H, hy = top - hh / 2, sh = top - hh - tr * 0.06, hipY = y0 + lg, col = COLS[i];
+    const armL = tr * 0.82 + lg * (0.12 + i * 0.04);
+    g.fillStyle = ink(C.skinD); for (const s of [-1, 1]) { fillPoly(g, tubePoly([[s * w * 0.28, hipY], [s * w * 0.3, y0 + 0.15]], w * 0.42, w * 0.32)); fillPoly(g, tubePoly([[s * w * 0.52, sh], [s * (w * 0.62 + 0.15), sh - armL]], w * 0.3, w * 0.24)); }
+    ell(g, 0, hy, hh * 0.44, hh * 0.52); fillPoly(g, tubePoly([[0, hy - hh * 0.3], [0, hipY + tr * 0.85]], w * 0.36)); g.beginPath(); g.roundRect(-w / 2 - 0.08, hipY - 0.1, w + 0.16, tr * 0.98 + 0.12, w * 0.3); g.fill();
+    g.fillStyle = ink(C.skin); for (const s of [-1, 1]) { fillPoly(g, tubePoly([[s * w * 0.28, hipY], [s * w * 0.3, y0 + 0.15]], w * 0.32, w * 0.24)); fillPoly(g, tubePoly([[s * w * 0.52, sh], [s * (w * 0.62 + 0.15), sh - armL]], w * 0.2, w * 0.16)); }
+    ell(g, 0, hy, hh * 0.4, hh * 0.48); fillPoly(g, tubePoly([[0, hy - hh * 0.3], [0, hipY + tr * 0.85]], w * 0.26));
+    g.fillStyle = ink(col); g.beginPath(); g.roundRect(-w / 2, hipY, w, tr * 0.96, w * 0.28); g.fill();                  // одежда — у каждого свой цвет
+    g.fillStyle = ink(C.hair, 'print'); fillPoly(g, [...arcPts(0, hy + hh * 0.05, hh * 0.42, 0.2, Math.PI - 0.2, 12)]);
+    g.fillStyle = ink(C.ink, 'print'); for (const s of [-1, 1]) circ(g, s * hh * 0.15, hy - hh * 0.04, Math.max(0.05, hh * 0.04)); fillPoly(g, tubePoly(quad([-hh * 0.1, hy - hh * 0.22], [0, hy - hh * 0.27], [hh * 0.1, hy - hh * 0.22], 5), 0.035));
+  }, 3.6, 12.6, 'agesF' + i);
+  const F = [0, 1, 2, 3, 4].map(fig);
+  const Bd = piece((g, ink) => {                                                                                 // доска с сеткой
+    stalk(g, ink, '#7a5a3a', 1.0, 2.7, 0);
+    tag(g, ink, 0, 1.5, T('пропорции тела', 'body proportions'), '#5a3a24');
+    g.fillStyle = ink('#c9b48a'); g.beginPath(); g.roundRect(-7.0, 2.55, 14.0, 10.6, 0.5); g.fill();
+    g.fillStyle = ink('#fbf4e2'); g.beginPath(); g.roundRect(-6.85, 2.7, 13.7, 10.3, 0.4); g.fill();
+    g.fillStyle = ink('#d9c8a4', 'print'); for (let k = 0; k <= 8; k++) fillPoly(g, tubePoly([[-6.4, V.yb + V.H * k / 8], [6.5, V.yb + V.H * k / 8]], k % 8 ? 0.03 : 0.06));   // восемь частей роста
+    g.fillStyle = ink('#e07a5a', 'print'); for (let i = 0; i < 5; i++) { const y = V.yb + V.H * (1 - V.head[i]); fillPoly(g, tubePoly([[V.xs[i] - 1.1, y], [V.xs[i] + 1.1, y]], 0.07)); }   // где кончается голова
+    g.fillStyle = ink('#8a7a5a', 'print'); for (let k = 1; k <= 8; k++) { g.save(); g.translate(-6.55, V.yb + V.H * (8 - k + 0.5) / 8 - 0.15); g.scale(1, -1); g.font = '900 0.42px Rubik, sans-serif'; g.textAlign = 'center'; g.fillText(String(k), 0, 0); g.restore(); }
+    g.fillStyle = ink('#5a3a24', 'print'); V.ages.forEach((a, i) => { g.save(); g.translate(V.xs[i], 2.95); g.scale(1, -1); g.font = '900 0.52px Rubik, sans-serif'; g.textAlign = 'center'; g.fillText(i ? String(a) : '0', 0, 0); g.restore(); });
+  }, 14.4, 13.4, 'agesBd');
+  const St = piece((g, ink) => { stalk(g, ink, '#7a5a3a', 0.6, 1.4, -2.8); tag(g, ink, -2.8, 1.7, T('1 год', 'age 1'), '#7a3a2a'); }, 10.4, 3.4, 'agesSt');
+  const leg = (s, name) => piece((g, ink) => {                                                                   // ножка малыша
+    const [hx, hy] = V.hip[s > 0 ? 1 : 0];
+    g.fillStyle = ink(C.skinD); fillPoly(g, tubePoly([[hx, hy], [hx + s * 0.08, 0.4]], 0.66, 0.52)); ell(g, hx + s * 0.05 + 0.2, 0.28, 0.5, 0.28);
+    g.fillStyle = ink(C.skin); fillPoly(g, tubePoly([[hx, hy], [hx + s * 0.08, 0.4]], 0.54, 0.42)); ell(g, hx + s * 0.05 + 0.2, 0.28, 0.4, 0.2);
+  }, 4, 4, name);
+  const Tl = leg(-1, 'agesTl'), Tr = leg(1, 'agesTr');
+  const Tb = piece((g, ink) => {                                                                                 // малыш учится ходить
+    g.fillStyle = ink(C.skinD); circ(g, 0, 6.2, 1.25); for (const s of [-1, 1]) { fillPoly(g, tubePoly([[s * 0.75, 4.9], [s * 1.6, 5.85]], 0.46, 0.38)); circ(g, s * 1.68, 5.95, 0.32); }
+    g.fillStyle = ink(C.skin); circ(g, 0, 6.2, 1.14); for (const s of [-1, 1]) { fillPoly(g, tubePoly([[s * 0.75, 4.9], [s * 1.6, 5.85]], 0.34, 0.28)); circ(g, s * 1.68, 5.95, 0.22); }   // ручки вверх — для равновесия
+    g.fillStyle = ink('#f6d06a'); g.beginPath(); g.roundRect(-0.95, 3.3, 1.9, 2.0, 0.6); g.fill();                    // кофточка
+    g.fillStyle = ink('#d9d2c0'); g.beginPath(); g.roundRect(-1.0, 2.55, 2.0, 1.05, 0.45); g.fill(); g.fillStyle = ink('#ffffff'); g.beginPath(); g.roundRect(-0.92, 2.62, 1.84, 0.92, 0.4); g.fill();   // подгузник
+    g.fillStyle = ink(C.hair, 'print'); fillPoly(g, tubePoly(quad([-0.2, 7.3], [0.1, 7.7], [0.35, 7.35], 6), 0.08));
+    g.fillStyle = ink(C.ink, 'print'); for (const s of [-1, 1]) circ(g, s * 0.38, 6.25, 0.1); g.fillStyle = ink('#d87878', 'print'); ell(g, 0, 5.75, 0.24, 0.13);
+    g.fillStyle = ink('#f2a0a0', 'print'); for (const s of [-1, 1]) ell(g, s * 0.72, 5.9, 0.22, 0.13);
+  }, 4.4, 7.8, 'agesTb');
+  return { layers: [L(Bd, V.dx, -0.9), ...F.map((f, i) => L(f, V.dx + V.xs[i], -0.7)), L(St, V.tDx, -0.3), L(Tl, V.tDx, -0.48), L(Tr, V.tDx, -0.46), L(Tb, V.tDx, -0.42)], h: 13.4 };
 }
+
 
 // ---------- мочевой пузырь ----------
 // подробный: A таз, мочеточники и нерв к мозгу позади → B пузырь-шарик, кольцо-сфинктер и выход → U моча внутри (уровень растёт) → M лупа со стенкой и датчиком
