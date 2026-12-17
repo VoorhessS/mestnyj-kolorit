@@ -652,27 +652,69 @@ function ear() {
   return { layers: [L(S, V.drumDx, -0.6), L(K, V.drumDx, -0.4), L(A, 0, -0.8), L(D, 0, -0.5), L(O, 0, -0.3)], h: 15 };
 }
 
-// ---------- нос и язык ----------
+// ---------- нос ----------
+// подробный: P пирожок с паром → A голова в разрезе сбоку: ноздря с волосками, полость с раковинами, клетки запаха наверху, луковица и мозг → M лупа: клетки запаха в слизи
+// пути общие с pc-world.js: на вдохе воздух идёт в горло, а запах поднимается к клеткам запаха; в лупе молекулы ловятся ресничками, сигнал бежит в мозг
+export const NOSE = {
+  pieDx: -10.0, mDx: 12.0,
+  air: [[-9.6, 4.0], [-7.6, 6.6], [-5.6, 8.0], [-3.6, 8.4], [0, 8.4], [3.6, 7.9], [5.0, 6.6], [5.2, 4.8]],   // в координатах головы
+  smell: [[-9.8, 4.2], [-7.8, 6.9], [-5.6, 8.1], [-4.2, 10.4], [-2.0, 12.0], [0, 12.3]],
+  cells: [-2.6, -1.3, 0, 1.3, 2.6],
+};
 function nose() {
-  const nose = piece((g, ink) => {            // нос спереди: спинка, кончик, крылья, ноздри
-    stalk(g, ink, C.skinD, 2.0, 7);
-    g.fillStyle = ink(C.skin);
-    fillPoly(g, [...bez([0, 15.6], [-1.0, 13.4], [-2.6, 10.6], [-2.4, 9.0]), ...bez([-2.4, 9.0], [-1.6, 8.2], [1.6, 8.2], [2.4, 9.0]), ...bez([2.4, 9.0], [2.6, 10.6], [1.0, 13.4], [0, 15.6])]);
-    circ(g, -2.7, 8.6, 1.7); circ(g, 2.7, 8.6, 1.7); circ(g, 0, 8.4, 2.0);
-    g.fillStyle = ink(C.skinD, 'print'); ell(g, -2.9, 8.9, 1.0, 1.1); ell(g, 2.9, 8.9, 1.0, 1.1);
-    g.fillStyle = ink(C.skin, 'print'); circ(g, 0, 8.4, 1.8);
-    g.fillStyle = ink(C.skinL, 'print'); fillPoly(g, tubePoly(quad([-0.3, 15.0], [-0.8, 12.6], [-0.9, 10.4], 10), 0.35, 0.6)); ell(g, -0.6, 9.2, 0.7, 0.5);
-    g.fillStyle = ink('#7a3a2a', 'print'); ell(g, -1.5, 7.3, 0.8, 0.42, 0.3); ell(g, 1.5, 7.3, 0.8, 0.42, -0.3);
-  }, 10, 17, 'nose');
-  const smell = piece((g, ink) => {            // цветок за носом, от него тянутся струйки запаха
-    stalk(g, ink, C.germD, 0.7, 10, 3.6);
-    g.fillStyle = ink(C.germ); fillPoly(g, tubePoly(quad([3.6, 4.2], [5.6, 4.6], [6.2, 6.6], 10), 1.0, 0.3));
-    g.fillStyle = ink(C.tonL); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; circ(g, 3.6 + Math.cos(a) * 1.5, 11 + Math.sin(a) * 1.5, 1.2); }
-    g.fillStyle = ink(C.sun, 'print'); circ(g, 3.6, 11, 0.9);
-    g.fillStyle = ink(C.airD); for (const [y, k] of [[13.6, 0], [15.6, 1.6]]) fillPoly(g, tubePoly(Array.from({ length: 14 }, (_, i) => [2.6 - i * 0.5, y + Math.sin(i * 0.9 + k) * 0.5]), 0.5, 0.3));
-  }, 13, 17, 'flower');
-  return { layers: [L(smell, 0.6, -1.2), L(nose, -0.8, 0)], h: 17 };
+  const V = NOSE, SK = C.skin, SD = C.skinD, CAV = '#f2a3a3', SHELF = '#e07f86';
+  const P = piece((g, ink) => {                                                                                  // пирожок: пахнет, свежий ли
+    stalk(g, ink, '#cfc6b4', 0.9, 1.3, 0);
+    g.fillStyle = ink('#e6e0d8'); for (const [x, k] of [[-0.9, 0], [0.4, 1.4], [1.3, 2.6]]) fillPoly(g, tubePoly(Array.from({ length: 10 }, (_, i) => [x + 0.35 * Math.sin(i * 0.9 + k), 3.0 + i * 0.42]), 0.42, 0.22));   // пар
+    g.fillStyle = ink('#d9d2c4'); ell(g, 0, 1.55, 2.75, 0.55);
+    g.fillStyle = ink('#f7f3ea'); ell(g, 0, 1.6, 2.6, 0.45);                                                         // тарелка
+    g.fillStyle = ink('#c98a3a'); fillPoly(g, [...bez([-2.0, 1.75], [-1.9, 4.0], [1.9, 4.0], [2.0, 1.75], 16)]);
+    g.fillStyle = ink('#e8a85a'); fillPoly(g, [...bez([-1.85, 1.85], [-1.75, 3.8], [1.75, 3.8], [1.85, 1.85], 16)]);   // пирожок
+    g.fillStyle = ink('#f5c98a', 'print'); ell(g, -0.6, 3.0, 0.6, 0.3, 0.3);
+    g.fillStyle = ink('#c98a3a', 'print'); for (const x of [-0.8, 0, 0.8]) fillPoly(g, tubePoly([[x - 0.2, 2.4], [x + 0.2, 3.1]], 0.1));
+  }, 6, 7.4, 'noseP');
+  const A = piece((g, ink) => {                                                                                  // голова в разрезе: смотрит налево, на пирожок
+    stalk(g, ink, SD, 1.8, 4.8, 2.0);
+    const head = [[-3.5, 16.6], ...bez([-3.5, 16.6], [-4.3, 15.0], [-4.0, 13.6], [-4.1, 12.9], 8).slice(1), ...bez([-4.1, 12.9], [-5.0, 11.2], [-6.6, 9.4], [-6.4, 8.6], 10).slice(1),
+      ...bez([-6.4, 8.6], [-6.2, 7.9], [-5.6, 7.7], [-5.0, 7.6], 6).slice(1), [-4.9, 7.0], [-5.1, 6.2], [-4.8, 5.5], [-4.9, 4.6], [6.0, 4.6], [6.0, 16.6]];
+    g.fillStyle = ink(SD); fillPoly(g, head.map(([x, y]) => [x * 1.025 + 0.05, 10.6 + (y - 10.6) * 1.02]));
+    g.fillStyle = ink(SK); fillPoly(g, head);
+    g.fillStyle = ink(C.bone, 'print'); fillPoly(g, [[-3.6, 16.6], [-3.9, 13.6], [-2.6, 12.9], [4.8, 12.6], [6.0, 12.4], [6.0, 16.6]]);   // кость черепа
+    g.fillStyle = ink(C.brain, 'print'); fillPoly(g, blob(2.4, 15.6, 3.6, 1.5, 0.06, 7));                            // мозг
+    g.fillStyle = ink(C.brainD, 'print'); fillPoly(g, tubePoly(quad([0.4, 15.4], [2.4, 16.4], [4.4, 15.4], 10), 0.08));
+    g.fillStyle = ink(CAV, 'print'); fillPoly(g, [[-5.6, 8.0], [-4.4, 11.8], [-2.4, 12.6], [3.6, 12.1], [5.3, 10.2], [5.7, 6.6], [5.5, 4.6], [4.6, 4.6], [4.4, 6.0], [-3.6, 6.6], [-5.0, 7.4]]);   // носовая полость
+    g.fillStyle = ink(SHELF, 'print'); for (const [x, y, rx, ry] of [[1.6, 11.0, 2.4, 0.5], [1.2, 9.5, 2.9, 0.6], [1.0, 7.7, 3.2, 0.55]]) ell(g, x, y, rx, ry);   // носовые раковины
+    g.fillStyle = ink('#e6f0b0', 'print'); fillPoly(g, tubePoly([[-3.6, 6.75], [4.4, 6.15]], 0.18));               // слизь
+    g.fillStyle = ink('#f3d36a', 'print'); fillPoly(g, tubePoly(quad([-2.6, 12.25], [-0.4, 12.55], [1.8, 12.2], 10), 0.35));   // клетки запаха
+    g.fillStyle = ink(C.nerve, 'print'); fillPoly(g, tubePoly([[-2.4, 13.25], [2.4, 13.5], [3.4, 14.4]], 0.5, 0.3));   // луковица — к мозгу
+    for (const x of [-1.8, -0.6, 0.6, 1.6]) fillPoly(g, tubePoly([[x, 12.5], [x + 0.05, 13.2]], 0.07));
+    g.fillStyle = ink(C.bone, 'print'); fillPoly(g, tubePoly([[-4.0, 6.25], [4.3, 5.85]], 0.42));                  // нёбо
+    g.fillStyle = ink(C.tongue, 'print'); fillPoly(g, [[-4.2, 5.5], [3.8, 5.5], [4.2, 4.6], [-4.4, 4.6]]);         // язык
+    g.fillStyle = ink(C.ink, 'print'); for (const [x, y, a] of [[-5.5, 8.3, 0.9], [-5.2, 8.6, 1.2], [-4.9, 8.2, 0.7], [-5.3, 7.9, 0.5]]) fillPoly(g, tubePoly([[x, y], [x + Math.cos(a) * 0.55, y + Math.sin(a) * 0.55]], 0.06));   // волоски
+    g.fillStyle = ink('#9a9a9a', 'print'); for (const [x, y] of [[-5.0, 8.7], [-4.6, 8.1]]) circ(g, x, y, 0.1);     // пылинки застряли
+    g.fillStyle = ink(SD, 'print'); fillPoly(g, tubePoly(bez([-6.2, 8.4], [-5.8, 8.0], [-5.4, 8.2], [-5.6, 8.9], 8), 0.14));   // крыло носа
+    g.fillStyle = ink(C.hair, 'print'); fillPoly(g, tubePoly(quad([-4.0, 14.3], [-3.2, 14.8], [-2.2, 14.4], 8), 0.3, 0.18));   // бровь, глаз и губы: чтобы было видно лицо
+    g.fillStyle = ink(C.sclera, 'print'); ell(g, -3.35, 13.4, 0.55, 0.38);
+    g.fillStyle = ink(C.irisD, 'print'); circ(g, -3.6, 13.4, 0.24);
+    g.fillStyle = ink(C.lip, 'print'); fillPoly(g, blob(-4.75, 6.45, 0.38, 0.28, 0.05, 3)); fillPoly(g, blob(-4.8, 5.75, 0.36, 0.26, 0.05, 3));
+  }, 14, 17.2, 'noseA', (P2m) => P2m.marks('dot', { color: P2.shade(SD, -0.2), alpha: 0.12, size: 0.04, density: 0.4 }));
+  const M = piece((g, ink) => {                                                                                  // лупа: клетки запаха
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#f7e3d4'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#e6f0b0', 'print'); fillPoly(g, [...arcPts(0, 14, 4.15, Math.PI + 0.55, 2 * Math.PI - 0.55, 20), [3.6, 12.3], [-3.6, 12.3]]);   // слизь
+    g.fillStyle = ink(C.boneD, 'print'); fillPoly(g, tubePoly([[-3.6, 17.0], [3.6, 17.0]], 0.7));                 // косточка с дырочками
+    g.fillStyle = ink(C.nerve, 'print'); for (const x of V.cells) fillPoly(g, tubePoly([[x, 14.8], [x, 17.9]], 0.14));   // нервы — вверх, в луковицу
+    g.fillStyle = ink('#f2c9c0', 'print'); for (const x of [-1.95, -0.65, 0.65, 1.95]) ell(g, x, 14.0, 0.45, 1.2);   // клетки-помощницы
+    g.fillStyle = ink('#f3d36a', 'print'); for (const x of V.cells) ell(g, x, 14.0, 0.42, 1.0);                     // клетки запаха
+    g.fillStyle = ink('#c9a43a', 'print'); for (const x of V.cells) { circ(g, x, 14.2, 0.18); for (const d of [-0.3, 0, 0.3]) fillPoly(g, tubePoly([[x, 13.05], [x + d, 12.1]], 0.05)); }   // реснички
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('запах', 'smell'), '#7a3a2a');
+  }, 10, 18.8, 'noseM');
+  return { layers: [L(P, V.pieDx, -0.4), L(A, 0, -0.8), L(M, V.mDx, -0.4)], h: 18.8 };
 }
+
+// ---------- язык ----------
 function tongue() {
   const mouth = piece((g, ink) => {
     stalk(g, ink, C.lip, 2.0, 2);
