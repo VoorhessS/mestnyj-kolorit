@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN } from './organs-pc.js?v=2.58.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN } from './organs-pc.js?v=2.59.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -735,15 +735,15 @@ const EARFLOW = [
 ];
 const BEAT = 1.6;   // барабан бьёт, ухо дрожит и затихает
 const hitAt = (t) => { const u = (t % BEAT) / BEAT; return u < 0.08 ? u / 0.08 : Math.max(0, 1 - (u - 0.08) / 0.4); };   // 1 — палочка на коже
-// нос (координаты NOSE в organs-pc.js): 0 — пирожок, 1–7 — голова слоями (7 — наружный нос, на нём воздух и запах), 6 — луковица, 8 — лупа
+// нос (координаты NOSE в organs-pc.js): 0 — пирожок, 1–8 — голова слоями (8 — наружный нос, на нём воздух и запах; 7 — луковица), 9 — лупа
 const SMELL = '#ffb35a';
 const NOSEFLOW = [
-  { layer: 7, at: (u) => polyAt(NOSE.air, u), col: AIR, n: 6, r: 0.45 },                                            // вдох — в горло, выдох — обратно
-  { layer: 7, at: (u) => polyAt(NOSE.smell, u), col: SMELL, n: 4, r: 0.38, dot: 1, ph: 0.12 },                        // запах поднимается к клеткам запаха
-  { layer: 7, at: (u) => polyAt(NOSE.dust, u), col: '#9a9a9a', n: 1, r: 0.3, dot: 1, ph: 0.6 },                        // пылинка застревает в волосках
-  { layer: 6, at: (u) => polyAt(NOSE.signal, u), col: SPARK, n: 3, r: 0.4 },                                          // «пахнет пирожком!» — в мозг
-  ...NOSE.cells.map((x, i) => ({ layer: 8, at: (u) => lineAt([[x + (i % 2 ? 0.7 : -0.7), 10.4], [x, 12.2]], u), col: SMELL, n: 1, r: 0.32, steady: 1, dot: 1, ph: i * 0.21 })),   // ресничка ловит молекулу
-  ...NOSE.cells.map((x, i) => ({ layer: 8, at: (u) => lineAt([[x, 14.9], [x, 17.9]], u), col: SPARK, n: 1, r: 0.32, steady: 1, ph: 0.5 + i * 0.21 })),   // сигнал — в мозг
+  { layer: 8, at: (u) => polyAt(NOSE.air, u), col: AIR, n: 7, r: 0.4 },                                             // вдох — по носу в горло, выдох — обратно
+  { layer: 8, at: (u) => polyAt(NOSE.smell, u), col: SMELL, n: 4, r: 0.34, dot: 1, ph: 0.12 },                        // запах поднимается к клеткам запаха
+  { layer: 8, at: (u) => polyAt(NOSE.dust, u), col: '#9a9a9a', n: 1, r: 0.28, dot: 1, ph: 0.6 },                       // пылинка застревает в волосках
+  { layer: 7, at: (u) => polyAt(NOSE.signal, u), col: SPARK, n: 3, r: 0.36 },                                         // «пахнет пирожком!» — в мозг
+  ...NOSE.cells.map((x, i) => ({ layer: 9, at: (u) => lineAt([[x + (i % 2 ? 0.7 : -0.7), 10.4], [x, 12.2]], u), col: SMELL, n: 1, r: 0.32, steady: 1, dot: 1, ph: i * 0.21 })),   // ресничка ловит молекулу
+  ...NOSE.cells.map((x, i) => ({ layer: 9, at: (u) => lineAt([[x, 14.9], [x, 17.9]], u), col: SPARK, n: 1, r: 0.32, steady: 1, ph: 0.5 + i * 0.21 })),   // сигнал — в мозг
 ];
 // язык (координаты TNG в organs-pc.js): 0–5 — лицо, рот, зубы, губы; 6 — язык, 7 — леденец, 8 — полочка вкусов, 9 — лупа
 const SWEET = '#ff7aa8';
@@ -849,12 +849,12 @@ const LIVE = {
     runAir(cardOf(hs[6]), 6, open, 0.2 * open, LIVE.dt, TNGFLOW); runAir(cardOf(hs[9]), 9, open, 0.22 * open, LIVE.dt, TNGFLOW);
   },
   nose(o, t) {
-    if (o.hs.length < 9) return;
-    const hs = o.hs, open = Math.min(1, Math.max(0, hs[8].p ?? 1)), b = breathAt(t) * open, v = (breathAt(t + 0.05) - breathAt(t - 0.05)) / 0.1 * open;
+    if (o.hs.length < 10) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[9].p ?? 1)), b = breathAt(t) * open, v = (breathAt(t + 0.05) - breathAt(t - 0.05)) / 0.1 * open;
     const st = 1 + 0.04 * Math.sin(Math.PI * 2 * t / 1.7) * open; squeeze(cardOf(hs[0]), 1, st, 0, 1.6);   // пар колышется
-    squeeze(cardOf(hs[7]), 1 + 0.05 * b, 1 + 0.015 * b, ...NOSE.flare);                // на вдохе ноздря чуть раздувается
-    runAir(cardOf(hs[7]), 7, open, v * 0.3, LIVE.dt, NOSEFLOW); runAir(cardOf(hs[6]), 6, open, Math.max(0, v) * 0.9, LIVE.dt, NOSEFLOW);
-    runAir(cardOf(hs[8]), 8, open, 0.25 * open, LIVE.dt, NOSEFLOW);
+    squeeze(cardOf(hs[8]), 1 + 0.05 * b, 1 + 0.03 * b, ...NOSE.flare);                 // на вдохе крыло носа чуть раздувается
+    runAir(cardOf(hs[8]), 8, open, v * 0.3, LIVE.dt, NOSEFLOW); runAir(cardOf(hs[7]), 7, open, Math.max(0, v) * 0.9, LIVE.dt, NOSEFLOW);
+    runAir(cardOf(hs[9]), 9, open, 0.25 * open, LIVE.dt, NOSEFLOW);
   },
   ear(o, t) {
     if (o.hs.length < 5) return;
