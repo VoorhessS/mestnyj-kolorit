@@ -1488,28 +1488,66 @@ function sleep() {
   return { layers: [L(sky, 0, -1.2), L(moon, 0, 0)], h: 15.5 };
 }
 
-// ---------- лимфоузел: бобовидный фильтр, к нему бегут лимфатические сосуды, внутри лейкоциты ----------
+// ---------- лимфоузел ----------
+// как в учебнике: лимфоузел, разрезанный пополам. Слои: A приходящие лимфососуды с клапанами → N узел: капсула, кора с фолликулами, мозговое вещество, ворота → E выходящий сосуд, артерия и вена → M лупа: лимфоциты ловят микроба
+// пути общие с pc-world.js: лимфа втекает в узел, обтекает его по краю и выходит из ворот; микробы застревают в фолликулах; узел припухает, когда работает
+export const LYMPH = (() => {
+  const c = [1.0, 9.4], RX = 5.0, RY = 3.8, rf = (a) => 1 - 0.28 * Math.exp(-(a * a) / 0.18);
+  const at = (a, k = 1) => { const r = rf(Math.atan2(Math.sin(a), Math.cos(a))) * k; return [c[0] + RX * r * Math.cos(a), c[1] + RY * r * Math.sin(a)]; };
+  const deg = (d) => d * Math.PI / 180, inn = (a0, a1, k, n = 10) => Array.from({ length: n + 1 }, (_, i) => at(deg(a0 + (a1 - a0) * i / n), k));
+  const entries = [110, 150, 195].map((d) => at(deg(d)));
+  const hub = [-6.0, 7.4];
+  return {
+    c, at, deg, entries, hub, dx: -2.4, mDx: 12.6,
+    aff: entries.map((e) => [[-8.3, 4.4], hub, [(hub[0] + e[0]) / 2, (hub[1] + e[1]) / 2 + 0.4], e]),
+    sinus: [[...inn(110, 10, 0.9)], [...inn(150, 220, 0.88), ...inn(220, 348, 0.88).slice(1)], [...inn(195, 160, 0.55), at(0, 0.45), at(0, 1)]],
+    caught: [at(deg(195)), at(deg(192), 0.86), at(deg(190), 0.77)],
+    eff: [at(0, 1), [7.6, 9.2], [9.4, 8.9]],
+    mgerm: [[[-3.6, 17.2], [-0.6, 14.4]], [[3.6, 11.0], [0.6, 13.6]]],
+  };
+})();
 function lymph() {
-  const back = piece((g, ink) => {
-    stalk(g, ink, C.lymphD, 1.0, 8);
-    g.fillStyle = ink(C.lymphD); ell(g, 0, 8.2, 3.4, 2.4);   // сосуды сходятся за узлом: один кусок бумаги
-    g.fillStyle = ink(C.lymph);
-    tube(g, bez([-7.0, 13.6], [-6.4, 11.0], [-4.4, 10.2], [-2.0, 9.4]), 1.1, 0.9);
-    tube(g, bez([7.0, 13.0], [6.6, 10.6], [4.6, 10.0], [2.2, 9.2]), 1.1, 0.9);
-    tube(g, bez([-7.2, 5.0], [-6.0, 6.6], [-4.4, 7.2], [-2.6, 7.4]), 0.9, 0.8);
-    tube(g, bez([7.2, 5.4], [6.2, 6.8], [4.6, 7.4], [2.8, 7.6]), 0.9, 0.8);
-    g.fillStyle = ink(C.lymphD, 'print'); for (const [x, y] of [[-6.3, 11.6], [6.1, 11.1], [-5.8, 6.4], [5.8, 6.8]]) g.fillRect(x - 0.5, y - 0.09, 1.0, 0.18);   // клапаны
-  }, 15, 16, 'lymphv');
-  const node = piece((g, ink) => {
-    stalk(g, ink, C.lymphD, 1.4, 4);
-    g.fillStyle = ink(C.node); fillPoly(g, Array.from({ length: 64 }, (_, i) => { const a = i / 64 * Math.PI * 2, da = Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2)), r = 1 - 0.2 * Math.exp(-da * da / 0.12); return [Math.cos(a) * 4.4 * r, 7.6 + Math.sin(a) * 3.6 * r]; }));
-    g.fillStyle = ink(C.nodeL); ell(g, -1.9, 9.2, 1.3, 0.8, 0.3);
-    for (const [x, y, r] of [[-1.4, 6.6, 0.7], [0.6, 8.6, 0.65], [2.3, 6.5, 0.6], [-2.6, 8.4, 0.5], [1.6, 10.0, 0.45]]) { g.fillStyle = ink(C.white); circ(g, x, y, r); g.fillStyle = ink('#b79ad0', 'print'); circ(g, x + 0.1, y, r * 0.4); }
-    g.fillStyle = ink(C.germ); fillPoly(g, blob(3.1, 8.8, 0.7, 0.6, 0.12, 5));
-    g.fillStyle = ink(C.nodeD, 'print'); fillPoly(g, tubePoly(quad([-3.4, 5.6], [-0.8, 4.6], [2.2, 5.1], 10), 0.16, 0.1));
-  }, 13, 12.4, 'lymph', (P) => P.marks('dab', { color: P2.shade(C.nodeD, -0.3), alpha: 0.18, size: 0.05 }));
-  return { layers: [L(back, 0, -1.0), L(node, 0, 0)], h: 15.5 };
+  const V = LYMPH, LY = '#d8e6a0', LYD = '#a9b86a', CAP = '#b98aa2', CTX = '#f0c8d8', FOL = '#d68aac', GC = '#f6dde8', MED = '#f6d6e2', CORD = '#d89ab4';
+  const bean = (k) => Array.from({ length: 64 }, (_, i) => V.at(i / 64 * Math.PI * 2, k));
+  const A = piece((g, ink) => {                                                                                  // приходящие лимфососуды
+    stalk(g, ink, LYD, 1.0, 4.6, -8.0);
+    for (const P of V.aff) { g.fillStyle = ink(LYD); fillPoly(g, tubePoly(P, 0.9, 0.6)); }
+    for (const P of V.aff) { g.fillStyle = ink(LY); fillPoly(g, tubePoly(P, 0.68, 0.42)); }
+    g.fillStyle = ink(LYD, 'print'); for (const P of V.aff) for (const u of [0.3, 0.55, 0.8]) { const [x, y] = polyAtS(P, u), [x2, y2] = polyAtS(P, u + 0.02), a = Math.atan2(y2 - y, x2 - x); for (const s of [-1, 1]) fillPoly(g, tubePoly([[x - Math.cos(a) * 0.15 + s * Math.sin(a) * -0.16, y - Math.sin(a) * 0.15 + s * Math.cos(a) * 0.16], [x + Math.cos(a) * 0.1, y + Math.sin(a) * 0.1]], 0.05)); }   // клапаны: лимфа течёт только к узлу
+  }, 18.4, 14, 'lymphA');
+  const N = piece((g, ink) => {                                                                                  // узел в разрезе
+    stalk(g, ink, CAP, 1.4, 5.8, 1.0);
+    g.fillStyle = ink(CAP); fillPoly(g, bean(1.04));                                                               // капсула
+    g.fillStyle = ink(CTX); fillPoly(g, bean(0.95));                                                               // кора
+    g.fillStyle = ink('#f8e6ee', 'print'); fillPoly(g, tubePoly([...bean(0.9).slice(14, 64), ...bean(0.9).slice(0, 6)], 0.14));   // краевой синус — по нему течёт лимфа
+    g.fillStyle = ink('#e8b4c8', 'print'); fillPoly(g, bean(0.68));                                                // паракортекс
+    g.fillStyle = ink(MED, 'print'); fillPoly(g, bean(0.48).map(([x, y]) => [x + 0.8, y]));                         // мозговое вещество
+    g.fillStyle = ink(CORD, 'print'); for (const a of [130, 160, 190, 220, 250]) { const p0 = V.at(V.deg(a), 0.4), p1 = V.at(0, 0.5); fillPoly(g, tubePoly(quad([p0[0] + 0.7, p0[1]], [(p0[0] + p1[0]) / 2 + 0.4, (p0[1] + p1[1]) / 2 + 0.4], p1, 8), 0.24, 0.12)); }   // тяжи
+    for (const d of [70, 110, 150, 190, 230, 270, 300]) { const [x, y] = V.at(V.deg(d), 0.77); g.fillStyle = ink(FOL, 'print'); circ(g, x, y, 0.8); g.fillStyle = ink(GC, 'print'); circ(g, x + 0.07, y + 0.07, 0.4); }   // фолликулы: тут живут и учатся лимфоциты
+    g.fillStyle = ink('#8a6ac8', 'print'); for (let i = 0; i < 70; i++) { const a = i * 2.4, k = 0.6 + (i % 5) * 0.07, [x, y] = V.at(a, k); circ(g, x, y, 0.07); }
+  }, 12.4, 14, 'lymphN');
+  const E = piece((g, ink) => {                                                                                  // ворота: выходящий сосуд, артерия, вена
+    const h = V.at(0, 1);
+    g.fillStyle = ink(CAP); fillPoly(g, blob(h[0] + 0.2, h[1], 0.6, 1.0, 0.05, 3));
+    g.fillStyle = ink(LYD); fillPoly(g, tubePoly(V.eff, 0.85, 0.7)); g.fillStyle = ink(LY); fillPoly(g, tubePoly(V.eff, 0.64, 0.5));
+    g.fillStyle = ink(C.art); fillPoly(g, tubePoly([[h[0], h[1] + 0.6], [7.6, 10.3], [9.4, 10.6]], 0.36));
+    g.fillStyle = ink(C.vein); fillPoly(g, tubePoly([[h[0], h[1] - 0.6], [7.6, 8.15], [9.4, 7.7]], 0.4));
+  }, 20, 14, 'lymphE');
+  const M = piece((g, ink) => {                                                                                  // лупа: лимфоциты в фолликуле
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink(GC); circ(g, 0, 14, 4.2);
+    for (let i = 0; i < 26; i++) { const a = i * 2.39996, r = 0.9 + Math.sqrt(i) * 0.62, x = Math.cos(a) * r, y = 14 + Math.sin(a) * r; if (Math.hypot(x, y - 14) > 3.7) continue;   // лимфоциты: большое ядро
+      g.fillStyle = ink('#c8b4e8', 'print'); circ(g, x, y, 0.5); g.fillStyle = ink('#6a4aa8', 'print'); circ(g, x + 0.04, y - 0.03, 0.36); }
+    g.fillStyle = ink('#efe6f6', 'print'); fillPoly(g, blob(0, 14, 1.1, 0.95, 0.15, 5));                            // этот поймал микроба
+    g.fillStyle = ink(C.germ, 'print'); fillPoly(g, tubePoly([[-0.45, 14.1], [0.4, 14.3]], 0.4));
+    g.fillStyle = ink('#f2c94a', 'print'); for (const [x, y] of [[-0.6, 14.5], [0.55, 14.6], [0, 13.75]]) circ(g, x, y, 0.1);
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('лимфоцит', 'lymphocyte'), '#7a3a2a');
+  }, 10, 18.8, 'lymphM');
+  return { layers: [L(A, V.dx, -0.7), L(N, V.dx, -0.5), L(E, V.dx, -0.6), L(M, V.mDx, -0.4)], h: 18.8 };
 }
+
 
 // ---------- чих: нос анфас выдувает облачко с пыльцой и микробом ----------
 function sneeze() {
