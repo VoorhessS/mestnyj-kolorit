@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN } from './organs-pc.js?v=2.56.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN } from './organs-pc.js?v=2.57.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -765,7 +765,7 @@ const SKINFLOW = [
   ...SKIN.flakes.map((P, i) => ({ layer: 0, at: (u) => lineAt(P, u), col: FLAKE, n: 1, r: 0.28, steady: 1, v0: 0.06, ph: i * 0.37 })),   // старые клетки отшелушиваются
   { layer: 4, at: (u) => polyAt(SKIN.print, u), col: '#ffffff', n: 2, r: 0.3, steady: 1, dot: 1 },                   // по бороздкам отпечатка
 ];
-const PRESS = 2.2;
+const TICKLE = 1.8;
 const PEE = 9;   // наполнение ~7 с, опустошение ~2 с
 const peeAt = (t) => { const u = (t % PEE) / PEE; return u < 0.78 ? { f: 0.25 + 0.75 * u / 0.78, out: 0 } : { f: 1 - 0.75 * (u - 0.78) / 0.22, out: 1 }; };
 const URET = 2.6;   // мочеточник проталкивает мочу волной
@@ -828,8 +828,8 @@ const LIVE = {
   },
   skin(o, t) {
     if (o.hs.length < 5) return;
-    const [hA, h1, h2, hF, hM] = o.hs, open = Math.min(1, Math.max(0, hM.p ?? 1)), p = pulse((t % PRESS) / PRESS, 0.35, 0.12) * open;
-    swing(cardOf(hF), 4 * p * Math.PI / 180, ...SKIN.press);                           // палец нажимает на кожу
+    const [hA, h1, h2, hF, hM] = o.hs, open = Math.min(1, Math.max(0, hM.p ?? 1)), a = Math.sin(Math.PI * 2 * t / TICKLE), p = Math.exp(-a * a / 0.06) * open;
+    swing(cardOf(hF), 16 * a * Math.PI / 180 * open, ...SKIN.quill);                 // пёрышко ходит туда-сюда; над датчиком — щекотно
     swing(cardOf(h1), 5 * Math.sin(Math.PI * 2 * t / 2.3) * Math.PI / 180 * open, ...SKIN.hair[0]);   // волоски качаются
     swing(cardOf(h2), 5 * Math.sin(Math.PI * 2 * t / 2.3 + 1.4) * Math.PI / 180 * open, ...SKIN.hair[1]);
     runAir(cardOf(hA), 0, open, 0.7 * p, LIVE.dt, SKINFLOW); runAir(cardOf(hM), 4, open, 0.06 * open, LIVE.dt, SKINFLOW);

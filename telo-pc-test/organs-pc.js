@@ -813,7 +813,7 @@ function tongue() {
 export const SKIN = (() => {
   const top = (x) => 9.8 + 0.3 * Math.sin(1.1 * x);
   return {
-    top, dx: -3.0, mDx: 11.5, press: [9.0, 16.0],
+    top, dx: -3.0, mDx: 11.5, quill: [4.6, 16.6],
     hair: [[-4.6, top(-4.6)], [4.8, top(4.8)]],
     nerve: [[1.0, 7.9], [0.6, 6.0], [0.2, 5.0], [-3.0, 4.4], [-7.4, 4.0]],                 // от датчика касания — к мозгу
     sweat: [[-1.2, 2.8], [-1.0, 5.2], [-1.4, 7.4], [-1.1, top(-1.1)], [-1.0, top(-1.1) + 1.0]],
@@ -853,12 +853,20 @@ function skin() {
     const [hx, hy] = V.hair[i], b = i ? 0.9 : -0.8;
     g.fillStyle = ink(C.hair); tube(g, quad([hx, hy - 0.3], [hx + b * 0.3, hy + 2.2], [hx + b * 1.2, hy + 4.2], 12), 0.3, 0.18);
   }, 12, 15, i ? 'skinH2' : 'skinH1');
-  const F = piece((g, ink) => {                                                                                  // палец: трогает кожу
-    g.fillStyle = ink(C.skinD); fillPoly(g, tubePoly([[8.0, 15.6], [1.4, 11.9]], 2.75, 2.75)); circ(g, 1.2, 11.75, 1.42);
-    g.fillStyle = ink(C.skin); fillPoly(g, tubePoly([[8.0, 15.6], [1.4, 11.9]], 2.5, 2.5)); circ(g, 1.2, 11.75, 1.3);
-    g.fillStyle = ink('#f6d6c6'); fillPoly(g, tubePoly([[3.6, 13.95], [1.7, 12.9]], 1.3, 1.15)); circ(g, 1.65, 12.85, 0.6);   // ноготь
-    g.fillStyle = ink(C.skinD, 'print'); for (const k of [0, 0.4]) fillPoly(g, tubePoly([[5.6 + k, 14.95 + k * 0.6], [6.2 + k, 13.4 + k * 0.6]], 0.08));
-  }, 19, 17.2, 'skinF');
+  const F = piece((g, ink) => {                                                                                  // пёрышко: щекочет кожу
+    const N = 20, shaft = bez(V.quill, [4.0, 14.6], [2.2, 12.0], [1.0, 10.15], N);
+    const nrm = (i) => { const [x1, y1] = shaft[Math.min(N, i + 1)], [x0, y0] = shaft[Math.max(0, i - 1)], n = Math.hypot(x1 - x0, y1 - y0) || 1; return [-(y1 - y0) / n, (x1 - x0) / n]; };
+    const side = (k, w) => shaft.map(([x, y], i) => { const u = i / N; if (u < 0.22) return [x, y]; const f = Math.sin(Math.PI * Math.min(1, (u - 0.22) / 0.8)) ** 0.6 * w, [nx, ny] = nrm(i); return [x + k * nx * f, y + k * ny * f]; });
+    const L1 = side(1, 0.75), R1 = side(-1, 1.25), vane = [...L1, ...R1.slice().reverse()];
+    g.fillStyle = ink('#a9c3d8'); fillPoly(g, vane.map(([x, y]) => [x + (x - 2.6) * 0.07, y + (y - 12.6) * 0.04]));
+    g.fillStyle = ink('#f7f5ef'); fillPoly(g, vane);                                                               // опахало
+    g.fillStyle = ink('#e6eef5', 'print'); fillPoly(g, [...R1.slice(6, 16), ...shaft.slice(6, 16).reverse()]);
+    g.fillStyle = ink('#9fb8cc', 'print'); for (let i = 5; i < N; i++) { const [x, y] = shaft[i], d = shaft[Math.min(N, i + 2)];   // бородки — наискосок к кончику
+      for (const [P, k] of [[L1, 1], [R1, -1]]) { const [ex, ey] = P[Math.min(N, i + 2)]; fillPoly(g, tubePoly([[x, y], [ex + (d[0] - x) * 0.2, ey + (d[1] - y) * 0.2]], 0.05)); } }
+    g.fillStyle = ink('#f7f5ef', 'print'); for (const i of [9, 14]) { const [x, y] = shaft[i], [ex, ey] = R1[i + 1]; fillPoly(g, tubePoly([[x + (ex - x) * 0.35, y + (ey - y) * 0.35], [ex, ey]], 0.14)); }   // щёлочки
+    g.fillStyle = ink('#eef2f6'); for (const [dx, dy] of [[-0.5, -0.3], [0.4, -0.45], [-0.2, -0.6], [0.6, -0.1]]) { const [x, y] = shaft[4]; tube(g, quad([x, y], [x + dx * 0.6, y + dy * 0.3], [x + dx, y + dy], 6), 0.12, 0.05); }   // пух у основания
+    g.fillStyle = ink('#c9b89a'); tube(g, [[V.quill[0] + 0.45, V.quill[1] + 0.75], V.quill], 0.24, 0.2); fillPoly(g, tubePoly(shaft, 0.18, 0.05));   // стержень
+  }, 12, 17.8, 'skinF');
   const M = piece((g, ink) => {                                                                                  // лупа: отпечаток пальца у каждого свой
     stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
     g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
