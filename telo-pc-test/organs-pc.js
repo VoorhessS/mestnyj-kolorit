@@ -1344,22 +1344,59 @@ function temp() {
   return { layers: [L(sun, 0, -1.0), L(thermo, 0, 0)], h: 15.6 };
 }
 
-// ---------- голос: гортань с голосовыми связками, за ней веер звука ----------
+// ---------- голос ----------
+// подробный: A голова и шея в разрезе (поёт «А-а-а») → N ноты изо рта → M лупа: гортань сверху → L и R голосовые связки (раскрываются на вдохе, смыкаются и дрожат, когда поём)
+// пути общие с pc-world.js: воздух по горлу вниз на вдохе и вверх, когда поём
+export const VOX = {
+  headDx: -5.0, notesDx: 2.5, mDx: 11.0, mouth: [-2.3, 7.2], front: [0, 16.6],
+  air: [[0.8, 0.5], [0.8, 2.6], [0.4, 4.4], [-0.6, 6.4], [-0.6, 7.6], [1.6, 7.6], [4.8, 7.2], [6.4, 7.2]],
+};
 function voice() {
-  const fan = piece((g, ink) => {
-    stalk(g, ink, C.airD, 1.0, 7);
-    g.fillStyle = ink(C.air); g.beginPath(); g.moveTo(0, 6.2); g.arc(0, 6.2, 9.4, Math.PI / 2 - 0.62, Math.PI / 2 + 0.62); g.closePath(); g.fill();
-    g.fillStyle = ink(C.airD, 'print'); for (const r of [4.6, 6.6, 8.6]) fillPoly(g, tubePoly(Array.from({ length: 15 }, (_, i) => { const a = Math.PI / 2 - 0.5 + i / 14; return [Math.cos(a) * r, 6.2 + Math.sin(a) * r]; }), 0.34, 0.34));
-  }, 12.4, 15.8, 'fan');
-  const box = piece((g, ink) => {
-    g.fillStyle = ink(C.cart); tube(g, [[0, 0], [0, 6.4]], 2.4, 2.4);
-    g.fillStyle = ink(C.boneD, 'print'); for (let y = 0.9; y < 6; y += 1.25) g.fillRect(-1.1, y, 2.2, 0.24);      // кольца трахеи
-    g.fillStyle = ink(C.cart); fillPoly(g, [[-4.4, 13.4], [-0.8, 13.4], [0, 12.4], [0.8, 13.4], [4.4, 13.4], [3.2, 8.2], [0, 6.0], [-3.2, 8.2]]);
-    g.fillStyle = ink(C.mouth, 'print'); fillPoly(g, [[0, 8.0], [-1.9, 12.0], [1.9, 12.0]]);                       // щель между связками
-    g.fillStyle = ink(C.cream, 'print'); fillPoly(g, tubePoly([[-0.2, 8.2], [-2.0, 12.0]], 0.55, 0.45)); fillPoly(g, tubePoly([[0.2, 8.2], [2.0, 12.0]], 0.55, 0.45));   // связки
-    g.fillStyle = ink(C.boneD, 'print'); fillPoly(g, tubePoly([[-4.0, 13.0], [-3.0, 8.6], [0, 6.6], [3.0, 8.6], [4.0, 13.0]], 0.16, 0.16));
-  }, 10, 14, 'larynx', (P) => P.marks('dab', { color: P2.shade(C.boneD, -0.3), alpha: 0.14, size: 0.05 }));
-  return { layers: [L(fan, 0, -1.0), L(box, 0, 0)], h: 15.8 };
+  const V = VOX, SK = C.skin, SD = C.skinD, AIRW = '#e57a84';
+  const A = piece((g, ink) => {                                                                                  // голова и шея: смотрит направо, поёт
+    const head = [[-4.2, 0.4], [-4.0, 6.0], [-4.6, 9.0], [-4.4, 13.4], [-3.0, 15.8], [0, 16.6], [3.0, 15.6], [4.2, 13.6], [4.6, 11.6], [5.0, 10.8], [5.9, 9.0],
+      [5.0, 8.5], [5.3, 7.95], [4.3, 7.45], [4.25, 6.75], [5.1, 6.5], [5.0, 5.6], [4.0, 4.8], [2.4, 4.2], [2.2, 0.4]];
+    g.fillStyle = ink(SD); fillPoly(g, head.map(([x, y]) => [x * 1.03, 8.5 + (y - 8.5) * 1.015]));
+    g.fillStyle = ink(SK); fillPoly(g, head);
+    g.fillStyle = ink(C.hair, 'print'); fillPoly(g, [[-4.45, 12.6], [-4.4, 13.4], [-3.0, 15.8], [0, 16.6], [3.0, 15.6], [3.9, 14.0], [1.0, 14.6], [-1.6, 14.0], [-3.4, 12.6]]);   // волосы
+    g.fillStyle = ink(C.bone, 'print'); for (let y = 0.8; y < 8.4; y += 0.95) { g.beginPath(); g.roundRect(-3.2, y, 1.3, 0.75, 0.2); g.fill(); }   // позвонки шеи
+    g.fillStyle = ink(AIRW, 'print'); fillPoly(g, tubePoly(V.air.slice(0, 7), 1.2, 1.4));                           // дыхательное горло, глотка, рот
+    g.fillStyle = ink(C.tongue, 'print'); fillPoly(g, blob(1.9, 6.65, 2.1, 0.62, 0.05, 3));                         // язык
+    g.fillStyle = ink(C.tooth, 'print'); g.fillRect(4.15, 7.45, 0.5, 0.3); g.fillRect(4.1, 6.7, 0.5, 0.28);
+    g.fillStyle = ink(C.cart, 'print'); g.beginPath(); g.roundRect(-0.35, 1.9, 2.3, 2.1, 0.4); g.fill();           // гортань — хрящевая коробочка
+    g.fillStyle = ink(AIRW, 'print'); fillPoly(g, tubePoly([[0.8, 1.8], [0.8, 4.1]], 1.05));
+    g.fillStyle = ink('#ffffff', 'print'); fillPoly(g, tubePoly([[0.25, 3.0], [1.35, 3.0]], 0.22));                // голосовые связки
+    g.fillStyle = ink(C.boneD, 'print'); for (const y of [0.7, 1.3]) fillPoly(g, tubePoly([[0.2, y], [1.4, y]], 0.12));   // кольца трахеи
+    g.fillStyle = ink(C.sclera, 'print'); ell(g, 3.3, 11.6, 0.55, 0.36);
+    g.fillStyle = ink(C.irisD, 'print'); circ(g, 3.55, 11.6, 0.24);
+    g.fillStyle = ink(C.hair, 'print'); fillPoly(g, tubePoly(quad([2.5, 12.5], [3.3, 12.9], [4.2, 12.5], 8), 0.25, 0.15));
+    g.fillStyle = ink(SD, 'print'); fillPoly(g, tubePoly(bez([-1.2, 11.2], [-2.2, 11.4], [-2.2, 9.0], [-1.2, 9.2], 10), 0.22));   // ухо
+    g.fillStyle = ink(C.lip, 'print'); fillPoly(g, tubePoly([[5.3, 7.95], [4.5, 7.6]], 0.3)); fillPoly(g, tubePoly([[5.1, 6.5], [4.4, 6.8]], 0.3));
+    tag(g, ink, -3.2, 4.8, T('гортань', 'larynx'), '#7a3a2a');
+  }, 12.6, 17.2, 'voiceA', (P) => P.marks('dot', { color: P2.shade(SD, -0.2), alpha: 0.12, size: 0.04, density: 0.4 }));
+  const N = piece((g, ink) => {                                                                                  // ноты: «А-а-а!»
+    const wave = Array.from({ length: 30 }, (_, i) => { const u = i / 29; return [V.mouth[0] + u * 5.4, V.mouth[1] + u * 2.6 + Math.sin(u * 14) * 0.35]; });
+    g.fillStyle = ink('#7f9ad6'); fillPoly(g, tubePoly(wave, 0.22, 0.32));
+    for (const [x, y] of [0.3, 0.62, 0.92].map((u) => wave[Math.round(u * 29)])) {                               // ноты сидят на волне
+      g.fillStyle = ink('#3d4a8a'); ell(g, x, y, 0.5, 0.38, -0.4); tube(g, [[x + 0.42, y + 0.1], [x + 0.42, y + 1.55]], 0.14);
+      fillPoly(g, tubePoly(quad([x + 0.42, y + 1.55], [x + 0.95, y + 1.25], [x + 0.85, y + 0.75], 6), 0.14, 0.08));
+    }
+  }, 8.6, 12.4, 'voiceN');
+  const M = piece((g, ink) => {                                                                                  // лупа: гортань сверху
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#f2b6b8'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink(C.cart, 'print'); fillPoly(g, tubePoly(arcPts(0, 14, 3.4, 0, Math.PI * 2, 40), 0.7));          // хрящевое кольцо
+    g.fillStyle = ink('#4a1a1e', 'print'); fillPoly(g, [[0, 16.9], [-2.0, 11.0], [2.0, 11.0]]);                    // щель, куда идёт воздух
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('связки', 'vocal cords'), '#7a3a2a');
+  }, 10, 18.8, 'voiceM');
+  const cord = (s) => piece((g, ink) => {                                                                        // голосовая связка (нарисована сомкнутой)
+    g.fillStyle = ink('#e3a0a4'); fillPoly(g, tubePoly([[s * 0.1, 16.7], [s * 0.42, 11.0]], 0.5, 0.95)); circ(g, s * 0.55, 10.8, 0.6);
+    g.fillStyle = ink('#fbf1ea'); fillPoly(g, tubePoly([[s * 0.06, 16.6], [s * 0.26, 11.1]], 0.26, 0.5));
+    g.fillStyle = ink('#f6d0c8', 'print'); circ(g, s * 0.55, 10.8, 0.35);
+  }, 4, 17.6, s < 0 ? 'voiceL' : 'voiceR');
+  return { layers: [L(A, V.headDx, -0.6), L(N, V.notesDx, -0.4), L(M, V.mDx, -0.5), L(cord(-1), V.mDx, -0.3), L(cord(1), V.mDx, -0.3)], h: 18.8 };
 }
 
 // ---------- волосы и ногти: кончик пальца с ногтем, перед ним кожа с луковицами и волосами ----------

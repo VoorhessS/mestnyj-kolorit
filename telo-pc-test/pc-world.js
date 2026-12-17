@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG } from './organs-pc.js?v=2.53.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX } from './organs-pc.js?v=2.54.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.2 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.2, voice: 1.15 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -751,6 +751,10 @@ const TNGFLOW = [
   { layer: 3, at: (u) => polyAt(TNG.nerve, u), col: SPARK, n: 2, r: 0.36, steady: 1 },                                  // «сладко!» — в мозг
 ];
 const LICK = 1.4;
+// голос (координаты VOX в organs-pc.js): 0 — голова, 1 — ноты, 2 — лупа, 3 и 4 — связки
+const VOXFLOW = [{ layer: 0, at: (u) => polyAt(VOX.air, u), col: AIR, n: 6, r: 0.42 }];   // вдох — вниз, пение — вверх и изо рта
+const SING = 4.0;   // вдох ~1.2 с, потом поём
+const singAt = (t) => { const u = (t % SING) / SING; return u < 0.3 ? 1 : u < 0.36 ? 1 - (u - 0.3) / 0.06 : u > 0.94 ? (u - 0.94) / 0.06 : 0; };   // 1 — связки раскрыты (вдох)
 const PEE = 9;   // наполнение ~7 с, опустошение ~2 с
 const peeAt = (t) => { const u = (t % PEE) / PEE; return u < 0.78 ? { f: 0.25 + 0.75 * u / 0.78, out: 0 } : { f: 1 - 0.75 * (u - 0.78) / 0.22, out: 1 }; };
 const URET = 2.6;   // мочеточник проталкивает мочу волной
@@ -810,6 +814,14 @@ const LIVE = {
     squeeze(cardOf(hB), 1 + 0.006 * b, 1 + 0.006 * b, 0, 10.2);   // почки чуть вздрагивают с каждым ударом сердца
     runAir(cardOf(hA), 0, open, 0.18 * open, LIVE.dt, KIDFLOW); runAir(cardOf(hB), 1, open, (0.03 + 0.4 * q) * open, LIVE.dt, KIDFLOW);
     runAir(cardOf(hM), 2, open, 0.16 * open, LIVE.dt, KIDFLOW);
+  },
+  voice(o, t) {
+    if (o.hs.length < 5) return;
+    const [hA, hN, hM, hL, hR] = o.hs, open = Math.min(1, Math.max(0, hR.p ?? 1)), oo = singAt(t), buzz = (1 - oo) * 1.3 * Math.sin(Math.PI * 2 * 11 * t);
+    swing(cardOf(hL), (-19 * oo + buzz) * Math.PI / 180 * open, ...VOX.front);         // на вдохе связки расходятся буквой V
+    swing(cardOf(hR), (19 * oo - buzz) * Math.PI / 180 * open, ...VOX.front);          // когда поём — смыкаются и дрожат
+    const n = 0.02 + 0.98 * (1 - oo) * open; squeeze(cardOf(hN), n, n, ...VOX.mouth);   // ноты вылетают, только когда поём
+    runAir(cardOf(hA), 0, open, (oo > 0.5 ? -0.35 : 0.28) * open, LIVE.dt, VOXFLOW);
   },
   tongue(o, t) {
     if (o.hs.length < 4) return;
