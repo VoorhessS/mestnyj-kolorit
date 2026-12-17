@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN } from './organs-pc.js?v=2.61.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR } from './organs-pc.js?v=2.62.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -766,6 +766,17 @@ const SKINFLOW = [
   { layer: 4, at: (u) => polyAt(SKIN.print, u), col: '#ffffff', n: 2, r: 0.3, steady: 1, dot: 1 },                   // по бороздкам отпечатка
 ];
 const TICKLE = 1.8;
+// волосы (координаты HAIR в organs-pc.js): 0 — кожа, 1 — фолликул, 2 — мышца, 3 — волос, 4 — линейка, 5 — лупа
+const SEBUM = '#f3d36a', COLD = '#bfe3ff';
+const HAIRFLOW = [
+  { layer: 0, at: (u) => polyAt(HAIR.cold, u), col: COLD, n: 4, r: 0.36 },                                           // холодный ветер
+  { layer: 1, at: (u) => polyAt(HAIR.blood, u), col: '#e0505a', n: 6, r: 0.26, steady: 1, dot: 1, v0: 0.08 },         // кровь приносит еду в сосочек
+  { layer: 1, at: (u) => polyAt(HAIR.sebum, u), col: SEBUM, n: 2, r: 0.24, steady: 1, dot: 1, v0: 0.12, ph: 0.3 },    // сало смазывает волос
+  { layer: 3, at: (u) => polyAt(HAIR.grow, u), col: '#e9c79a', n: 5, r: 0.2, steady: 1, dot: 1, v0: 0.05 },           // новые клетки толкают волос вверх
+  { layer: 5, at: (u) => lineAt([[0.4, 9.9], [-0.4, 18.1]], u), col: '#ffffff', n: 2, r: 0.26, steady: 1, dot: 1, v0: 0.12 },
+];
+const GOOSE = 5.0;   // ~1,6 с холодно: мышца сжимается, волос встаёт
+const coldAt = (t) => pulse((t % GOOSE) / GOOSE, 0.55, 0.2);
 const PEE = 9;   // наполнение ~7 с, опустошение ~2 с
 const peeAt = (t) => { const u = (t % PEE) / PEE; return u < 0.78 ? { f: 0.25 + 0.75 * u / 0.78, out: 0 } : { f: 1 - 0.75 * (u - 0.78) / 0.22, out: 1 }; };
 const URET = 2.6;   // мочеточник проталкивает мочу волной
@@ -833,6 +844,14 @@ const LIVE = {
     swing(cardOf(h1), 5 * Math.sin(Math.PI * 2 * t / 2.3) * Math.PI / 180 * open, ...SKIN.hair[0]);   // волоски качаются
     swing(cardOf(h2), 5 * Math.sin(Math.PI * 2 * t / 2.3 + 1.4) * Math.PI / 180 * open, ...SKIN.hair[1]);
     runAir(cardOf(hA), 0, open, 0.7 * p, LIVE.dt, SKINFLOW); runAir(cardOf(hM), 4, open, 0.06 * open, LIVE.dt, SKINFLOW);
+  },
+  hair(o, t) {
+    if (o.hs.length < 6) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[5].p ?? 1)), c = coldAt(t) * open, a = 16 * c * Math.PI / 180;
+    swing(cardOf(hs[1]), a, ...HAIR.exit); swing(cardOf(hs[3]), a, ...HAIR.exit);      // на холоде волос встаёт
+    const m = 1 - 0.16 * c; squeeze(cardOf(hs[2]), m, m, ...HAIR.musTop);                 // мышца сжимается
+    runAir(cardOf(hs[0]), 0, open, 0.5 * c, LIVE.dt, HAIRFLOW); runAir(cardOf(hs[1]), 1, open, 0, LIVE.dt, HAIRFLOW);
+    runAir(cardOf(hs[3]), 3, open, 0, LIVE.dt, HAIRFLOW); runAir(cardOf(hs[5]), 5, open, 0, LIVE.dt, HAIRFLOW);
   },
   voice(o, t) {
     if (o.hs.length < 13) return;
