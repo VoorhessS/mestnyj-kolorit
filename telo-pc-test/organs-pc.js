@@ -2912,20 +2912,61 @@ function plate() {
 }
 
 
-// ---------- энергия: батарейка с молнией; позади — молния ----------
+// ---------- энергия ----------
+// как в учебнике: энергетический баланс. Слои: Sb стойка весов → Bm коромысло с чашами: слева еда, справа траты (сердце, мозг, бег) → Bc доска «ккал в 1 г» → Bf/Bp/Bu столбики жиры 9, белки 4, углеводы 4 → M лупа: жировая клетка → Dr капля жира (растёт, когда еды больше, чем трат)
+// пути общие с pc-world.js: энергия из еды перелетает на траты; весы качаются
+export const ENG = {
+  Z: 1.35, sDx: -6.8, bDx: 3.8, mDx: 12.8, piv: [0, 8.8 * 1.35], base: 6.4, bx: [-1.8, 0, 1.8], kcal: [9, 4, 4], cols: ['#f2c23a', '#e0604a', '#c89a5a'], drop: [-0.4, 13.8],
+  arc: Array.from({ length: 21 }, (_, i) => { const u = i / 20; return [(-4.0 + 8.0 * u) * 1.35, (7.6 + 2.4 * Math.sin(Math.PI * u)) * 1.35]; }),
+};
 function energy() {
-  const bolt = piece((g, ink) => {
-    stalk(g, ink, C.sunD, 0.8, 8, 4.6);
-    g.fillStyle = ink(C.sun); fillPoly(g, [[5.6, 17.4], [2.6, 12.2], [4.4, 12.2], [3.0, 7.6], [7.2, 13.4], [5.4, 13.4], [7.2, 17.4]]);
-  }, 15, 18, 'bolt');
-  const bat = piece((g, ink) => {
-    stalk(g, ink, C.glassD, 1.4, 2.4);
-    g.fillStyle = ink(C.glass); g.beginPath(); g.roundRect(-3.6, 2.0, 7.2, 12.0, 1.0); g.fill(); g.fillRect(-1.4, 13.6, 2.8, 1.4);
-    g.fillStyle = ink('#7fc96e', 'print'); g.fillRect(-2.8, 2.8, 5.6, 7.4);
-    g.fillStyle = ink(C.sun, 'print'); fillPoly(g, [[0.6, 12.4], [-1.6, 7.6], [-0.2, 7.6], [-1.0, 3.6], [1.8, 8.6], [0.4, 8.6], [1.4, 12.4]]);
-  }, 10, 15.6, 'battery');
-  return { layers: [L(bolt, 0, -1.2), L(bat, -0.6, 0)], h: 18 };
+  const V = ENG, WD = '#8a6a4a', WL = '#c9a070';
+  const Sb = piece((g, ink) => {                                                                                 // стойка
+    g.scale(V.Z, V.Z); const piv = [0, 8.8];
+    g.fillStyle = ink(WD); fillPoly(g, [[-1.8, 0], [1.8, 0], [1.2, 0.7], [-1.2, 0.7]]); g.fillRect(-0.32, 0.5, 0.64, 8.3); circ(g, ...piv, 0.55);
+    g.fillStyle = ink(WL); fillPoly(g, [[-1.65, 0.08], [1.65, 0.08], [1.1, 0.6], [-1.1, 0.6]]); g.fillRect(-0.2, 0.6, 0.4, 8.1); circ(g, ...piv, 0.4);
+  }, 4 * V.Z, 9.6 * V.Z, 'energySb');
+  const Bm = piece((g, ink) => {                                                                                 // коромысло с чашами
+    g.scale(V.Z, V.Z);
+    g.fillStyle = ink(WD); fillPoly(g, tubePoly([[-4.3, 8.8], [4.3, 8.8]], 0.42));
+    for (const s of [-1, 1]) { const x = s * 4.0; g.fillStyle = ink('#6a6a6a'); fillPoly(g, tubePoly([[x, 8.8], [x, 6.3]], 0.12));
+      g.fillStyle = ink('#a08a5a'); fillPoly(g, [...arcPts(x, 6.35, 1.75, Math.PI, 2 * Math.PI, 16), [x + 1.75, 6.35]]); g.fillStyle = ink('#d9c08a'); fillPoly(g, [...arcPts(x, 6.4, 1.6, Math.PI + 0.05, 2 * Math.PI - 0.05, 16)]); }   // чаши
+    g.fillStyle = ink(WD); circ(g, 0, 8.8, 0.3);
+    g.fillStyle = ink('#d8303a'); circ(g, -4.8, 6.85, 0.5); g.fillStyle = ink('#3a9a3a', 'print'); ell(g, -4.6, 7.4, 0.16, 0.08);   // еда: яблоко, хлеб, сыр
+    g.fillStyle = ink('#a8702a'); g.beginPath(); g.roundRect(-4.2, 6.35, 1.0, 1.0, [0.4, 0.4, 0.1, 0.1]); g.fill(); g.fillStyle = ink('#f2d8a0', 'print'); g.beginPath(); g.roundRect(-4.1, 6.45, 0.8, 0.8, [0.32, 0.32, 0.06, 0.06]); g.fill();
+    g.fillStyle = ink('#f6d04a'); fillPoly(g, [[-3.2, 6.3], [-2.4, 6.3], [-2.4, 7.1]]);
+    g.fillStyle = ink('#e0404a'); const hx = 3.3, hy = 6.75; fillPoly(g, [...bez([hx, hy - 0.4], [hx - 0.6, hy], [hx - 0.4, hy + 0.5], [hx, hy + 0.25], 6), ...bez([hx, hy + 0.25], [hx + 0.4, hy + 0.5], [hx + 0.6, hy], [hx, hy - 0.4], 6).slice(1)]);   // траты: сердце, мозг, кроссовок
+    g.fillStyle = ink('#f0a0b0'); ell(g, 4.4, 6.95, 0.55, 0.4); g.fillStyle = ink('#c07080', 'print'); fillPoly(g, tubePoly([[4.1, 6.8], [4.3, 7.1], [4.6, 6.85]], 0.04));
+    g.fillStyle = ink('#4a7ad0'); fillPoly(g, [[3.55, 6.3], [5.0, 6.35], [5.0, 6.6], [4.3, 6.75], [3.8, 6.9], [3.55, 6.7]]);
+    for (const [x, txt] of [[-4.0, T('еда', 'food')], [4.0, T('траты', 'used')]]) { g.save(); g.translate(x, 5.25); g.scale(1, -1); g.font = '900 0.55px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink('#5a3a24', 'print'); g.fillText(txt, 0, 0); g.restore(); }
+  }, 12 * V.Z, 9.6 * V.Z, 'energyBm');
+  const Bc = piece((g, ink) => {                                                                                 // доска «ккал в 1 г»
+    stalk(g, ink, WD, 0.8, 4.9, 0);
+    g.fillStyle = ink('#c9b48a'); g.beginPath(); g.roundRect(-3.0, 4.8, 6.0, 9.8, 0.4); g.fill(); g.fillStyle = ink('#fbf4e2'); g.beginPath(); g.roundRect(-2.85, 4.95, 5.7, 9.5, 0.3); g.fill();
+    g.fillStyle = ink('#5a3a24', 'print'); fillPoly(g, tubePoly([[-2.5, V.base], [2.5, V.base]], 0.06));
+    const txt = (x, y, s, f) => { g.save(); g.translate(x, y); g.scale(1, -1); g.font = `900 ${f}px Rubik, sans-serif`; g.textAlign = 'center'; g.fillText(s, 0, 0); g.restore(); };
+    txt(0, 13.85, T('ккал в 1 г', 'kcal in 1 g'), 0.52);
+    V.bx.forEach((x, i) => { txt(x, V.base + V.kcal[i] * 0.7 + 0.2, String(V.kcal[i]), 0.6); txt(x, 5.6, [T('Ж', 'F'), T('Б', 'P'), T('У', 'C')][i], 0.6); });
+  }, 6.4, 14.8, 'energyBc');
+  const bar = (i) => piece((g, ink) => { const x = V.bx[i], h = V.kcal[i] * 0.7; g.fillStyle = ink(P2.shade(V.cols[i], -0.25)); g.fillRect(x - 0.62, V.base, 1.24, h); g.fillStyle = ink(V.cols[i]); g.fillRect(x - 0.5, V.base + 0.06, 1.0, h - 0.12); }, 6.4, 14.8, 'energyB' + i);
+  const Bars = [0, 1, 2].map(bar);
+  const M = piece((g, ink) => {                                                                                  // лупа: жировая клетка
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#fbeedd'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#e8c890', 'print'); for (const [x, y] of [[-3.4, 16.8], [3.5, 16.6], [-3.6, 11.4], [3.4, 11.2]]) circ(g, x, y, 1.0);   // соседние клетки
+    g.fillStyle = ink('#c9a060', 'print'); circ(g, 0, 14, 3.35); g.fillStyle = ink('#fff4dc', 'print'); circ(g, 0, 14, 3.2);
+    g.fillStyle = ink('#a070c8', 'print'); ell(g, 2.55, 15.4, 0.32, 0.6);                                              // ядро прижато к краю
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('запас энергии', 'energy store'), '#7a3a2a');
+  }, 12, 18.8, 'energyM');
+  const Dr = piece((g, ink) => {                                                                                 // капля жира
+    const [x, y] = V.drop; g.fillStyle = ink('#d8a020'); circ(g, x, y, 2.5); g.fillStyle = ink('#f6d04a'); circ(g, x, y, 2.38);
+    g.fillStyle = ink('#fff0a8', 'print'); ell(g, x - 0.8, y + 0.9, 0.7, 0.4);
+  }, 6, 16.6, 'energyDr');
+  return { layers: [L(Sb, V.sDx, -0.6), L(Bm, V.sDx, -0.5), L(Bc, V.bDx, -0.7), ...Bars.map((b) => L(b, V.bDx, -0.55)), L(M, V.mDx, -0.45), L(Dr, V.mDx, -0.3)], h: 18.8 };
 }
+
 
 // ---------- жираф ----------
 function giraffe() {
