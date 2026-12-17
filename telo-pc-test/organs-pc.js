@@ -770,27 +770,69 @@ function tongue() {
   return { layers: [L(A, V.mouthDx, -0.6), L(P, V.mouthDx + V.popX, -0.5), L(Tg, V.mouthDx, -0.3), L(M, V.mDx, -0.4)], h: 18.8 };
 }
 
-// ---------- кожа: срез, волоски за ним ----------
+// ---------- кожа ----------
+// подробная, в разрезе: A кожа (эпидермис с меланином, дерма с луковицами, железами, сосудами и датчиками, жир) → H1, H2 волоски (качаются) → F палец (нажимает) → M лупа: отпечаток пальца
+// пути общие с pc-world.js: от датчика касания сигнал бежит по нерву, пот выходит из поры, старые клетки отшелушиваются
+export const SKIN = (() => {
+  const top = (x) => 9.8 + 0.3 * Math.sin(1.1 * x);
+  return {
+    top, dx: -3.0, mDx: 11.5, press: [9.0, 16.0],
+    hair: [[-4.6, top(-4.6)], [4.8, top(4.8)]],
+    nerve: [[1.0, 7.9], [0.6, 6.0], [0.2, 5.0], [-3.0, 4.4], [-7.4, 4.0]],                 // от датчика касания — к мозгу
+    sweat: [[-1.2, 2.8], [-1.0, 5.2], [-1.4, 7.4], [-1.1, top(-1.1)], [-1.0, top(-1.1) + 1.0]],
+    flakes: [[[-2.8, top(-2.8)], [-3.4, top(-2.8) + 2.2]], [[2.6, top(2.6)], [3.4, top(2.6) + 2.0]], [[-6.0, top(-6.0)], [-6.4, top(-6.0) + 1.8]]],
+    print: Array.from({ length: 90 }, (_, i) => { const a = i * 0.24, r = 0.4 + i * 0.038; return [Math.cos(a) * r, 14.2 + Math.sin(a) * r * 1.2]; }),
+  };
+})();
 function skin() {
-  const hairs = piece((g, ink) => {
-    stalk(g, ink, C.hair, 0.8, 8, -2.4);
-    g.fillStyle = ink(C.hair); for (const [x, h, b] of [[-2.4, 13.4, -0.6], [1.6, 12.6, 0.8], [4.0, 11.6, 0.5]]) tube(g, quad([x, 7], [x + b * 0.3, (7 + h) / 2], [x + b, h], 10), 0.32, 0.22);
-    g.fillStyle = ink(C.skin); stalk(g, ink, C.hair, 0.6, 8, 1.6); stalk(g, ink, C.hair, 0.6, 8, 4.0);
-  }, 12, 14, 'hairs');
-  const sec = piece((g, ink) => {
-    const W = 11, top = (x) => 9.6 + Math.sin(x * 0.9) * 0.35;
-    const band = (y0, y1f) => [[-W / 2, y0], [W / 2, y0], ...Array.from({ length: 23 }, (_, i) => { const x = W / 2 - i * W / 22; return [x, y1f(x)]; })];
-    g.fillStyle = ink(C.fat); fillPoly(g, band(0, () => 3.4));
-    g.fillStyle = ink(C.fatD, 'print'); for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(-4.6 + i * 1.15, 1.7 + (i % 2) * 0.6, 0.55, 0, 7); g.fill(); }
-    g.fillStyle = ink('#f0a58f'); fillPoly(g, band(3.3, (x) => top(x) - 1.4));                              // дерма
-    g.fillStyle = ink(C.skinL); fillPoly(g, band(top(0) - 1.5, top));                                     // эпидермис
-    g.fillStyle = ink(C.skinD); fillPoly(g, band(top(0) - 1.6, (x) => top(x) - 1.25));
-    g.fillStyle = ink(C.hair); for (const x of [-2.4, 1.6, 4.0]) { tube(g, [[x, 4.6], [x, top(x)]], 0.3); ell(g, x, 4.6, 0.6, 0.8); }   // корни волос
-    g.fillStyle = ink(C.veinL, 'print'); fillPoly(g, tubePoly(quad([-5.2, 5.2], [-1, 4.4], [5.2, 5.6], 16), 0.3, 0.3));
-    g.fillStyle = ink(C.art, 'print'); fillPoly(g, tubePoly(quad([-5.2, 6.0], [0, 5.4], [5.2, 6.4], 16), 0.3, 0.3));
-    g.fillStyle = ink('#9fc6e6'); tube(g, quad([-0.4, 4.4], [-1.0, 6.6], [-0.2, top(-0.2)], 10), 0.32, 0.26); circ(g, -0.4, 4.4, 0.7);   // потовая железа
-  }, 12, 11, 'skin', (P) => P.marks('dot', { color: P2.shade(C.skinD, -0.2), alpha: 0.2, size: 0.04, density: 0.5 }));
-  return { layers: [L(hairs, 0, -0.9), L(sec, 0, 0)], h: 13.4 };
+  const V = SKIN, W = 15, top = V.top, DER = '#f0a58f', EPI = C.skinL;
+  const band = (y0f, y1f) => { const n = 30, A = [], B = []; for (let i = 0; i <= n; i++) { const x = -W / 2 + i * W / n; A.push([x, y0f(x)]); B.push([x, y1f(x)]); } return [...A, ...B.reverse()]; };
+  const A = piece((g, ink) => {                                                                                  // кожа в разрезе
+    g.fillStyle = ink(C.fat); fillPoly(g, band(() => 0, () => 3.5));                                               // жир: греет и смягчает удары
+    g.fillStyle = ink(C.fatD, 'print'); for (let i = 0; i < 12; i++) { g.beginPath(); g.arc(-6.9 + i * 1.25, 1.2 + (i % 2) * 1.0, 0.58, 0, 7); g.fill(); }
+    g.fillStyle = ink(DER); fillPoly(g, band(() => 3.4, (x) => top(x) - 1.35));                                     // дерма
+    g.fillStyle = ink(EPI); fillPoly(g, band((x) => top(x) - 1.4, top));                                            // эпидермис
+    g.fillStyle = ink(C.skinD, 'print'); fillPoly(g, band((x) => top(x) - 1.45, (x) => top(x) - 1.2));
+    g.fillStyle = ink('#6a3a22', 'print'); for (let x = -7.0; x < 7.2; x += 0.55) circ(g, x, top(x) - 1.3, 0.09);     // меланин: от него цвет кожи и загар
+    g.fillStyle = ink(P2.shade(EPI, -0.08), 'print'); for (let x = -7.0; x < 7.2; x += 0.8) fillPoly(g, tubePoly([[x, top(x) - 0.25], [x + 0.5, top(x + 0.5) - 0.25]], 0.06));
+    for (const [hx] of V.hair) {                                                                                   // волосяная луковица и сальная железа
+      g.fillStyle = ink('#e88a78', 'print'); fillPoly(g, tubePoly([[hx, 2.8], [hx, top(hx)]], 0.9, 0.7)); ell(g, hx, 2.9, 0.75, 0.9);
+      g.fillStyle = ink(C.hair, 'print'); fillPoly(g, tubePoly([[hx, 2.7], [hx, top(hx)]], 0.28)); ell(g, hx, 2.9, 0.4, 0.5);
+      g.fillStyle = ink('#f3d97a', 'print'); fillPoly(g, blob(hx + 0.85, 6.7, 0.55, 0.75, 0.1, 4));
+      g.fillStyle = ink(C.muscleL, 'print'); fillPoly(g, tubePoly([[hx + 0.4, 5.4], [hx + 1.8, 7.6]], 0.16));
+    }
+    g.fillStyle = ink('#6fa8d6', 'print'); fillPoly(g, blob(-1.2, 2.3, 0.85, 0.6, 0.2, 5)); fillPoly(g, tubePoly(V.sweat.slice(0, 4), 0.32, 0.24));   // потовая железа
+    g.fillStyle = ink(C.art, 'print'); fillPoly(g, tubePoly(quad([-7.5, 5.0], [0, 4.3], [7.5, 5.2], 20), 0.28));    // сосуды
+    g.fillStyle = ink(C.vein, 'print'); fillPoly(g, tubePoly(quad([-7.5, 4.5], [0, 3.8], [7.5, 4.7], 20), 0.28));
+    g.fillStyle = ink(C.art, 'print'); for (const x of [-6.0, -2.8, 2.4, 6.2]) fillPoly(g, tubePoly([[x, 4.8], [x + 0.1, top(x) - 1.6], [x + 0.4, top(x) - 1.55], [x + 0.5, 4.5]], 0.12));
+    g.fillStyle = ink(C.nerve, 'print'); fillPoly(g, tubePoly(V.nerve, 0.2, 0.3));                                 // нерв
+    fillPoly(g, tubePoly([[-3.0, 4.4], [-4.0, 2.6]], 0.18));
+    g.fillStyle = ink('#f6e0a8', 'print'); ell(g, 1.0, 8.05, 0.42, 0.62);                                           // датчик лёгкого касания
+    g.fillStyle = ink(C.nerveD, 'print'); for (const d of [-0.3, 0, 0.3]) fillPoly(g, tubePoly([[0.7, 8.05 + d], [1.3, 8.05 + d]], 0.05));
+    g.fillStyle = ink('#f6e0a8', 'print'); ell(g, -4.2, 2.0, 0.85, 0.6);                                           // датчик сильного нажатия
+    g.fillStyle = ink(C.nerveD, 'print'); for (const r of [0.25, 0.5]) fillPoly(g, tubePoly(arcPts(-4.2, 2.0, r, 0, 6.3, 16).map(([x, y]) => [x, 2.0 + (y - 2.0) * 0.7]), 0.05));
+  }, 15.4, 10.6, 'skinA', (P) => P.marks('dot', { color: P2.shade(C.skinD, -0.2), alpha: 0.14, size: 0.04, density: 0.4 }));
+  const hair = (i) => piece((g, ink) => {                                                                        // волосок над кожей
+    const [hx, hy] = V.hair[i], b = i ? 0.9 : -0.8;
+    g.fillStyle = ink(C.hair); tube(g, quad([hx, hy - 0.3], [hx + b * 0.3, hy + 2.2], [hx + b * 1.2, hy + 4.2], 12), 0.3, 0.18);
+  }, 12, 15, i ? 'skinH2' : 'skinH1');
+  const F = piece((g, ink) => {                                                                                  // палец: трогает кожу
+    g.fillStyle = ink(C.skinD); fillPoly(g, tubePoly([[8.0, 15.6], [1.4, 11.9]], 2.75, 2.75)); circ(g, 1.2, 11.75, 1.42);
+    g.fillStyle = ink(C.skin); fillPoly(g, tubePoly([[8.0, 15.6], [1.4, 11.9]], 2.5, 2.5)); circ(g, 1.2, 11.75, 1.3);
+    g.fillStyle = ink('#f6d6c6'); fillPoly(g, tubePoly([[3.6, 13.95], [1.7, 12.9]], 1.3, 1.15)); circ(g, 1.65, 12.85, 0.6);   // ноготь
+    g.fillStyle = ink(C.skinD, 'print'); for (const k of [0, 0.4]) fillPoly(g, tubePoly([[5.6 + k, 14.95 + k * 0.6], [6.2 + k, 13.4 + k * 0.6]], 0.08));
+  }, 19, 17.2, 'skinF');
+  const M = piece((g, ink) => {                                                                                  // лупа: отпечаток пальца у каждого свой
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#f2c4a2'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#c98a68', 'print'); fillPoly(g, tubePoly(V.print, 0.16));                                  // бороздки
+    for (const y of [10.6, 11.1, 17.6]) fillPoly(g, tubePoly(quad([-3.4, y], [0, y + (y > 14 ? 0.7 : -0.7)], [3.4, y], 12), 0.15));
+    g.fillStyle = ink('#ffffff', 'print'); for (const [x, y] of [V.print[20], V.print[44], V.print[70], V.print[85]]) circ(g, x, y, 0.1);   // поры
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('отпечаток', 'fingerprint'), '#7a3a2a');
+  }, 10, 18.8, 'skinM');
+  return { layers: [L(A, V.dx, -0.8), L(hair(0), V.dx, -0.9), L(hair(1), V.dx, -0.9), L(F, V.dx, -0.4), L(M, V.mDx, -0.4)], h: 18.8 };
 }
 
 // ---------- кровь: капля впереди, клетки за ней ----------
