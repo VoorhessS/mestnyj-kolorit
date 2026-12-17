@@ -3200,20 +3200,67 @@ function laugh() {
   return { layers: [L(fth, 0, -1.2), L(face, -0.4, 0)], h: 17.6 };
 }
 
-// ---------- пульс: листок с линией пульса; позади — сердечко ----------
+// ---------- пульс ----------
+// как в учебнике: как нащупать пульс и как он меняется. Слои: Ht сердце на стойке → Ar предплечье ладонью вверх, под кожей лучевая артерия → Fg два пальца на запястье → Mo монитор: пульс в покое, на бегу и после → M лупа: артерия в разрезе → Aw стенка артерии (расширяется с каждым толчком)
+// пути общие с pc-world.js: огонёк идёт по графику, сердце и артерия бьются в том же темпе; по артерии бегут толчки крови
+export const PUL = (() => {
+  const pts = [[0, 90], [0.18, 90], [0.3, 150], [0.55, 162], [0.66, 125], [0.84, 96], [1, 90]];
+  const bpm = (u) => { for (let i = 1; i < pts.length; i++) if (u <= pts[i][0]) { const [a, p] = pts[i - 1], [b, q] = pts[i], k = (u - a) / (b - a), s = k * k * (3 - 2 * k); return p + (q - p) * s; } return 90; };
+  const at = (u) => [-4.4 + 8.8 * u, 8.8 + (bpm(u) - 60) / 120 * 5.0];
+  return { bpm, at, graph: Array.from({ length: 61 }, (_, i) => at(i / 60)), aDx: -7.4, oDx: 2.6, mDx: 12.8, heart: [-3.4, 11.0], artery: [[-4.0, 5.5], [-1.0, 5.6], [1.6, 5.72], [2.6, 5.75]], tip: [1.75, 5.5], wall: [0, 14] };
+})();
 function pulse() {
-  const hrt = piece((g, ink) => {
-    stalk(g, ink, C.heartD, 0.8, 10, 3.6);
-    g.fillStyle = ink(C.heart); fillPoly(g, heartPathPts().map(([x, y]) => [3.6 + x * 0.55, 9.4 + y * 0.55]));
-    g.fillStyle = ink(C.heartHi, 'print'); ell(g, 2.0, 13.0, 0.6, 0.9, 0.4);
-  }, 15, 17, 'heart');
-  const card = piece((g, ink) => {
-    stalk(g, ink, C.glassD, 1.4, 2.4);
-    g.fillStyle = ink(C.glass); g.beginPath(); g.roundRect(-5.6, 2.0, 11.2, 8.4, 0.8); g.fill();
-    g.fillStyle = ink(C.mer, 'print'); const P = [[-4.8, 5.8], [-2.2, 5.8], [-1.4, 4.8], [-0.6, 5.8], [-0.1, 5.8], [0.8, 9.2], [1.6, 3.0], [2.4, 5.8], [4.8, 5.8]]; for (let i = 0; i < P.length - 1; i++) fillPoly(g, tubePoly([P[i], P[i + 1]], 0.45));
-  }, 13, 11, 'ecg');
-  return { layers: [L(hrt, 0, -1.2), L(card, -0.4, 0)], h: 17 };
+  const V = PUL;
+  const Ht = piece((g, ink) => {                                                                                 // сердце
+    stalk(g, ink, '#a04050', 0.6, 9.8, -3.4);
+    const [x, y] = V.heart, hp = [...bez([x, y - 1.3], [x - 1.9, y - 0.1], [x - 1.5, y + 1.35], [x - 0.7, y + 1.2], 10), ...bez([x - 0.7, y + 1.2], [x - 0.15, y + 1.1], [x, y + 0.65], [x, y + 0.65], 4).slice(1), ...bez([x, y + 0.65], [x + 0.15, y + 1.2], [x + 1.5, y + 1.4], [x + 1.6, y + 0.45], 6).slice(1), ...bez([x + 1.6, y + 0.45], [x + 1.6, y - 0.3], [x + 0.65, y - 0.8], [x, y - 1.3], 8).slice(1)];
+    g.fillStyle = ink(C.heartD); fillPoly(g, hp.map(([a, b]) => [x + (a - x) * 1.1, y + (b - y) * 1.1])); g.fillStyle = ink(C.heart); fillPoly(g, hp);
+    g.fillStyle = ink(C.heartL, 'print'); ell(g, x - 0.7, y + 0.55, 0.28, 0.18);
+  }, 10.4, 12.8, 'pulseHt');
+  const Ar = piece((g, ink) => {                                                                                 // предплечье ладонью вверх
+    stalk(g, ink, C.skinD, 0.9, 4.6, -2.0);
+    const arm = [[-4.9, 5.1], [-1.0, 5.2], [2.6, 5.3]];
+    g.fillStyle = ink('#5b8ad6'); fillPoly(g, tubePoly([[-5.2, 5.1], [-4.0, 5.1]], 1.75));
+    g.fillStyle = ink(C.skinD); fillPoly(g, tubePoly(arm.slice(1), 1.4, 1.1)); fillPoly(g, tubePoly([[-4.0, 5.1], [-1.0, 5.2]], 1.6, 1.4)); ell(g, 3.4, 5.3, 0.95, 0.7);
+    for (const [y, l] of [[5.85, 1.1], [5.45, 1.35], [5.05, 1.25], [4.7, 1.0]]) fillPoly(g, tubePoly([[3.9, y], [3.9 + l, y - 0.05]], 0.34, 0.28));
+    g.fillStyle = ink(C.skin); fillPoly(g, tubePoly(arm.slice(1), 1.26, 0.98)); fillPoly(g, tubePoly([[-4.0, 5.1], [-1.0, 5.2]], 1.46, 1.28)); ell(g, 3.4, 5.3, 0.82, 0.58);
+    for (const [y, l] of [[5.85, 1.1], [5.45, 1.35], [5.05, 1.25], [4.7, 1.0]]) fillPoly(g, tubePoly([[3.9, y], [3.9 + l, y - 0.05]], 0.22, 0.18));
+    g.fillStyle = ink('#c84a4a', 'print'); fillPoly(g, tubePoly(V.artery, 0.16, 0.12));                                 // лучевая артерия
+    g.fillStyle = ink(C.skinD, 'print'); for (const x of [2.45, 2.7]) fillPoly(g, tubePoly([[x, 4.75], [x, 5.8]], 0.03));   // складки на запястье
+  }, 11, 7.2, 'pulseAr');
+  const Fg = piece((g, ink) => {                                                                                 // два пальца щупают пульс
+    const F = [[[1.0, 8.6], [1.4, 7.0], [1.55, 5.45]], [[1.8, 8.7], [2.05, 7.1], [2.1, 5.5]]];
+    g.fillStyle = ink(C.skinD); for (const P of F) fillPoly(g, tubePoly(P, 0.5, 0.42)); ell(g, 1.5, 9.0, 1.2, 0.7);
+    g.fillStyle = ink(C.skin); for (const P of F) fillPoly(g, tubePoly(P, 0.38, 0.32)); ell(g, 1.5, 9.0, 1.08, 0.58);
+    g.fillStyle = ink('#f6d8d0', 'print'); for (const P of F) ell(g, P[2][0], P[2][1] + 0.25, 0.1, 0.16);
+  }, 11, 9.8, 'pulseFg');
+  const Mo = piece((g, ink) => {                                                                                 // монитор
+    stalk(g, ink, '#5a5a6a', 0.9, 7.6, 0);
+    g.fillStyle = ink('#4a4a5a'); g.beginPath(); g.roundRect(-5.2, 7.5, 10.4, 7.4, 0.5); g.fill(); g.fillStyle = ink('#1a2a2a'); g.beginPath(); g.roundRect(-4.95, 7.75, 9.9, 6.9, 0.35); g.fill();
+    g.fillStyle = ink('#2a4a3a', 'print'); for (let k = 0; k <= 4; k++) fillPoly(g, tubePoly([[-4.5, 8.8 + k * 1.25], [4.5, 8.8 + k * 1.25]], 0.025));
+    g.fillStyle = ink('#6af0a0', 'print'); fillPoly(g, tubePoly(V.graph, 0.09));
+    const txt = (x, y, s, f, c) => { g.save(); g.translate(x, y); g.scale(1, -1); g.font = `900 ${f}px Rubik, sans-serif`; g.textAlign = 'center'; g.fillStyle = ink(c, 'print'); g.fillText(s, 0, 0); g.restore(); };
+    txt(-3.0, 13.9, T('покой', 'rest'), 0.5, '#a0e8c0'); txt(0.4, 13.9, T('бег', 'run'), 0.5, '#ffb070'); txt(3.3, 13.9, T('отдых', 'recover'), 0.5, '#a0e8c0');
+    txt(-4.55, 10.25, '90', 0.42, '#6af0a0'); txt(-4.55, 12.95, '160', 0.42, '#ff9a6a');
+    g.fillStyle = ink('#ffb070', 'print'); const rx = 0.6, ry = 12.55; circ(g, rx + 0.15, ry + 0.75, 0.18);   // бегун
+    for (const P of [[[rx + 0.1, ry + 0.55], [rx - 0.05, ry + 0.05]], [[rx - 0.05, ry + 0.05], [rx - 0.4, ry - 0.3]], [[rx - 0.05, ry + 0.05], [rx + 0.35, ry - 0.3]], [[rx + 0.05, ry + 0.45], [rx + 0.4, ry + 0.25]], [[rx + 0.05, ry + 0.45], [rx - 0.3, ry + 0.35]]]) fillPoly(g, tubePoly(P, 0.07));
+  }, 10.8, 15.2, 'pulseMo');
+  const M = piece((g, ink) => {                                                                                  // лупа: артерия в разрезе
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#f6d8c8'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#e8b8a0', 'print'); for (const [x, y] of [[-2.8, 16.6], [2.9, 16.4], [-3.0, 11.4], [3.0, 11.6]]) ell(g, x, y, 0.7, 0.45);
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('артерия', 'artery'), '#7a3a2a');
+  }, 10, 18.8, 'pulseM');
+  const Aw = piece((g, ink) => {                                                                                 // стенка артерии и кровь
+    const [x, y] = V.wall; g.fillStyle = ink('#a03040'); circ(g, x, y, 2.4); g.fillStyle = ink('#e07080'); circ(g, x, y, 2.25);
+    g.fillStyle = ink('#c84050', 'print'); circ(g, x, y, 1.6); g.fillStyle = ink('#e05060', 'print'); circ(g, x, y, 1.45);
+    g.fillStyle = ink('#ff9aa0', 'print'); for (const [a, b] of [[-0.6, 0.4], [0.5, 0.6], [0.1, -0.6], [-0.5, -0.4], [0.7, -0.2]]) ell(g, x + a, y + b, 0.26, 0.15);
+  }, 6, 16.6, 'pulseAw');
+  return { layers: [L(Ht, V.aDx, -0.6), L(Ar, V.aDx, -0.45), L(Fg, V.aDx, -0.32), L(Mo, V.oDx, -0.7), L(M, V.mDx, -0.45), L(Aw, V.mDx, -0.3)], h: 18.8 };
 }
+
 
 // ---------- пот: голова; позади — большая капля ----------
 function sweat() {
