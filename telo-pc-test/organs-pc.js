@@ -2363,22 +2363,67 @@ function dna() {
 }
 
 
-// ---------- рост: длинная кость с зонами роста, за ней линейка ----------
+// ---------- рост ----------
+// как в учебнике: кривая роста и зоны роста в кости. Слои: Bn бедренная кость с зонами роста → Rw ростомер → Kd ребёнок у ростомера (вытягивается) → Gc доска «рост по годам» → M лупа: зона роста, столбики хрящевых клеток
+// пути общие с pc-world.js: огонёк идёт по кривой роста от 0 до 18 лет, ребёнок и кость растут вместе с ним
+export const GRW = (() => {
+  const data = [[0, 50], [1, 75], [2, 87], [4, 102], [6, 116], [8, 128], [10, 138], [11, 143], [12, 149], [13, 156], [14, 163], [15, 168], [16, 171], [17, 173], [18, 174]];
+  const H = (a) => { for (let i = 1; i < data.length; i++) if (a <= data[i][0]) { const [a0, h0] = data[i - 1], [a1, h1] = data[i]; return h0 + (h1 - h0) * (a - a0) / (a1 - a0); } return 174; };
+  const pt = (a) => [-4.5 + a * 0.5, 8.9 + (H(a) - 50) / 125 * 5.0];
+  const ageAt = (u) => 18 * Math.min(1, u / 0.85);
+  return { H, pt, ageAt, at: (u) => pt(ageAt(u)), curve: Array.from({ length: 73 }, (_, i) => pt(i / 4)), bDx: -11.4, kDx: -6.4, gDx: 2.0, mDx: 12.8, bone0: [0, 1.8] };
+})();
 function growth() {
-  const ruler = piece((g, ink) => {
-    stalk(g, ink, '#d9b156', 1.0, 2.4, 2.8);
-    g.fillStyle = ink('#f0d27f'); g.fillRect(1.8, 2.2, 2.2, 13.2);
-    g.fillStyle = ink('#8a6a2a', 'print'); for (let y = 2.8, i = 0; y < 15.2; y += 0.6, i++) g.fillRect(1.8, y, i % 5 ? 0.6 : 1.2, 0.1);
-  }, 10, 15.6, 'ruler');
-  const bone = piece((g, ink) => {
-    g.fillStyle = ink(C.boneD); g.fillRect(-1.6, 0, 1.4, 2.6);
-    g.fillStyle = ink(C.bone); tube(g, [[-0.9, 3.4], [-0.9, 12.6]], 1.7, 1.7);
-    ell(g, -2.0, 2.9, 1.6, 1.3); ell(g, 0.2, 2.9, 1.6, 1.3); ell(g, -2.0, 13.4, 1.6, 1.3); ell(g, 0.2, 13.4, 1.6, 1.3);
-    g.fillStyle = ink('#9fd3e8', 'print'); g.fillRect(-2.4, 4.2, 3.0, 0.45); g.fillRect(-2.4, 11.6, 3.0, 0.45);      // зоны роста (хрящ)
-    g.fillStyle = ink(C.boneL, 'print'); g.fillRect(-1.3, 5.2, 0.4, 5.6);
-  }, 9, 15, 'bone', (P) => P.marks('dab', { color: P2.shade(C.boneD, -0.3), alpha: 0.14, size: 0.05 }));
-  return { layers: [L(ruler, 0, -1.0), L(bone, 0, 0)], h: 15.6 };
+  const V = GRW, BN = '#f2e6cc', BND = '#c9b48a', GP = '#7ab8e8', MR = '#f2c86a';
+  const Bn = piece((g, ink) => {                                                                                 // бедренная кость в разрезе
+    stalk(g, ink, BND, 0.8, 2.2, 0);
+    const body = (d) => { g.fillRect(-0.62 - d, 3.4, 1.24 + 2 * d, 8.2); circ(g, 0.15, 12.55, 1.2 + d); fillPoly(g, tubePoly([[0.2, 11.4], [0.15, 12.3]], 1.5 + 2 * d, 1.6 + 2 * d)); circ(g, -0.62, 2.55, 0.86 + d); circ(g, 0.62, 2.55, 0.86 + d); g.fillRect(-1.2 - d, 2.4, 2.4 + 2 * d, 1.3); };
+    g.fillStyle = ink(BND); body(0.14); g.fillStyle = ink(BN); body(0);
+    g.fillStyle = ink(MR, 'print'); g.fillRect(-0.34, 4.1, 0.68, 6.8);                                               // костный мозг
+    g.fillStyle = ink(BND, 'print'); for (let i = 0; i < 26; i++) { const top = i < 13, x = (i * 37 % 20) / 10 - 1.0, y = top ? 12.0 + (i * 53 % 14) / 10 : 1.9 + (i * 29 % 14) / 10; circ(g, x * (top ? 0.95 : 1.05), y, 0.11); }   // губчатая кость
+    g.fillStyle = ink(GP, 'print'); fillPoly(g, tubePoly([[-0.85, 11.35], [1.05, 11.5]], 0.22)); fillPoly(g, tubePoly([[-1.3, 3.55], [1.3, 3.55]], 0.22));   // зоны роста
+  }, 3.6, 14.0, 'growthBn');
+  const Rw = piece((g, ink) => {                                                                                 // ростомер
+    g.fillStyle = ink('#8a5a30'); g.fillRect(1.25, 0, 1.1, 10.6); g.fillStyle = ink('#e0b070'); g.fillRect(1.35, 0, 0.9, 10.5);
+    g.fillStyle = ink('#5a3a1a', 'print'); for (let c = 10; c <= 190; c += 10) { const y = c / 174 * 9.6, big = c % 50 === 0; fillPoly(g, tubePoly([[1.35, y], [1.35 + (big ? 0.55 : 0.28), y]], 0.05)); }
+    for (const c of [50, 100, 150]) { g.save(); g.translate(1.98, c / 174 * 9.6 + 0.18); g.scale(1, -1); g.font = '900 0.42px Rubik, sans-serif'; g.textAlign = 'center'; g.fillText(String(c), 0, 0); g.restore(); }
+  }, 5.2, 10.8, 'growthRw');
+  const Kd = piece((g, ink) => {                                                                                 // ребёнок у ростомера
+    g.fillStyle = ink('#3a3a5a'); for (const s of [-1, 1]) fillPoly(g, tubePoly([[s * 0.42, 4.9], [s * 0.45, 0.35]], 0.62, 0.55)); for (const s of [-1, 1]) ell(g, s * 0.5, 0.22, 0.42, 0.22);   // ноги, ботинки
+    g.fillStyle = ink('#4a7ad0'); g.beginPath(); g.roundRect(-1.0, 3.9, 2.0, 1.5, 0.3); g.fill();                    // шорты
+    g.fillStyle = ink(C.skinD); for (const s of [-1, 1]) fillPoly(g, tubePoly([[s * 0.42, 3.95], [s * 0.45, 0.6]], 0.5, 0.44));
+    g.fillStyle = ink(C.skin); for (const s of [-1, 1]) fillPoly(g, tubePoly([[s * 0.42, 3.95], [s * 0.45, 0.6]], 0.38, 0.33));
+    g.fillStyle = ink('#3aa070'); g.beginPath(); g.roundRect(-1.05, 5.2, 2.1, 2.9, 0.5); g.fill();                   // футболка
+    g.fillStyle = ink(C.skin); for (const s of [-1, 1]) fillPoly(g, tubePoly([[s * 1.0, 7.7], [s * 1.25, 5.2]], 0.42, 0.36)); fillPoly(g, tubePoly([[0, 8.0], [0, 8.4]], 0.5));
+    g.fillStyle = ink(C.skinD); circ(g, 0, 8.95, 0.72); g.fillStyle = ink(C.skin); circ(g, 0, 8.95, 0.62);
+    g.fillStyle = ink(C.hair); fillPoly(g, [...arcPts(0, 9.0, 0.7, 0.15, Math.PI - 0.15, 12)]);
+    g.fillStyle = ink(C.ink, 'print'); circ(g, -0.22, 8.9, 0.07); circ(g, 0.22, 8.9, 0.07); fillPoly(g, tubePoly(quad([-0.2, 8.6], [0, 8.48], [0.2, 8.6], 6), 0.04));
+  }, 3.2, 9.8, 'growthKd');
+  const Gc = piece((g, ink) => {                                                                                 // доска: рост по годам
+    stalk(g, ink, '#7a5a3a', 0.9, 8.0, 0);
+    tag(g, ink, 0, 7.0, T('рост по годам', 'height by age'), '#2a5a3a');
+    g.fillStyle = ink('#2a4a3a'); g.beginPath(); g.roundRect(-5.5, 7.95, 11.0, 7.0, 0.5); g.fill();
+    g.fillStyle = ink('#3a6a50'); g.beginPath(); g.roundRect(-5.35, 8.1, 10.7, 6.7, 0.4); g.fill();
+    g.fillStyle = ink('#eef4ea', 'print'); fillPoly(g, tubePoly([[-4.5, 14.3], [-4.5, 8.6], [4.8, 8.6]], 0.06));      // оси
+    g.fillStyle = ink('#5a8a70', 'print'); for (let a = 2; a <= 18; a += 2) fillPoly(g, tubePoly([[-4.5 + a * 0.5, 8.6], [-4.5 + a * 0.5, 14.0]], 0.02));
+    g.fillStyle = ink('#ffd36a', 'print'); fillPoly(g, tubePoly(V.curve, 0.11));                                      // кривая роста
+    g.fillStyle = ink('#ff8a6a', 'print'); fillPoly(g, tubePoly(V.curve.slice(0, 5), 0.2)); fillPoly(g, tubePoly(V.curve.slice(44, 57), 0.2));   // рывки: первый год и подростки
+    g.fillStyle = ink('#eef4ea', 'print'); for (const a of [0, 6, 12, 18]) { g.save(); g.translate(-4.5 + a * 0.5, 8.0); g.scale(1, -1); g.font = '900 0.5px Rubik, sans-serif'; g.textAlign = 'center'; g.fillText(String(a), 0, 0); g.restore(); }
+  }, 11.6, 15.0, 'growthGc');
+  const M = piece((g, ink) => {                                                                                  // лупа: зона роста
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#dbeaf6'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#e8b070', 'print'); fillPoly(g, [...arcPts(0, 14, 4.15, Math.PI + 0.62, 2 * Math.PI - 0.62, 16), [3.4, 11.6], [-3.4, 11.6]]);   // новая кость снизу
+    g.fillStyle = ink('#c98a40', 'print'); for (let x = -2.4; x <= 2.4; x += 1.2) fillPoly(g, tubePoly([[x, 11.6], [x + 0.2, 10.4]], 0.18));
+    g.fillStyle = ink('#7ab8e8', 'print'); for (let x = -2.4; x <= 2.4; x += 1.2) for (let j = 0; j < 6; j++) { const y = 16.8 - j * 0.86, r = 0.22 + j * 0.06; ell(g, x, y, 0.42, r); }   // столбики хрящевых клеток
+    g.fillStyle = ink('#3a6a9a', 'print'); for (let x = -2.4; x <= 2.4; x += 1.2) for (let j = 0; j < 6; j++) circ(g, x, 16.8 - j * 0.86, 0.08);
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('зона роста', 'growth plate'), '#7a3a2a');
+  }, 11, 18.8, 'growthM');
+  return { layers: [L(Bn, V.bDx, -0.5), L(Rw, V.kDx, -0.55), L(Kd, V.kDx, -0.4), L(Gc, V.gDx, -0.8), L(M, V.mDx, -0.4)], h: 18.8 };
 }
+
 
 // ---------- взросление: малыш, школьник и взрослый друг за другом ----------
 const person = (g, ink, x, h, col) => {
