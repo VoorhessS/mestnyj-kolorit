@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD, GERMS, LYMPH, TONS, SNZ, TEMP, NERV, SPN, HORM } from './organs-pc.js?v=2.72.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD, GERMS, LYMPH, TONS, SNZ, TEMP, NERV, SPN, HORM, BAL } from './organs-pc.js?v=2.73.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1, nails: 1.15, blood: 1.1, germs: 1.15, lymph: 1.0, tonsils: 1.05, sneeze: 1.0, temp: 0.95, nerves: 1.25, spine: 1.15, hormones: 1.15 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1, nails: 1.15, blood: 1.1, germs: 1.15, lymph: 1.0, tonsils: 1.05, sneeze: 1.0, temp: 0.95, nerves: 1.25, spine: 1.15, hormones: 1.15, balance: 1.2 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -861,6 +861,13 @@ const HORMFLOW = [
   ...HORM.key.map((P, i) => ({ layer: 6, at: (u) => polyAt(P, u), col: '#f2b84a', n: 1, r: 0.3, steady: 1, dot: 1, v0: 0.2, ph: i * 0.5 })),
 ];
 const FEAR = 6.0;
+// равновесие (координаты BAL в organs-pc.js): 0 человечек, 1 лабиринт, 2 нерв, 3 лупа
+const BALFLOW = [
+  ...BAL.canals.map((R, i) => ({ layer: 1, at: (u) => polyAt(R, u), col: '#2a7ad0', n: 3, r: 0.2, steady: 1, dot: 1, loop: 1, ph: i * 0.2 })),   // жидкость в каналах
+  { layer: 2, at: (u) => polyAt(BAL.nerve, u), col: SPARK, n: 2, r: 0.32 },                                                                    // «наклонился!» — в мозг
+  { layer: 3, at: (u) => polyAt(BAL.mflow, u), col: '#2a7ad0', n: 4, r: 0.24, steady: 1, dot: 1, loop: 1 },
+];
+const TIPSY = 3.0;
 const PEE = 9;   // наполнение ~7 с, опустошение ~2 с
 const peeAt = (t) => { const u = (t % PEE) / PEE; return u < 0.78 ? { f: 0.25 + 0.75 * u / 0.78, out: 0 } : { f: 1 - 0.75 * (u - 0.78) / 0.22, out: 1 }; };
 const URET = 2.6;   // мочеточник проталкивает мочу волной
@@ -928,6 +935,13 @@ const LIVE = {
     swing(cardOf(h1), 5 * Math.sin(Math.PI * 2 * t / 2.3) * Math.PI / 180 * open, ...SKIN.hair[0]);   // волоски качаются
     swing(cardOf(h2), 5 * Math.sin(Math.PI * 2 * t / 2.3 + 1.4) * Math.PI / 180 * open, ...SKIN.hair[1]);
     runAir(cardOf(hA), 0, open, 0.7 * p, LIVE.dt, SKINFLOW); runAir(cardOf(hM), 4, open, 0.06 * open, LIVE.dt, SKINFLOW);
+  },
+  balance(o, t) {
+    if (o.hs.length < 4) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[3].p ?? 1)), w = Math.PI * 2 / TIPSY, a = 11 * Math.sin(w * t) * open, v = Math.cos(w * t) * open;
+    swing(cardOf(hs[0]), a * Math.PI / 180, ...BAL.foot);                             // человечек качается на одной ноге
+    runAir(cardOf(hs[1]), 1, open, 0.35 * v, LIVE.dt, BALFLOW); runAir(cardOf(hs[2]), 2, open, Math.abs(v) * 0.8, LIVE.dt, BALFLOW);
+    runAir(cardOf(hs[3]), 3, open, 0.3 * v, LIVE.dt, BALFLOW);
   },
   hormones(o, t) {
     if (o.hs.length < 7) return;

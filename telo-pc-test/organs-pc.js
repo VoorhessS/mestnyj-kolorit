@@ -1767,23 +1767,62 @@ function hormones() {
 
 // ---------- равновесие: три полукружных канала на мешочке, за ними улитка ----------
 const ring = (cx, cy, r, n = 28) => Array.from({ length: n + 1 }, (_, i) => { const a = i / n * Math.PI * 2; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
+// ---------- равновесие ----------
+// как в учебнике: вестибулярный аппарат. Слои: P человечек на одной ноге (покачивается) → L лабиринт: три полукружных канала с ампулами, преддверие, улитка → N вестибулярный нерв → M лупа: ампула с куполом и волосковыми клетками
+// пути общие с pc-world.js: качнулся — жидкость в каналах течёт, купол гнётся, по нерву бегут сигналы в мозг
+export const BAL = (() => {
+  const ringE = (cx, cy, rx, ry, rot, n = 32) => Array.from({ length: n + 1 }, (_, i) => { const a = i / n * Math.PI * 2, x = Math.cos(a) * rx, y = Math.sin(a) * ry; return [cx + x * Math.cos(rot) - y * Math.sin(rot), cy + x * Math.sin(rot) + y * Math.cos(rot)]; });
+  return {
+    ringE, pDx: -8.2, lDx: 2.6, mDx: 12.4, foot: [0.2, 0.6],
+    canals: [ringE(0.2, 12.2, 1.25, 2.3, -0.25), ringE(2.7, 10.6, 2.1, 1.15, 0.55), ringE(2.0, 9.1, 2.2, 0.62, 0.05)],
+    nerve: [[0.6, 7.9], [1.6, 6.6], [3.4, 5.6], [5.0, 5.4]],
+    mflow: [[-3.6, 15.6], [0, 16.0], [3.6, 15.6]],
+  };
+})();
 function balance() {
-  const snail = piece((g, ink) => {
-    stalk(g, ink, C.brainD, 1.0, 6, 2.2);
-    g.fillStyle = ink(C.brainL); fillPoly(g, tubePoly(Array.from({ length: 40 }, (_, i) => { const a = i / 39 * Math.PI * 4.2, r = 3.6 - i / 39 * 2.6; return [2.2 + Math.cos(a) * r, 8.0 + Math.sin(a) * r]; }), 1.3, 0.7));
-    circ(g, 2.2, 8.0, 1.2);
-  }, 12, 13, 'snail', (P) => P.marks('dot', { color: P2.shade(C.brainD, -0.2), alpha: 0.16, size: 0.04, density: 0.5 }));
-  const canals = piece((g, ink) => {
-    stalk(g, ink, C.vesD, 1.6, 5, -1.0);
-    g.fillStyle = ink(C.ves);
-    fillPoly(g, tubePoly(ring(-3.6, 10.6, 3.0), 0.9, 0.9)); fillPoly(g, tubePoly(ring(1.2, 11.2, 2.6), 0.9, 0.9)); fillPoly(g, tubePoly(ring(-0.8, 7.2, 2.3), 0.9, 0.9));
-    ell(g, -1.0, 7.4, 2.4, 1.9);                                                             // мешочек, на нём сходятся каналы
-    g.fillStyle = ink('#f7e7cd', 'print'); circ(g, -3.6, 10.6, 2.55); circ(g, 1.2, 11.2, 2.15);   // внутри колец — бумага потемнее, не белая
-    g.fillStyle = ink(C.fluid, 'print'); fillPoly(g, tubePoly(ring(-3.6, 10.6, 3.0), 0.32, 0.32)); fillPoly(g, tubePoly(ring(1.2, 11.2, 2.6), 0.32, 0.32));
-    g.fillStyle = ink(C.vesD, 'print'); ell(g, -1.4, 7.6, 0.9, 0.6);
-  }, 16, 16.4, 'canals', (P) => P.marks('dab', { color: P2.shade(C.vesD, -0.3), alpha: 0.16, size: 0.05 }));
-  return { layers: [L(snail, 0.6, -1.0), L(canals, -0.4, 0)], h: 16 };
+  const V = BAL, BONE = '#f0e0c0', BONED = '#c9b48a', FL = '#a8d8f0';
+  const P = piece((g, ink) => {                                                                                  // человечек на одной ноге
+    g.fillStyle = ink('#3d4a8a'); fillPoly(g, tubePoly([V.foot, [0.1, 4.2]], 0.55, 0.6)); fillPoly(g, tubePoly([[0.2, 4.3], [1.4, 3.4], [1.0, 2.2]], 0.55, 0.45));   // ноги
+    g.fillStyle = ink('#3a2a1a'); ell(g, 0.35, 0.55, 0.55, 0.22);
+    g.fillStyle = ink('#e05a4a'); g.beginPath(); g.roundRect(-0.85, 4.0, 1.7, 3.6, 0.6); g.fill();                // кофта
+    g.fillStyle = ink('#e05a4a'); fillPoly(g, tubePoly([[-0.6, 7.1], [-2.0, 7.5], [-3.2, 7.4]], 0.5, 0.4)); fillPoly(g, tubePoly([[0.6, 7.1], [2.0, 7.5], [3.2, 7.4]], 0.5, 0.4));   // руки в стороны
+    g.fillStyle = ink(C.skin); circ(g, -3.35, 7.4, 0.3); circ(g, 3.35, 7.4, 0.3); circ(g, 0, 8.65, 1.05);
+    g.fillStyle = ink(C.hair); fillPoly(g, [...arcPts(0, 8.75, 1.08, 0.2, Math.PI - 0.2, 12)]);
+    g.fillStyle = ink(C.ink, 'print'); circ(g, -0.35, 8.55, 0.09); circ(g, 0.35, 8.55, 0.09); fillPoly(g, tubePoly(quad([-0.3, 8.1], [0, 7.95], [0.3, 8.1], 6), 0.05));
+    g.fillStyle = ink('#f5c542', 'print'); circ(g, -0.95, 8.55, 0.2);                                                // ухо — там сидит равновесие
+  }, 8, 10.2, 'balP');
+  const Lb = piece((g, ink) => {                                                                                 // лабиринт
+    stalk(g, ink, BONED, 0.9, 7.2, 0.4);
+    g.fillStyle = ink(BONED); for (const R of V.canals) fillPoly(g, tubePoly(R, 0.62)); fillPoly(g, blob(0.7, 8.4, 1.25, 0.95, 0.1, 3));
+    const sp = Array.from({ length: 40 }, (_, i) => { const a = i * 0.3, r = 1.5 - i * 0.032; return [-1.6 + Math.cos(a) * r, 7.2 + Math.sin(a) * r * 0.85]; });
+    fillPoly(g, tubePoly(sp, 0.72, 0.3)); fillPoly(g, tubePoly([[-0.1, 7.6], [0.5, 8.2]], 0.7));
+    g.fillStyle = ink(BONE); for (const R of V.canals) fillPoly(g, tubePoly(R, 0.46)); fillPoly(g, blob(0.7, 8.4, 1.1, 0.82, 0.1, 3)); fillPoly(g, tubePoly(sp, 0.56, 0.2)); fillPoly(g, tubePoly([[-0.1, 7.6], [0.5, 8.2]], 0.54));   // каналы, преддверие, улитка
+    g.fillStyle = ink(FL, 'print'); for (const R of V.canals) fillPoly(g, tubePoly(R, 0.2));                        // жидкость внутри
+    g.fillStyle = ink(BONE); for (const [x, y] of [[-0.35, 10.0], [1.0, 9.6], [-0.1, 9.1]]) circ(g, x, y, 0.45);   // ампулы
+    g.fillStyle = ink('#e0a060', 'print'); for (const [x, y] of [[-0.35, 10.0], [1.0, 9.6], [-0.1, 9.1]]) ell(g, x, y, 0.2, 0.12);
+    g.fillStyle = ink('#f6c0c4', 'print'); fillPoly(g, tubePoly(sp, 0.18, 0.06));
+  }, 10, 15, 'balL');
+  const N = piece((g, ink) => {                                                                                  // вестибулярный нерв — в мозг
+    g.fillStyle = ink(C.nerveD); fillPoly(g, tubePoly(V.nerve, 0.5, 0.42));
+    g.fillStyle = ink(C.nerve); fillPoly(g, tubePoly(V.nerve, 0.34, 0.28));
+    for (const [x, y] of [[0.0, 9.4], [0.9, 9.3]]) { g.fillStyle = ink(C.nerveD); fillPoly(g, tubePoly([[x, y], [0.7, 8.0], [0.6, 7.9]], 0.22)); g.fillStyle = ink(C.nerve); fillPoly(g, tubePoly([[x, y], [0.7, 8.0], [0.6, 7.9]], 0.12)); }
+  }, 12, 12, 'balN');
+  const M = piece((g, ink) => {                                                                                  // лупа: ампула
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink(FL); circ(g, 0, 14, 4.2);                                                                      // жидкость
+    g.fillStyle = ink('#e8b090', 'print'); fillPoly(g, [...arcPts(0, 14, 4.15, Math.PI + 0.35, 2 * Math.PI - 0.35, 16), ...bez([3.9, 12.6], [2.0, 13.4], [-2.0, 13.4], [-3.9, 12.6], 12)]);   // гребешок
+    g.fillStyle = ink('#f3d36a', 'print'); for (let x = -1.6; x <= 1.6; x += 0.8) { ell(g, x, 12.9, 0.3, 0.42); fillPoly(g, tubePoly([[x, 13.2], [x + 0.15, 14.6]], 0.05)); fillPoly(g, tubePoly([[x + 0.12, 13.2], [x + 0.3, 14.4]], 0.04)); }   // волосковые клетки
+    g.fillStyle = ink('#fff4d8', 'print'); fillPoly(g, [...bez([-2.3, 13.3], [-2.4, 17.2], [2.6, 17.4], [2.3, 13.3], 16)]);   // купол — гнётся, когда течёт жидкость
+    g.fillStyle = ink('#e6d4a8', 'print'); fillPoly(g, tubePoly(bez([-2.3, 13.3], [-2.4, 17.2], [2.6, 17.4], [2.3, 13.3], 16), 0.08));
+    g.fillStyle = ink('#f3d36a', 'print'); for (let x = -1.6; x <= 1.6; x += 0.8) fillPoly(g, tubePoly([[x + 0.1, 13.4], [x + 0.4, 15.0]], 0.04));
+    g.fillStyle = ink(C.nerve, 'print'); fillPoly(g, tubePoly([[0, 12.4], [0.4, 10.4]], 0.25));
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('канал', 'canal'), '#7a3a2a');
+  }, 10, 18.8, 'balM');
+  return { layers: [L(P, V.pDx, -0.4), L(Lb, V.lDx, -0.6), L(N, V.lDx, -0.45), L(M, V.mDx, -0.4)], h: 18.8 };
 }
+
 
 // ---------- миндалины ----------
 // как у врача: открытый рот, «А-а-а». Слои: A лицо и тёмное горло → B нёбо с дужками → TL, TR миндалины с ямками (опухают, когда воюют) → U язычок (качается) → G язык с нижними зубами → Lu верхняя губа и зубы → Ll нижняя губа → S шпатель прижимает язык → M лупа: миндалина в разрезе
