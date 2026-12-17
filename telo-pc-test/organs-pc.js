@@ -960,23 +960,83 @@ function skin() {
   return { layers: [L(A, V.dx, -0.8), L(hair(0), V.dx, -0.9), L(hair(1), V.dx, -0.9), L(F, V.dx, -0.4), L(M, V.mDx, -0.4)], h: 18.8 };
 }
 
-// ---------- кровь: капля впереди, клетки за ней ----------
+// ---------- кровь ----------
+// как в учебнике: сосуд разрезан вдоль. Слои: K за ним сеточка капилляров (рядом волос — капилляры тоньше) → V сосуд: стенка из трёх слоёв, внутри эритроциты, лейкоцит, тромбоциты → W ранка в стенке, её закрывает сгусток → T пробирка: кровь разделилась на плазму и клетки → M лупа: эритроцит, к нему цепляется кислород
+// пути общие с pc-world.js: клетки плывут по сосуду, тромбоциты спешат к ранке, кровь бежит по капиллярам, кислород садится на эритроцит
+export const BLOOD = (() => {
+  const caps = [[[-5.9, 11.6], [-4.0, 11.4], [-1.6, 12.0], [1.0, 11.4], [3.4, 11.9], [4.9, 11.6]], [[-5.7, 12.8], [-3.4, 13.3], [-0.8, 12.7], [1.8, 13.2], [4.7, 12.9]],
+    [[-5.5, 14.0], [-3.0, 13.8], [-0.4, 14.3], [2.2, 13.9], [4.5, 14.2]]];
+  return {
+    dx: -2.4, tubeDx: 7.0, mDx: 12.4, mid: [0, 7.2], caps,
+    lanes: [6.0, 6.8, 7.6, 8.4].map((y, i) => [[-7.2, y], [-3.0, y + (i % 2 ? 0.15 : -0.12)], [1.0, y], [7.2, y + (i % 2 ? -0.1 : 0.1)]]),
+    wbc: [[-7.2, 7.1], [0, 7.3], [7.2, 7.0]],
+    plt: [[-7.2, 8.9], [-1.0, 9.0], [1.6, 9.2], [2.8, 9.7]],
+    o2: [[[-3.6, 17.4], [-1.0, 14.6]], [[3.4, 17.0], [1.1, 14.4]], [[-3.8, 11.0], [-1.2, 13.4]], [[3.6, 11.4], [1.0, 13.5]]],
+  };
+})();
 function blood() {
-  const cell = (r) => (g, ink, x, y) => { g.fillStyle = ink(C.heart); circ(g, x, y, r); g.fillStyle = ink(C.heartD); circ(g, x, y, r * 0.55); g.fillStyle = ink(C.heartHi); ell(g, x - r * 0.4, y + r * 0.45, r * 0.3, r * 0.18, -0.6); };
-  const cells = piece((g, ink) => {
-    stalk(g, ink, C.heartD, 0.9, 9, -4.8); stalk(g, ink, C.heartD, 0.9, 6, 4.6);
-    cell(2.0)(g, ink, -4.8, 10.6); cell(1.7)(g, ink, 4.6, 7.4);
-    g.fillStyle = ink(C.white); fillPoly(g, blob(5.0, 12.6, 1.5, 1.4, 0.15, 6)); g.fillStyle = ink('#c9a6d6'); circ(g, 5.0, 12.6, 0.6);   // белая клетка
-    stalk(g, ink, C.whiteD, 0.6, 11, 5.0);
-  }, 15, 15, 'cells');
-  const drop = piece((g, ink) => {
-    stalk(g, ink, C.heartD, 2.0, 2);
-    g.fillStyle = ink(C.heart); fillPoly(g, [...bez([0, 12.6], [-1.2, 10.2], [-4.4, 7.2], [-4.2, 4.8]), ...bez([-4.2, 4.8], [-4.0, 1.4], [4.0, 1.4], [4.2, 4.8]), ...bez([4.2, 4.8], [4.4, 7.2], [1.2, 10.2], [0, 12.6])]);
-    g.fillStyle = ink(C.heartD); ell(g, 1.4, 4.0, 2.2, 1.9, 0.3);
-    g.fillStyle = ink(C.heartHi); fillPoly(g, tubePoly(quad([-2.6, 4.2], [-2.8, 6.4], [-1.2, 8.8], 12), 0.7, 0.35));
-  }, 10, 13.2, 'drop', (P) => P.marks('wave', { color: P2.shade(C.heartD, -0.25), alpha: 0.2, size: 0.05 }));
-  return { layers: [L(cells, 0, -1.2), L(drop, 0, 0)], h: 14.2 };
+  const V = BLOOD, RB = '#b8262f', RM = '#d84a52', RC = '#ee8a8e', WALLO = '#e8b4a0', WALLM = '#d9606a', WALLI = '#f6c8c0';
+  const rbc = (g, ink, x, y, r) => { g.fillStyle = ink(RB, 'print'); circ(g, x, y, r); g.fillStyle = ink(RM, 'print'); circ(g, x, y, r * 0.72); g.fillStyle = ink(RC, 'print'); circ(g, x - r * 0.08, y + r * 0.08, r * 0.38); };
+  const side = (g, ink, x, y, r, a) => { g.fillStyle = ink(RB, 'print'); const c = Math.cos(a) * r, s = Math.sin(a) * r; fillPoly(g, tubePoly([[x - c, y - s], [x + c, y + s]], r * 0.42)); circ(g, x - c * 0.8, y - s * 0.8, r * 0.33); circ(g, x + c * 0.8, y + s * 0.8, r * 0.33); };
+  const K = piece((g, ink) => {                                                                                  // сеточка капилляров
+    stalk(g, ink, '#d9a898', 0.8, 11, -6.4);
+    g.fillStyle = ink('#e6c2b6'); g.beginPath(); g.roundRect(-7.0, 10.4, 12.6, 5.9, 1.0); g.fill();
+    g.fillStyle = ink('#f9e3dc'); g.beginPath(); g.roundRect(-6.85, 10.55, 12.3, 5.6, 0.9); g.fill();
+    g.fillStyle = ink(C.art, 'print'); fillPoly(g, tubePoly([[-6.4, 10.7], [-6.0, 12.6], [-5.5, 15.0]], 0.42, 0.3));   // артериола
+    g.fillStyle = ink(C.vein, 'print'); fillPoly(g, tubePoly([[4.6, 15.0], [5.0, 12.6], [5.2, 10.7]], 0.3, 0.42));      // венула
+    for (const P of V.caps) { const n = P.length; P.forEach((p, i) => { if (!i) return; g.fillStyle = ink(i < n / 2 ? '#d8404a' : i < n * 0.75 ? '#a04a8a' : '#5a6ab8', 'print'); fillPoly(g, tubePoly([P[i - 1], p], 0.11)); }); }   // капилляры: красное → синее
+    g.fillStyle = ink('#a04a8a', 'print'); for (const [a, b] of [[[-3.4, 11.5], [-3.2, 13.25]], [[1.0, 11.45], [1.4, 13.1]], [[-0.6, 12.75], [-0.4, 14.2]], [[3.0, 13.05], [2.8, 14.0]]]) fillPoly(g, tubePoly([a, b], 0.09));
+    g.fillStyle = ink(C.hair, 'print'); fillPoly(g, tubePoly(quad([-6.6, 15.7], [-0.6, 15.15], [5.2, 15.55], 16), 0.5));   // волос: он толще капилляра
+    tag(g, ink, 3.4, 16.8, T('волос', 'hair'), '#7a3a2a');
+  }, 14.2, 18.2, 'bloodK');
+  const V2 = piece((g, ink) => {                                                                                 // сосуд, разрезанный вдоль
+    stalk(g, ink, WALLM, 1.6, 4.0, 0);
+    g.fillStyle = ink('#fbe7dc'); g.fillRect(-7.0, 4.9, 14.0, 4.6);                                                 // внутри — жёлтая плазма
+    g.fillStyle = ink('#f7dcc0', 'print'); for (let i = 0; i < 18; i++) circ(g, -6.6 + (i * 37 % 132) / 10, 5.2 + (i * 53 % 40) / 10, 0.06);
+    for (const [y0, s] of [[3.9, 1], [10.5, -1]]) {                                                                // стенка: три слоя
+      g.fillStyle = ink(WALLO); g.fillRect(-7.0, Math.min(y0, y0 + s * 1.0), 14.0, 1.0);
+      g.fillStyle = ink(WALLM, 'print'); g.fillRect(-7.0, y0 + (s > 0 ? 0.25 : -0.8), 14.0, 0.55);
+      g.fillStyle = ink(WALLI, 'print'); g.fillRect(-7.0, y0 + (s > 0 ? 0.8 : -1.0), 14.0, 0.2);
+    }
+    g.fillStyle = ink('#fbe7dc'); g.fillRect(2.3, 9.4, 1.2, 1.2);                                                    // ранка в стенке
+    for (const sx of [-1, 1]) { g.fillStyle = ink(WALLO); ell(g, sx * 7.0, 7.2, 0.9, 3.3); g.fillStyle = ink(WALLM, 'print'); ell(g, sx * 7.0, 7.2, 0.72, 3.05); g.fillStyle = ink('#c02a36', 'print'); ell(g, sx * 7.0, 7.2, 0.55, 2.35); }   // срез сосуда на концах
+    for (const [x, y, r] of [[-5.2, 6.1, 0.5], [-3.6, 8.1, 0.46], [-1.0, 5.8, 0.5], [1.6, 7.9, 0.46], [3.8, 6.2, 0.5], [5.2, 8.3, 0.44]]) rbc(g, ink, x, y, r);   // эритроциты
+    side(g, ink, -2.2, 6.9, 0.55, 0.5); side(g, ink, 4.6, 7.3, 0.5, -0.4);
+    g.fillStyle = ink('#f4eef8', 'print'); circ(g, 0.2, 7.0, 0.85);                                                  // лейкоцит — ловит микробов
+    g.fillStyle = ink('#8a5ab8', 'print'); for (const [dx, dy] of [[-0.3, 0.15], [0.1, -0.2], [0.35, 0.25]]) circ(g, 0.2 + dx, 7.0 + dy, 0.3);
+    g.fillStyle = ink('#b48ad0', 'print'); for (const [x, y] of [[-4.6, 9.0], [-0.8, 8.9], [2.6, 5.4], [6.0, 5.6]]) fillPoly(g, blob(x, y, 0.22, 0.15, 0.3, 3));   // тромбоциты
+  }, 16.4, 11, 'bloodV');
+  const W = piece((g, ink) => {                                                                                  // сгусток закрывает ранку
+    g.fillStyle = ink('#c98a6a'); fillPoly(g, blob(2.9, 10.0, 0.95, 0.75, 0.18, 5));
+    g.fillStyle = ink('#f0d8a0'); fillPoly(g, blob(2.9, 10.0, 0.82, 0.62, 0.18, 5));
+    g.fillStyle = ink('#b48ad0', 'print'); for (const [dx, dy] of [[-0.4, -0.2], [0.1, 0.2], [0.45, -0.1], [-0.1, -0.35], [0.3, 0.35]]) circ(g, 2.9 + dx, 10.0 + dy, 0.15);   // тромбоциты слиплись
+    g.fillStyle = ink('#fff6d8', 'print'); for (const [a, b] of [[[2.1, 9.7], [3.7, 10.4]], [[2.2, 10.4], [3.6, 9.6]], [[2.5, 9.4], [3.2, 10.6]]]) fillPoly(g, tubePoly([a, b], 0.05));   // нити — как сеточка
+    g.fillStyle = ink(RB, 'print'); circ(g, 2.6, 10.1, 0.2); circ(g, 3.3, 9.85, 0.18);
+  }, 9, 12, 'bloodW');
+  const Tt = piece((g, ink) => {                                                                                 // пробирка: кровь разделилась
+    stalk(g, ink, '#a5774c', 0.6, 1.2, 0);
+    g.fillStyle = ink('#a5774c'); g.beginPath(); g.roundRect(-1.4, 1.0, 2.8, 0.5, 0.15); g.fill();
+    g.fillStyle = ink('#cfe3ea'); g.beginPath(); g.roundRect(-0.82, 1.35, 1.64, 8.6, [0, 0, 0.82, 0.82]); g.fill();   // стекло
+    g.fillStyle = ink('#9a1c28'); g.beginPath(); g.roundRect(-0.66, 1.5, 1.32, 3.6, [0, 0, 0.66, 0.66]); g.fill();      // эритроциты — снизу, они тяжелее
+    g.fillStyle = ink('#f7f4ee'); g.fillRect(-0.66, 5.05, 1.32, 0.28);                                                // лейкоциты и тромбоциты
+    g.fillStyle = ink('#f2d36a'); g.fillRect(-0.66, 5.3, 1.32, 3.5);                                                  // плазма — больше половины
+    g.fillStyle = ink('#ffffff', 'print'); fillPoly(g, tubePoly([[-0.45, 2.2], [-0.45, 9.4]], 0.1));
+    g.fillStyle = ink('#9fb8c6'); g.fillRect(-1.0, 9.8, 2.0, 0.3);
+  }, 3.2, 10.6, 'bloodT');
+  const M = piece((g, ink) => {                                                                                  // лупа: эритроцит
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#fbe7dc'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink(RB, 'print'); ell(g, 0, 14.0, 2.7, 1.75, -0.2);                                               // диск с ямкой посередине
+    g.fillStyle = ink(RM, 'print'); ell(g, 0.05, 14.05, 2.2, 1.35, -0.2);
+    g.fillStyle = ink(RC, 'print'); ell(g, 0.25, 13.95, 1.05, 0.6, -0.2);
+    g.fillStyle = ink('#8e1a24', 'print'); for (let i = 0; i < 14; i++) { const a = i * 0.45, r = 1.3 + (i % 3) * 0.25; circ(g, Math.cos(a) * r * 1.15, 14.0 + Math.sin(a) * r * 0.62, 0.09); }   // гемоглобин — держит кислород
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('эритроцит', 'red cell'), '#7a3a2a');
+  }, 10, 18.8, 'bloodM');
+  return { layers: [L(K, V.dx, -1.0), L(V2, V.dx, -0.6), L(W, V.dx, -0.4), L(Tt, V.tubeDx, -0.5), L(M, V.mDx, -0.4)], h: 18.8 };
 }
+
 
 // ---------- иммунитет: белая клетка ловит микробов ----------
 function germs() {
