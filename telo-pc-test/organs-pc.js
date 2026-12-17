@@ -3262,22 +3262,65 @@ function pulse() {
 }
 
 
-// ---------- пот: голова; позади — большая капля ----------
+// ---------- пот ----------
+// как в учебнике: потовая железа в коже. Слои: Rn бегун → Bt бутылка «1 л в час» → Sk кожа в разрезе: клубок железы, проток, пора, сосуды → D1/D2 капли пота на порах (растут и испаряются) → M лупа: пот — вода и соль
+// пути общие с pc-world.js: пот поднимается по протоку к поре; испаряясь, уносит тепло вверх
+export const SWT = (() => {
+  const coil = (cx, cy) => { const P = []; for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI * 6; P.push([cx + Math.cos(a) * (0.75 - i * 0.004) + Math.sin(a * 0.5) * 0.25, cy + Math.sin(a) * 0.45 + i * 0.004]); } return P; };
+  const duct = (x0, y0, x1) => Array.from({ length: 21 }, (_, i) => { const u = i / 20; return [x0 + (x1 - x0) * u + 0.18 * Math.sin(u * Math.PI * 5), y0 + (10.0 - y0) * u]; });
+  const pores = [[-0.6, 10.0], [3.0, 10.0]];
+  return { rDx: -11.2, bDx: -7.0, sDx: 0.8, mDx: 12.8, pores, coils: [coil(-1.3, 5.4), coil(2.5, 5.2)], ducts: [duct(-1.3, 5.9, -0.6), duct(2.5, 5.7, 3.0)],
+    vap: pores.map(([x]) => [[x, 10.9], [x + 0.4, 12.2], [x - 0.1, 13.6]]), heat: [[[-3.6, 8.2], [-1.4, 9.2], [-0.6, 10.6], [-0.4, 12.8]], [[4.2, 8.4], [3.4, 9.3], [3.0, 10.6], [3.3, 12.8]]],
+    drops: [[[0.2, 9.6], [-0.4, 8.4], [-0.9, 6.4]], [[0.6, 9.5], [1.3, 8.6], [1.8, 6.8]]], feet: [0.2, 0] };
+})();
 function sweat() {
-  const drop = piece((g, ink) => {
-    stalk(g, ink, C.airD, 0.7, 9, 4.2);
-    g.fillStyle = ink(C.fluid); fillPoly(g, [...bez([4.2, 17.4], [3.0, 15.2], [1.6, 13.6], [1.6, 12.0]), ...bez([1.6, 12.0], [1.6, 9.2], [6.8, 9.2], [6.8, 12.0]), ...bez([6.8, 12.0], [6.8, 13.6], [5.4, 15.2], [4.2, 17.4])]);
-    g.fillStyle = ink(C.air, 'print'); ell(g, 3.0, 12.4, 0.6, 1.0, 0.3);
-  }, 15, 18, 'drop');
-  const head = piece((g, ink) => {
-    g.fillStyle = ink(C.skinD); g.fillRect(-1.4, 0, 1.6, 3.6);
-    g.fillStyle = ink(C.skin); circ(g, -0.6, 8.6, 5.2);
-    g.fillStyle = ink(C.hair); fillPoly(g, [...Array.from({ length: 17 }, (_, i) => { const a = Math.PI * 0.05 + Math.PI * 0.9 * i / 16; return [-0.6 + Math.cos(a) * 5.4, 8.8 + Math.sin(a) * 5.4]; }), [-4.4, 10.6], [2.4, 11.6]]);
-    g.fillStyle = ink(C.ink, 'print'); circ(g, -2.4, 8.4, 0.5); circ(g, 1.2, 8.4, 0.5); g.fillRect(-1.6, 5.6, 2.0, 0.35);
-    g.fillStyle = ink(C.fluid, 'print'); ell(g, 3.4, 9.6, 0.5, 0.8); ell(g, -4.2, 7.0, 0.45, 0.7);
-  }, 12, 14.2, 'head', (P) => P.marks('dab', { color: P2.shade(C.skinD, -0.3), alpha: 0.1, size: 0.05 }));
-  return { layers: [L(drop, 0, -1.2), L(head, -0.4, 0)], h: 18 };
+  const V = SWT, BLUE = '#5aa0e0', BLUED = '#2a6ab0';
+  const Rn = piece((g, ink) => {                                                                                 // бегун
+    g.fillStyle = ink('#3a3a5a'); fillPoly(g, tubePoly([[0.2, 4.4], [1.2, 2.6], [1.0, 0.5]], 0.62, 0.5)); fillPoly(g, tubePoly([[0.0, 4.4], [-0.9, 2.8], [-2.0, 2.0]], 0.62, 0.5));   // ноги
+    g.fillStyle = ink('#e0503a'); ell(g, 1.25, 0.3, 0.55, 0.26); ell(g, -2.2, 1.9, 0.5, 0.25);
+    g.fillStyle = ink('#3aa070'); g.save(); g.translate(0.35, 5.9); g.rotate(-0.2); g.beginPath(); g.roundRect(-0.85, -1.6, 1.7, 3.0, 0.5); g.fill(); g.restore();   // футболка
+    g.fillStyle = ink(C.skin); fillPoly(g, tubePoly([[0.9, 6.9], [1.8, 6.0], [2.3, 6.9]], 0.42, 0.36)); fillPoly(g, tubePoly([[-0.1, 6.8], [-1.0, 5.9], [-0.6, 5.0]], 0.42, 0.36));   // руки согнуты
+    g.fillStyle = ink(C.skinD); fillPoly(g, tubePoly([[0.55, 6.9], [0.85, 7.9]], 0.62)); circ(g, 0.9, 8.3, 0.82); g.fillStyle = ink(C.skin); fillPoly(g, tubePoly([[0.55, 6.95], [0.85, 7.9]], 0.48)); circ(g, 0.9, 8.3, 0.72);
+    g.fillStyle = ink(C.hair); fillPoly(g, [...arcPts(0.9, 8.35, 0.75, 0.3, Math.PI - 0.1, 12)]); g.fillStyle = ink('#e0503a', 'print'); fillPoly(g, tubePoly([[0.2, 8.55], [1.6, 8.75]], 0.16));   // повязка
+    g.fillStyle = ink(C.ink, 'print'); circ(g, 1.25, 8.3, 0.07); fillPoly(g, tubePoly(quad([1.05, 7.95], [1.25, 7.85], [1.45, 7.95], 5), 0.04));
+    g.fillStyle = ink(BLUE, 'print'); for (const [x, y] of [[0.3, 8.0], [1.55, 8.1]]) fillPoly(g, [[x, y + 0.25], [x - 0.12, y - 0.02], [x + 0.12, y - 0.02]]);
+  }, 5.4, 9.4, 'sweatRn');
+  const Bt = piece((g, ink) => {                                                                                 // бутылка
+    g.fillStyle = ink('#2a6ab0'); g.beginPath(); g.roundRect(-0.95, 0, 1.9, 4.2, 0.45); g.fill(); fillPoly(g, [[-0.95, 4.0], [0.95, 4.0], [0.45, 4.9], [-0.45, 4.9]]); g.fillRect(-0.4, 4.85, 0.8, 0.55);
+    g.fillStyle = ink('#cfe8f8'); g.beginPath(); g.roundRect(-0.82, 0.12, 1.64, 3.96, 0.38); g.fill(); g.fillStyle = ink('#7ac0ee', 'print'); g.fillRect(-0.82, 0.12, 1.64, 2.9);
+    g.fillStyle = ink('#ffffff', 'print'); g.fillRect(-0.82, 1.1, 1.64, 0.9);
+    g.save(); g.translate(0, 1.38); g.scale(1, -1); g.font = '900 0.46px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink('#2a6ab0', 'print'); g.fillText(T('1 л/час', '1 L/h'), 0, 0); g.restore();
+  }, 2.4, 5.6, 'sweatBt');
+  const Sk = piece((g, ink) => {                                                                                 // кожа в разрезе
+    stalk(g, ink, '#b07860', 0.9, 3.1, 0);
+    tag(g, ink, 0, 1.9, T('потовая железа', 'sweat gland'), '#7a3a2a');
+    const top = Array.from({ length: 25 }, (_, i) => { const x = 4.8 - i * 0.4; return [x, 10.0 + 0.1 * Math.sin(x * 2.2)]; });
+    g.fillStyle = ink('#c98a70'); fillPoly(g, [[-4.95, 2.9], [4.95, 2.9], [4.95, 10.1], ...top.map(([x, y]) => [x * 1.03, y + 0.12]), [-4.95, 10.1]]);
+    g.fillStyle = ink('#f4c8b0'); fillPoly(g, [[-4.8, 3.05], [4.8, 3.05], ...top]);                                   // дерма
+    g.fillStyle = ink('#f6e0a0', 'print'); g.fillRect(-4.8, 3.05, 9.6, 1.5); g.fillStyle = ink('#e8c870', 'print'); for (let i = 0; i < 9; i++) circ(g, -4.3 + i * 1.08, 3.8, 0.42);   // жир
+    g.fillStyle = ink('#eca88a', 'print'); fillPoly(g, [...top, [-4.8, 9.3], [4.8, 9.3]]);                                // эпидермис
+    g.fillStyle = ink('#d08a70', 'print'); fillPoly(g, tubePoly(top, 0.08));
+    g.fillStyle = ink('#d84a4a', 'print'); fillPoly(g, tubePoly(Array.from({ length: 25 }, (_, i) => [-4.6 + i * 0.38, 8.4 + 0.25 * Math.sin(i * 0.9)]), 0.14));   // сосуды
+    g.fillStyle = ink('#4a6ad0', 'print'); fillPoly(g, tubePoly(Array.from({ length: 25 }, (_, i) => [-4.6 + i * 0.38, 7.7 + 0.2 * Math.sin(i * 0.9 + 1.5)]), 0.1));
+    for (let k = 0; k < 2; k++) { g.fillStyle = ink(BLUED, 'print'); fillPoly(g, tubePoly(V.coils[k], 0.24)); fillPoly(g, tubePoly(V.ducts[k], 0.2)); g.fillStyle = ink('#bfe2fa', 'print'); fillPoly(g, tubePoly(V.coils[k], 0.12)); fillPoly(g, tubePoly(V.ducts[k], 0.09)); }   // клубок и проток
+    g.fillStyle = ink('#8a4a3a', 'print'); for (const [x, y] of V.pores) ell(g, x, y + 0.02, 0.18, 0.1);
+  }, 11.2, 10.6, 'sweatSk');
+  const drop = (k) => piece((g, ink) => { const [x, y] = V.pores[k]; const P = [...bez([x, y + 0.95], [x - 0.15, y + 0.6], [x - 0.42, y + 0.35], [x - 0.38, y + 0.15], 6), ...arcPts(x, y + 0.18, 0.38, Math.PI, 2 * Math.PI, 8), ...bez([x + 0.38, y + 0.15], [x + 0.42, y + 0.35], [x + 0.15, y + 0.6], [x, y + 0.95], 6)];
+    g.fillStyle = ink(BLUED); fillPoly(g, P.map(([a, b]) => [x + (a - x) * 1.15, y + (b - y) * 1.1])); g.fillStyle = ink('#9ad0f6'); fillPoly(g, P); g.fillStyle = ink('#ffffff', 'print'); ell(g, x - 0.12, y + 0.35, 0.08, 0.12);
+  }, 11.2, 11.4, 'sweatD' + k);
+  const D = [drop(0), drop(1)];
+  const M = piece((g, ink) => {                                                                                  // лупа: вода и соль
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#d6ecf8'); circ(g, 0, 14, 4.2);
+    for (const [x, y, a] of [[-2.4, 15.8, 0.3], [-0.6, 16.9, -0.5], [1.6, 16.2, 0.8], [2.8, 14.2, -0.2], [-2.9, 13.2, 1.2], [-1.2, 11.6, -0.8], [1.0, 11.4, 0.4], [0.2, 14.4, 2.0]]) { g.fillStyle = ink('#e0504a', 'print'); circ(g, x, y, 0.34); g.fillStyle = ink('#ffffff', 'print'); for (const s of [-1, 1]) circ(g, x + Math.cos(a + s * 0.95 - Math.PI / 2) * 0.4, y + Math.sin(a + s * 0.95 - Math.PI / 2) * 0.4, 0.2); }   // молекулы воды
+    g.fillStyle = ink('#5aba6a', 'print'); for (const [x, y] of [[-1.3, 14.0], [1.4, 13.0]]) circ(g, x, y, 0.5); g.fillStyle = ink('#9a6ad0', 'print'); for (const [x, y] of [[-0.55, 14.3], [2.1, 13.3]]) circ(g, x, y, 0.32);   // соль: хлор и натрий
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('вода + соль', 'water + salt'), '#7a3a2a');
+  }, 10, 18.8, 'sweatM');
+  return { layers: [L(Rn, V.rDx, -0.45), L(Bt, V.bDx, -0.35), L(Sk, V.sDx, -0.7), ...D.map((d) => L(d, V.sDx, -0.6)), L(M, V.mDx, -0.45)], h: 18.8 };
 }
+
 
 // ---------- разминка: фигурка с руками вверх; позади — коврик ----------
 function warmup() {
