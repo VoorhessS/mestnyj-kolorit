@@ -2806,22 +2806,56 @@ function water() {
 }
 
 
-// ---------- витамины: долька апельсина; позади — капсула ----------
+// ---------- витамины ----------
+// как в учебнике: откуда витамин и кому он помогает. Слои: Fd стойка с едой (морковь, апельсин, солнце) → P столбик → VA/VC/VD значки витаминов → Og стойка с органами (глаз, ранка с пластырем, кость) → M лупа: кожа делает витамин D на солнце
+// пути общие с pc-world.js: от еды через значок к органу бегут точки цвета витамина
+export const VIT = {
+  fDx: -8.8, pDx: -2.1, oDx: 4.8, mDx: 12.8, ys: [13.2, 9.3, 5.3], cols: ['#f08a2a', '#f2c23a', '#5aa8e8'],
+  lanes: [13.2, 9.3, 5.3].map((y) => [[-5.4, y], [-1.2, y], [1.2, y], [5.6, y]]),
+  uv: [-2.0, 0, 2.0].map((x) => [[x + 0.6, 18.0], [x, 15.4]]), dDot: [-1.4, 0.4, 2.0].map((x) => [[x, 15.0], [x - 0.2, 12.4]]),
+};
 function vitamins() {
-  const pill = piece((g, ink) => {
-    stalk(g, ink, C.envD, 0.7, 11, 4.0);
-    g.fillStyle = ink('#fff8ea'); tube(g, [[2.0, 12.4], [6.0, 16.0]], 2.6);
-    g.fillStyle = ink('#e8574a', 'print'); tube(g, [[4.0, 14.2], [6.0, 16.0]], 2.6, 2.6, false); circ(g, 6.0, 16.0, 1.3);
-  }, 15, 17.6, 'pill');
-  const orange = piece((g, ink) => {
-    stalk(g, ink, '#e08a3c', 1.4, 3.4);
-    g.fillStyle = ink('#f5a35c'); circ(g, -0.6, 9.0, 5.6);
-    g.fillStyle = ink('#ffd59a', 'print'); circ(g, -0.6, 9.0, 4.7);
-    g.fillStyle = ink('#f5a35c', 'print'); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; fillPoly(g, tubePoly([[-0.6, 9.0], [-0.6 + Math.cos(a) * 4.7, 9.0 + Math.sin(a) * 4.7]], 0.3)); }
-    g.fillStyle = ink('#fff4d6', 'print'); circ(g, -0.6, 9.0, 0.6);
-  }, 13, 15.2, 'orange');
-  return { layers: [L(pill, 0, -1.2), L(orange, -0.4, 0)], h: 17.6 };
+  const V = VIT;
+  const Fd = piece((g, ink) => {                                                                                 // еда и солнце
+    g.fillStyle = ink('#8a6a4a'); g.fillRect(-0.3, 0, 0.6, 13.0); for (const y of V.ys) g.fillRect(-0.3, y - 0.2, 1.2, 0.4);
+    g.fillStyle = ink('#3a8a3a'); for (const a of [-0.6, -0.1, 0.4]) fillPoly(g, tubePoly([[1.7, 14.0], [1.7 + Math.sin(a) * 1.0, 14.0 + Math.cos(a) * 1.2]], 0.36, 0.12));   // ботва
+    g.fillStyle = ink('#c05a10'); fillPoly(g, tubePoly([[1.7, 13.95], [-1.7, 12.2]], 1.3, 0.2)); g.fillStyle = ink('#f08a2a'); fillPoly(g, tubePoly([[1.65, 13.9], [-1.6, 12.25]], 1.12, 0.12));   // морковь
+    g.fillStyle = ink('#c05a10', 'print'); for (const u of [0.25, 0.45, 0.65]) { const x = 1.65 - 3.15 * u, y = 13.9 - 1.45 * u; fillPoly(g, tubePoly([[x - 0.12, y + 0.3], [x + 0.08, y - 0.3]], 0.05)); }
+    g.fillStyle = ink('#d07a10'); circ(g, 0, 9.3, 1.6); g.fillStyle = ink('#fbe8b0'); circ(g, 0, 9.3, 1.45); g.fillStyle = ink('#f2a030', 'print'); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; fillPoly(g, [[0, 9.3], [Math.cos(a + 0.08) * 1.3, 9.3 + Math.sin(a + 0.08) * 1.3], [Math.cos(a + Math.PI / 4 - 0.08) * 1.3, 9.3 + Math.sin(a + Math.PI / 4 - 0.08) * 1.3]]); }   // апельсин в разрезе
+    g.fillStyle = ink('#e0a010'); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; fillPoly(g, tubePoly([[Math.cos(a) * 1.1, 5.3 + Math.sin(a) * 1.1], [Math.cos(a) * 1.75, 5.3 + Math.sin(a) * 1.75]], 0.26, 0.08)); }
+    g.fillStyle = ink('#ffd040'); circ(g, 0, 5.3, 1.2); g.fillStyle = ink('#a06010', 'print'); for (const s of [-1, 1]) circ(g, s * 0.4, 5.45, 0.1); fillPoly(g, tubePoly(quad([-0.4, 5.0], [0, 4.75], [0.4, 5.0], 6), 0.06));   // солнышко
+  }, 4.6, 15.2, 'vitFd');
+  const P = piece((g, ink) => { g.fillStyle = ink('#8a6a4a'); g.fillRect(-0.3, 0, 0.6, 13.0); }, 2, 13.2, 'vitP');
+  const badge = (i, ch) => piece((g, ink) => {                                                                   // значок витамина
+    const y = V.ys[i], c = V.cols[i]; g.fillStyle = ink(P2.shade(c, -0.3)); circ(g, 0, y, 1.12); g.fillStyle = ink(c); circ(g, 0, y, 0.98);
+    g.fillStyle = ink('#ffffff', 'print'); circ(g, 0, y, 0.72); g.save(); g.translate(0, y); g.scale(1, -1); g.font = '900 1.1px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink(P2.shade(c, -0.35), 'print'); g.fillText(ch, 0, 0.4); g.restore();
+  }, 2.6, 14.6, 'vitV' + ch);
+  const B = [badge(0, 'A'), badge(1, 'C'), badge(2, 'D')];
+  const Og = piece((g, ink) => {                                                                                 // кому помогает
+    g.fillStyle = ink('#8a6a4a'); g.fillRect(-0.3, 0, 0.6, 13.0); for (const y of V.ys) g.fillRect(-0.9, y - 0.2, 1.2, 0.4);
+    const eye = [...bez([-1.9, 13.2], [-0.9, 14.5], [0.9, 14.5], [1.9, 13.2], 12), ...bez([1.9, 13.2], [0.9, 11.9], [-0.9, 11.9], [-1.9, 13.2], 12).slice(1)];
+    g.fillStyle = ink('#7a5a4a'); fillPoly(g, eye.map(([x, y]) => [x * 1.08, 13.2 + (y - 13.2) * 1.15])); g.fillStyle = ink('#ffffff'); fillPoly(g, eye);   // глаз — видеть в сумерках
+    g.fillStyle = ink('#4a8a5a', 'print'); circ(g, 0, 13.2, 0.62); g.fillStyle = ink('#1a1a1a', 'print'); circ(g, 0, 13.2, 0.3); g.fillStyle = ink('#ffffff', 'print'); circ(g, 0.15, 13.38, 0.1);
+    g.fillStyle = ink(C.skinD); g.beginPath(); g.roundRect(-1.9, 8.2, 3.8, 2.2, 0.6); g.fill(); g.fillStyle = ink(C.skin); g.beginPath(); g.roundRect(-1.78, 8.32, 3.56, 1.96, 0.5); g.fill();   // кожа с ранкой
+    g.save(); g.translate(0, 9.3); g.rotate(-0.3); g.fillStyle = ink('#e0b080', 'print'); g.beginPath(); g.roundRect(-1.4, -0.42, 2.8, 0.84, 0.4); g.fill(); g.fillStyle = ink('#f6e0c0', 'print'); g.fillRect(-0.45, -0.36, 0.9, 0.72);
+    g.fillStyle = ink('#c09060', 'print'); for (const x of [-1.0, -0.7, 0.7, 1.0]) for (const y of [-0.15, 0.15]) circ(g, x, y, 0.04); g.restore();   // пластырь
+    g.fillStyle = ink(C.boneD); for (const s of [-1, 1]) { circ(g, s * 1.55, 5.6, 0.5); circ(g, s * 1.55, 5.0, 0.5); } g.fillRect(-1.5, 4.95, 3.0, 0.7);
+    g.fillStyle = ink(C.bone); for (const s of [-1, 1]) { circ(g, s * 1.55, 5.6, 0.38); circ(g, s * 1.55, 5.0, 0.38); } g.fillRect(-1.5, 5.06, 3.0, 0.48);   // крепкая кость
+  }, 4.6, 15.2, 'vitOg');
+  const M = piece((g, ink) => {                                                                                  // лупа: кожа делает витамин D
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#bfe0f8'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#f2c8a8', 'print'); fillPoly(g, [...arcPts(0, 14, 4.15, Math.PI + 0.2, 2 * Math.PI - 0.2, 20), [4.05, 15.0], [-4.05, 15.0]]);   // кожа
+    g.fillStyle = ink('#e0a080', 'print'); fillPoly(g, tubePoly([[-4.0, 15.0], [4.0, 15.0]], 0.22)); fillPoly(g, tubePoly([[-3.9, 13.4], [3.9, 13.4]], 0.06));
+    g.fillStyle = ink('#d04040', 'print'); fillPoly(g, tubePoly([[-3.6, 11.8], [-1.2, 12.2], [1.4, 11.7], [3.6, 12.1]], 0.32));   // сосуд уносит витамин к костям
+    g.fillStyle = ink('#ffd040', 'print'); circ(g, 2.4, 17.2, 0.55);
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('витамин D', 'vitamin D'), '#7a3a2a');
+  }, 10, 18.8, 'vitM');
+  return { layers: [L(Fd, V.fDx, -0.6), L(P, V.pDx, -0.62), ...B.map((b) => L(b, V.pDx, -0.4)), L(Og, V.oDx, -0.6), L(M, V.mDx, -0.4)], h: 18.8 };
 }
+
 
 // ---------- тарелка: части тарелки; позади — вилка ----------
 function plate() {
