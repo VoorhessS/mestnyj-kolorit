@@ -3098,13 +3098,52 @@ function elephant() {
   return { layers: [L(Wt, V.tDx, -0.4), L(Wv, V.wDx, -0.5), L(El, V.eDx, -0.62), L(Er, V.eDx, -0.56), L(Tk, V.eDx, -0.55), L(Pd, V.eDx, -0.45), L(M, V.mDx, -0.55)], h: 18.8 };
 }
 
-// ---------- орёл на ветке ----------
+// ---------- орёл ----------
+// как в учебнике: зоркие глаза размером с человеческие, полые кости, не потеет — дышит клювом. Слои: Bm луч взгляда → Bk нижний клюв (открывается) → Eg орёл на ветке → Hr заяц далеко → Ey табличка «глаза как у тебя» → M лупа: полая кость
+export const EGP = {
+  eDx: -10.0, yDx: 4.8, mDx: 13.2, K: 1.4, eye: [1.1, 11.65], beak: [1.55, 10.9], hare: [5.4, 0.5],
+  air: [[[-3.8, 14.0], [-1.5, 14.2], [1.5, 13.8], [3.8, 14.0]]],
+};
 function eagle() {
-  const B = '#8a5a34';
-  const br = piece((g, ink) => { stalk(g, ink, '#7a5a3a', 1.2, 9.0, 0); g.fillStyle = ink('#7a5a3a'); g.fillRect(-4.6, 8.4, 9.2, 1.0); g.fillStyle = ink(B); ell(g, 0, 12.2, 2.4, 3.6); fillPoly(g, [[-1.8, 13.6], [-7.0, 16.2], [-6.0, 13.2], [-2.2, 11.0]]); fillPoly(g, [[1.8, 13.6], [7.0, 16.2], [6.0, 13.2], [2.2, 11.0]]);
-    g.fillStyle = ink(C.cream); circ(g, 0, 16.4, 1.8); g.fillStyle = ink(C.sun); fillPoly(g, [[1.2, 16.4], [2.8, 16.0], [1.6, 15.4]]); g.fillStyle = ink(C.ink, 'print'); circ(g, 0.6, 16.9, 0.3); g.fillStyle = ink('#6e4628', 'print'); for (const x of [-1.2, 0, 1.2]) g.fillRect(x - 0.2, 9.0, 0.4, 1.0); }, 15, 18.6, 'eagle');
-  return { layers: [L(br, -0.4, 0)], h: 18.6 };
+  const V = EGP, B = '#6a3e1e', BD = '#3e2410', W = '#f6f2ea', Yb = '#f2c030';
+  const Bm = piece((g, ink) => { g.scale(V.K, V.K); const [hx, hy] = V.hare; g.fillStyle = ink('#fff0b0'); fillPoly(g, [V.eye, [hx - 1.4, hy + 2.6], [hx + 1.2, hy - 0.2]]); g.fillStyle = ink('#ffe070', 'print'); fillPoly(g, tubePoly([V.eye, [hx, hy + 1.0]], 0.08)); }, 20, 17.4, 'egBm');
+  const Bk = piece((g, ink) => { g.scale(V.K, V.K); g.fillStyle = ink(Yb); fillPoly(g, [[1.45, 11.05], [2.35, 10.95], [1.6, 10.6]]); g.fillStyle = ink('#c88a10', 'print'); fillPoly(g, tubePoly([[1.5, 10.98], [2.3, 10.93]], 0.04)); }, 20, 17.4, 'egBk');
+  const Eg = piece((g, ink) => { g.scale(V.K, V.K);                                                                // орёл на ветке
+    stalk(g, ink, '#6a4a2a', 0.8, 6.0, -3.6);
+    g.fillStyle = ink('#6a4a2a'); fillPoly(g, tubePoly([[-5.0, 5.9], [-1.0, 6.1], [3.0, 6.3]], 0.6, 0.35)); fillPoly(g, tubePoly([[1.6, 6.25], [2.6, 7.0]], 0.2, 0.1)); g.fillStyle = ink('#5a9a3a'); ell(g, 2.75, 7.15, 0.4, 0.22);
+    g.fillStyle = ink(B); fillPoly(g, [[-1.4, 7.2], [-0.3, 6.9], [-1.6, 4.4], [-2.7, 4.8]]); ell(g, -0.4, 8.8, 1.8, 2.6);
+    g.fillStyle = ink(BD, 'print'); ell(g, -0.95, 8.5, 1.3, 2.3); g.fillStyle = ink('#8a5a2e', 'print'); for (let k = 0; k < 5; k++) fillPoly(g, tubePoly([[-1.9 + k * 0.1, 9.8 - k * 0.8], [-0.4, 9.3 - k * 0.8]], 0.06));
+    g.fillStyle = ink(Yb); for (const x of [-0.6, 0.3]) fillPoly(g, tubePoly([[x, 7.0], [x - 0.05, 6.3]], 0.32, 0.26)); g.fillStyle = ink('#2a2a2a', 'print'); for (const x of [-0.6, 0.3]) for (const k of [-0.2, 0.05, 0.3]) fillPoly(g, tubePoly([[x + k, 6.4], [x + k + 0.1, 6.0]], 0.07));
+    g.fillStyle = ink(W); ell(g, 0.3, 10.5, 1.25, 1.05); circ(g, 0.7, 11.4, 1.05);
+    g.fillStyle = ink(Yb); fillPoly(g, [[1.4, 11.75], [2.5, 11.55], [2.8, 11.0], [2.55, 10.6], [2.4, 11.05], [1.4, 11.05]]);
+    g.fillStyle = ink('#c88a10', 'print'); circ(g, 1.75, 11.45, 0.07);
+    g.fillStyle = ink('#f2b020', 'print'); circ(g, ...V.eye, 0.25); g.fillStyle = ink('#1a1a1a', 'print'); circ(g, V.eye[0] + 0.05, V.eye[1], 0.12); fillPoly(g, tubePoly([[0.75, 11.95], [1.4, 11.85]], 0.07));
+    tag(g, ink, -1.6, 1.6, T('не потеет', 'no sweat'), '#7a3a1a');
+  }, 22, 18.4, 'egEg');
+  const Hr = piece((g, ink) => { g.scale(V.K, V.K); const [x, y] = V.hare; g.fillStyle = ink('#a08a6a'); ell(g, x - 0.3, y + 0.35, 0.85, 0.55); circ(g, x + 0.45, y + 0.75, 0.42); fillPoly(g, tubePoly([[x + 0.3, y + 1.0], [x + 0.1, y + 2.0]], 0.2, 0.14)); fillPoly(g, tubePoly([[x + 0.5, y + 1.05], [x + 0.55, y + 2.05]], 0.2, 0.14)); ell(g, x - 0.7, y + 0.05, 0.45, 0.14);
+    g.fillStyle = ink('#ffffff', 'print'); circ(g, x - 1.1, y + 0.45, 0.18); g.fillStyle = ink('#1a1a1a', 'print'); circ(g, x + 0.6, y + 0.85, 0.07); }, 20, 17.4, 'egHr');
+  const Ey = piece((g, ink) => {                                                                                 // табличка: глаза одного размера
+    stalk(g, ink, '#7a5a3a', 0.8, 2.6, 0);
+    tag(g, ink, 0, 1.4, T('глаза как у тебя', 'eyes like yours'), '#2a5a8a');
+    g.fillStyle = ink('#7a5a3a'); g.beginPath(); g.roundRect(-3.3, 2.5, 6.6, 5.0, 0.35); g.fill(); g.fillStyle = ink('#fbf4e2'); g.beginPath(); g.roundRect(-3.15, 2.65, 6.3, 4.7, 0.3); g.fill();
+    const cap = (x, s) => { g.save(); g.translate(x, 3.0); g.scale(1, -1); g.font = '900 0.7px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink('#5a3a2a', 'print'); g.fillText(s, 0, 0); g.restore(); };
+    g.fillStyle = ink('#c8a060', 'print'); circ(g, -1.6, 5.45, 1.3); g.fillStyle = ink('#f2b020', 'print'); circ(g, -1.6, 5.45, 1.15); g.fillStyle = ink('#1a1a1a', 'print'); circ(g, -1.6, 5.45, 0.55); g.fillStyle = ink('#ffffff', 'print'); circ(g, -1.35, 5.7, 0.15);
+    g.fillStyle = ink('#c8b8a8', 'print'); circ(g, 1.6, 5.45, 1.3); g.fillStyle = ink('#ffffff', 'print'); circ(g, 1.6, 5.45, 1.18); g.fillStyle = ink('#6a4a2a', 'print'); circ(g, 1.6, 5.45, 0.55); g.fillStyle = ink('#1a1a1a', 'print'); circ(g, 1.6, 5.45, 0.25); g.fillStyle = ink('#ffffff', 'print'); circ(g, 1.75, 5.6, 0.1);
+    cap(-1.6, T('орёл', 'eagle')); cap(1.6, T('ты', 'you'));
+  }, 13.6, 8, 'egEy');
+  const M = piece((g, ink) => {                                                                                  // лупа: полая кость
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#fbf4ee'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#e6d4ac', 'print'); g.fillRect(-4.2, 11.9, 8.4, 4.2); g.fillStyle = ink('#dff0fa', 'print'); g.fillRect(-4.2, 12.4, 8.4, 3.2);
+    g.fillStyle = ink('#c8a868', 'print'); const zz = [[-4.0, 12.4], [-3.0, 15.6], [-2.0, 12.4], [-1.0, 15.6], [0, 12.4], [1.0, 15.6], [2.0, 12.4], [3.0, 15.6], [4.0, 12.4]]; fillPoly(g, tubePoly(zz, 0.32));   // распорки
+    g.fillStyle = ink('#c8b088', 'print'); for (const y of [12.15, 15.85]) for (let x = -3.8; x < 3.9; x += 0.6) circ(g, x, y, 0.06);
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('кость полая', 'hollow bone'), '#6a4a2a');
+  }, 13.6, 18.8, 'egM');
+  return { layers: [L(Bm, V.eDx, -0.72), L(Bk, V.eDx, -0.61), L(Eg, V.eDx, -0.6), L(Hr, V.eDx, -0.58), L(Ey, V.yDx, -0.6), L(M, V.mDx, -0.55)], h: 18.8 };
 }
+
 // ---------- большое и маленькое ----------
 // как в учебнике: рекорды на теле с номерами и легендой. Слои: Bd человек (с седалищным нервом и коленями) → Ao сердце и аорта (пульсирует) → Lg легенда 1–3 и сравнение кожи века и пятки → M лупа: яйцеклетка и волос для сравнения → Cr лучистый венец яйцеклетки (медленно крутится)
 export const BSP = {
