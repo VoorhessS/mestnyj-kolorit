@@ -3322,13 +3322,48 @@ function anger() {
   return { layers: [L(Th, V.tDx, -0.5), L(Hg, V.tDx, -0.4), L(Fa, V.fDx, -0.55), L(Fc, V.fDx, -0.56), L(Fs, V.fDx, -0.4), L(Bd, V.bDx, -0.6), L(Bl, V.bDx, -0.48)], h: 15.2 };
 }
 
-// ---------- смех: пёрышко позади, спереди — смеющееся лицо ----------
-function laugh() {
-  const fth = piece((g, ink) => { stalk(g, ink, C.envD, 0.7, 6, 3.6); g.fillStyle = ink(C.cream); fillPoly(g, [...bez([3.6, 5.6], [6.6, 8.4], [6.2, 14.4], [4.4, 17.2]), ...bez([4.4, 17.2], [2.0, 14.8], [1.2, 9.0], [3.6, 5.6])]);
-    g.fillStyle = ink(C.envD, 'print'); fillPoly(g, tubePoly([[3.6, 5.8], [4.0, 11.0], [4.4, 16.6]], 0.25)); }, 14, 17.6, 'feather');
-  const face = piece((g, ink) => { stalk(g, ink, C.skinD, 1.2, 4, -1.4); face3(g, ink, -1.4, 8.4, 4.8, 'joy'); }, 14, 13.6, 'laughface');
-  return { layers: [L(fth, 0, -1.2), L(face, -0.4, 0)], h: 17.6 };
+// ---------- смех ----------
+// как в учебнике: смех заразителен. Слои: Bn скамейка → по два лица на каждого из трёх ребят: обычное и смеющееся (меняются) → M лупа: мышцы смеха на лице
+// пути общие с pc-world.js: «ха-ха» волной переходит от одного к другому, и следующий тоже начинает смеяться; в лупе искорки эндорфинов
+export const LGH = { dx: -5.0, xs: [-4.6, 0, 4.6], hy: [9.0, 9.6, 8.8], r: 1.8, mDx: 8.4, hair: ['#6a4020', '#e0a030', '#2a2a2a'],
+  ha: [[[-2.4, 9.6], [-1.6, 10.6], [-0.9, 10.2]], [[2.2, 10.2], [3.0, 10.8], [3.7, 9.8]]], endo: [[-2.8, 16.4], [0, 17.3], [2.8, 16.4], [3.4, 13.2], [-3.4, 13.2], [-2.8, 16.4]] };
+function laughFace(g, ink, x, y, r, on, hair) {
+  g.fillStyle = ink(C.skinD); circ(g, x, y, r + 0.1); g.fillStyle = ink(C.skin); circ(g, x, y, r);
+  g.fillStyle = ink(hair, 'print'); fillPoly(g, [...arcPts(x, y + 0.1 * r, r * 0.98, 0.3, Math.PI - 0.3, 14)]);
+  g.fillStyle = ink('#3a2a1a', 'print');
+  if (!on) { for (const s of [-1, 1]) circ(g, x + s * r * 0.36, y + r * 0.05, r * 0.08); fillPoly(g, tubePoly([[x - r * 0.22, y - r * 0.45], [x + r * 0.22, y - r * 0.45]], r * 0.05)); return; }
+  for (const s of [-1, 1]) fillPoly(g, tubePoly(quad([x + s * r * 0.55, y], [x + s * r * 0.36, y + r * 0.18], [x + s * r * 0.17, y], 6), r * 0.06));   // глаза-дуги ^ ^
+  g.fillStyle = ink('#8a2a2a', 'print'); fillPoly(g, [[x - r * 0.48, y - r * 0.25], [x + r * 0.48, y - r * 0.25], ...arcPts(x, y - r * 0.25, r * 0.48, 0, -Math.PI, 12)]);   // рот открыт
+  g.fillStyle = ink('#ffffff', 'print'); g.fillRect(x - r * 0.38, y - r * 0.34, r * 0.76, r * 0.1); g.fillStyle = ink('#e86a7a', 'print'); ell(g, x, y - r * 0.6, r * 0.2, r * 0.1);
+  g.fillStyle = ink('#f29a9a', 'print'); for (const s of [-1, 1]) ell(g, x + s * r * 0.62, y - r * 0.22, r * 0.16, r * 0.1);
+  g.fillStyle = ink('#e0503a', 'print'); for (const [dx, dy, a] of [[-0.7, 1.35, 0.3], [0.75, 1.3, -0.3]]) { g.save(); g.translate(x + dx * r, y + dy * r); g.rotate(a); g.scale(1, -1); g.font = `900 ${0.42 * r}px Rubik, sans-serif`; g.textAlign = 'center'; g.fillText(T('ха', 'ha'), 0, 0); g.restore(); }
 }
+function laugh() {
+  const V = LGH;
+  const Bn = piece((g, ink) => {                                                                                 // скамейка
+    g.fillStyle = ink('#7a4a2a'); for (const x of [-6.0, 6.0]) g.fillRect(x - 0.25, 0, 0.5, 3.4); g.beginPath(); g.roundRect(-6.8, 3.2, 13.6, 0.7, 0.25); g.fill();
+    g.fillStyle = ink('#b07a4a'); g.beginPath(); g.roundRect(-6.7, 3.3, 13.4, 0.5, 0.2); g.fill();
+  }, 14, 4.2, 'laughBn');
+  const faces = [];
+  V.xs.forEach((x, i) => { for (const on of [false, true]) faces.push(piece((g, ink) => {
+    stalk(g, ink, '#a07a5a', 0.6, V.hy[i] - V.r + 0.2, x);
+    g.fillStyle = ink(['#3aa070', '#e0503a', '#4a7ad0'][i]); g.beginPath(); g.roundRect(x - 1.3, 4.0, 2.6, V.hy[i] - V.r - 3.9, 0.6); g.fill();   // плечи и кофта
+    laughFace(g, ink, x, V.hy[i], V.r, on, V.hair[i]);
+  }, 14, 12.4, 'laughF' + i + (on ? 'on' : 'off'))); });
+  const M = piece((g, ink) => {                                                                                  // лупа: мышцы смеха
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink(C.skin); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#d8605a', 'print'); for (const s of [-1, 1]) { fillPoly(g, tubePoly([[s * 3.0, 15.6], [s * 2.0, 14.0], [s * 1.25, 12.75]], 0.5, 0.28)); fillPoly(g, tubePoly([[s * 2.6, 13.9], [s * 1.25, 12.75]], 0.26, 0.16)); }   // большая и малая скуловые мышцы
+    g.fillStyle = ink('#e8908a', 'print'); for (const s of [-1, 1]) fillPoly(g, tubePoly(arcPts(s * 1.3, 15.3, 0.95, 0, Math.PI * 2, 20), 0.18));   // круговые мышцы глаз
+    g.fillStyle = ink('#3a2a1a', 'print'); for (const s of [-1, 1]) fillPoly(g, tubePoly(quad([s * 1.75, 15.3], [s * 1.3, 15.65], [s * 0.85, 15.3], 6), 0.09));
+    g.fillStyle = ink('#8a2a2a', 'print'); fillPoly(g, [[-1.25, 12.9], [1.25, 12.9], ...arcPts(0, 12.9, 1.25, 0, -Math.PI, 14)]); g.fillStyle = ink('#ffffff', 'print'); g.fillRect(-1.0, 12.6, 2.0, 0.25);
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('мышцы смеха', 'laugh muscles'), '#7a3a2a');
+  }, 11, 18.8, 'laughM');
+  return { layers: [L(Bn, V.dx, -0.4), ...faces.map((f) => L(f, V.dx, -0.55)), L(M, V.mDx, -0.45)], h: 18.8 };
+}
+
 
 // ---------- пульс ----------
 // как в учебнике: как нащупать пульс и как он меняется. Слои: Ht сердце на стойке → Ar предплечье ладонью вверх, под кожей лучевая артерия → Fg два пальца на запястье → Mo монитор: пульс в покое, на бегу и после → M лупа: артерия в разрезе → Aw стенка артерии (расширяется с каждым толчком)
