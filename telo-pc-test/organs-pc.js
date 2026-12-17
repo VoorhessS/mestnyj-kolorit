@@ -1503,21 +1503,84 @@ function joints() {
   return { layers: [L(A, V.kneeDx, -1.0), L(S, V.kneeDx, -0.6), L(H, V.hipDx, -0.8), L(P, V.hipDx, -0.2)], h: 17 };
 }
 
-// ---------- сон: месяц на подушке облака, звёзды за ним ----------
+// ---------- сон ----------
+// как в учебнике: гипнограмма — круги сна за ночь. Слои: B кровать со спящим → K одеяло (дышит) → D облачко сна (растёт в быстром сне) → G доска с гипнограммой → M лупа: закрытый глаз → E глаз под веком (бегает в быстром сне)
+// пути общие с pc-world.js: огонёк идёт по графику от вечера к утру; на красных ступеньках — быстрый сон: сон снится, глаза бегают
+export const SLP = (() => {
+  const W = 13.8, R = 13.0, Lt = 11.9, N2 = 10.9, D = 9.9;
+  const seq = [[W, 0.2], [Lt, 0.3], [D, 0.6], [Lt, 0.25], [R, 0.2], [Lt, 0.3], [D, 0.45], [Lt, 0.3], [R, 0.35], [Lt, 0.4], [N2, 0.4], [Lt, 0.3], [R, 0.5], [Lt, 0.6], [R, 0.65], [Lt, 0.55], [R, 0.75], [W, 0.2]];
+  const k = 9.4 / seq.reduce((a, s) => a + s[1], 0); let x = -4.6; const hyp = [], rem = [];
+  for (const [y, d] of seq) { const a = [x, y]; x += d * k; hyp.push(a, [x, y]); if (y === R) rem.push([a[0], x]); }
+  const x0 = hyp[0][0], span = hyp[hyp.length - 1][0] - x0, remU = rem.map(([a, b]) => [(a - x0) / span, (b - x0) / span]);
+  const at = (u) => { const x = x0 + span * u; for (let i = 0; i + 1 < hyp.length; i += 2) if (x <= hyp[i + 1][0]) return [x, hyp[i][1]]; return hyp[hyp.length - 1]; };   // огонёк идёт по времени ночи
+  const Z = 1.3; return { Z, bDx: -7.0, gDx: 2.4, mDx: 12.8, hyp, rem, remU, at, lv: { W, R, Lt, N2, D }, bub: [-2.5 * Z, 5.0 * Z], chest: [1.0 * Z, 1.55 * Z], eyeC: [0, -6] };
+})();
 function sleep() {
-  const star = (g, x, y, r) => fillPoly(g, Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; return [x + Math.cos(a) * q, y + Math.sin(a) * q]; }));
-  const sky = piece((g, ink) => {
-    stalk(g, ink, C.nightD, 0.5, 10, -5.2); stalk(g, ink, C.nightD, 0.5, 12, 5.0); stalk(g, ink, C.nightD, 0.5, 14, 2.2);
-    g.fillStyle = ink(C.star); star(g, -5.2, 11.2, 1.3); star(g, 5.0, 13.0, 1.0); star(g, 2.2, 15.0, 0.8);
-  }, 14, 16.4, 'stars');
-  const moon = piece((g, ink) => {
-    g.fillStyle = ink(C.night); fillPoly(g, blob(0, 2.4, 5.6, 2.4, 0.15, 6, 0.4).map(([x, y]) => [x, Math.max(0, y)]));   // облако-подушка
-    g.fillStyle = ink(C.moon); fillPoly(g, [...Array.from({ length: 30 }, (_, i) => { const a = -1.9 + i / 29 * 3.8; return [Math.cos(a + Math.PI) * 4.2 + 0.6, 8.6 + Math.sin(a + Math.PI) * 4.2]; }), ...Array.from({ length: 30 }, (_, i) => { const a = 1.7 - i / 29 * 3.4; return [Math.cos(a + Math.PI) * 3.2 + 2.2, 9.2 + Math.sin(a + Math.PI) * 3.4]; })]);
-    g.fillStyle = ink(C.moonD); circ(g, -2.0, 7.6, 0.5); circ(g, -2.6, 10.0, 0.35);
-    g.fillStyle = ink(C.nightD, 'print'); for (const [x, y, s] of [[3.6, 12.6, 1.0], [4.8, 14.0, 0.7]]) { g.save(); g.translate(x, y); g.scale(s, -s); g.font = '800 1.6px Rubik, Arial'; g.textAlign = 'center'; g.fillText('z', 0, 0); g.restore(); }
-  }, 13, 15, 'moon', (P) => P.marks('dot', { color: '#3a3a6a', alpha: 0.15, size: 0.04, density: 0.5 }));
-  return { layers: [L(sky, 0, -1.2), L(moon, 0, 0)], h: 15.5 };
+  const V = SLP, WOOD = '#a0683a', WOODD = '#6a4022', SKY = '#2a3560', SKYD = '#161d3a', BL = '#5b8ad6', BLD = '#3a5ea8';
+  const B = piece((g, ink) => {                                                                                  // кровать и спящий
+    g.scale(V.Z, V.Z);
+    g.fillStyle = ink(WOODD); for (const x of [-4.9, 4.7]) g.fillRect(x - 0.05, 0, 0.5, 1.2); g.beginPath(); g.roundRect(-5.9, 0, 1.0, 5.5, [0.5, 0.5, 0, 0]); g.fill(); g.beginPath(); g.roundRect(4.95, 0, 0.85, 3.5, [0.4, 0.4, 0, 0]); g.fill(); g.fillRect(-5.2, 0.85, 10.4, 0.7);
+    g.fillStyle = ink(WOOD); for (const x of [-4.9, 4.7]) g.fillRect(x + 0.05, 0, 0.3, 1.1); g.beginPath(); g.roundRect(-5.8, 0.1, 0.8, 5.3, [0.4, 0.4, 0, 0]); g.fill(); g.beginPath(); g.roundRect(5.05, 0.1, 0.65, 3.3, [0.3, 0.3, 0, 0]); g.fill(); g.fillRect(-5.1, 0.95, 10.2, 0.5);   // изголовье, изножье, рама
+    g.fillStyle = ink('#d9d2c0'); g.fillRect(-5.0, 1.4, 10.0, 1.3); g.fillStyle = ink('#f6f2e8'); g.fillRect(-4.95, 1.45, 9.9, 1.15);   // матрас
+    g.fillStyle = ink('#d9d2c0'); ell(g, -3.7, 3.0, 1.35, 0.62); g.fillStyle = ink('#ffffff'); ell(g, -3.7, 3.02, 1.24, 0.52);   // подушка
+    g.fillStyle = ink(C.skinD); circ(g, -3.45, 3.8, 0.86); g.fillStyle = ink(C.skin); circ(g, -3.45, 3.8, 0.76);     // голова
+    g.fillStyle = ink(C.hair); fillPoly(g, [...arcPts(-3.45, 3.8, 0.8, Math.PI * 0.45, Math.PI * 1.15, 12), [-3.6, 3.95]]);
+    g.fillStyle = ink(C.ink, 'print'); fillPoly(g, tubePoly(quad([-3.35, 3.85], [-3.15, 3.7], [-2.95, 3.85], 6), 0.05));   // закрытый глаз
+    g.fillStyle = ink('#e89a8a', 'print'); ell(g, -3.1, 3.45, 0.2, 0.1);
+    g.fillStyle = ink('#c9a070', 'print'); for (let x = -5.6; x < -5.1; x += 0.25) fillPoly(g, tubePoly([[x, 0.4], [x, 5.0]], 0.03));
+  }, 12 * V.Z, 5.6 * V.Z, 'sleepB');
+  const K = piece((g, ink) => {                                                                                  // одеяло
+    g.scale(V.Z, V.Z);
+    const top = bez([-2.75, 3.3], [-0.6, 4.1], [2.6, 3.2], [3.9, 3.45], 16), tail = bez([3.9, 3.45], [4.6, 3.6], [5.1, 3.2], [5.15, 2.7], 8).slice(1);
+    const P = [[-2.75, 1.5], [5.15, 1.5], ...[...top, ...tail].reverse()];
+    g.fillStyle = ink(BLD); fillPoly(g, P.map(([x, y]) => [x, y < 2 ? y - 0.08 : y + 0.08]));
+    g.fillStyle = ink(BL); fillPoly(g, P);
+    g.fillStyle = ink('#f6f2e8', 'print'); fillPoly(g, tubePoly(bez([-2.75, 3.15], [-2.0, 3.45], [-1.4, 3.5], [-0.9, 3.45], 8), 0.22));   // край простыни
+    g.fillStyle = ink('#ffe07a', 'print'); for (const [x, y] of [[-1.4, 2.4], [0.4, 2.9], [1.6, 2.1], [2.9, 2.7], [4.2, 2.2], [-0.4, 1.9]]) fillPoly(g, Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 0.09 : 0.22; return [x + Math.cos(a) * q, y + Math.sin(a) * q]; }));
+  }, 12 * V.Z, 5.6 * V.Z, 'sleepK');
+  const D = piece((g, ink) => {                                                                                  // облачко сна
+    g.scale(V.Z, V.Z);
+    const bubbles = [[-2.5, 5.0, 0.25], [-2.2, 5.4, 0.32], [-1.75, 5.95, 0.42]], cloud = [[-1.2, 7.2, 1.0], [0, 7.8, 1.3], [1.4, 7.5, 1.1], [2.3, 6.9, 0.8], [0.6, 6.6, 0.9], [-0.6, 6.6, 0.9]];
+    g.fillStyle = ink('#c9cfe8'); for (const [x, y, r] of [...bubbles, ...cloud]) circ(g, x, y, r + 0.1);
+    g.fillStyle = ink('#f6f8ff'); for (const [x, y, r] of [...bubbles, ...cloud]) circ(g, x, y, r);
+    g.fillStyle = ink('#5a6aa8', 'print'); circ(g, 0.5, 8.5, 0.32);                                                  // во сне бегает...
+    for (const P of [[[0.45, 8.15], [0.25, 7.3]], [[0.25, 7.3], [-0.3, 6.8], [-0.7, 6.95]], [[0.25, 7.3], [0.75, 6.85], [0.85, 6.3]], [[0.4, 7.95], [-0.15, 7.6], [-0.4, 7.95]], [[0.4, 7.95], [0.9, 7.75], [1.2, 8.1]]]) fillPoly(g, tubePoly(P, 0.11));
+    g.fillStyle = ink('#e05a4a', 'print'); circ(g, 1.7, 7.0, 0.35);                                                  // ...за мячом
+    g.fillStyle = ink('#9aa6d8', 'print'); for (const [x, y] of [[-1.0, 7.9], [-1.3, 7.4], [-0.9, 6.9]]) fillPoly(g, tubePoly([[x, y], [x - 0.5, y]], 0.05));
+  }, 12 * V.Z, 9.2 * V.Z, 'sleepD');
+  const G = piece((g, ink) => {                                                                                  // доска: круги сна
+    stalk(g, ink, '#7a5a3a', 0.9, 8.4, 0);
+    tag(g, ink, 0, 7.4, T('круги сна', 'sleep cycles'), '#2a3560');
+    g.fillStyle = ink(SKYD); g.beginPath(); g.roundRect(-5.75, 8.05, 11.5, 6.8, 0.5); g.fill();
+    g.fillStyle = ink(SKY); g.beginPath(); g.roundRect(-5.6, 8.2, 11.2, 6.5, 0.4); g.fill();
+    g.fillStyle = ink('#3e4a7a', 'print'); for (const y of Object.values(V.lv)) fillPoly(g, tubePoly([[-4.7, y], [4.9, y]], 0.025));   // уровни
+    g.fillStyle = ink('#7a8ac8', 'print'); fillPoly(g, tubePoly(V.hyp, 0.07));                                       // график
+    g.fillStyle = ink('#ff6a7a', 'print'); for (const [a, b] of V.rem) fillPoly(g, tubePoly([[a, V.lv.R], [b, V.lv.R]], 0.16));   // быстрый сон
+    g.fillStyle = ink('#5aa0ff', 'print'); for (let i = 0; i + 1 < V.hyp.length; i += 2) if (V.hyp[i][1] === V.lv.D) fillPoly(g, tubePoly([V.hyp[i], V.hyp[i + 1]], 0.16));   // глубокий сон
+    g.fillStyle = ink('#f6e9a8', 'print'); fillPoly(g, [...arcPts(-5.0, 14.1, 0.38, -1.2, 1.2 + Math.PI, 12), ...arcPts(-4.82, 14.2, 0.3, 1.2 + Math.PI, -1.2, 12).reverse()]);   // луна — вечер
+    g.fillStyle = ink('#ffc040', 'print'); circ(g, 5.05, 14.15, 0.3); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; fillPoly(g, tubePoly([[5.05 + Math.cos(a) * 0.38, 14.15 + Math.sin(a) * 0.38], [5.05 + Math.cos(a) * 0.52, 14.15 + Math.sin(a) * 0.52]], 0.05)); }   // солнце — утро
+    g.fillStyle = ink('#ffffff', 'print'); for (const [x, y] of [[-3.6, 14.3], [-2.4, 14.0], [-1.0, 14.4], [0.6, 14.2], [2.0, 14.45]]) circ(g, x, y, 0.06);
+  }, 12, 14.9, 'sleepG');
+  const M = piece((g, ink) => {                                                                                  // лупа: закрытый глаз
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink(C.skin); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink(C.hair, 'print'); fillPoly(g, tubePoly(bez([-3.0, 16.6], [-1.4, 17.6], [1.4, 17.6], [3.0, 16.9], 14), 0.42, 0.18));   // бровь
+    g.fillStyle = ink(C.skinD, 'print'); fillPoly(g, tubePoly(bez([-2.9, 14.2], [-1.3, 15.9], [1.3, 15.9], [2.9, 14.3], 14), 0.07));   // складка века
+    g.fillStyle = ink('#5a3a2a', 'print'); const lash = bez([-2.9, 13.7], [-1.3, 12.6], [1.3, 12.6], [2.9, 13.7], 14); fillPoly(g, tubePoly(lash, 0.12));   // сомкнутые ресницы
+    for (let i = 2; i < 13; i += 2) { const [x, y] = lash[i]; fillPoly(g, tubePoly([[x, y], [x + (x * 0.08), y - 0.55]], 0.05, 0.02)); }
+    g.fillStyle = ink('#e89a8a', 'print'); ell(g, -2.6, 11.6, 0.6, 0.3);
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('веко', 'eyelid'), '#7a3a2a');
+  }, 10, 18.8, 'sleepM');
+  const E = piece((g, ink) => {                                                                                  // глаз под веком
+    g.fillStyle = ink('#e6bfa2'); ell(g, 0, 14.15, 1.3, 0.56);
+    g.fillStyle = ink(C.skin); ell(g, 0, 14.22, 1.22, 0.48);
+    g.fillStyle = ink('#fbe8da', 'print'); ell(g, -0.3, 14.4, 0.55, 0.2);
+  }, 4, 16, 'sleepE');
+  return { layers: [L(B, V.bDx, -0.4), L(K, V.bDx, -0.3), L(D, V.bDx, -0.5), L(G, V.gDx, -0.85), L(M, V.mDx, -0.45), L(E, V.mDx, -0.3)], h: 18.8 };
 }
+
 
 // ---------- лимфоузел ----------
 // как в учебнике: лимфоузел, разрезанный пополам. Слои: A приходящие лимфососуды с клапанами → N узел: капсула, кора с фолликулами, мозговое вещество, ворота → E выходящий сосуд, артерия и вена → M лупа: лимфоциты ловят микроба
