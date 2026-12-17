@@ -3274,12 +3274,54 @@ function fear() {
   return { layers: [L(Sh, V.hDx, -0.95), L(Ry, V.hDx, -0.8), L(Hg, V.hDx, -0.6), L(Kd, V.kDx, -0.55), L(Ht, V.kDx, -0.45), L(M, V.mDx, -0.45), L(Pp, V.mDx, -0.3)], h: 18.8 };
 }
 
-// ---------- злость: облачко пара позади, спереди — красное сердитое лицо ----------
+// ---------- злость ----------
+// как в учебнике: «термометр злости» и как её остудить. Слои: Th термометр с зонами → Hg столбик → Fa сердитое лицо → Fc спокойное лицо → Fs кулаки → Bd круг дыхания «вдох — выдох» → Bl шар дыхания
+// пути общие с pc-world.js: злость поднимается — лицо краснеет, кулаки сжимаются, из ушей пар; потом медленное дыхание — шар надувается и сдувается, столбик опускается, лицо спокойное
+export const ANG = { tDx: -11.4, fDx: -4.4, bDx: 5.6, face: [0, 9.2], base: [0, 2.0], ball: [0, 11.2], fist: [[-3.5, 6.1], [3.5, 6.1]],
+  steam: [[[-2.7, 9.6], [-3.4, 11.4], [-3.0, 13.0]], [[2.7, 9.6], [3.4, 11.4], [3.0, 13.0]]], puff: [[[0.4, 7.9], [1.8, 8.4], [3.0, 8.0]]] };
 function anger() {
-  const steam = piece((g, ink) => { stalk(g, ink, C.whiteD, 1.0, 9, 2.2); g.fillStyle = ink(C.white); for (const [x, y, r] of [[0.4, 12.6, 2.2], [2.6, 14.2, 2.4], [4.8, 12.4, 2.0], [2.4, 11.2, 2.0]]) circ(g, x, y, r); }, 14, 17, 'steam');
-  const face = piece((g, ink) => { stalk(g, ink, C.skinD, 1.2, 4, -1.2); face3(g, ink, -1.2, 8.4, 4.8, 'angry', '#ee7a64'); }, 14, 13.6, 'angryface');
-  return { layers: [L(steam, 0, -1.2), L(face, -0.4, 0)], h: 17 };
+  const V = ANG;
+  const Th = piece((g, ink) => {                                                                                 // термометр злости
+    g.fillStyle = ink('#8a8a9a'); g.beginPath(); g.roundRect(-0.75, 1.6, 1.5, 12.0, 0.75); g.fill(); circ(g, 0, 2.0, 1.15);
+    g.fillStyle = ink('#f6f6fa'); g.beginPath(); g.roundRect(-0.6, 1.7, 1.2, 11.75, 0.6); g.fill(); circ(g, 0, 2.0, 1.0);
+    const Z = [['#5aba6a', 3.0, 5.5], ['#f2d040', 5.5, 8.0], ['#f29a3a', 8.0, 10.5], ['#e0403a', 10.5, 13.0]];
+    for (const [c, a, b] of Z) { g.fillStyle = ink(c); g.beginPath(); g.roundRect(-1.9, a + 0.05, 1.0, b - a - 0.1, 0.2); g.fill(); }   // зоны
+    g.fillStyle = ink('#8a8a9a'); g.fillRect(-1.0, 3.0, 0.3, 10.0); g.fillRect(-0.95, 0, 0.3, 1.6); fillPoly(g, [[-1.8, 0], [1.2, 0], [0.4, 0.4], [-1.0, 0.4]]);
+    Z.forEach(([c, a, b], i) => { const y = (a + b) / 2, x = 1.75; g.fillStyle = ink(c); circ(g, x, y, 0.62); g.fillStyle = ink('#3a2a1a', 'print'); for (const s of [-1, 1]) circ(g, x + s * 0.2, y + 0.12, 0.06);
+      fillPoly(g, tubePoly(i === 0 ? quad([x - 0.25, y - 0.12], [x, y - 0.3], [x + 0.25, y - 0.12], 5) : i === 1 ? [[x - 0.22, y - 0.2], [x + 0.22, y - 0.2]] : quad([x - 0.25, y - 0.3], [x, y - 0.12], [x + 0.25, y - 0.3], 5), 0.05));
+      if (i === 3) for (const s of [-1, 1]) fillPoly(g, tubePoly([[x + s * 0.08, y + 0.28], [x + s * 0.34, y + 0.38]], 0.05)); });
+    g.fillStyle = ink('#8a8a9a'); g.fillRect(0.7, 3.0, 0.5, 10.0);
+  }, 5.0, 13.8, 'angTh');
+  const Hg = piece((g, ink) => { g.fillStyle = ink('#e0403a'); g.beginPath(); g.roundRect(-0.28, 2.0, 0.56, 10.8, 0.28); g.fill(); circ(g, 0, 2.0, 0.78); }, 3, 13.8, 'angHg');
+  const face = (angry) => piece((g, ink) => {                                                                    // лицо
+    stalk(g, ink, C.skinD, 1.0, 6.7, 0);
+    const [x, y] = V.face, r = 2.6, sk = angry ? '#f07a6a' : C.skin, skD = angry ? '#c0504a' : C.skinD;
+    g.fillStyle = ink(skD); circ(g, x, y, r + 0.12); for (const s of [-1, 1]) ell(g, x + s * r, y, 0.45, 0.65); g.fillStyle = ink(sk); circ(g, x, y, r); for (const s of [-1, 1]) ell(g, x + s * r, y, 0.33, 0.52);
+    g.fillStyle = ink(C.hair, 'print'); fillPoly(g, [...arcPts(x, y + 0.1, r * 0.98, 0.35, Math.PI - 0.35, 14)]);
+    g.fillStyle = ink('#3a2a1a', 'print');
+    if (angry) { for (const s of [-1, 1]) { fillPoly(g, tubePoly([[x + s * 0.25, y + 0.55], [x + s * 1.45, y + 1.0]], 0.2)); circ(g, x + s * 0.85, y + 0.1, 0.2); }
+      g.fillStyle = ink('#ffffff', 'print'); g.beginPath(); g.roundRect(x - 0.95, y - 1.45, 1.9, 0.62, 0.2); g.fill(); g.fillStyle = ink('#a0403a', 'print'); for (const xx of [-0.48, 0, 0.48]) fillPoly(g, tubePoly([[x + xx, y - 1.45], [x + xx, y - 0.83]], 0.04)); fillPoly(g, tubePoly([[x - 0.95, y - 1.14], [x + 0.95, y - 1.14]], 0.04)); }   // зубы сжаты
+    else { for (const s of [-1, 1]) { fillPoly(g, tubePoly(quad([x + s * 1.2, y + 0.15], [x + s * 0.85, y - 0.05], [x + s * 0.5, y + 0.15], 6), 0.08)); fillPoly(g, tubePoly(quad([x + s * 1.3, y + 0.8], [x + s * 0.9, y + 0.95], [x + s * 0.45, y + 0.85], 6), 0.08)); }
+      g.fillStyle = ink('#a0403a', 'print'); ell(g, x, y - 1.1, 0.32, 0.26); g.fillStyle = ink('#f2a0a0', 'print'); for (const s of [-1, 1]) ell(g, x + s * 1.5, y - 0.55, 0.35, 0.2); }   // глаза прикрыты, выдох «у-у»
+  }, 7.0, 12.4, angry ? 'angFa' : 'angFc');
+  const Fa = face(true), Fc = face(false);
+  const Fs = piece((g, ink) => {                                                                                 // кулаки
+    for (const s of [-1, 1]) { const [x, y] = V.fist[s < 0 ? 0 : 1];
+      g.fillStyle = ink(C.skinD); fillPoly(g, tubePoly([[s * 2.0, 2.6], [x, y - 0.6]], 0.8, 0.7)); g.beginPath(); g.roundRect(x - 0.72, y - 0.7, 1.44, 1.4, 0.4); g.fill();
+      g.fillStyle = ink(C.skin); fillPoly(g, tubePoly([[s * 2.0, 2.6], [x, y - 0.6]], 0.66, 0.56)); g.beginPath(); g.roundRect(x - 0.6, y - 0.58, 1.2, 1.16, 0.34); g.fill();
+      g.fillStyle = ink(C.skinD, 'print'); for (const yy of [-0.2, 0.15, 0.48]) fillPoly(g, tubePoly([[x - 0.55, y + yy], [x + 0.1, y + yy]], 0.04)); fillPoly(g, tubePoly(quad([x + 0.1, y - 0.5], [x + 0.55, y - 0.1], [x + 0.2, y + 0.3], 6), 0.05)); }
+    g.fillStyle = ink('#e0503a'); g.beginPath(); g.roundRect(-2.6, 0, 5.2, 3.0, 0.8); g.fill();
+  }, 9.0, 7.4, 'angFs');
+  const Bd = piece((g, ink) => {                                                                                 // круг дыхания
+    stalk(g, ink, '#5a8ab0', 0.9, 7.6, 0);
+    tag(g, ink, 0, 6.6, T('вдох — выдох', 'in — out'), '#2a5a8a');
+    g.fillStyle = ink('#5a8ab0'); circ(g, ...V.ball, 3.7); g.fillStyle = ink('#eef6fc'); circ(g, ...V.ball, 3.5);
+    g.fillStyle = ink('#bcdcf0', 'print'); for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; fillPoly(g, tubePoly([[Math.cos(a) * 3.05, 11.2 + Math.sin(a) * 3.05], [Math.cos(a) * 3.35, 11.2 + Math.sin(a) * 3.35]], 0.06)); }
+  }, 10.4, 15.2, 'angBd');
+  const Bl = piece((g, ink) => { g.fillStyle = ink('#5aa0e0'); circ(g, ...V.ball, 2.9); g.fillStyle = ink('#9ad0f6'); circ(g, ...V.ball, 2.75); g.fillStyle = ink('#d8eefc', 'print'); ell(g, -0.9, 12.2, 0.7, 0.45); }, 7, 14.4, 'angBl');
+  return { layers: [L(Th, V.tDx, -0.5), L(Hg, V.tDx, -0.4), L(Fa, V.fDx, -0.55), L(Fc, V.fDx, -0.56), L(Fs, V.fDx, -0.4), L(Bd, V.bDx, -0.6), L(Bl, V.bDx, -0.48)], h: 15.2 };
 }
+
 // ---------- смех: пёрышко позади, спереди — смеющееся лицо ----------
 function laugh() {
   const fth = piece((g, ink) => { stalk(g, ink, C.envD, 0.7, 6, 3.6); g.fillStyle = ink(C.cream); fillPoly(g, [...bez([3.6, 5.6], [6.6, 8.4], [6.2, 14.4], [4.4, 17.2]), ...bez([4.4, 17.2], [2.0, 14.8], [1.2, 9.0], [3.6, 5.6])]);
