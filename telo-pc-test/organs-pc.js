@@ -439,22 +439,77 @@ function bones() {
   return { layers: [L(A, -4.6, -1.4), L(R, -4.6, -1.2), L(B, 4.4, 0), L(M, 13.8, -0.4)], h: 19.4 };
 }
 
-// ---------- мышцы: согнутая рука с бицепсом ----------
+// ---------- мышцы ----------
+// подробные: A стол, лопатка и плечевая кость → T трицепс → F предплечье с гантелей (сгибается вокруг локтя) → B бицепс → M лупа → W волокна в лупе
+// пути и точки общие с pc-world.js: локоть — ось сгиба, по нервам бегут команды «сожмись»
+export const MUSC = (() => {
+  const E = [-2.0, 6.0], A0 = 20 * Math.PI / 180, d = [Math.cos(A0), Math.sin(A0)], n = [-d[1], d[0]];
+  return {
+    E, A0, P: (t, o) => [E[0] + d[0] * t + n[0] * o, E[1] + d[1] * t + n[1] * o],    // точка предплечья: t — вдоль, o — поперёк
+    bTop: [-1.4, 16.4], tTop: [-3.6, 15.4],                                            // откуда растут бицепс и трицепс
+    bNerve: [[-2.0, 16.9], [-0.4, 17.4], [0.7, 15.6], [0.95, 12.8]],                   // команда бицепсу: от плеча
+    tNerve: [[-3.9, 17.6], [-5.4, 16.6], [-5.2, 14.6], [-4.7, 12.8]],                  // команда трицепсу
+  };
+})();
+// мышца-веретено: толстая посередине, к сухожилиям тонкая; bulge — брюшко выпирает вбок
+const spindle = (cx, y0, y1, w, bulge = 0, n = 24) => { const R = [], Lf = []; for (let i = 0; i <= n; i++) { const t = i / n, y = y0 + (y1 - y0) * t, k = Math.sin(Math.PI * t), hw = 0.12 + w * Math.pow(k, 0.7);
+  R.push([cx + bulge * k + hw, y]); Lf.push([cx + bulge * k * 0.4 - hw, y]); } return [...R, ...Lf.reverse()]; };
 function muscles() {
-  const bone = piece((g, ink) => {
-    g.fillStyle = ink(C.boneD); tube(g, [[-5.4, 3.4], [0.8, 3.2]], 0.7); tube(g, [[0.8, 3.2], [2.6, 10.6]], 0.6);
-    stalk(g, ink, C.boneD, 1.2, 3.2, -4.4);
-  }, 13, 12.5, 'armbone');
-  const arm = piece((g, ink) => {
-    stalk(g, ink, C.muscleD, 2.2, 2.4, -4.0);
-    g.fillStyle = ink(C.muscle); tube(g, [[-5.8, 2.9], [1.0, 2.9]], 3.0, 2.6);                         // плечо
-    tube(g, [[1.0, 2.9], [2.9, 9.6]], 2.4, 2.0);                                                         // предплечье
-    g.fillStyle = ink(C.skin); circ(g, 3.2, 10.9, 1.7); g.fillStyle = ink(C.skinD); ell(g, 2.4, 11.3, 0.8, 0.6, 0.3);   // кулак
-    g.fillStyle = ink(C.muscleL); ell(g, -2.2, 4.4, 3.0, 1.9, 0.05);                                     // бицепс
-    g.fillStyle = ink(C.tendon); fillPoly(g, tubePoly([[0.1, 3.6], [1.2, 4.0]], 0.5, 0.4)); fillPoly(g, tubePoly([[-5.4, 3.5], [-4.6, 3.8]], 0.5, 0.4));
-    g.fillStyle = ink(P2.shade(C.muscleL, 0.25), 'print'); for (let i = 0; i < 4; i++) fillPoly(g, tubePoly(quad([-4.4, 4.0 + i * 0.35], [-2.2, 5.2 + i * 0.25], [-0.2, 4.0 + i * 0.3], 10), 0.12, 0.1));
-  }, 14, 13, 'arm', (P) => P.marks('stripe', { color: P2.shade(C.muscle, -0.3), alpha: 0.18, size: 0.04, angle: 0.1 }));
-  return { layers: [L(bone, 0, -0.9), L(arm, 0, 0)], h: 12.6 };
+  const V = MUSC, P = V.P, MU = C.muscle, ML = C.muscleL, MD = C.muscleD, TD = C.tendon, BN = C.bone, BD = C.boneD, WOOD = '#c99a6b', WOODD = '#a5774c';
+  const A = piece((g, ink) => {                                                                                  // локоть стоит на столе
+    g.fillStyle = ink(WOODD); for (const x of [-5.4, 3.2]) tube(g, [[x, 0], [x, 4.4]], 0.7, 0.7, false);
+    g.fillStyle = ink(WOOD); g.beginPath(); g.roundRect(-6.4, 4.3, 10.6, 0.95, 0.3); g.fill();
+    g.fillStyle = ink(WOODD, 'print'); for (const y of [4.55, 4.95]) fillPoly(g, tubePoly(quad([-6.0, y], [-1, y + 0.12], [3.9, y - 0.05], 12), 0.07));
+    g.fillStyle = ink(BD); fillPoly(g, blob(-4.3, 15.4, 2.2, 2.6, 0.08, 3, 0.7));                                    // лопатка
+    g.fillStyle = ink(BN); tube(g, [[-2.2, 15.6], [-2.0, 6.4]], 1.0, 0.9); circ(g, -2.3, 15.8, 1.2); circ(g, -2.0, 6.0, 0.9);   // плечевая кость
+    g.fillStyle = ink(C.boneL, 'print'); ell(g, -2.7, 16.2, 0.45, 0.3, -0.3); fillPoly(g, tubePoly([[-2.4, 14.0], [-2.25, 8.0]], 0.14));
+    g.fillStyle = ink(C.nerve); tube(g, V.bNerve, 0.38, 0.32);                                                     // нерв к бицепсу
+    g.fillStyle = ink(C.nerveL, 'print'); fillPoly(g, tubePoly(V.bNerve.map(([x, y]) => [x - 0.08, y]), 0.1));
+  }, 14, 19, 'muscA');
+  const Tr = piece((g, ink) => {                                                                                 // трицепс: разгибает руку
+    g.fillStyle = ink(C.nerve); tube(g, V.tNerve, 0.38, 0.32);
+    g.fillStyle = ink(TD); tube(g, [[-3.4, 14.6], [-3.6, 16.6]], 0.55); tube(g, [[-3.0, 7.8], [-2.6, 5.4]], 0.7, 0.55);   // сухожилия: к лопатке и к локтю
+    g.fillStyle = ink(MD); fillPoly(g, spindle(-3.6, 7.2, 15.2, 1.45, -0.3));
+    g.fillStyle = ink(MU); fillPoly(g, spindle(-3.6, 7.4, 15.0, 1.3, -0.3));
+    g.fillStyle = ink(P2.shade(MU, 0.22), 'print'); for (let i = -2; i <= 2; i++) fillPoly(g, tubePoly(quad([-3.6 + i * 0.4, 8.0], [-3.6 + i * 0.62, 11.2], [-3.6 + i * 0.4, 14.4], 10), 0.08));
+    tag(g, ink, -5.6, 15.4, T('трицепс', 'triceps'), '#7a1f26');
+  }, 18, 18.4, 'muscT', (P) => P.marks('stripe', { color: P2.shade(MU, -0.3), alpha: 0.14, size: 0.04, angle: 1.5 }));
+  const F = piece((g, ink) => {                                                                                  // предплечье с гантелей
+    g.fillStyle = ink(BN); circ(g, ...P(-0.5, -0.1), 0.6);
+    tube(g, [P(-0.4, -0.3), P(7.0, -0.25)], 0.5); tube(g, [P(0.2, 0.35), P(7.0, 0.3)], 0.5);                       // локтевая и лучевая кости
+    g.fillStyle = ink(MD); ell(g, ...P(2.5, 0.05), 2.75, 1.15, V.A0);
+    g.fillStyle = ink(ML); ell(g, ...P(2.5, 0.05), 2.6, 1.0, V.A0);                                                // мышцы предплечья
+    g.fillStyle = ink(TD); for (const o of [0.35, -0.12]) tube(g, [P(4.6, o), P(7.1, o * 0.7)], 0.24);              // сухожилия к пальцам
+    g.fillStyle = ink('#7b808a'); fillPoly(g, tubePoly([P(7.6, -2.4), P(7.6, 2.4)], 0.45));                         // гантеля
+    g.fillStyle = ink('#3f4552'); for (const s of [-1, 1]) fillPoly(g, tubePoly([P(7.6, s * 1.7), P(7.6, s * 2.7)], 2.4));
+    g.fillStyle = ink('#5d6472', 'print'); for (const s of [-1, 1]) fillPoly(g, tubePoly([P(7.15, s * 1.75), P(7.15, s * 2.65)], 0.18));
+    g.fillStyle = ink(C.skin); circ(g, ...P(7.6, 0.05), 1.05);                                                     // кулак
+    g.fillStyle = ink(C.skinD, 'print'); for (const o of [-0.45, 0, 0.45]) fillPoly(g, tubePoly([P(8.25, o), P(8.55, o)], 0.12));
+    g.fillStyle = ink(P2.shade(ML, 0.25), 'print'); for (const o of [-0.4, 0, 0.4]) fillPoly(g, tubePoly([P(0.6, o * 0.6), P(2.5, o), P(4.4, o * 0.6)], 0.08));
+  }, 16, 12, 'muscF', (P) => P.marks('stripe', { color: P2.shade(ML, -0.3), alpha: 0.14, size: 0.04, angle: 0.35 }));
+  const B = piece((g, ink) => {                                                                                  // бицепс: сгибает руку
+    g.fillStyle = ink(TD); tube(g, [V.bTop, [-0.8, 14.3]], 0.45); tube(g, [[-0.7, 7.8], [-1.2, 5.6]], 0.55, 0.45);
+    g.fillStyle = ink(MD); fillPoly(g, spindle(-0.75, 7.4, 14.6, 1.55, 0.35));
+    g.fillStyle = ink(ML); fillPoly(g, spindle(-0.75, 7.6, 14.4, 1.4, 0.35));
+    g.fillStyle = ink(P2.shade(ML, 0.3), 'print'); for (let i = -2; i <= 2; i++) fillPoly(g, tubePoly(quad([-0.6 + i * 0.35, 7.9], [-0.6 + i * 0.6, 11.0], [-0.6 + i * 0.35, 14.1], 10), 0.08));
+    g.fillStyle = ink('#f3a0a5', 'print'); ell(g, -0.1, 12.0, 0.45, 1.3, -0.1);                                   // блик
+    tag(g, ink, 1.3, 15.3, T('бицепс', 'biceps'), '#7a1f26');
+  }, 12, 18, 'muscB', (P) => P.marks('stripe', { color: P2.shade(ML, -0.3), alpha: 0.14, size: 0.04, angle: 1.5 }));
+  const M = piece((g, ink) => {                                                                                  // лупа: мышца из волокон
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#f6d0cc'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink(TD, 'print'); fillPoly(g, tubePoly([[-4.2, 14], [-3.0, 14]], 3.6));                          // сухожилие тянет за кость
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('волокна', 'fibers'), '#7a1f26');
+  }, 10, 18.8, 'muscM');
+  const W = piece((g, ink) => {                                                                                  // волокна: при сжатии полоски сдвигаются
+    g.fillStyle = ink('#c9505a'); g.beginPath(); g.roundRect(-3.2, 12.1, 6.6, 3.8, 0.5); g.fill();
+    g.fillStyle = ink('#a8343f', 'print'); for (let x = -2.75; x < 3.3; x += 0.9) g.fillRect(x - 0.2, 12.1, 0.4, 3.8);   // тёмные полоски
+    g.fillStyle = ink('#f7c6c8', 'print'); for (let x = -2.3; x < 3.3; x += 0.9) g.fillRect(x - 0.04, 12.1, 0.08, 3.8);
+    for (const y of [13.05, 14.0, 14.95]) g.fillRect(-3.2, y - 0.05, 6.6, 0.1);                                    // нити-миофибриллы
+  }, 8, 16.2, 'muscW');
+  return { layers: [L(A, 0, -1.6), L(Tr, 0, -1.2), L(F, 0, -0.8), L(B, 0, 0), L(M, 13.4, -0.6), L(W, 13.4, -0.4)], h: 19 };
 }
 
 // ---------- глаз ----------
