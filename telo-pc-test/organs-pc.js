@@ -61,7 +61,9 @@ function heartPathPts() {
 const T = (ru, en) => (typeof ln === 'function' ? ln(ru, en) : ru);   // ln — const из index.html: в globalThis её нет
 function tag(g, ink, x, y, txt, col) {
   // базовая линия обычная: Safari иначе считает 'middle' при scale(1,-1), и верх букв уходил за край таблички
-  const fs = 1.15, w = txt.length * fs * 0.6 + 1.2, h = 1.95;
+  const fs = 1.15, h = 1.95;
+  g.save(); g.font = `900 ${fs}px Rubik, sans-serif`; const mw = g.measureText(txt).width; g.restore();
+  const w = Math.max(mw, txt.length * fs * 0.62) + 1.3;   // ширина по самому тексту: жирные буквы шире, чем «0,6 на букву»
   g.fillStyle = ink('#fbf1dc'); g.fillRect(x - w / 2, y - h / 2, w, h);
   g.save(); g.translate(x, y); g.scale(1, -1); g.font = `900 ${fs}px Rubik, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   g.fillStyle = ink(col, 'print'); g.fillText(txt, 0, fs * 0.36); g.restore();
@@ -78,7 +80,7 @@ function heart() {
     g.fillStyle = ink(C.heartD); g.fillRect(-3.6, 9.4, 4.6, 1.6);   // перемычка за желудочками: вена и аорта — одна вырезка
     g.fillStyle = ink(C.vein); tube(g, [[-3.6, 22], [-3.6, 23.4]], 0.5); tube(g, [[3.4, 23], [3.4, 24.4]], 0.5); tube(g, [[8.4, 11.3], [9.2, 11.3]], 0.6);
     tag(g, ink, -3.6, 24.3, T('из тела', 'from body'), '#3f5fb0'); tag(g, ink, 3.4, 25.2, T('в тело', 'to body'), '#b8202e');
-    tag(g, ink, 11.6, 11.3, T('из лёгких', 'from lungs'), '#b8202e');
+    tag(g, ink, 11.0, 11.3, T('из лёгких', 'from lungs'), '#b8202e');
     stalk(g, ink, C.vein, 2.2, 9, -3.6);
   }, 31, 26.4, 'heartA', (P) => P.marks('wave', { color: P2.shade(C.artD, -0.2), alpha: 0.2, size: 0.05, angle: 1.2 }));
   const B = piece((g, ink) => {
@@ -1225,7 +1227,7 @@ function teeth() {
     g.fillStyle = ink('#c8313d', 'print'); for (const P of V.canals) fillPoly(g, tubePoly(P.map(([x, y]) => [x - 0.08, y]), 0.08));
     g.fillStyle = ink(C.nerve, 'print'); for (const P of V.canals) fillPoly(g, tubePoly(P.map(([x, y]) => [x + 0.1, y]), 0.08));
     g.fillStyle = ink('#ffffff', 'print'); ell(g, -1.7, 11.6, 0.3, 0.6, 0.3);
-    tag(g, ink, 3.6, 11.5, T('эмаль', 'enamel'), '#7a3a2a');
+    tag(g, ink, 3.0, 11.5, T('эмаль', 'enamel'), '#7a3a2a');
   }, 12, 13.6, 'teethB');
   const M = piece((g, ink) => {                                                                                  // лупа: микробы едят сахар и брызгают кислотой
     stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
@@ -3121,14 +3123,47 @@ function microscope() {
   return { layers: [L(lens, 0, -1.2), L(mic, -0.4, 0)], h: 17.2 };
 }
 
-// ---------- солнце: солнышко с лучами позади, спереди — панамка ----------
+// ---------- солнце ----------
+// как в учебнике: ультрафиолет и кожа. Слои: Sn солнце на стойке → Ry лучи (вращаются) → Sk кожа в разрезе с меланоцитами → Bu ожог (краснеет) → Cr слой крема SPF → M лупа: меланин — зонтик над ядром клетки
+// пути общие с pc-world.js: без крема лучи UVB застревают в верхней коже, UVA проходят глубже, и кожа краснеет; с кремом все лучи останавливаются на креме
+export const SUNP = {
+  sDx: -9.4, kDx: 1.4, mDx: 12.8, sun: [0, 13.4], cream: [-5.0, 10.35], burn: [0, 9.3],
+  uvb: [[[-8.6, 12.4], [-3.0, 10.3], [-2.2, 9.7]], [[-8.4, 11.8], [0.8, 10.3], [1.6, 9.6]]], uva: [[[-8.2, 13.0], [-1.0, 10.3], [-0.2, 6.4]], [[-8.0, 12.6], [3.0, 10.3], [3.6, 6.8]]],
+  stop: [[[-8.6, 12.4], [-3.0, 10.6]], [[-8.4, 11.8], [0.8, 10.6]], [[-8.2, 13.0], [-1.0, 10.6]], [[-8.0, 12.6], [3.0, 10.6]]],
+  mel: [[[-0.8, 13.0], [0.2, 14.0], [1.1, 15.0]], [[-0.8, 13.0], [-1.6, 14.2], [-2.0, 15.3]]],
+};
 function sunPg() {
-  const sunc = piece((g, ink) => { stalk(g, ink, C.sunD, 1.0, 8, 2.8); g.fillStyle = ink(C.sun); fillPoly(g, Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2, r = i % 2 ? 4.0 : 5.4; return [2.8 + Math.cos(a) * r, 11.6 + Math.sin(a) * r]; }));
-    g.fillStyle = ink(C.ink, 'print'); circ(g, 1.6, 12.2, 0.45); circ(g, 4.0, 12.2, 0.45); fillPoly(g, tubePoly(arcPts(2.8, 11.4, 1.3, Math.PI * 1.2, Math.PI * 1.8, 8), 0.35)); }, 15, 17.4, 'sun');
-  const hat = piece((g, ink) => { g.fillStyle = ink('#d9c48a'); g.fillRect(-1.6, 0, 1.6, 2.6); g.fillStyle = ink('#f5e1a8'); ell(g, -0.8, 3.4, 5.8, 1.4); fillPoly(g, [...arcPts(-0.8, 3.6, 3.4, 0, Math.PI, 16)]);
-    g.fillStyle = ink('#e8574a', 'print'); g.fillRect(-4.2, 3.6, 6.8, 0.8); }, 13, 7.4, 'hat');
-  return { layers: [L(sunc, 0, -1.2), L(hat, -0.4, 0)], h: 17.4 };
+  const V = SUNP;
+  const Sn = piece((g, ink) => { stalk(g, ink, '#c08020', 0.8, 11.6, 0); g.fillStyle = ink('#e0a010'); circ(g, ...V.sun, 2.0); g.fillStyle = ink('#ffd040'); circ(g, ...V.sun, 1.85);
+    g.fillStyle = ink('#a06010', 'print'); for (const s of [-1, 1]) circ(g, s * 0.6, 13.7, 0.14); fillPoly(g, tubePoly(quad([-0.6, 13.0], [0, 12.6], [0.6, 13.0], 6), 0.08)); }, 5, 15.6, 'sunSn');
+  const Ry = piece((g, ink) => { g.fillStyle = ink('#f2b020'); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; fillPoly(g, [[Math.cos(a - 0.12) * 2.2, 13.4 + Math.sin(a - 0.12) * 2.2], [Math.cos(a) * 3.3, 13.4 + Math.sin(a) * 3.3], [Math.cos(a + 0.12) * 2.2, 13.4 + Math.sin(a + 0.12) * 2.2]]); } circ(g, ...V.sun, 2.25); }, 7, 17, 'sunRy');
+  const Sk = piece((g, ink) => {                                                                                 // кожа
+    stalk(g, ink, '#b07860', 0.9, 3.1, 0);
+    tag(g, ink, 0, 1.9, T('кожа и солнце', 'skin and sun'), '#7a3a2a');
+    g.fillStyle = ink('#c98a70'); g.fillRect(-5.15, 2.9, 10.3, 7.45); g.fillStyle = ink('#f4c8b0'); g.fillRect(-5.0, 3.05, 10.0, 7.15);
+    g.fillStyle = ink('#f6e0a0', 'print'); g.fillRect(-5.0, 3.05, 10.0, 1.3); g.fillStyle = ink('#e8c870', 'print'); for (let i = 0; i < 9; i++) circ(g, -4.45 + i * 1.12, 3.7, 0.4);
+    g.fillStyle = ink('#eca88a', 'print'); g.fillRect(-5.0, 9.0, 10.0, 1.2); g.fillStyle = ink('#f6d0b8', 'print'); for (let i = 0; i < 14; i++) for (const y of [9.35, 9.85]) ell(g, -4.65 + i * 0.72 + (y > 9.5 ? 0.36 : 0), y, 0.3, 0.18);   // клетки эпидермиса
+    g.fillStyle = ink('#c07050', 'print'); g.fillRect(-5.0, 10.05, 10.0, 0.15);
+    g.fillStyle = ink('#6a3a1a', 'print'); for (const x of [-3.0, 0.6, 3.8]) { ell(g, x, 9.05, 0.32, 0.22); for (const a of [0.6, 1.3, 2.0, 2.6]) fillPoly(g, tubePoly([[x, 9.05], [x + Math.cos(a) * 0.75, 9.05 + Math.sin(a) * 0.55]], 0.06, 0.03)); }   // меланоциты
+    g.fillStyle = ink('#d84a4a', 'print'); fillPoly(g, tubePoly(Array.from({ length: 26 }, (_, i) => [-4.8 + i * 0.38, 7.6 + 0.25 * Math.sin(i * 0.9)]), 0.14));
+  }, 11.2, 10.6, 'sunSk');
+  const Bu = piece((g, ink) => { g.fillStyle = ink('#e0605a'); g.fillRect(-5.0, 9.0, 10.0, 1.22); g.fillStyle = ink('#f08a80', 'print'); for (let i = 0; i < 14; i++) ell(g, -4.65 + i * 0.72, 9.6, 0.3, 0.2); }, 11.2, 10.6, 'sunBu');
+  const Cr = piece((g, ink) => { g.fillStyle = ink('#c8d8e8'); g.fillRect(-5.0, 10.15, 10.0, 0.55); g.fillStyle = ink('#f6faff'); g.fillRect(-4.95, 10.2, 9.9, 0.45);
+    g.save(); g.translate(0, 10.28); g.scale(1, -1); g.font = '900 0.36px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink('#4a7ab0', 'print'); g.fillText(T('крем SPF', 'SPF cream'), 0, 0); g.restore(); }, 11.2, 10.8, 'sunCr');
+  const M = piece((g, ink) => {                                                                                  // лупа: меланин
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#f6d0b8'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#e8b098', 'print'); for (const [x, y] of [[-2.2, 15.6], [1.2, 15.8], [2.8, 13.6], [-2.6, 12.8]]) { fillPoly(g, blob(x, y, 1.15, 0.85, 0.08, 6)); }
+    g.fillStyle = ink('#a070c8', 'print'); for (const [x, y] of [[-2.2, 15.5], [1.2, 15.7], [2.8, 13.5], [-2.6, 12.7]]) circ(g, x, y, 0.4);   // ядра
+    g.fillStyle = ink('#5a3010', 'print'); for (const [x, y] of [[-2.2, 15.5], [1.2, 15.7], [2.8, 13.5], [-2.6, 12.7]]) fillPoly(g, tubePoly(arcPts(x, y, 0.52, 0.3, Math.PI - 0.3, 8), 0.16));   // меланин — зонтики над ядрами
+    g.fillStyle = ink('#6a3a1a', 'print'); ell(g, -0.8, 13.0, 0.6, 0.42); for (const a of [0.5, 1.3, 2.3, 3.4, 5.2]) fillPoly(g, tubePoly([[-0.8, 13.0], [-0.8 + Math.cos(a) * 1.6, 13.0 + Math.sin(a) * 1.3]], 0.1, 0.04));   // меланоцит
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('меланин', 'melanin'), '#7a3a2a');
+  }, 10, 18.8, 'sunM');
+  return { layers: [L(Sn, V.sDx, -0.6), L(Ry, V.sDx, -0.7), L(Sk, V.kDx, -0.7), L(Bu, V.kDx, -0.62), L(Cr, V.kDx, -0.55), L(M, V.mDx, -0.45)], h: 18.8 };
 }
+
 // ---------- холод: снежинка позади, спереди — варежка ----------
 function coldPg() {
   const flake = piece((g, ink) => { stalk(g, ink, C.airD, 0.8, 8, 3.0); g.fillStyle = ink(C.air); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, ex = 3.0 + Math.cos(a) * 4.4, ey = 12 + Math.sin(a) * 4.4, mx = 3.0 + Math.cos(a) * 2.6, my = 12 + Math.sin(a) * 2.6; tube(g, [[3.0, 12], [ex, ey]], 0.9); tube(g, [[mx, my], [mx + Math.cos(a + 0.8) * 1.4, my + Math.sin(a + 0.8) * 1.4]], 0.6); tube(g, [[mx, my], [mx + Math.cos(a - 0.8) * 1.4, my + Math.sin(a - 0.8) * 1.4]], 0.6); } circ(g, 3.0, 12, 1.0); }, 15, 17.4, 'flake');
@@ -3474,7 +3509,7 @@ function sweat() {
     g.fillStyle = ink('#4a6ad0', 'print'); fillPoly(g, tubePoly(Array.from({ length: 25 }, (_, i) => [-4.6 + i * 0.38, 7.7 + 0.2 * Math.sin(i * 0.9 + 1.5)]), 0.1));
     for (let k = 0; k < 2; k++) { g.fillStyle = ink(BLUED, 'print'); fillPoly(g, tubePoly(V.coils[k], 0.24)); fillPoly(g, tubePoly(V.ducts[k], 0.2)); g.fillStyle = ink('#bfe2fa', 'print'); fillPoly(g, tubePoly(V.coils[k], 0.12)); fillPoly(g, tubePoly(V.ducts[k], 0.09)); }   // клубок и проток
     g.fillStyle = ink('#8a4a3a', 'print'); for (const [x, y] of V.pores) ell(g, x, y + 0.02, 0.18, 0.1);
-  }, 11.2, 10.6, 'sweatSk');
+  }, 13.0, 10.6, 'sweatSk');
   const drop = (k) => piece((g, ink) => { const [x, y] = V.pores[k]; const P = [...bez([x, y + 0.95], [x - 0.15, y + 0.6], [x - 0.42, y + 0.35], [x - 0.38, y + 0.15], 6), ...arcPts(x, y + 0.18, 0.38, Math.PI, 2 * Math.PI, 8), ...bez([x + 0.38, y + 0.15], [x + 0.42, y + 0.35], [x + 0.15, y + 0.6], [x, y + 0.95], 6)];
     g.fillStyle = ink(BLUED); fillPoly(g, P.map(([a, b]) => [x + (a - x) * 1.15, y + (b - y) * 1.1])); g.fillStyle = ink('#9ad0f6'); fillPoly(g, P); g.fillStyle = ink('#ffffff', 'print'); ell(g, x - 0.12, y + 0.35, 0.08, 0.12);
   }, 11.2, 11.4, 'sweatD' + k);
