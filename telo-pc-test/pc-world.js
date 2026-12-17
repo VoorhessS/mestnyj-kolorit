@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD, GERMS, LYMPH, TONS, SNZ, TEMP, NERV, SPN, HORM, BAL, SLP } from './organs-pc.js?v=2.74.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD, GERMS, LYMPH, TONS, SNZ, TEMP, NERV, SPN, HORM, BAL, SLP, CELL } from './organs-pc.js?v=2.75.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1, nails: 1.15, blood: 1.1, germs: 1.15, lymph: 1.0, tonsils: 1.05, sneeze: 1.0, temp: 0.95, nerves: 1.25, spine: 1.15, hormones: 1.15, balance: 1.2, sleep: 0.95 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1, nails: 1.15, blood: 1.1, germs: 1.15, lymph: 1.0, tonsils: 1.05, sneeze: 1.0, temp: 0.95, nerves: 1.25, spine: 1.15, hormones: 1.15, balance: 1.2, sleep: 0.95, cells: 1.08 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -871,6 +871,13 @@ const TIPSY = 3.0;
 // сон (координаты SLP в organs-pc.js): 0 кровать, 1 одеяло, 2 облачко, 3 доска с гипнограммой, 4 лупа, 5 глаз под веком
 const DREAMLEN = 14.0;
 const SLPFLOW = [{ layer: 3, at: (u) => SLP.at(u), col: SPARK, n: 1, r: 0.38, steady: 1, v0: 1 / DREAMLEN }];   // огонёк идёт по ночи
+// клетки (координаты CELL в organs-pc.js): 0 оболочка, 1 сеть, 2 ядро, 3 Гольджи, 4–5 митохондрии, 6–7 дочерние клетки, 8 подпись, 9 лупа
+const CELLFLOW = [
+  ...CELL.spark.map((P, i) => ({ layer: 0, at: (u) => polyAt(P, u), col: SPARK, n: 1, r: 0.22, steady: 1, dot: 1, v0: 0.45, ph: i * 0.27 })),   // энергия из митохондрий
+  ...CELL.ves.map((P, i) => ({ layer: 0, at: (u) => polyAt(P, u), col: '#f0b040', n: 1, r: 0.26, steady: 1, dot: 1, v0: 0.3, ph: i * 0.5 })),   // пузырьки к оболочке
+  ...CELL.mATP.map((P, i) => ({ layer: 9, at: (u) => polyAt(P, u), col: SPARK, n: 2, r: 0.26, steady: 1, dot: 1, v0: 0.4, ph: i * 0.33 })),
+];
+const SPLIT = 6.0;
 const PEE = 9;   // наполнение ~7 с, опустошение ~2 с
 const peeAt = (t) => { const u = (t % PEE) / PEE; return u < 0.78 ? { f: 0.25 + 0.75 * u / 0.78, out: 0 } : { f: 1 - 0.75 * (u - 0.78) / 0.22, out: 1 }; };
 const URET = 2.6;   // мочеточник проталкивает мочу волной
@@ -938,6 +945,13 @@ const LIVE = {
     swing(cardOf(h1), 5 * Math.sin(Math.PI * 2 * t / 2.3) * Math.PI / 180 * open, ...SKIN.hair[0]);   // волоски качаются
     swing(cardOf(h2), 5 * Math.sin(Math.PI * 2 * t / 2.3 + 1.4) * Math.PI / 180 * open, ...SKIN.hair[1]);
     runAir(cardOf(hA), 0, open, 0.7 * p, LIVE.dt, SKINFLOW); runAir(cardOf(hM), 4, open, 0.06 * open, LIVE.dt, SKINFLOW);
+  },
+  cells(o, t) {
+    if (o.hs.length < 10) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[9].p ?? 1)), u = (t % SPLIT) / SPLIT, d = smooth01((u - 0.25) / 0.35) * (1 - smooth01((u - 0.88) / 0.1)) * open;
+    swing(cardOf(hs[6]), 0.24 * d, 0, 0); swing(cardOf(hs[7]), -0.24 * d, 0, 0);       // из одной клетки — две
+    CELL.mito.forEach(([x, y], i) => { const k = 1 + 0.07 * Math.max(0, Math.sin(Math.PI * 2 * (t / 1.3 + i * 0.4))) * open; squeeze(cardOf(hs[4 + i]), k, k, x, y); });   // электростанции работают
+    runAir(cardOf(hs[0]), 0, open, 0, LIVE.dt, CELLFLOW); runAir(cardOf(hs[9]), 9, open, 0, LIVE.dt, CELLFLOW);
   },
   sleep(o, t) {
     if (o.hs.length < 6) return;

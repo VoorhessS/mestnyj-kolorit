@@ -2240,22 +2240,78 @@ function hair() {
 }
 
 
-// ---------- клетки: большая клетка с ядром, за ней делящаяся «восьмёрка» ----------
+// ---------- клетки ----------
+// как в учебнике: клетка в разрезе. Слои: Cm оболочка и цитоплазма → Er шероховатая сеть с рибосомами → Nu ядро с ядрышком → Go комплекс Гольджи → Mi1/Mi2 митохондрии → D1/D2 деление: из одной клетки две → Dt подпись → M лупа: митохондрия в разрезе
+// пути общие с pc-world.js: митохондрии отдают энергию-искорки, от Гольджи к оболочке плывут пузырьки
+export const CELL = {
+  dx: 0.4, dDx: -10.4, mDx: 13.2, mito: [[-3.3, 7.6, 0.5], [2.9, 12.3, -0.4]],
+  spark: [[[-3.3, 7.6], [-4.3, 6.4]], [[-3.3, 7.6], [-2.2, 6.2]], [[2.9, 12.3], [3.6, 13.6]], [[2.9, 12.3], [1.6, 13.4]]],
+  ves: [[[2.9, 6.6], [3.7, 5.8], [4.3, 5.4]], [[3.3, 7.3], [4.4, 7.0], [5.0, 7.2]]],
+  mATP: [[[1.2, 14.2], [2.6, 15.4], [3.6, 16.6]], [[0.4, 13.4], [1.8, 12.0], [3.2, 11.0]], [[-1.0, 14.6], [-2.4, 15.8], [-3.4, 16.6]]],
+};
 function cells() {
-  const pair = piece((g, ink) => {
-    stalk(g, ink, '#c98a9a', 1.0, 9.8, 1.4);
-    g.fillStyle = ink('#f7cfd7'); ell(g, -1.2, 11.6, 3.2, 3.0); ell(g, 3.6, 11.0, 3.0, 2.8); g.fillRect(-1.2, 9.6, 4.8, 3.2);
-    g.fillStyle = ink('#c46a86', 'print'); circ(g, -1.4, 11.8, 0.9); circ(g, 3.8, 11.0, 0.85);
-  }, 14, 15, 'pair', (P) => P.marks('dot', { color: '#b85a78', alpha: 0.14, size: 0.04, density: 0.5 }));
-  const big = piece((g, ink) => {
-    stalk(g, ink, '#c98a9a', 1.4, 4.0, -0.6);
-    g.fillStyle = ink('#f4b6c2'); fillPoly(g, Array.from({ length: 36 }, (_, i) => { const a = i / 36 * Math.PI * 2, r = 4.6 + Math.sin(i * 1.7) * 0.25; return [-0.6 + Math.cos(a) * r, 7.6 + Math.sin(a) * r * 0.92]; }));
-    g.fillStyle = ink('#b85a78', 'print'); circ(g, -0.2, 8.0, 1.7);
-    g.fillStyle = ink('#8f3f5c', 'print'); circ(g, 0.2, 8.4, 0.5);
-    g.fillStyle = ink('#e88aa0', 'print'); for (const [x, y] of [[-3.0, 6.2], [1.8, 5.6], [-2.4, 9.6], [2.6, 9.2]]) ell(g, x, y, 0.7, 0.35, x);
-  }, 11, 12.6, 'cell', (P) => P.marks('dab', { color: '#b85a78', alpha: 0.12, size: 0.05 }));
-  return { layers: [L(pair, 0, -1.0), L(big, 0, 0)], h: 15 };
+  const V = CELL, MEM = '#c98aa0', CYT = '#fbe2ea', NUD = '#6a4a9a', NUC = '#b89ad8', ER = '#e07aa0', GO = '#f0b040', GOD = '#c08820', MID = '#c05030', MIC = '#f08a5a';
+  const memb = Array.from({ length: 64 }, (_, i) => { const a = i / 64 * Math.PI * 2; return [Math.cos(a) * (5.6 + 0.25 * Math.sin(a * 3 + 0.6)), 9.6 + Math.sin(a) * (4.6 + 0.2 * Math.cos(a * 4))]; });
+  const Cm = piece((g, ink) => {                                                                                 // оболочка и цитоплазма
+    stalk(g, ink, '#a06a80', 1.0, 5.2, 0);
+    g.fillStyle = ink(MEM); fillPoly(g, memb.map(([x, y]) => [x * 1.035, 9.6 + (y - 9.6) * 1.04]));
+    g.fillStyle = ink(CYT); fillPoly(g, memb);
+    g.fillStyle = ink('#f6ccd8', 'print'); fillPoly(g, tubePoly([...memb, memb[0]].map(([x, y]) => [x * 0.985, 9.6 + (y - 9.6) * 0.985]), 0.09));   // двойной слой оболочки
+    g.fillStyle = ink('#a05a7a', 'print'); for (let i = 0; i < 46; i++) { const a = i * 2.39, r = 1.3 + (i * 37 % 40) / 10; circ(g, Math.cos(a) * r * 1.15, 9.6 + Math.sin(a) * r * 0.92, 0.07); }   // свободные рибосомы
+    g.fillStyle = ink('#a8c860', 'print'); for (const [x, y] of [[-1.6, 6.2], [0.8, 6.0], [-4.2, 10.6]]) circ(g, x, y, 0.34);   // лизосомы
+    g.fillStyle = ink('#7a9a40', 'print'); for (const [x, y] of [[-1.6, 6.2], [0.8, 6.0], [-4.2, 10.6]]) circ(g, x - 0.08, y + 0.06, 0.1);
+    g.fillStyle = ink(MEM, 'print'); for (const [x, y] of [[-0.4, 7.2], [-0.15, 7.0]]) fillPoly(g, tubePoly([[x - 0.25, y], [x + 0.25, y + 0.1]], 0.09));   // центриоли
+  }, 12.4, 14.6, 'cellsCm');
+  const Er = piece((g, ink) => {                                                                                 // шероховатая сеть
+    const arcs = [2.55, 3.0, 3.45].map((r) => arcPts(-0.6, 10.0, r, -1.0, 1.35, 18));
+    g.fillStyle = ink(P2.shade(ER, -0.2)); for (const A of arcs) fillPoly(g, tubePoly(A, 0.26)); fillPoly(g, tubePoly([arcs[0][9], arcs[2][9]], 0.22)); fillPoly(g, tubePoly([arcs[0][2], arcs[2][2]], 0.22));
+    g.fillStyle = ink(ER); for (const A of arcs) fillPoly(g, tubePoly(A, 0.16)); fillPoly(g, tubePoly([arcs[0][9], arcs[2][9]], 0.12)); fillPoly(g, tubePoly([arcs[0][2], arcs[2][2]], 0.12));
+    g.fillStyle = ink('#7a2a5a', 'print'); for (const A of arcs) for (let i = 0; i < A.length; i += 2) { const [x, y] = A[i]; circ(g, x + 0.12 * Math.cos(i), y + 0.12 * Math.sin(i), 0.06); }   // рибосомы на сети
+  }, 12.4, 14.6, 'cellsEr');
+  const Nu = piece((g, ink) => {                                                                                 // ядро
+    g.fillStyle = ink(NUD); circ(g, -0.6, 10.0, 2.05);
+    g.fillStyle = ink(NUC); circ(g, -0.6, 10.0, 1.88);
+    g.fillStyle = ink('#d8c4ee', 'print'); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; circ(g, -0.6 + Math.cos(a) * 1.96, 10.0 + Math.sin(a) * 1.96, 0.08); }   // поры
+    g.fillStyle = ink('#8a6ab8', 'print'); for (let i = 0; i < 7; i++) { const a = i * 0.9, r = 0.6 + (i % 3) * 0.35; fillPoly(g, tubePoly(quad([-0.6 + Math.cos(a) * r, 10 + Math.sin(a) * r], [-0.6 + Math.cos(a + 0.4) * (r + 0.3), 10 + Math.sin(a + 0.4) * (r + 0.3)], [-0.6 + Math.cos(a + 0.8) * r, 10 + Math.sin(a + 0.8) * r], 6), 0.05)); }   // хроматин — нити ДНК
+    g.fillStyle = ink('#4a2a7a', 'print'); circ(g, -0.25, 10.35, 0.58);                                              // ядрышко
+  }, 12.4, 14.6, 'cellsNu');
+  const Go = piece((g, ink) => {                                                                                 // комплекс Гольджи
+    const sacs = [1.2, 1.5, 1.8, 2.1].map((r, i) => arcPts(1.4, 8.6, r, -1.55 + i * 0.05, -0.45 - i * 0.04, 12));
+    g.fillStyle = ink(GOD); for (const A of sacs) fillPoly(g, tubePoly(A, 0.3, 0.2));
+    g.fillStyle = ink(GO); for (const A of sacs) fillPoly(g, tubePoly(A, 0.2, 0.12));
+    g.fillStyle = ink(GOD); circ(g, 2.95, 6.75, 0.26); g.fillStyle = ink(GO); circ(g, 2.95, 6.75, 0.18);
+  }, 12.4, 14.6, 'cellsGo');
+  const mito = (x, y, a, name) => piece((g, ink) => {                                                            // митохондрия — электростанция
+    g.translate(x, y); g.rotate(a);
+    g.fillStyle = ink(MID); ell(g, 0, 0, 1.15, 0.55);
+    g.fillStyle = ink(MIC); ell(g, 0, 0, 1.02, 0.44);
+    g.fillStyle = ink(MID, 'print'); const z = []; for (let i = 0; i <= 8; i++) z.push([-0.85 + i * 0.21, i % 2 ? 0.3 : -0.3]); fillPoly(g, tubePoly(z, 0.06));   // кристы
+  }, 12.4, 14.6, name);
+  const Mi1 = mito(...V.mito[0], 'cellsMi1'), Mi2 = mito(...V.mito[1], 'cellsMi2');
+  const daughter = (name) => piece((g, ink) => {                                                                 // дочерняя клетка
+    stalk(g, ink, '#a06a80', 0.6, 5.5, 0);
+    g.fillStyle = ink(MEM); circ(g, 0, 7.2, 1.75); g.fillStyle = ink(CYT); circ(g, 0, 7.2, 1.6);
+    g.fillStyle = ink(NUD); circ(g, 0, 7.3, 0.7); g.fillStyle = ink(NUC); circ(g, 0, 7.3, 0.6);
+    g.fillStyle = ink('#4a2a7a', 'print'); circ(g, 0.1, 7.4, 0.2);
+    g.fillStyle = ink(MID, 'print'); ell(g, -0.9, 6.5, 0.3, 0.14); ell(g, 0.8, 8.0, 0.3, 0.14);
+  }, 4, 9.2, name);
+  const D1 = daughter('cellsD1'), D2 = daughter('cellsD2');
+  const Dt = piece((g, ink) => { stalk(g, ink, '#a06a80', 0.6, 3.0, 0); tag(g, ink, 0, 3.4, T('деление', 'division'), '#7a3a5a'); }, 10, 4.4, 'cellsDt');
+  const M = piece((g, ink) => {                                                                                  // лупа: митохондрия в разрезе
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink(CYT); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink(MID, 'print'); ell(g, 0, 14, 3.5, 2.0); g.fillStyle = ink('#ffd0b0', 'print'); ell(g, 0, 14, 3.25, 1.78);   // наружная оболочка
+    g.fillStyle = ink(MIC, 'print'); ell(g, 0, 14, 3.0, 1.55);                                                          // матрикс
+    const z = []; for (let i = 0; i <= 12; i++) { const x = -2.6 + i * 0.43; z.push([x, 14 + (i % 2 ? 1 : -1) * 1.25 * Math.sqrt(Math.max(0, 1 - (x / 3.0) ** 2))]); }
+    g.fillStyle = ink('#9a3018', 'print'); fillPoly(g, tubePoly(z, 0.2));                                                  // кристы — складки внутренней оболочки
+    g.fillStyle = ink('#fff4c8', 'print'); for (let i = 0; i < 14; i++) circ(g, -2.4 + (i * 41 % 48) / 10, 13.2 + (i * 29 % 16) / 10, 0.07);
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('митохондрия', 'mitochondrion'), '#7a3a2a');
+  }, 12, 18.8, 'cellsM');
+  return { layers: [L(Cm, V.dx, -0.9), L(Er, V.dx, -0.78), L(Nu, V.dx, -0.7), L(Go, V.dx, -0.74), L(Mi1, V.dx, -0.66), L(Mi2, V.dx, -0.66), L(D1, V.dDx, -0.5), L(D2, V.dDx, -0.48), L(Dt, V.dDx, -0.3), L(M, V.mDx, -0.4)], h: 18.8 };
 }
+
 
 // ---------- ДНК: скрученная лестница с разноцветными ступеньками ----------
 function dna() {
