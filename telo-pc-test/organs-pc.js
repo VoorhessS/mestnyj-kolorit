@@ -1701,23 +1701,69 @@ function spine() {
 }
 
 
-// ---------- гормоны: щитовидная железа-бабочка на трахее, над ней конверт-письмо ----------
+// ---------- гормоны ----------
+// как в учебнике: железы внутренней секреции на фигурке. Слои: B тело с сосудами → P мозг с гипофизом → Th щитовидная железа → H сердце (бьётся чаще от адреналина) → K почки с надпочечниками → Pn поджелудочная → M лупа: гормон-ключ садится в рецептор-замок
+// пути общие с pc-world.js: гормоны плывут с кровью к органам; при испуге надпочечники выпускают адреналин к сердцу
+export const HORM = {
+  dx: -1.2, mDx: 11.2, heart: [0.45, 10.0], adr: [0, 8.7],
+  pit: [[0, 14.25], [0, 13.0], [-0.2, 11.6], [-0.9, 10.2], [-1.3, 9.0]],
+  thy: [[-0.35, 12.0], [-1.6, 11.6], [-3.2, 11.4], [-4.0, 8.6], [-4.3, 6.6]],
+  ins: [[[0.3, 7.1], [0.25, 6.0], [1.3, 4.8], [1.5, 1.2]], [[0.6, 7.3], [2.2, 9.4], [3.6, 11.4], [4.3, 6.6]]],
+  adren: [[[-1.35, 8.75], [-0.4, 8.95], [0.2, 9.4], [0.45, 9.8]], [[1.35, 8.75], [0.6, 8.95], [0.3, 9.4], [0.45, 9.8]]],
+  key: [[[-2.4, 17.4], [-1.6, 15.2], [-1.6, 13.9]], [[1.8, 17.6], [1.4, 15.4], [1.5, 13.9]]],
+};
 function hormones() {
-  const letter = piece((g, ink) => {
-    stalk(g, ink, C.envD, 0.7, 11, 3.4);
-    g.fillStyle = ink(C.env); g.beginPath(); g.roundRect(-0.6, 10.4, 8.0, 5.0, 0.5); g.fill();
-    g.fillStyle = ink(C.envD, 'print'); fillPoly(g, tubePoly([[-0.2, 15.0], [3.4, 12.4], [7.0, 15.0]], 0.18, 0.18));
-    g.fillStyle = ink(C.seal); circ(g, 3.4, 12.4, 0.75);
-  }, 16, 16, 'letter');
-  const gland = piece((g, ink) => {
-    g.fillStyle = ink(C.cart); tube(g, [[0, 0], [0, 11.6]], 2.2, 2.0);
-    g.fillStyle = ink(C.boneD, 'print'); for (let y = 1.2; y < 11; y += 1.3) g.fillRect(-1.0, y, 2.0, 0.22);   // кольца трахеи
-    g.fillStyle = ink(C.thy); ell(g, -2.5, 6.2, 2.0, 3.4, 0.22); ell(g, 2.5, 6.2, 2.0, 3.4, -0.22); g.beginPath(); g.roundRect(-1.8, 4.6, 3.6, 1.8, 0.6); g.fill();
-    g.fillStyle = ink(C.thyL); ell(g, -3.0, 7.4, 0.8, 1.3, 0.2); ell(g, 2.0, 7.4, 0.8, 1.3, -0.2);
-    g.fillStyle = ink(C.thyD, 'print'); fillPoly(g, tubePoly(quad([-3.4, 4.0], [-2.4, 3.2], [-1.4, 4.0], 6), 0.12, 0.1)); fillPoly(g, tubePoly(quad([1.4, 4.0], [2.4, 3.2], [3.4, 4.0], 6), 0.12, 0.1));
-  }, 10, 12.2, 'thyroid', (P) => P.marks('dab', { color: P2.shade(C.thyD, -0.3), alpha: 0.16, size: 0.05 }));
-  return { layers: [L(letter, 0, -1.2), L(gland, 0, 0)], h: 15.6 };
+  const V = HORM, SK = '#f3d8c4', SKD = '#d9b8a0';
+  const B = piece((g, ink) => {                                                                                  // тело
+    const limbs = [[[-2.8, 12.2], [-3.7, 9.4], [-4.3, 6.0]], [[2.8, 12.2], [3.7, 9.4], [4.3, 6.0]], [[-1.3, 5.0], [-1.5, 2.6], [-1.6, 0.0]], [[1.3, 5.0], [1.5, 2.6], [1.6, 0.0]]];
+    g.fillStyle = ink(SKD); circ(g, 0, 15.0, 2.0); g.beginPath(); g.roundRect(-3.15, 4.5, 6.3, 8.45, 1.4); g.fill(); g.fillRect(-0.75, 12.4, 1.5, 1.2); for (const P of limbs) fillPoly(g, tubePoly(P, 1.35, 1.05));
+    g.fillStyle = ink(SK); circ(g, 0, 15.0, 1.85); g.beginPath(); g.roundRect(-3.0, 4.65, 6.0, 8.15, 1.3); g.fill(); g.fillRect(-0.6, 12.4, 1.2, 1.2); for (const P of limbs) fillPoly(g, tubePoly(P, 1.2, 0.9));
+    g.fillStyle = ink('#c9d6e0', 'print'); fillPoly(g, tubePoly([[0, 13.4], [0, 11.0]], 0.36));                    // трахея
+    g.fillStyle = ink(C.art, 'print'); fillPoly(g, tubePoly([[0.25, 9.4], [0.2, 4.9], [-1.4, 3.0], [-1.55, 0.6]], 0.2)); fillPoly(g, tubePoly([[0.2, 4.9], [1.4, 3.0], [1.55, 0.6]], 0.16));   // аорта и сосуды
+    fillPoly(g, tubePoly([[0.3, 10.6], [-0.4, 13.0], [-0.5, 14.4]], 0.12)); fillPoly(g, tubePoly([[0.6, 10.6], [2.4, 11.6], [3.7, 9.4], [4.2, 6.6]], 0.12)); fillPoly(g, tubePoly([[0.0, 10.4], [-2.4, 11.6], [-3.7, 9.4], [-4.2, 6.6]], 0.12));
+    g.fillStyle = ink(C.vein, 'print'); fillPoly(g, tubePoly([[-0.25, 9.4], [-0.3, 4.9]], 0.18));
+  }, 10, 17.2, 'hormB', (P) => P.marks('dot', { color: P2.shade(SKD, -0.2), alpha: 0.1, size: 0.04, density: 0.4 }));
+  const P = piece((g, ink) => {                                                                                  // мозг и гипофиз — главная железа
+    g.fillStyle = ink(C.brainD); fillPoly(g, blob(0, 15.45, 1.5, 0.95, 0.06, 7)); fillPoly(g, tubePoly([[0, 14.7], [0, 14.2]], 0.24)); circ(g, 0, 14.05, 0.36);
+    g.fillStyle = ink(C.brain); fillPoly(g, blob(0, 15.45, 1.38, 0.84, 0.06, 7));
+    g.fillStyle = ink('#e0703a'); fillPoly(g, tubePoly([[0, 14.7], [0, 14.2]], 0.12)); circ(g, 0, 14.05, 0.26);     // гипофиз — горошина
+    g.fillStyle = ink(C.brainD, 'print'); for (const x of [-0.8, 0, 0.8]) fillPoly(g, tubePoly(quad([x - 0.2, 15.0], [x + 0.2, 15.5], [x - 0.1, 16.1], 6), 0.05));
+  }, 4, 17, 'hormP');
+  const Th = piece((g, ink) => {                                                                                 // щитовидная железа — бабочка
+    g.fillStyle = ink('#a8455a'); for (const s of [-1, 1]) ell(g, s * 0.55, 12.35, 0.5, 0.72, s * 0.25); g.fillRect(-0.4, 12.05, 0.8, 0.35);
+    g.fillStyle = ink('#d9607a'); for (const s of [-1, 1]) ell(g, s * 0.55, 12.35, 0.4, 0.62, s * 0.25); g.fillRect(-0.35, 12.12, 0.7, 0.22);
+    g.fillStyle = ink('#f08aa0', 'print'); for (const s of [-1, 1]) ell(g, s * 0.5, 12.55, 0.14, 0.24);
+  }, 4, 14, 'hormTh');
+  const H = piece((g, ink) => {                                                                                  // сердце
+    const [x, y] = V.heart, hp = [...bez([x, y - 0.85], [x - 1.2, y - 0.1], [x - 1.0, y + 0.85], [x - 0.45, y + 0.75], 10), ...bez([x - 0.45, y + 0.75], [x - 0.1, y + 0.7], [x, y + 0.4], [x, y + 0.4], 4).slice(1), ...bez([x, y + 0.4], [x + 0.1, y + 0.75], [x + 0.95, y + 0.95], [x + 1.0, y + 0.3], 6).slice(1), ...bez([x + 1.0, y + 0.3], [x + 1.0, y - 0.2], [x + 0.4, y - 0.5], [x, y - 0.85], 8).slice(1)];
+    g.fillStyle = ink(C.heartD); fillPoly(g, hp.map(([a, b]) => [x + (a - x) * 1.1, y + (b - y) * 1.1]));
+    g.fillStyle = ink(C.heart); fillPoly(g, hp);
+    g.fillStyle = ink(C.heartL, 'print'); ell(g, x - 0.45, y + 0.35, 0.18, 0.12);
+  }, 5, 12, 'hormH');
+  const K = piece((g, ink) => {                                                                                  // почки с надпочечниками
+    g.fillStyle = ink(C.art); fillPoly(g, tubePoly([[-1.3, 7.6], [1.3, 7.6]], 0.22));
+    for (const s of [-1, 1]) { g.fillStyle = ink('#7a2a30'); fillPoly(g, blob(s * 1.4, 7.6, 0.58, 0.95, 0.06, 2)); g.fillStyle = ink('#a8404a'); fillPoly(g, blob(s * 1.4, 7.6, 0.48, 0.85, 0.06, 2));   // почки
+      g.fillStyle = ink('#c98a2a'); fillPoly(g, [[s * 0.95, 8.4], [s * 1.35, 9.05], [s * 1.85, 8.35]]); g.fillStyle = ink('#f2b84a'); fillPoly(g, [[s * 1.05, 8.45], [s * 1.35, 8.9], [s * 1.75, 8.4]]); }   // надпочечники
+  }, 6, 10, 'hormK');
+  const Pn = piece((g, ink) => {                                                                                 // поджелудочная
+    g.fillStyle = ink('#c9a070'); fillPoly(g, tubePoly(quad([-1.1, 6.95], [0.4, 6.7], [1.9, 7.35], 12), 0.6, 0.3));
+    g.fillStyle = ink('#f0cf9a'); fillPoly(g, tubePoly(quad([-1.1, 6.95], [0.4, 6.7], [1.9, 7.35], 12), 0.46, 0.2));
+    g.fillStyle = ink('#c9a070', 'print'); for (const x of [-0.7, -0.2, 0.3, 0.8, 1.3]) circ(g, x, 6.95 + (x > 0.5 ? 0.15 : 0), 0.09);
+  }, 6, 9, 'hormPn');
+  const M = piece((g, ink) => {                                                                                  // лупа: ключ и замок
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#eef4f8'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#f6d6c8', 'print'); fillPoly(g, [...arcPts(0, 14, 4.15, Math.PI + 0.15, 2 * Math.PI - 0.15, 20), ...bez([4.1, 13.4], [2.0, 13.9], [-2.0, 13.9], [-4.1, 13.4], 14)]);   // клетка
+    g.fillStyle = ink('#a070c8', 'print'); ell(g, 0, 11.4, 1.0, 0.7);                                               // ядро получает «письмо»
+    g.fillStyle = ink('#5a8ad6', 'print'); for (const x of [-1.6, 1.5]) { fillPoly(g, tubePoly([[x - 0.35, 13.5], [x - 0.35, 14.0]], 0.14)); fillPoly(g, tubePoly([[x + 0.35, 13.5], [x + 0.35, 14.0]], 0.14)); fillPoly(g, tubePoly([[x - 0.35, 13.5], [x + 0.35, 13.5]], 0.14)); }   // рецепторы-замки
+    g.fillStyle = ink('#f2b84a', 'print'); circ(g, -1.6, 13.85, 0.28);                                              // гормон уже сел в замок
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('гормон', 'hormone'), '#7a3a2a');
+  }, 10, 18.8, 'hormM');
+  return { layers: [L(B, V.dx, -0.8), L(P, V.dx, -0.55), L(Th, V.dx, -0.5), L(H, V.dx, -0.5), L(K, V.dx, -0.6), L(Pn, V.dx, -0.45), L(M, V.mDx, -0.4)], h: 18.8 };
 }
+
 
 // ---------- равновесие: три полукружных канала на мешочке, за ними улитка ----------
 const ring = (cx, cy, r, n = 28) => Array.from({ length: n + 1 }, (_, i) => { const a = i / n * Math.PI * 2; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
