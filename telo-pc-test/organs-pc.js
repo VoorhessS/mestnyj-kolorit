@@ -3215,14 +3215,61 @@ function coldPg() {
   return { layers: [L(Kd, V.kDx, -0.55), L(Ht, V.kDx, -0.42), L(Ly, V.lDx, -0.6), L(M, V.mDx, -0.45), L(Vs, V.mDx, -0.35)], h: 18.8 };
 }
 
-// ---------- воздух: окно с небом позади, спереди — дерево ----------
+// ---------- воздух ----------
+// как в учебнике: круговорот кислорода и углекислого газа, проветривание и нос-фильтр. Слои: Tr дерево → Lg табличка O₂ / CO₂ → Kd ребёнок (грудь дышит) → Wf окно → Ws створка (открывается) → M лупа: волоски в носу ловят пыль
+// пути общие с pc-world.js: дерево отдаёт кислород (голубой), ребёнок выдыхает углекислый газ (серый) обратно дереву; открыли окно — заходит свежий воздух
+export const AIRP = {
+  tDx: -11.0, kDx: -4.6, wDx: 3.6, mDx: 12.8, chest: [0, 5.6], hinge: [2.1, 9.0],
+  o2: [[[-4.6, 12.6], [-3.0, 13.4], [-1.0, 12.8], [-0.25, 11.9]], [[-4.0, 11.4], [-2.6, 12.2], [-1.0, 12.0], [-0.25, 11.85]]],
+  co2: [[[0.2, 11.4], [-1.2, 10.4], [-3.2, 10.0], [-4.8, 10.6]], [[0.2, 11.3], [-1.0, 9.6], [-3.0, 9.2], [-5.0, 9.8]]],
+  fresh: [[[4.4, 9.4], [1.6, 9.2], [-3.4, 10.4], [-8.0, 11.6]], [[4.4, 8.4], [1.6, 8.6], [-3.6, 9.6], [-8.0, 10.8]]],
+  nose: [[[-3.6, 12.4], [-1.0, 13.4], [1.2, 14.6], [3.6, 15.4]], [[-3.6, 13.6], [-1.2, 14.4], [1.0, 15.4], [3.4, 16.6]]],
+};
 function airPg() {
-  const win = piece((g, ink) => { stalk(g, ink, C.envD, 1.0, 3); g.fillStyle = ink(C.cream); g.beginPath(); g.roundRect(-5.4, 2.6, 10.8, 13, 0.6); g.fill(); g.fillStyle = ink(C.air, 'print'); g.fillRect(-4.6, 3.4, 4.2, 5.6); g.fillRect(0.4, 3.4, 4.2, 5.6); g.fillRect(-4.6, 9.8, 4.2, 5.0); g.fillRect(0.4, 9.8, 4.2, 5.0);
-    g.fillStyle = ink('#ffffff', 'print'); ell(g, 2.2, 13.0, 1.4, 0.6); ell(g, -2.4, 11.6, 1.2, 0.5); }, 13, 16, 'window');
-  const tree = piece((g, ink) => { g.fillStyle = ink('#8a5a3a'); tube(g, [[-1.0, 0], [-1.0, 5.6]], 1.2); g.fillStyle = ink('#7fc96e'); for (const [x, y, r] of [[-1.0, 8.4, 3.0], [-3.2, 6.8, 2.2], [1.2, 6.8, 2.2], [-1.0, 10.6, 2.0]]) circ(g, x, y, r);
-    g.fillStyle = ink('#5f9a48', 'print'); circ(g, -2.0, 7.6, 0.7); circ(g, 0.6, 9.4, 0.6); }, 12, 13, 'tree');
-  return { layers: [L(win, 0, -1.2), L(tree, -0.4, 0)], h: 16 };
+  const V = AIRP;
+  const Tr = piece((g, ink) => {                                                                                 // дерево
+    g.fillStyle = ink('#6a4a2a'); fillPoly(g, [[-0.55, 0], [0.55, 0], [0.4, 7.0], [-0.4, 7.0]]); fillPoly(g, tubePoly([[0, 6.0], [1.4, 7.6]], 0.3)); fillPoly(g, tubePoly([[0, 5.4], [-1.3, 7.0]], 0.3));
+    g.fillStyle = ink('#2a7a3a'); for (const [x, y, r] of [[0, 10.2, 2.6], [-1.9, 9.0, 1.8], [1.9, 9.0, 1.8], [-1.2, 11.8, 1.7], [1.3, 11.7, 1.8], [0, 12.6, 1.6]]) circ(g, x, y, r + 0.12);
+    g.fillStyle = ink('#4aa04a'); for (const [x, y, r] of [[0, 10.2, 2.6], [-1.9, 9.0, 1.8], [1.9, 9.0, 1.8], [-1.2, 11.8, 1.7], [1.3, 11.7, 1.8], [0, 12.6, 1.6]]) circ(g, x, y, r);
+    g.fillStyle = ink('#6ac06a', 'print'); for (const [x, y] of [[-1.4, 11.0], [0.8, 12.4], [1.6, 9.6], [-0.6, 9.0], [-2.2, 9.4], [0.2, 10.8]]) { g.save(); g.translate(x, y); g.rotate(0.6); ell(g, 0, 0, 0.42, 0.2); g.restore(); }
+  }, 7.6, 14.6, 'airTr');
+  const Lg = piece((g, ink) => {                                                                                 // легенда
+    stalk(g, ink, '#7a5a3a', 0.6, 1.6, 0);
+    g.fillStyle = ink('#c9b48a'); g.beginPath(); g.roundRect(-1.9, 1.5, 3.8, 1.9, 0.3); g.fill(); g.fillStyle = ink('#fbf4e2'); g.beginPath(); g.roundRect(-1.78, 1.62, 3.56, 1.66, 0.25); g.fill();
+    g.fillStyle = ink('#4aa8f0', 'print'); circ(g, -1.25, 2.85, 0.22); g.fillStyle = ink('#8a8a8a', 'print'); circ(g, -1.25, 2.1, 0.22);
+    for (const [y, s] of [[2.7, 'O₂'], [1.95, 'CO₂']]) { g.save(); g.translate(-0.85, y); g.scale(1, -1); g.font = '900 0.5px Rubik, sans-serif'; g.textAlign = 'left'; g.fillStyle = ink('#3a3a3a', 'print'); g.fillText(s, 0, 0); g.restore(); }
+  }, 4.2, 3.6, 'airLg');
+  const Kd = piece((g, ink) => {                                                                                 // ребёнок
+    g.fillStyle = ink('#3a3a5a'); for (const s of [-1, 1]) { fillPoly(g, tubePoly([[s * 0.55, 4.2], [s * 0.6, 0.5]], 0.85, 0.75)); ell(g, s * 0.7, 0.35, 0.55, 0.25); }
+    g.fillStyle = ink('#e0a020'); g.beginPath(); g.roundRect(-1.4, 3.9, 2.8, 4.6, 0.7); g.fill();
+    g.fillStyle = ink(C.skin); for (const s of [-1, 1]) fillPoly(g, tubePoly([[s * 1.3, 8.2], [s * 1.9, 6.0], [s * 2.0, 4.3]], 0.6, 0.5)); fillPoly(g, tubePoly([[0, 8.3], [0, 9.6]], 0.7));
+    g.fillStyle = ink(C.skinD); circ(g, 0, 10.9, 1.45); g.fillStyle = ink(C.skin); circ(g, 0, 10.9, 1.35);
+    g.fillStyle = ink(C.hair); fillPoly(g, [...arcPts(0, 11.0, 1.4, 0.2, Math.PI - 0.2, 14)]);
+    g.fillStyle = ink(C.ink, 'print'); for (const s of [-1, 1]) circ(g, s * 0.45, 10.95, 0.1); g.fillStyle = ink(C.skinD, 'print'); ell(g, -0.05, 10.5, 0.18, 0.22); g.fillStyle = ink('#c86a6a', 'print'); ell(g, 0, 10.05, 0.25, 0.12);
+    g.fillStyle = ink('#f6c8c0', 'print'); for (const s of [-1, 1]) ell(g, s * 0.6, 6.7, 0.5, 0.9);              // лёгкие
+  }, 4.6, 12.6, 'airKd');
+  const Wf = piece((g, ink) => {                                                                                 // окно
+    stalk(g, ink, '#8a6a4a', 0.9, 5.4, 0);
+    g.fillStyle = ink('#8a6a4a'); g.fillRect(-2.4, 5.3, 4.8, 7.6); g.fillStyle = ink('#bfe4fa'); g.fillRect(-2.15, 5.55, 4.3, 7.1);
+    g.fillStyle = ink('#ffffff', 'print'); for (const [x, y] of [[-1.2, 11.4], [0.6, 10.6], [1.2, 12.0]]) { ell(g, x, y, 0.55, 0.25); ell(g, x + 0.35, y + 0.15, 0.35, 0.2); }
+    g.fillStyle = ink('#4aa04a', 'print'); fillPoly(g, [[-2.15, 5.55], [2.15, 5.55], [2.15, 6.6], [0.6, 7.2], [-0.8, 6.5], [-2.15, 7.0]]);
+    g.fillStyle = ink('#8a6a4a'); g.fillRect(-0.12, 5.4, 0.24, 7.4); g.fillRect(-2.3, 9.0, 4.6, 0.22);
+  }, 5.2, 13.2, 'airWf');
+  const Ws = piece((g, ink) => { g.fillStyle = ink('#a07a4a'); g.fillRect(0.05, 5.5, 2.15, 7.2); g.fillStyle = ink('#e6f4fc'); g.fillRect(0.25, 5.7, 1.75, 6.8); g.fillStyle = ink('#ffffff', 'print'); fillPoly(g, tubePoly([[0.6, 7.0], [1.4, 9.8]], 0.12)); g.fillStyle = ink('#5a4a3a', 'print'); circ(g, 0.45, 9.1, 0.12); }, 5.2, 13.2, 'airWs');
+  const M = piece((g, ink) => {                                                                                  // лупа: нос-фильтр
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#f6d0c0'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#fbe8e0', 'print'); fillPoly(g, [[-4.0, 12.2], [4.0, 15.0], [4.0, 17.0], [-4.0, 13.8]]);
+    g.fillStyle = ink('#c8e0a0', 'print'); fillPoly(g, tubePoly([[-4.0, 12.2], [4.0, 15.0]], 0.18)); fillPoly(g, tubePoly([[-4.0, 13.8], [4.0, 17.0]], 0.18));   // слизь
+    g.fillStyle = ink('#6a4a3a', 'print'); for (let i = 0; i < 9; i++) { const x = -3.4 + i * 0.8, y = 12.4 + (x + 4) * 0.35; fillPoly(g, tubePoly([[x, y], [x + 0.25, y + 0.9]], 0.05, 0.02)); const y2 = 13.6 + (x + 4) * 0.4; fillPoly(g, tubePoly([[x, y2], [x + 0.25, y2 - 0.85]], 0.05, 0.02)); }   // волоски
+    g.fillStyle = ink('#7a7a7a', 'print'); for (const [x, y] of [[-2.6, 12.9], [-0.6, 13.8], [1.6, 14.5], [-1.4, 14.2], [2.4, 16.0]]) circ(g, x, y, 0.12);   // пойманная пыль
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('нос — фильтр', 'nose filter'), '#7a3a2a');
+  }, 10, 18.8, 'airM');
+  return { layers: [L(Tr, V.tDx, -0.7), L(Lg, -7.8, -0.4), L(Kd, V.kDx, -0.5), L(Wf, V.wDx, -0.7), L(Ws, V.wDx, -0.6), L(M, V.mDx, -0.45)], h: 18.8 };
 }
+
 // ---------- шум: звуковые волны позади, спереди — громкоговоритель ----------
 function noisePg() {
   const waves = piece((g, ink) => { stalk(g, ink, '#a07ac0', 1.0, 6, 2.4); g.fillStyle = ink('#c9a0e0'); fillPoly(g, [[2.4, 6], ...arcPts(2.4, 6, 9.6, Math.PI * 0.18, Math.PI * 0.82, 20)]);
