@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE } from './organs-pc.js?v=2.50.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR } from './organs-pc.js?v=2.51.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -727,6 +727,14 @@ const EYEFLOW = [
 ];
 const TORCH = 4.4, BLINK = 3.7;   // фонарик то светит, то гаснет; моргаем ~16 раз в минуту
 const lightAt = (t) => 0.5 + 0.5 * Math.tanh(3 * Math.sin(Math.PI * 2 * t / TORCH));
+// ухо (координаты EAR в organs-pc.js): 0 — барабан, 1 — палочка, 2 — ухо в разрезе, 3 — перепонка, 4 — косточки
+const EARFLOW = [
+  { layer: 2, at: (u) => { const [x, y] = polyAt(EAR.sound, u); return [x, y + 0.4 * Math.sin(u * 34)]; }, col: AIR, n: 6, r: 0.42, steady: 1, dot: 1 },   // звук — волной в ухо
+  { layer: 2, at: (u) => polyAt(EAR.spiral, u), col: '#ffffff', n: 4, r: 0.3, steady: 1, dot: 1 },                   // волна бежит по улитке
+  { layer: 2, at: (u) => polyAt(EAR.nerve, u), col: SPARK, n: 2, r: 0.45, steady: 1 },                                // сигнал — в мозг
+];
+const BEAT = 1.6;   // барабан бьёт, ухо дрожит и затихает
+const hitAt = (t) => { const u = (t % BEAT) / BEAT; return u < 0.08 ? u / 0.08 : Math.max(0, 1 - (u - 0.08) / 0.4); };   // 1 — палочка на коже
 const PEE = 9;   // наполнение ~7 с, опустошение ~2 с
 const peeAt = (t) => { const u = (t % PEE) / PEE; return u < 0.78 ? { f: 0.25 + 0.75 * u / 0.78, out: 0 } : { f: 1 - 0.75 * (u - 0.78) / 0.22, out: 1 }; };
 const URET = 2.6;   // мочеточник проталкивает мочу волной
@@ -786,6 +794,15 @@ const LIVE = {
     squeeze(cardOf(hB), 1 + 0.006 * b, 1 + 0.006 * b, 0, 10.2);   // почки чуть вздрагивают с каждым ударом сердца
     runAir(cardOf(hA), 0, open, 0.18 * open, LIVE.dt, KIDFLOW); runAir(cardOf(hB), 1, open, (0.03 + 0.4 * q) * open, LIVE.dt, KIDFLOW);
     runAir(cardOf(hM), 2, open, 0.16 * open, LIVE.dt, KIDFLOW);
+  },
+  ear(o, t) {
+    if (o.hs.length < 5) return;
+    const [hS, hK, hA, hD, hO] = o.hs, open = Math.min(1, Math.max(0, hO.p ?? 1)), u = (t % BEAT) / BEAT, env = u < 0.08 ? 0 : Math.exp(-(u - 0.08) * BEAT / 0.45) * open, buzz = Math.sin(Math.PI * 2 * 9 * t);
+    swing(cardOf(hK), -25 * (1 - hitAt(t)) * Math.PI / 180 * open, ...EAR.stick);     // палочка бьёт по барабану
+    const sk = 1 - 0.06 * env * buzz; squeeze(cardOf(hS), 1, sk, 0, 1.2);               // кожа барабана дрожит
+    squeeze(cardOf(hD), 1 + 0.9 * env * buzz, 1, ...EAR.drumHead);                       // перепонка дрожит
+    swing(cardOf(hO), 4 * env * buzz * Math.PI / 180, ...EAR.anvil);                     // косточки передают дрожь в улитку
+    runAir(cardOf(hA), 2, open, (0.12 + 0.3 * env) * open, LIVE.dt, EARFLOW);
   },
   eye(o, t) {
     if (o.hs.length < 7) return;

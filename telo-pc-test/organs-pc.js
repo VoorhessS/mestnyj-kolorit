@@ -591,20 +591,65 @@ function eye() {
 function bezAt0(p0, p1, p2, p3, t) { const m = 1 - t; return [0, 1].map((k) => m * m * m * p0[k] + 3 * m * m * t * p1[k] + 3 * m * t * t * p2[k] + t * t * t * p3[k]); }
 
 // ---------- ухо ----------
+// подробное, в разрезе: S барабан → K палочка (бьёт) → A ушная раковина, проход с серой, кость с полостью, улитка и нерв → D перепонка → O косточки
+// пути общие с pc-world.js: звук от барабана — в проход, волна по улитке, сигнал по нерву в мозг
+export const EAR = (() => {
+  const coch = [7.2, 7.3], spiral = Array.from({ length: 49 }, (_, i) => { const t = i / 48, a = -0.4 + t * Math.PI * 5, r = 1.85 - 1.5 * t; return [coch[0] + Math.cos(a) * r, coch[1] + Math.sin(a) * r]; });
+  return {
+    drumDx: -9.5, drum: [0, 4.4], stick: [2.6, 7.4], drumHead: [3.15, 8.8], anvil: [4.7, 10.2], coch, spiral,
+    sound: [[-9.0, 5.0], [-5.0, 7.6], [-1.2, 8.4], [3.0, 8.8]],                      // в координатах уха
+    nerve: [[7.3, 7.2], [9.2, 6.9], [11.4, 6.6]],
+  };
+})();
 function ear() {
-  const waves = piece((g, ink) => {
-    stalk(g, ink, C.veinL, 1.2, 6, -4.6);
-    g.fillStyle = ink(C.veinL); for (let i = 0; i < 3; i++) { const r = 2 + i * 1.6; fillPoly(g, tubePoly(Array.from({ length: 14 }, (_, k) => { const a = -0.8 + k / 13 * 1.6; return [-3.2 - Math.cos(a) * r, 8.2 + Math.sin(a) * r]; }), 0.55, 0.55)); }
-  }, 16, 14, 'soundwaves');
-  const outer = piece((g, ink) => {
-    stalk(g, ink, C.skinD, 2.0, 3.5, 1.2);
-    g.fillStyle = ink(C.skin); fillPoly(g, [...bez([1.0, 3.2], [-3.8, 4.4], [-4.6, 13.6], [1.4, 13.8]), ...bez([1.4, 13.8], [6.0, 13.8], [5.4, 7.6], [3.0, 6.2]), ...bez([3.0, 6.2], [2.2, 5.0], [3.4, 3.0], [1.0, 3.2])]);
-    g.fillStyle = ink(C.skinD); fillPoly(g, tubePoly(bez([-1.8, 7.0], [-2.4, 12.2], [3.6, 13.0], [3.8, 9.0], 20), 0.9, 0.7));   // завиток
-    g.fillStyle = ink(C.skinL); fillPoly(g, tubePoly(bez([-0.4, 8.0], [-0.6, 11.0], [2.6, 11.6], [2.4, 9.0], 16), 0.6, 0.5));
-    g.fillStyle = ink('#9a5a3e'); ell(g, 0.9, 7.6, 0.9, 1.2, 0.2);                                       // слуховой проход
-    g.fillStyle = ink(C.skinL); ell(g, 1.0, 4.4, 1.3, 1.0);                                               // мочка
-  }, 12, 14.5, 'ear', (P) => P.marks('dot', { color: P2.shade(C.skinD, -0.2), alpha: 0.18, size: 0.04, density: 0.5 }));
-  return { layers: [L(waves, 0, -1.2), L(outer, 1.2, 0)], h: 14 };
+  const V = EAR, BN = C.bone, BD = C.boneD, CO = '#f6b6a6', COD = '#d98a7a';
+  const S = piece((g, ink) => {                                                                                  // барабан
+    stalk(g, ink, '#8a3a34', 1.2, 1.3, 0);
+    g.fillStyle = ink('#a83a36'); g.beginPath(); g.roundRect(-2.15, 1.05, 4.3, 3.5, 0.4); g.fill();
+    g.fillStyle = ink('#d9534f'); g.beginPath(); g.roundRect(-2.0, 1.2, 4.0, 3.2, 0.35); g.fill();
+    g.fillStyle = ink('#f3e6cf'); ell(g, ...V.drum, 2.05, 0.55);                                                    // кожа барабана
+    g.fillStyle = ink('#f7d27a', 'print'); for (let i = 0; i < 6; i++) { const x = -1.7 + i * 0.68; fillPoly(g, tubePoly([[x, 1.5], [x + 0.34, 3.9]], 0.1)); fillPoly(g, tubePoly([[x + 0.34, 3.9], [x + 0.68, 1.5]], 0.1)); }
+  }, 5, 5.2, 'earS');
+  const K = piece((g, ink) => {                                                                                  // палочка
+    g.fillStyle = ink('#8a5a34'); tube(g, [V.stick, [0.75, 5.1]], 0.3, 0.26);
+    g.fillStyle = ink('#f3e6cf'); circ(g, 0.62, 4.95, 0.42);
+  }, 6.2, 8, 'earK');
+  const A = piece((g, ink) => {                                                                                  // раковина, проход, кость, улитка
+    stalk(g, ink, BD, 1.8, 3.2, 4.6);
+    g.fillStyle = ink(C.nerveD); tube(g, V.nerve.slice(1), 0.9, 0.8);
+    g.fillStyle = ink(C.nerve); tube(g, V.nerve.slice(1), 0.72, 0.62);
+    g.fillStyle = ink(BD); g.beginPath(); g.roundRect(-0.75, 2.85, 11.7, 10.9, 1.3); g.fill();
+    g.fillStyle = ink(BN); g.beginPath(); g.roundRect(-0.6, 3.0, 11.4, 10.6, 1.2); g.fill();                       // кость черепа
+    const pinna = [...bez([0.3, 4.2], [-3.0, 3.6], [-4.2, 9.6], [-2.6, 12.6], 18), ...bez([-2.6, 12.6], [-1.6, 14.2], [0.2, 13.6], [0.5, 12.2], 12).slice(1)];
+    g.fillStyle = ink(C.skinD); fillPoly(g, pinna.map(([x, y]) => [x * 1.06 - 0.02, 8.6 + (y - 8.6) * 1.03]));
+    g.fillStyle = ink(C.skin); fillPoly(g, pinna);                                                                 // ушная раковина
+    g.fillStyle = ink(C.skinD, 'print'); fillPoly(g, tubePoly(bez([-1.4, 5.6], [-3.2, 8.4], [-2.6, 12.2], [-0.8, 12.4], 18), 0.32, 0.2));   // завиток
+    g.fillStyle = ink(C.skinL, 'print'); ell(g, -1.2, 5.0, 0.9, 0.7);
+    g.fillStyle = ink('#e9d2b0', 'print'); ell(g, 4.3, 9.3, 1.45, 1.85); fillPoly(g, tubePoly(quad([4.6, 7.6], [5.0, 5.4], [5.8, 3.3], 10), 0.5, 0.4));   // среднее ухо и труба к горлу
+    g.fillStyle = ink('#7a4a34', 'print'); fillPoly(g, tubePoly([[-1.4, 8.4], [3.0, 8.8]], 1.35, 1.15));           // слуховой проход
+    g.fillStyle = ink('#a8705a', 'print'); fillPoly(g, tubePoly([[-1.2, 8.45], [2.9, 8.8]], 0.7, 0.6));
+    g.fillStyle = ink('#e8b84a', 'print'); for (const [x, y, r] of [[0.2, 8.0, 0.2], [0.9, 9.2, 0.16], [1.6, 8.2, 0.14]]) circ(g, x, y, r);   // сера ловит пыль
+    g.fillStyle = ink(C.ink, 'print'); for (const x of [-0.6, 0.0, 0.6]) { fillPoly(g, tubePoly([[x, 9.05], [x + 0.25, 8.75]], 0.05)); fillPoly(g, tubePoly([[x + 0.2, 7.9], [x + 0.4, 8.2]], 0.05)); }
+    g.fillStyle = ink(COD, 'print'); for (const [cx, cy, r, a0, a1] of [[6.4, 11.2, 1.05, -0.6, 3.6], [7.7, 11.3, 0.9, -1.6, 2.6], [6.9, 10.3, 0.75, 1.4, 5.6]]) fillPoly(g, tubePoly(arcPts(cx, cy, r, a0, a1, 18), 0.42));
+    g.fillStyle = ink(CO, 'print'); for (const [cx, cy, r, a0, a1] of [[6.4, 11.2, 1.05, -0.6, 3.6], [7.7, 11.3, 0.9, -1.6, 2.6], [6.9, 10.3, 0.75, 1.4, 5.6]]) fillPoly(g, tubePoly(arcPts(cx, cy, r, a0, a1, 18), 0.26));   // полукружные каналы: равновесие
+    g.fillStyle = ink(COD, 'print'); ell(g, 6.2, 9.0, 0.75, 0.6); fillPoly(g, tubePoly(V.spiral, 0.7, 0.35));
+    g.fillStyle = ink(CO, 'print'); ell(g, 6.2, 9.0, 0.6, 0.45); fillPoly(g, tubePoly(V.spiral, 0.5, 0.2));       // улитка
+    g.fillStyle = ink(C.nerve, 'print'); fillPoly(g, tubePoly([V.coch, V.nerve[1]], 0.5, 0.7));
+    tag(g, ink, 7.4, 4.4, T('улитка', 'cochlea'), '#7a3a2a');
+  }, 24, 15, 'earA', (P) => P.marks('dot', { color: P2.shade(BD, -0.2), alpha: 0.12, size: 0.04, density: 0.4 }));
+  const D = piece((g, ink) => {                                                                                  // барабанная перепонка
+    g.fillStyle = ink('#b08878'); ell(g, ...V.drumHead, 0.36, 1.42);
+    g.fillStyle = ink('#e3c2b2'); ell(g, ...V.drumHead, 0.26, 1.3);
+  }, 7.4, 11, 'earD');
+  const O = piece((g, ink) => {                                                                                  // молоточек, наковальня, стремечко
+    const bones3 = (e) => {
+      tube(g, [[3.3, 8.2], [3.95, 10.0]], 0.3 + e, 0.36 + e); circ(g, 4.05, 10.35, 0.5 + e);
+      fillPoly(g, blob(...V.anvil, 0.6 + e, 0.48 + e, 0.08, 3)); tube(g, [[4.85, 10.0], [5.05, 9.0]], 0.26 + e);
+      fillPoly(g, tubePoly([[5.0, 9.0], [5.6, 9.15], [5.6, 7.75], [5.0, 8.6], [5.0, 9.0]], 0.18 + e)); tube(g, [[5.68, 7.7], [5.68, 9.2]], 0.24 + e);
+    };
+    g.fillStyle = ink(BD); bones3(0.12); g.fillStyle = ink(C.boneL); bones3(0);
+  }, 12, 11, 'earO');
+  return { layers: [L(S, V.drumDx, -0.6), L(K, V.drumDx, -0.4), L(A, 0, -0.8), L(D, 0, -0.5), L(O, 0, -0.3)], h: 15 };
 }
 
 // ---------- нос и язык ----------
