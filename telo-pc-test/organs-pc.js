@@ -2971,13 +2971,42 @@ function energy() {
 
 
 // ---------- жираф ----------
+// как в учебнике: в шее жирафа и человека по семь позвонков. Слои: Tr акация → Gf жираф с позвонками в шее и артерией → Ht сердце жирафа (качает кровь вверх) → Tg язык (тянется к листьям) → Hm человек: тоже 7 позвонков
+export const GRF = {
+  gDx: -6.4, hDx: 9.8, heart: [1.55, 7.1], mouth: [6.15, 15.05],
+  artery: [[[1.6, 7.4], [2.3, 8.5], [3.0, 10.6], [3.8, 12.8], [4.5, 14.7], [5.2, 15.3]]],
+};
 function giraffe() {
-  const Y = '#f2c14e', D = '#b0703a';
-  const gir = piece((g, ink) => { g.fillStyle = ink(Y); for (const x of [-4.6, -2.8, 1.6, 3.2]) g.fillRect(x, 0, 1.0, 5.6); ell(g, -0.6, 6.6, 5.2, 2.6); fillPoly(g, [[2.0, 6.4], [4.4, 16.4], [5.8, 16.0], [4.0, 6.0]]); ell(g, 6.0, 16.8, 2.4, 1.3, -0.3);
-    g.fillRect(4.6, 17.4, 0.4, 1.6); g.fillRect(5.6, 17.6, 0.4, 1.5); g.fillStyle = ink(D, 'print'); for (const [x, y, r] of [[-3.2, 6.8, 0.9], [-1.0, 5.8, 0.8], [1.0, 7.2, 0.8], [-2.0, 8.0, 0.6], [3.6, 9.6, 0.5], [4.2, 12.4, 0.5], [4.8, 14.6, 0.4]]) circ(g, x, y, r);
-    circ(g, 4.8, 19.0, 0.45); circ(g, 5.8, 19.1, 0.45); g.fillStyle = ink(C.ink, 'print'); circ(g, 6.6, 17.2, 0.3); }, 15, 19.8, 'giraffe');
-  return { layers: [L(gir, -0.4, 0)], h: 19.8 };
+  const V = GRF, Y = '#f2c14e', D = '#b0703a';
+  const Tr = piece((g, ink) => { g.fillStyle = ink('#6a4a2a'); fillPoly(g, tubePoly([[8.8, 0], [8.6, 10.0], [8.3, 15.0]], 0.7, 0.35)); g.fillStyle = ink('#3a8a3a'); ell(g, 8.3, 15.7, 1.9, 0.9); ell(g, 9.6, 15.3, 1.4, 0.65); g.fillStyle = ink('#5ab04a', 'print'); for (let i = 0; i < 9; i++) circ(g, 6.8 + i * 0.5, 15.6 + 0.3 * Math.sin(i * 1.7), 0.16); }, 24, 17.4, 'grTr');
+  const Gf = piece((g, ink) => {                                                                                 // жираф
+    const sh = (c, d) => { g.fillStyle = ink(c); ell(g, 0, 7.2, 3.0 + d, 1.6 + d); for (const [x0, x1] of [[2.1, 2.3], [1.3, 1.4], [-1.6, -1.7], [-2.3, -2.5]]) fillPoly(g, tubePoly([[x0, 6.6], [x1, 0.5]], 0.5 + 2 * d, 0.36 + 2 * d));
+      fillPoly(g, tubePoly([[1.8, 7.8], [3.1, 11.0], [4.5, 14.8], [5.0, 15.3]], 1.6 + 2 * d, 0.85 + 2 * d)); g.save(); g.translate(5.15, 15.35); g.rotate(-0.25); ell(g, 0, 0, 1.25 + d, 0.58 + d); g.restore();
+      fillPoly(g, tubePoly([[-2.9, 7.7], [-3.5, 5.4]], 0.14 + 2 * d)); for (const x of [4.55, 4.95]) { fillPoly(g, tubePoly([[x, 15.6], [x - 0.15, 16.6]], 0.16 + 2 * d)); circ(g, x - 0.15, 16.65, 0.17 + d); } };
+    sh('#8a5a2a', 0.1); sh(Y, 0);
+    g.fillStyle = ink(D, 'print'); for (const [x, y, r] of [[-1.8, 7.6, 0.55], [-0.6, 6.7, 0.6], [0.6, 7.8, 0.5], [1.6, 6.6, 0.45], [-2.2, 6.5, 0.4], [0.0, 8.2, 0.35], [-1.0, 7.9, 0.4]]) fillPoly(g, blob(x, y, r, r * 0.8, 0.25, x + y));
+    g.fillStyle = ink('#3a2a1a'); for (const [x0, x1] of [[2.1, 2.3], [1.3, 1.4], [-1.6, -1.7], [-2.3, -2.5]]) g.fillRect(x1 - 0.24, 0.1, 0.48, 0.42); ell(g, -3.55, 5.2, 0.18, 0.4);
+    const v0 = [2.0, 8.6], v1 = [4.4, 14.5]; g.fillStyle = ink('#fbf4e2', 'print');                     // 7 позвонков
+    for (let i = 0; i < 7; i++) { const k0 = i / 7 + 0.015, k1 = (i + 1) / 7 - 0.015, a = [v0[0] + (v1[0] - v0[0]) * k0, v0[1] + (v1[1] - v0[1]) * k0], b = [v0[0] + (v1[0] - v0[0]) * k1, v0[1] + (v1[1] - v0[1]) * k1]; fillPoly(g, tubePoly([a, b], 0.38));
+      g.save(); g.translate((a[0] + b[0]) / 2 - 0.45, (a[1] + b[1]) / 2 - 0.1); g.scale(1, -1); g.font = '900 0.34px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink('#6a3a1a', 'print'); g.fillText(String(i + 1), 0, 0); g.restore(); g.fillStyle = ink('#fbf4e2', 'print'); }
+    g.fillStyle = ink('#c02a2a', 'print'); fillPoly(g, tubePoly(V.artery[0].slice(1), 0.1));
+    g.fillStyle = ink(C.ink, 'print'); circ(g, 4.9, 15.6, 0.1); g.fillStyle = ink('#8a5a2a', 'print'); ell(g, 6.05, 15.25, 0.08, 0.05);
+  }, 13.4, 17.4, 'grGf');
+  const Ht = piece((g, ink) => { const [x, y] = V.heart; g.fillStyle = ink('#a82a3a'); circ(g, x - 0.28, y + 0.25, 0.42); circ(g, x + 0.28, y + 0.25, 0.42); fillPoly(g, [[x - 0.68, y + 0.15], [x + 0.68, y + 0.15], [x, y - 0.7]]); g.fillStyle = ink('#f28a9a', 'print'); ell(g, x - 0.3, y + 0.35, 0.14, 0.09); }, 13.4, 17.4, 'grHt');
+  const Tg = piece((g, ink) => { const [x, y] = V.mouth; g.fillStyle = ink('#4a2a5a'); fillPoly(g, tubePoly([[x - 0.1, y], [x + 0.6, y + 0.05], [x + 1.25, y + 0.25], [x + 1.45, y + 0.5]], 0.36, 0.24)); }, 13.4, 17.4, 'grTg');
+  const Hm = piece((g, ink) => {                                                                                 // человек: тоже 7
+    stalk(g, ink, '#7a5a3a', 0.9, 2.6, 0);
+    tag(g, ink, 0, 1.4, T('7 позвонков', '7 vertebrae'), '#6a3a1a');
+    const sh = (c, d) => { g.fillStyle = ink(c); g.beginPath(); g.roundRect(-2.4 - d, 2.5 - d, 4.8 + 2 * d, 3.2 + 2 * d, 1.0); g.fill(); fillPoly(g, tubePoly([[0, 5.4], [0, 7.8]], 1.3 + 2 * d)); circ(g, 0.15, 9.3, 1.65 + d); fillPoly(g, [[1.6 + d, 9.7], [2.1 + d, 9.1], [1.65, 8.9]]); };
+    sh(C.skinD, 0.08); sh(C.skin, 0);
+    g.fillStyle = ink('#3aa070'); g.beginPath(); g.roundRect(-2.4, 2.5, 4.8, 3.0, 1.0); g.fill(); g.fillStyle = ink(C.hair); fillPoly(g, [...arcPts(0.05, 9.45, 1.7, 0.55, Math.PI + 0.75, 16)]);
+    g.fillStyle = ink(C.ink, 'print'); circ(g, 1.15, 9.55, 0.1);
+    g.fillStyle = ink('#fbf4e2', 'print'); for (let i = 0; i < 7; i++) { const y = 5.35 + i * 0.36; g.beginPath(); g.roundRect(-0.55, y, 0.6, 0.3, 0.1); g.fill(); }
+    g.save(); g.translate(1.15, 6.2); g.scale(1, -1); g.font = '900 0.5px Rubik, sans-serif'; g.textAlign = 'left'; g.fillStyle = ink('#6a3a1a', 'print'); g.fillText('1–7', 0, 0); g.restore();
+  }, 9.6, 11.4, 'grHm');
+  return { layers: [L(Tr, V.gDx, -0.72), L(Gf, V.gDx, -0.62), L(Ht, V.gDx, -0.55), L(Tg, V.gDx, -0.56), L(Hm, V.hDx, -0.6)], h: 18.8 };
 }
+
 // ---------- осьминог ----------
 function octopus() {
   const oc = piece((g, ink) => { g.fillStyle = ink('#e8746a'); for (let i = 0; i < 6; i++) { const x = -4.0 + i * 1.6; fillPoly(g, tubePoly([[x * 0.5, 4.6], [x * 0.8, 2.6], [x, 1.0], [x + (i % 2 ? 0.8 : -0.8), 0.3]], 0.9, 0.5)); } ell(g, 0, 7.4, 4.0, 4.2);
