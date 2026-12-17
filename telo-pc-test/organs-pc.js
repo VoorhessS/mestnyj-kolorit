@@ -3270,14 +3270,58 @@ function airPg() {
   return { layers: [L(Tr, V.tDx, -0.7), L(Lg, -7.8, -0.4), L(Kd, V.kDx, -0.5), L(Wf, V.wDx, -0.7), L(Ws, V.wDx, -0.6), L(M, V.mDx, -0.45)], h: 18.8 };
 }
 
-// ---------- шум: звуковые волны позади, спереди — громкоговоритель ----------
+// ---------- шум ----------
+// как в учебнике: шкала громкости в децибелах и волосковые клетки уха. Слои: Sc шкала децибел с картинками → Lv столбик громкости → Kd ребёнок в наушниках → Fn/Fw лицо спокойное и морщится → Rl/Rr звуковые дуги у наушников → M лупа: волосковые клетки → Hb0–2 пучки волосков (качаются от звука) → Wr красное кольцо «слишком громко»
+export const NOIS = {
+  sDx: -9.4, kDx: -1.6, mDx: 9.8, bar: [-2.1, 3.0], h120: 8.0, head: [0, 10.9], cups: [[-1.5, 10.9], [1.5, 10.9]], hb: [-2.3, 0, 2.3], hbY: 13.0, ring: [0, 14],
+};
 function noisePg() {
-  const waves = piece((g, ink) => { stalk(g, ink, '#a07ac0', 1.0, 6, 2.4); g.fillStyle = ink('#c9a0e0'); fillPoly(g, [[2.4, 6], ...arcPts(2.4, 6, 9.6, Math.PI * 0.18, Math.PI * 0.82, 20)]);
-    g.fillStyle = ink('#a3341f', 'print'); for (const r of [4.4, 6.4, 8.4]) fillPoly(g, tubePoly(arcPts(2.4, 6, r, Math.PI * 0.3, Math.PI * 0.7, 10), 0.35)); }, 15, 16, 'waves');
-  const spk = piece((g, ink) => { g.fillStyle = ink('#8a7a9a'); g.fillRect(-1.6, 0, 1.4, 3.0); g.fillStyle = ink('#c9a0e0'); fillPoly(g, [[-4.6, 4.6], [-2.4, 4.6], [1.6, 2.4], [1.6, 10.4], [-2.4, 8.2], [-4.6, 8.2]]);
-    g.fillStyle = ink(C.ink, 'print'); g.fillRect(-4.0, 5.4, 1.0, 2.0); }, 12, 11, 'speaker');
-  return { layers: [L(waves, 0, -1.2), L(spk, -0.4, 0)], h: 16 };
+  const V = NOIS, yDb = (d) => 3.0 + d * V.h120 / 120;
+  const Sc = piece((g, ink) => {                                                                                 // шкала децибел
+    stalk(g, ink, '#7a5a3a', 0.9, 2.6, 0);
+    tag(g, ink, 0, 1.4, T('децибелы', 'decibels'), '#4a2a7a');
+    g.fillStyle = ink('#c9b48a'); g.beginPath(); g.roundRect(-3.3, 2.4, 6.6, 9.4, 0.35); g.fill(); g.fillStyle = ink('#fbf4e2'); g.beginPath(); g.roundRect(-3.15, 2.55, 6.3, 9.1, 0.3); g.fill();
+    for (const [a, b, c] of [[0, 60, '#7ac87a'], [60, 85, '#f2c84a'], [85, 120, '#e0503a']]) { g.fillStyle = ink(c, 'print'); g.fillRect(-2.6, yDb(a), 1.0, yDb(b) - yDb(a)); }
+    g.fillStyle = ink('#5a4a3a', 'print'); for (let d = 0; d <= 120; d += 10) g.fillRect(-1.6, yDb(d) - 0.03, d % 30 ? 0.2 : 0.4, 0.06);
+    const txt = (x, y, s, px, c, al) => { g.save(); g.translate(x, y); g.scale(1, -1); g.font = `900 ${px}px Rubik, sans-serif`; g.textAlign = al || 'left'; g.fillStyle = ink(c, 'print'); g.fillText(s, 0, 0); g.restore(); };
+    for (const d of [0, 30, 60, 90, 120]) txt(-1.1, yDb(d) - 0.15, String(d), 0.42, '#4a3a2a');
+    g.fillStyle = ink('#e8908a', 'print'); ell(g, 1.3, yDb(30), 0.42, 0.2); g.fillStyle = ink('#b05a5a', 'print'); ell(g, 1.3, yDb(30), 0.3, 0.07); txt(2.2, yDb(30) - 0.13, T('ш-ш', 'shh'), 0.36, '#6a5a8a', 'center');   // шёпот
+    for (const [x, y, c] of [[1.0, yDb(60) + 0.15, '#6aa0e0'], [2.1, yDb(60) - 0.2, '#e0a040']]) { g.fillStyle = ink(c, 'print'); ell(g, x, y, 0.55, 0.36); fillPoly(g, [[x - 0.2, y - 0.25], [x - 0.45, y - 0.6], [x + 0.05, y - 0.3]]); g.fillStyle = ink('#ffffff', 'print'); for (const k of [-0.2, 0, 0.2]) circ(g, x + k, y, 0.06); }   // разговор
+    const hy = yDb(105); g.fillStyle = ink('#3a3a3a', 'print'); g.fillRect(0.5, hy + 0.55, 2.0, 0.22); g.fillStyle = ink('#e0a020', 'print'); g.fillRect(1.15, hy - 0.4, 0.7, 1.0); g.fillStyle = ink('#7a7a7a', 'print'); fillPoly(g, [[1.38, hy - 0.4], [1.62, hy - 0.4], [1.5, hy - 1.0]]);   // отбойный молоток
+    g.fillStyle = ink('#e0503a', 'print'); for (const s of [-1, 1]) fillPoly(g, tubePoly(arcPts(1.5, hy - 0.1, 0.95, s > 0 ? -0.7 : Math.PI - 0.7, s > 0 ? 0.7 : Math.PI + 0.7, 6), 0.07));
+  }, 8.8, 12.0, 'noiseSc');
+  const Lv = piece((g, ink) => { g.fillStyle = ink('#4a2a8a'); g.fillRect(-2.45, 3.0, 0.7, V.h120); }, 8.8, 12.0, 'noiseLv');
+  const Kd = piece((g, ink) => {                                                                                 // ребёнок в наушниках
+    g.fillStyle = ink('#3a4a6a'); for (const s of [-1, 1]) { fillPoly(g, tubePoly([[s * 0.55, 4.2], [s * 0.6, 0.5]], 0.85, 0.75)); ell(g, s * 0.7, 0.35, 0.55, 0.25); }
+    g.fillStyle = ink('#3aa070'); g.beginPath(); g.roundRect(-1.4, 3.9, 2.8, 4.6, 0.7); g.fill();
+    g.fillStyle = ink(C.skin); for (const s of [-1, 1]) fillPoly(g, tubePoly([[s * 1.3, 8.2], [s * 1.9, 6.0], [s * 2.0, 4.3]], 0.6, 0.5)); fillPoly(g, tubePoly([[0, 8.3], [0, 9.6]], 0.7));
+    g.fillStyle = ink(C.skinD); circ(g, ...V.head, 1.45); g.fillStyle = ink(C.hair); fillPoly(g, [...arcPts(0, 11.0, 1.42, 0.15, Math.PI - 0.15, 14)]);
+    g.fillStyle = ink('#2a2a3a'); fillPoly(g, tubePoly(arcPts(0, 10.9, 1.75, 0.2, Math.PI - 0.2, 18), 0.26)); for (const [x, y] of V.cups) ell(g, x, y, 0.42, 0.7);   // наушники
+    g.fillStyle = ink('#e04a6a', 'print'); for (const [x, y] of V.cups) ell(g, x, y, 0.26, 0.5);
+  }, 5.2, 13.0, 'noiseKd');
+  const face = (wince) => piece((g, ink) => {
+    g.fillStyle = ink(C.skin); circ(g, 0, 10.85, 1.08);
+    g.fillStyle = ink(C.ink, 'print');
+    if (!wince) { for (const s of [-1, 1]) circ(g, s * 0.4, 11.0, 0.1); fillPoly(g, tubePoly(quad([-0.35, 10.4], [0, 10.15], [0.35, 10.4], 6), 0.07)); }
+    else { for (const s of [-1, 1]) fillPoly(g, tubePoly([[s * 0.6, 11.15], [s * 0.3, 11.0], [s * 0.6, 10.85]], 0.07)); fillPoly(g, tubePoly(Array.from({ length: 7 }, (_, i) => [-0.4 + i * 0.133, 10.3 + (i % 2 ? 0.08 : -0.08)]), 0.06)); for (const s of [-1, 1]) fillPoly(g, tubePoly([[s * 0.65, 11.45], [s * 0.25, 11.35]], 0.06)); }
+    g.fillStyle = ink('#f29a9a', 'print'); for (const s of [-1, 1]) ell(g, s * 0.62, 10.6, 0.18, 0.1);
+  }, 5.2, 13.0, wince ? 'noiseFw' : 'noiseFn');
+  const ring = (s) => piece((g, ink) => { g.fillStyle = ink('#c070ff'); const [x, y] = V.cups[s > 0 ? 1 : 0]; for (const r of [0.85, 1.45]) fillPoly(g, tubePoly(arcPts(x, y, r, s > 0 ? -0.8 : Math.PI - 0.8, s > 0 ? 0.8 : Math.PI + 0.8, 8), 0.15)); g.fillRect(s > 0 ? x + 0.6 : x - 1.5, y - 0.07, 0.9, 0.14); }, 6.4, 13.0, s > 0 ? 'noiseRr' : 'noiseRl');
+  const M = piece((g, ink) => {                                                                                  // лупа: волосковые клетки
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#f4e4f0'); circ(g, ...V.ring, 4.2);
+    g.fillStyle = ink('#d8b0d8', 'print'); g.fillRect(-4.0, 9.8, 8.0, 1.2); g.fillStyle = ink('#e8c0a0', 'print'); for (const x of V.hb) { g.beginPath(); g.roundRect(x - 0.85, 10.6, 1.7, 2.5, 0.6); g.fill(); } g.fillStyle = ink('#a070c8', 'print'); for (const x of V.hb) circ(g, x, 11.5, 0.38);
+    g.fillStyle = ink('#f6c84a', 'print'); for (const x of [-3.5, -1.15, 1.15, 3.5]) fillPoly(g, tubePoly([[x, 10.4], [x, 11.6]], 0.12));   // нерв
+    g.fillStyle = ink('#c8d8f0', 'print'); g.fillRect(-4.0, 15.4, 8.0, 0.55);   // покровная мембрана
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(...V.ring, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('волоски уха', 'ear hair cells'), '#7a3a2a');
+  }, 10, 18.8, 'noiseM');
+  const Hb = (x) => piece((g, ink) => { g.fillStyle = ink('#8a4a8a'); g.fillRect(x - 0.55, V.hbY - 0.1, 1.1, 0.25); for (const [dx, h] of [[-0.4, 0.8], [0, 1.25], [0.4, 1.7]]) fillPoly(g, tubePoly([[x + dx, V.hbY], [x + dx, V.hbY + h]], 0.13, 0.09)); }, 6.4, 16, 'noiseHb' + x);
+  const Wr = piece((g, ink) => { g.fillStyle = ink('#e0302a'); fillPoly(g, tubePoly(arcPts(...V.ring, 4.55, -Math.PI / 2 + 0.25, Math.PI * 1.5 - 0.25, 40) , 0.3)); g.beginPath(); g.roundRect(3.0, 17.0, 1.4, 1.4, 0.3); g.fill(); g.save(); g.translate(3.7, 17.25); g.scale(1, -1); g.font = '900 1.1px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink('#ffffff', 'print'); g.fillText('!', 0, 0); g.restore(); }, 10.2, 18.8, 'noiseWr');
+  return { layers: [L(Sc, V.sDx, -0.7), L(Lv, V.sDx, -0.62), L(Kd, V.kDx, -0.55), L(face(false), V.kDx, -0.48), L(face(true), V.kDx, -0.47), L(ring(-1), V.kDx, -0.5), L(ring(1), V.kDx, -0.5), L(M, V.mDx, -0.5), ...V.hb.map((x) => L(Hb(x), V.mDx, -0.44)), L(Wr, V.mDx, -0.4)], h: 18.8 };
 }
+
 
 // ---------- лицо для 3D: emo joy | sad | angry | fear ----------
 const polyAtS = (P, u) => { let L = 0; const d = []; for (let i = 1; i < P.length; i++) { d.push(Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); L += d[i - 1]; } let r = u * L; for (let i = 0; i < d.length; i++) { if (r <= d[i] || i === d.length - 1) { const k = Math.min(1, r / d[i]); return [P[i][0] + (P[i + 1][0] - P[i][0]) * k, P[i][1] + (P[i + 1][1] - P[i][1]) * k]; } r -= d[i]; } };
