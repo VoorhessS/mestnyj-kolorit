@@ -1245,26 +1245,57 @@ function teeth() {
   return { layers: [L(U, -2.2, -1.2), L(J, -2.2, -0.9), L(B, 4.8, 0), L(M, 13.2, -0.4)], h: 18.8 };
 }
 
-// ---------- нервы: нейрон ----------
-function nerves() {
-  const neuron = (g, ink, x, y, r, col, colD) => {
-    g.fillStyle = ink(colD); for (let i = 0; i < 6; i++) { const a = 0.4 + i * 0.95, ex = x + Math.cos(a) * r * 3, ey = y + Math.sin(a) * r * 2.6; tube(g, quad([x, y], [(x + ex) / 2 + 0.3, (y + ey) / 2 + 0.3], [ex, ey], 8), 0.5, 0.18);
-      tube(g, [[ex, ey], [ex + Math.cos(a + 0.6) * r, ey + Math.sin(a + 0.6) * r]], 0.2, 0.12); tube(g, [[ex, ey], [ex + Math.cos(a - 0.6) * r, ey + Math.sin(a - 0.6) * r]], 0.2, 0.12); }
-    g.fillStyle = ink(col); fillPoly(g, blob(x, y, r * 1.2, r, 0.12, 5));
+// ---------- нервы ----------
+// как в учебнике: нейрон. Слои: N нейрон (дендриты, тело с ядром, аксон, окончания) → Y миелиновая оболочка с перехватами → F мышечное волокно (вздрагивает, когда приходит сигнал) → M лупа: синапс
+// пути общие с pc-world.js: импульс бежит от дендрита через тело и аксон к мышце; в синапсе пузырьки выпускают вещество-сигнал
+export const NERV = (() => {
+  const axon = quad([-1.6, 8.8], [2.6, 8.95], [6.9, 7.7], 24);
+  return {
+    dx: -2.2, mDx: 12.4, soma: [-3.0, 9.0], axon, musc: [9.9, 7.6],
+    imp: [[-5.9, 11.4], [-4.6, 10.2], [-3.0, 9.0], ...axon, [7.6, 7.65], [8.35, 7.7]],
+    syn: [-1.1, 0, 1.1].map((x) => [[x, 14.4], [x * 0.9, 13.0]]),
   };
-  const back = piece((g, ink) => {
-    g.fillStyle = ink(C.nerveD); tube(g, quad([5.0, 0.3], [5.6, 5], [4.6, 9.4], 14), 0.45, 0.4);
-    neuron(g, ink, 4.6, 10.6, 0.9, C.nerveD, P2.shade(C.nerveD, -0.15));
-  }, 15, 15, 'neuron2');
-  const front = piece((g, ink) => {
-    g.fillStyle = ink(C.nerveD); tube(g, quad([-0.6, 0.3], [-1.6, 4], [-0.6, 8.6], 16), 0.55, 0.5);              // аксон
-    g.fillStyle = ink(C.cream); for (let i = 0; i < 4; i++) { const [x, y] = quad([-0.6, 0.6], [-1.6, 4], [-0.6, 8.6], 4)[i]; g.beginPath(); g.roundRect(x - 0.55, y + 0.2, 1.1, 1.4, 0.5); g.fill(); }   // оболочка
-    neuron(g, ink, -0.4, 10.2, 1.3, C.nerve, C.nerveD);
-    g.fillStyle = ink(C.nerveL); circ(g, -0.8, 10.6, 0.5);
-    g.fillStyle = ink('#c77a2a'); circ(g, -0.2, 10.0, 0.42);
-  }, 13, 15, 'neuron', (P) => P.marks('dot', { color: '#7a5a1a', alpha: 0.15, size: 0.04, density: 0.5 }));
-  return { layers: [L(back, 0, -1.2), L(front, 0, 0)], h: 14.5 };
+})();
+function nerves() {
+  const V = NERV, NV = C.nerve, NVD = C.nerveD, MY = '#f6eecd', MYD = '#d9c89a';
+  const N = piece((g, ink) => {                                                                                  // нейрон
+    stalk(g, ink, NVD, 0.7, 7.9, -3.0);
+    const dend = [[[-3.6, 9.9], [-4.6, 10.2], [-5.9, 11.4]], [[-4.6, 10.2], [-5.4, 9.8], [-6.3, 10.1]], [[-3.2, 10.2], [-3.4, 11.4], [-2.8, 12.4]], [[-3.4, 11.4], [-4.2, 12.2]], [[-4.0, 8.4], [-5.2, 7.6], [-6.0, 7.9]], [[-5.2, 7.6], [-5.5, 6.7]], [[-2.4, 8.0], [-2.6, 6.9], [-1.9, 6.2]], [[-2.5, 9.8], [-1.4, 10.9], [-1.1, 12.0]]];
+    const term = [[[6.9, 7.7], [7.6, 8.5], [8.35, 8.9]], [[6.9, 7.7], [7.6, 7.65], [8.35, 7.7]], [[6.9, 7.7], [7.5, 6.9], [8.35, 6.5]]];
+    g.fillStyle = ink(NVD); for (const P of dend) fillPoly(g, tubePoly(P, 0.42, 0.14)); fillPoly(g, blob(...V.soma, 1.42, 1.3, 0.12, 5, 0.4)); fillPoly(g, tubePoly(V.axon, 0.42, 0.34)); for (const P of term) { fillPoly(g, tubePoly(P, 0.3, 0.2)); circ(g, ...P[2], 0.36); }
+    g.fillStyle = ink(NV); for (const P of dend) fillPoly(g, tubePoly(P, 0.28, 0.08)); fillPoly(g, blob(...V.soma, 1.28, 1.16, 0.12, 5, 0.4)); fillPoly(g, tubePoly(V.axon, 0.28, 0.22)); for (const P of term) { fillPoly(g, tubePoly(P, 0.18, 0.12)); circ(g, ...P[2], 0.26); }
+    g.fillStyle = ink('#a070c8', 'print'); circ(g, -3.1, 9.1, 0.5); g.fillStyle = ink('#5a3a8a', 'print'); circ(g, -3.0, 9.15, 0.18);   // ядро
+    g.fillStyle = ink(NVD, 'print'); for (const [x, y] of [[-2.4, 9.6], [-3.6, 8.5], [-2.3, 8.4], [-3.7, 9.6]]) circ(g, x, y, 0.08);
+  }, 18.4, 13, 'nervesN');
+  const Y = piece((g, ink) => {                                                                                  // миелин: «изоляция» провода
+    const P = V.axon, seg = [[3, 7], [8, 12], [13, 17], [18, 22]];
+    g.fillStyle = ink(MYD); fillPoly(g, tubePoly(P.slice(3, 23), 0.36)); for (const [a, b] of seg) fillPoly(g, tubePoly(P.slice(a, b + 1), 0.9, 0.86));
+    g.fillStyle = ink(MY); for (const [a, b] of seg) fillPoly(g, tubePoly(P.slice(a, b + 1), 0.74, 0.7));
+    g.fillStyle = ink('#c9b47a', 'print'); for (const [a, b] of seg) { const [x, y] = P[(a + b) >> 1]; ell(g, x, y + 0.14, 0.3, 0.13); }   // ядра шванновских клеток
+    g.fillStyle = ink(MYD, 'print'); for (const [a, b] of seg) for (let i = a + 1; i < b; i++) { const [x, y] = P[i]; fillPoly(g, tubePoly([[x, y - 0.3], [x, y + 0.3]], 0.03)); }
+  }, 16, 13, 'nervesY');
+  const F = piece((g, ink) => {                                                                                  // мышечное волокно
+    stalk(g, ink, C.muscleD, 1.0, 5.0, 9.9);
+    g.fillStyle = ink(C.muscleD); g.beginPath(); g.roundRect(8.3, 4.8, 3.2, 5.7, 1.0); g.fill();
+    g.fillStyle = ink(C.muscle); g.beginPath(); g.roundRect(8.45, 4.95, 2.9, 5.4, 0.9); g.fill();
+    g.fillStyle = ink(C.muscleL, 'print'); for (let y = 5.3; y < 10.1; y += 0.32) fillPoly(g, tubePoly([[8.7, y], [11.1, y]], 0.07));   // полоски
+    g.fillStyle = ink(C.muscleD, 'print'); for (const [x, y] of [[10.6, 9.4], [10.2, 6.0], [10.8, 7.4]]) ell(g, x, y, 0.22, 0.12);
+  }, 24, 11, 'nervesF');
+  const M = piece((g, ink) => {                                                                                  // лупа: синапс
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#f6ecd8'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink(NV, 'print'); fillPoly(g, [...arcPts(0, 14, 4.15, 0.55, Math.PI - 0.55, 20), ...bez([-3.55, 16.2], [-3.4, 13.4], [3.4, 13.4], [3.55, 16.2], 16)]);   // окончание нерва
+    g.fillStyle = ink('#fff6d8', 'print'); for (const [x, y] of [[-1.6, 15.4], [-0.4, 16.2], [0.9, 15.5], [2.0, 16.4], [-2.4, 16.6], [0.3, 14.7], [-1.0, 14.5], [1.4, 14.6]]) { circ(g, x, y, 0.38); }   // пузырьки
+    g.fillStyle = ink('#e0a030', 'print'); for (const [x, y] of [[-1.6, 15.4], [-0.4, 16.2], [0.9, 15.5], [2.0, 16.4], [-2.4, 16.6], [0.3, 14.7], [-1.0, 14.5], [1.4, 14.6]]) for (const [dx, dy] of [[-0.12, 0.05], [0.1, 0.1], [0.02, -0.12]]) circ(g, x + dx, y + dy, 0.06);
+    g.fillStyle = ink(C.muscle, 'print'); fillPoly(g, [...arcPts(0, 14, 4.15, Math.PI + 0.3, 2 * Math.PI - 0.3, 20), [3.95, 12.8], [-3.95, 12.8]]);   // мышца за щелью
+    g.fillStyle = ink(C.muscleL, 'print'); for (let x = -3.4; x < 3.6; x += 0.7) fillPoly(g, tubePoly([[x, 12.8], [x, 13.15]], 0.18));   // приёмники сигнала
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('синапс', 'synapse'), '#7a3a2a');
+  }, 10, 18.8, 'nervesM');
+  return { layers: [L(N, V.dx, -0.7), L(Y, V.dx, -0.5), L(F, V.dx, -0.6), L(M, V.mDx, -0.4)], h: 18.8 };
 }
+
 
 // ---------- печень ----------
 export const LIV = (() => {
