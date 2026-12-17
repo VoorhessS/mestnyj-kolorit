@@ -1628,22 +1628,78 @@ function sneeze() {
 }
 
 
-// ---------- спинной мозг: столбик позвонков, за ним жёлтый тяж с нервами в стороны ----------
+// ---------- спинной мозг ----------
+// как в учебнике: рефлекторная дуга. Слои: V позвонок сверху → C спинной мозг в разрезе с корешками: синий чувствительный нерв от руки, красный двигательный к бицепсу → A плечо → B бицепс → F предплечье с кистью (отдёргивается) → K свеча → M лупа: позвоночник сбоку
+// пути общие с pc-world.js: «горячо!» бежит от пальцев в спинной мозг и сразу обратно к бицепсу — голову не спрашивают
+export const SPN = (() => {
+  const sens = [[-9.2, 4.5], [-6.6, 5.0], [-4.4, 6.4], [-3.2, 9.4], [-2.4, 12.5], [-1.0, 12.2]];
+  const mot = [[-1.0, 10.6], [-2.2, 10.3], [-3.4, 8.2], [-4.4, 6.0], [-5.1, 5.55]];
+  return { dx: 1.2, mDx: 12.0, cord: [0, 11.4], elbow: [-6.6, 4.3], bic: [-5.0, 4.9], wick: [-9.8, 2.5], sens, mot, arc: [...sens, [-0.5, 11.8], [-0.5, 10.9], ...mot] };
+})();
 function spine() {
-  const cord = piece((g, ink) => {
-    g.fillStyle = ink(C.nerve); tube(g, [[0, 0], [0, 15.6]], 1.5, 1.2);
-    for (let i = 0; i < 5; i++) { const y = 3.6 + i * 2.3; for (const s of [-1, 1]) tube(g, quad([0, y], [s * 3.6, y - 0.2], [s * 6.2, y - 1.2], 8), 0.45, 0.3); }
-  }, 13.4, 16.4, 'cord', (P) => P.marks('hatch', { color: P2.shade(C.nerveD, -0.2), alpha: 0.18, size: 0.04, angle: 1.57 }));
-  const column = piece((g, ink) => {
-    stalk(g, ink, C.boneD, 2.2, 2);
-    for (let i = 0; i < 6; i++) { const y = 1.6 + i * 2.3;
-      if (i) { g.fillStyle = ink(C.cart); g.fillRect(-1.7, y - 0.7, 3.4, 0.8); }
-      g.fillStyle = ink(C.bone); g.beginPath(); g.roundRect(-2.3, y, 4.6, 1.7, 0.5); g.fill();
-      fillPoly(g, [[-2.2, y + 0.4], [-3.6, y + 0.9], [-3.5, y + 1.3], [-2.2, y + 1.3]]); fillPoly(g, [[2.2, y + 0.4], [3.6, y + 0.9], [3.5, y + 1.3], [2.2, y + 1.3]]);
-      g.fillStyle = ink(C.boneD, 'print'); g.fillRect(-1.4, y + 0.75, 2.8, 0.14); }
-  }, 8, 15.6, 'column', (P) => P.marks('hatch', { color: P2.shade(C.boneD, -0.3), alpha: 0.16, size: 0.05, angle: 0.2 }));
-  return { layers: [L(cord, 0, -0.8), L(column, 0, 0)], h: 16 };
+  const V = SPN, SLEEVE0 = '#5b8ad6', SEN = '#4a7ad0', MOT = '#d9505a', GM = '#d9b0b0', WM = '#f6eecd';
+  const V0 = piece((g, ink) => {                                                                                 // позвонок сверху
+    stalk(g, ink, C.boneD, 1.2, 7.2, 0);
+    g.fillStyle = ink(C.boneD); ell(g, 0, 8.6, 2.25, 1.75); fillPoly(g, tubePoly(arcPts(0, 11.4, 1.8, -0.35, Math.PI + 0.35, 24), 0.78)); for (const s of [-1, 1]) fillPoly(g, tubePoly([[s * 1.25, 9.6], [s * 1.75, 10.9]], 0.85)); fillPoly(g, tubePoly([[0, 12.9], [0, 15.1]], 0.85, 0.55));
+    for (const s of [-1, 1]) fillPoly(g, tubePoly([[s * 1.5, 11.6], [s * 3.5, 12.3]], 0.72, 0.5));
+    g.fillStyle = ink(C.bone); ell(g, 0, 8.6, 2.1, 1.6); fillPoly(g, tubePoly(arcPts(0, 11.4, 1.8, -0.35, Math.PI + 0.35, 24), 0.6)); for (const s of [-1, 1]) fillPoly(g, tubePoly([[s * 1.25, 9.6], [s * 1.75, 10.9]], 0.68));   // ножки дуги fillPoly(g, tubePoly([[0, 12.9], [0, 15.0]], 0.68, 0.42));   // тело позвонка, дуга, остистый отросток
+    for (const s of [-1, 1]) fillPoly(g, tubePoly([[s * 1.5, 11.6], [s * 3.45, 12.3]], 0.56, 0.36));               // поперечные отростки
+    g.fillStyle = ink('#f7e9d0', 'print'); ell(g, 0, 8.6, 1.3, 0.9);                                                // губчатая кость внутри
+    g.fillStyle = ink(C.boneD, 'print'); for (let i = 0; i < 10; i++) circ(g, -1.0 + (i * 37 % 20) / 10, 8.1 + (i * 53 % 10) / 10, 0.08);
+    g.fillStyle = ink('#3a2a2a', 'print'); ell(g, 0, 11.4, 1.55, 1.3);                                              // канал
+  }, 8, 15.6, 'spineV');
+  const Cc = piece((g, ink) => {                                                                                 // спинной мозг и нервы
+    g.fillStyle = ink(P2.shade(SEN, -0.2)); fillPoly(g, tubePoly(V.sens, 0.4, 0.34)); g.fillStyle = ink(P2.shade(MOT, -0.2)); fillPoly(g, tubePoly(V.mot, 0.4, 0.34));
+    g.fillStyle = ink(SEN); fillPoly(g, tubePoly(V.sens, 0.26, 0.22)); ell(g, -2.35, 12.45, 0.5, 0.36);          // чувствительный нерв и узелок
+    g.fillStyle = ink(MOT); fillPoly(g, tubePoly(V.mot, 0.26, 0.22));                                              // двигательный нерв
+    g.fillStyle = ink('#d9c89a'); ell(g, ...V.cord, 1.42, 1.17);
+    g.fillStyle = ink(WM); ell(g, ...V.cord, 1.3, 1.05);                                                            // белое вещество
+    g.fillStyle = ink(GM, 'print'); fillPoly(g, [[-0.15, 11.4], [-0.8, 12.25], [-0.55, 12.35], [-0.2, 11.8], [0.2, 11.8], [0.55, 12.35], [0.8, 12.25], [0.15, 11.4], [0.9, 10.75], [0.55, 10.55], [0, 11.05], [-0.55, 10.55], [-0.9, 10.75]]);   // серое вещество — «бабочка»
+    g.fillStyle = ink('#8a6a6a', 'print'); circ(g, 0, 11.4, 0.08);
+    g.fillStyle = ink('#f3d36a', 'print'); fillPoly(g, tubePoly([[-0.55, 11.95], [-0.5, 11.3], [-0.55, 10.8]], 0.08));   // вставочный нейрон
+  }, 20, 14, 'spineC');
+  const A = piece((g, ink) => {                                                                                  // плечо
+    stalk(g, ink, C.skinD, 1.0, 4.4, -4.6);
+    g.fillStyle = ink(C.skinD); fillPoly(g, tubePoly([[-3.2, 5.05], V.elbow], 1.45, 1.2)); circ(g, ...V.elbow, 0.75);
+    g.fillStyle = ink(C.skin); fillPoly(g, tubePoly([[-3.2, 5.05], V.elbow], 1.3, 1.05)); circ(g, ...V.elbow, 0.62);
+    g.fillStyle = ink(SLEEVE0); fillPoly(g, tubePoly([[-2.9, 5.1], [-3.9, 4.9]], 1.55));                             // рукав
+  }, 16, 8, 'spineA');
+  const B = piece((g, ink) => {                                                                                  // бицепс
+    g.fillStyle = ink(C.muscleD); fillPoly(g, blob(-5.0, 5.2, 1.3, 0.48, 0.05, 2));
+    g.fillStyle = ink(C.muscle); fillPoly(g, blob(-5.0, 5.2, 1.18, 0.38, 0.05, 2));
+    g.fillStyle = ink(C.muscleL, 'print'); for (let x = -5.9; x < -4.1; x += 0.3) fillPoly(g, tubePoly([[x, 5.0], [x + 0.15, 5.4]], 0.04));
+  }, 14, 8, 'spineB');
+  const F = piece((g, ink) => {                                                                                  // предплечье и кисть
+    g.fillStyle = ink(C.skinD); fillPoly(g, tubePoly([V.elbow, [-9.2, 4.1]], 1.18, 0.95)); fillPoly(g, blob(-9.75, 4.15, 0.78, 0.58, 0.08, 4));
+    for (const [y, l] of [[4.55, 0.9], [4.2, 1.05], [3.85, 0.95]]) fillPoly(g, tubePoly([[-10.2, y], [-10.2 - l, y - 0.05]], 0.3, 0.26));
+    g.fillStyle = ink(C.skin); fillPoly(g, tubePoly([V.elbow, [-9.2, 4.1]], 1.04, 0.82)); fillPoly(g, blob(-9.75, 4.15, 0.66, 0.47, 0.08, 4));   // пальцы над свечой
+    for (const [y, l] of [[4.55, 0.9], [4.2, 1.05], [3.85, 0.95]]) fillPoly(g, tubePoly([[-10.2, y], [-10.2 - l, y - 0.05]], 0.2, 0.17));
+  }, 24, 8, 'spineF');
+  const K = piece((g, ink) => {                                                                                  // свеча
+    stalk(g, ink, '#c9b89a', 0.6, 0.8, -9.8);
+    g.fillStyle = ink('#d9cdb8'); g.beginPath(); g.roundRect(-10.35, 0.6, 1.1, 1.95, 0.2); g.fill();
+    g.fillStyle = ink('#f6eee0'); g.beginPath(); g.roundRect(-10.25, 0.7, 0.9, 1.8, 0.16); g.fill();
+    g.fillStyle = ink('#3a2a1a'); fillPoly(g, tubePoly([[-9.8, 2.45], [-9.8, 2.75]], 0.07));
+    g.fillStyle = ink('#ff8a2a'); fillPoly(g, [...bez([-9.8, 2.6], [-10.35, 2.9], [-10.0, 3.4], [-9.8, 3.75], 8), ...bez([-9.8, 3.75], [-9.6, 3.4], [-9.25, 2.9], [-9.8, 2.6], 8).slice(1)]);   // огонь
+    g.fillStyle = ink('#ffe07a', 'print'); ell(g, -9.8, 2.95, 0.15, 0.25);
+  }, 22, 4.4, 'spineK');
+  const M = piece((g, ink) => {                                                                                  // лупа: позвоночник сбоку
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#f6ecd8'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#f3d36a', 'print'); fillPoly(g, tubePoly([[0.55, 10.0], [0.55, 18.0]], 0.55));               // спинной мозг
+    g.fillStyle = ink('#f3d36a', 'print'); for (let i = 0; i < 4; i++) { const y = 11.3 + i * 1.75; fillPoly(g, tubePoly([[0.6, y + 0.4], [1.8, y + 0.1], [3.6, y - 0.4]], 0.14)); }   // нервы выходят между позвонками
+    for (let i = 0; i < 5; i++) { const y = 10.4 + i * 1.75;
+      g.fillStyle = ink(C.boneD, 'print'); g.beginPath(); g.roundRect(-2.6, y, 2.4, 1.25, 0.3); g.fill(); fillPoly(g, tubePoly([[1.2, y + 0.6], [2.6, y + 0.1]], 0.5, 0.3));
+      g.fillStyle = ink(C.bone, 'print'); g.beginPath(); g.roundRect(-2.5, y + 0.08, 2.2, 1.09, 0.26); g.fill(); fillPoly(g, tubePoly([[1.2, y + 0.6], [2.6, y + 0.1]], 0.36, 0.2));   // позвонки
+      g.fillStyle = ink(C.bone, 'print'); fillPoly(g, tubePoly([[-0.3, y + 0.62], [1.2, y + 0.62]], 0.36));
+      g.fillStyle = ink('#9fc6e8', 'print'); g.beginPath(); g.roundRect(-2.45, y + 1.27, 2.1, 0.42, 0.2); g.fill(); }   // диски-подушки
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('позвонки', 'vertebrae'), '#7a3a2a');
+  }, 10, 18.8, 'spineM');
+  return { layers: [L(V0, V.dx, -0.8), L(Cc, V.dx, -0.6), L(A, V.dx, -0.5), L(B, V.dx, -0.38), L(F, V.dx, -0.44), L(K, V.dx, -0.55), L(M, V.mDx, -0.4)], h: 18.8 };
 }
+
 
 // ---------- гормоны: щитовидная железа-бабочка на трахее, над ней конверт-письмо ----------
 function hormones() {
