@@ -2745,21 +2745,66 @@ function navel() {
 }
 
 
-// ---------- вода: стакан; позади — капля ----------
+// ---------- вода ----------
+// как в учебнике: водный баланс тела. Слои: Bd силуэт тела → Wt вода внутри — 60 % → Gl стакан «2 л» → Wm долька арбуза «92 %» → M лупа → E молекула воды H₂O
+// пути общие с pc-world.js: вода приходит с питьём, уходит с потом и дыханием; внутри тела вода бежит с кровью
+export const WAT = (() => {
+  const q = (a, b, c, n) => Array.from({ length: n + 1 }, (_, i) => { const u = i / n, v = 1 - u; return [0, 1].map((k) => v * v * a[k] + 2 * v * u * b[k] + u * u * c[k]); });
+  return { dx: -1.6, gDx: -11.4, wDx: -7.4, mDx: 11.8, level: 8.3,
+    drink: q([-9.8, 7.8], [-5.4, 14.6], [-0.15, 11.55], 20),
+    sweat: [[[0.75, 12.9], [1.35, 12.4], [1.6, 11.0]], [[2.75, 6.0], [2.95, 5.0], [3.05, 3.8]]],
+    breath: [[[0.25, 11.45], [1.6, 12.2], [2.8, 13.8]]],
+    blood: [[0, 9.6], [1.1, 8.0], [0.9, 5.6], [0.95, 2.0], [0.7, 0.8], [0.6, 2.4], [0.3, 5.8], [-0.9, 6.0], [-0.95, 2.0], [-0.7, 0.8], [-0.6, 2.4], [-0.3, 5.8], [-1.1, 8.0], [0, 9.6]],
+    mol: [0, 14.2] };
+})();
 function water() {
-  const drop = piece((g, ink) => {
-    stalk(g, ink, C.envD, 0.7, 10, 4.6);
-    g.fillStyle = ink(C.fluid); fillPoly(g, [...bez([4.6, 17.0], [3.4, 15.0], [2.2, 13.4], [2.2, 12.0]), ...bez([2.2, 12.0], [2.2, 9.6], [7.0, 9.6], [7.0, 12.0]), ...bez([7.0, 12.0], [7.0, 13.4], [5.8, 15.0], [4.6, 17.0])]);
-    g.fillStyle = ink(C.air, 'print'); ell(g, 3.6, 12.2, 0.6, 1.0, 0.3);
-  }, 15, 17.6, 'drop');
-  const glass = piece((g, ink) => {
-    stalk(g, ink, C.glassD, 1.4, 2.4);
-    g.fillStyle = ink(C.glass); fillPoly(g, [[-4.2, 15.0], [4.2, 15.0], [3.4, 2.0], [-3.4, 2.0]]);
-    g.fillStyle = ink(C.fluid, 'print'); fillPoly(g, [[-3.6, 11.0], [3.6, 11.0], [3.1, 2.6], [-3.1, 2.6]]);
-    g.fillStyle = ink('#ffffff', 'print'); g.fillRect(-2.8, 3.4, 0.6, 10.6);
-  }, 10, 15.6, 'glass');
-  return { layers: [L(drop, 0, -1.2), L(glass, -0.6, 0)], h: 17.6 };
+  const V = WAT, SIL = '#eef4f8', SILD = '#9ab8d0', WB = '#5aa8e8';
+  const body = (g, d) => { circ(g, 0, 12.2, 1.35 + d); fillPoly(g, tubePoly([[0, 10.4], [0, 11.2]], 1.0 + 2 * d)); g.beginPath(); g.roundRect(-1.9 - d, 5.6 - d, 3.8 + 2 * d, 5.0 + 2 * d, 1.0); g.fill();
+    for (const s of [-1, 1]) { fillPoly(g, tubePoly([[s * 1.65, 10.1], [s * 2.6, 7.4], [s * 2.85, 5.3]], 0.95 + 2 * d, 0.75 + 2 * d)); fillPoly(g, tubePoly([[s * 0.9, 6.0], [s * 0.95, 0.5]], 1.35 + 2 * d, 1.05 + 2 * d)); ell(g, s * 1.05, 0.45, 0.75 + d, 0.3 + d); } };
+  const Bd = piece((g, ink) => { g.fillStyle = ink(SILD); body(g, 0.13); g.fillStyle = ink(SIL); body(g, 0);
+    g.fillStyle = ink('#7a8a9a', 'print'); for (const s of [-1, 1]) circ(g, s * 0.45, 12.35, 0.1); fillPoly(g, tubePoly(quad([-0.35, 11.75], [0, 11.55], [0.35, 11.75], 6), 0.05));
+  }, 7.0, 13.8, 'waterBd');
+  const Wt = piece((g, ink) => {                                                                                 // вода внутри
+    g.save(); g.beginPath(); g.moveTo(-4, 0); g.lineTo(4, 0); for (let i = 0; i <= 24; i++) { const x = 4 - i / 3; g.lineTo(x, V.level + 0.18 * Math.sin(x * 2.4)); } g.closePath(); g.clip();
+    const trunk = (d) => { g.beginPath(); g.roundRect(-1.9 - d, 5.6 - d, 3.8 + 2 * d, 5.0 + 2 * d, 1.0); g.fill(); for (const s of [-1, 1]) { fillPoly(g, tubePoly([[s * 0.9, 6.0], [s * 0.95, 0.5]], 1.35 + 2 * d, 1.05 + 2 * d)); ell(g, s * 1.05, 0.45, 0.75 + d, 0.3 + d); } };
+    g.fillStyle = ink('#3a88c8'); trunk(-0.08); g.fillStyle = ink(WB); trunk(-0.2); g.restore();
+    g.fillStyle = ink('#bfe2fa', 'print'); for (const [x, y] of [[-1.2, 7.2], [1.3, 6.4], [-0.6, 3.2], [0.8, 1.6]]) ell(g, x, y, 0.16, 0.26);
+    g.save(); g.translate(0, 6.85); g.scale(1, -1); g.font = '900 1.2px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink('#ffffff', 'print'); g.fillText('60%', 0, 0.42); g.restore();
+  }, 7.0, 13.8, 'waterWt');
+  const Gl = piece((g, ink) => {                                                                                 // стакан
+    stalk(g, ink, '#7a8a9a', 0.7, 3.3, 0);
+    g.fillStyle = ink(SILD); fillPoly(g, [[-1.1, 3.1], [1.1, 3.1], [1.45, 7.6], [-1.45, 7.6]]);
+    g.fillStyle = ink('#f2f8fc'); fillPoly(g, [[-0.98, 3.24], [0.98, 3.24], [1.3, 7.5], [-1.3, 7.5]]);
+    g.fillStyle = ink('#7ac0ee', 'print'); fillPoly(g, [[-0.98, 3.24], [0.98, 3.24], [1.2, 6.4], [-1.2, 6.4]]);
+    g.fillStyle = ink('#ffffff', 'print'); fillPoly(g, tubePoly([[-0.8, 3.6], [-1.02, 7.0]], 0.14));
+    g.save(); g.translate(0.1, 4.5); g.scale(1, -1); g.font = '900 0.85px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink('#ffffff', 'print'); g.fillText(T('2 л', '2 L'), 0, 0.3); g.restore();
+  }, 3.4, 7.8, 'waterGl');
+  const Wm = piece((g, ink) => {                                                                                 // долька арбуза
+    stalk(g, ink, '#3a7a3a', 0.6, 2.0, 0);
+    g.fillStyle = ink('#2a7a3a'); fillPoly(g, [[-2.0, 3.7], ...arcPts(0, 3.7, 2.0, Math.PI, 2 * Math.PI, 24), [2.0, 3.7]]);
+    g.fillStyle = ink('#eaf4d8'); fillPoly(g, arcPts(0, 3.7, 1.78, Math.PI, 2 * Math.PI, 24));
+    g.fillStyle = ink('#e8505a'); fillPoly(g, arcPts(0, 3.7, 1.6, Math.PI, 2 * Math.PI, 24));
+    g.fillStyle = ink('#2a1a1a', 'print'); for (const [x, y] of [[-0.9, 3.1], [-0.3, 2.6], [0.4, 2.7], [1.0, 3.15], [0, 3.3]]) ell(g, x, y, 0.08, 0.13);
+    g.save(); g.translate(0, 2.95); g.scale(1, -1); g.font = '900 0.62px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink('#ffffff', 'print'); g.fillText('92%', 0, 0.2); g.restore();
+  }, 4.4, 4.0, 'waterWm');
+  const M = piece((g, ink) => {                                                                                  // лупа
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#d6ecf8'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#b8d8ee', 'print'); for (const [x, y, a] of [[-2.6, 16.4, 0.4], [2.7, 16.0, -0.6], [-2.8, 11.6, 2.2], [2.6, 11.8, 3.6]]) { circ(g, x, y, 0.45); for (const s of [-1, 1]) circ(g, x + Math.cos(a + s * 0.95 - Math.PI / 2) * 0.55, y + Math.sin(a + s * 0.95 - Math.PI / 2) * 0.55, 0.3); }   // соседние молекулы
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('молекула', 'molecule'), '#7a3a2a');
+  }, 10, 18.8, 'waterM');
+  const E = piece((g, ink) => {                                                                                  // H₂O
+    const [x, y] = V.mol, H = [[x - 1.55, y - 1.25], [x + 1.55, y - 1.25]];
+    g.fillStyle = ink('#a8a8b8'); for (const [a, b] of H) circ(g, a, b, 1.0); g.fillStyle = ink('#9a2a2a'); circ(g, x, y, 1.6);
+    g.fillStyle = ink('#f6f6fa'); for (const [a, b] of H) circ(g, a, b, 0.88); g.fillStyle = ink('#e0504a'); circ(g, x, y, 1.48);
+    g.fillStyle = ink('#ffffff', 'print'); ell(g, x - 0.5, y + 0.55, 0.35, 0.22);
+    for (const [ch, a, b, c] of [['O', x, y, '#ffffff'], ['H', ...H[0], '#6a6a7a'], ['H', ...H[1], '#6a6a7a']]) { g.save(); g.translate(a, b); g.scale(1, -1); g.font = '900 0.95px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink(c, 'print'); g.fillText(ch, 0, 0.34); g.restore(); }
+  }, 6, 16.4, 'waterE');
+  return { layers: [L(Bd, V.dx, -0.7), L(Wt, V.dx, -0.6), L(Gl, V.gDx, -0.5), L(Wm, V.wDx, -0.4), L(M, V.mDx, -0.45), L(E, V.mDx, -0.3)], h: 18.8 };
 }
+
 
 // ---------- витамины: долька апельсина; позади — капсула ----------
 function vitamins() {
