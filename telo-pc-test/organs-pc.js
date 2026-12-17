@@ -3223,14 +3223,57 @@ function emotions() {
   return { layers: [L(Br, V.bDx, -0.6), L(Bd, V.dDx, -0.75), ...E.map((e) => L(e, V.dDx, -0.6)), L(M, V.mDx, -0.45)], h: 18.8 };
 }
 
-// ---------- страх: ночное окно с луной; спереди — тень с жёлтыми глазами ----------
+// ---------- страх ----------
+// как в учебнике: реакция «бей или беги». Слои: Sh тень-чудище на стене → Ry свет лампы → Hg вешалка с курткой и торшер → Kd испуганный ребёнок: мозг с миндалиной, надпочечники, лёгкие → Ht сердце → M лупа: глаз → Pp зрачок (расширяется от страха)
+// пути общие с pc-world.js: глаз → миндалина → надпочечники → адреналин к сердцу → сердце гонит кровь к мышцам. Включили свет — чудище оказалось курткой, всё успокаивается
+export const FEAR0 = {
+  hDx: -8.4, kDx: 1.0, mDx: 12.0, lamp: [3.0, 11.2], heart: [-0.35, 8.9], pupil: [0, 14],
+  sig: [[0.5, 12.25], [0.35, 12.6], [0.15, 11.2], [0.4, 8.0], [0.75, 7.4]], adr: [[0.75, 7.4], [0.3, 8.3], [-0.35, 8.9]],
+  mus: [[[-0.35, 8.9], [1.6, 9.8], [2.3, 7.6], [2.6, 5.4]], [[-0.35, 8.9], [0.5, 6.2], [0.75, 4.2], [0.85, 1.2]]],
+};
 function fear() {
-  const win = piece((g, ink) => { stalk(g, ink, C.nightD, 1.2, 3); g.fillStyle = ink('#3a3460'); g.beginPath(); g.roundRect(-5.6, 2.6, 11.2, 13.4, 1.0); g.fill();
-    g.fillStyle = ink(C.moon, 'print'); circ(g, 2.8, 13.0, 1.6); g.fillStyle = ink('#3a3460', 'print'); circ(g, 3.5, 13.5, 1.4); g.fillStyle = ink(C.star, 'print'); for (const [x, y] of [[-3.6, 14.0], [-1.6, 12.0], [-3.8, 9.6], [0.4, 14.8]]) circ(g, x, y, 0.3); }, 13, 16.4, 'window');
-  const mon = piece((g, ink) => { g.fillStyle = ink('#1b1530'); fillPoly(g, [[-3.6, 0], [-3.8, 4.4], ...Array.from({ length: 13 }, (_, i) => { const a = Math.PI * (1 - i / 12), r = i % 3 === 0 ? 4.6 : 3.8; return [Math.cos(a) * r, 5.4 + Math.sin(a) * r]; }), [3.8, 4.4], [3.6, 0]]);
-    tube(g, [[-3.0, 4.6], [-5.4, 6.4], [-5.8, 8.4]], 0.9); tube(g, [[3.0, 4.6], [5.4, 6.4], [5.8, 8.4]], 0.9); g.fillStyle = ink('#ffe066', 'print'); ell(g, -1.3, 6.4, 0.6, 0.8, -0.3); ell(g, 1.3, 6.4, 0.6, 0.8, 0.3); }, 13, 10.4, 'shadow');
-  return { layers: [L(win, 0, -1.2), L(mon, -0.4, 0)], h: 16.4 };
+  const V = FEAR0;
+  const Sh = piece((g, ink) => {                                                                                 // тень-чудище
+    const P = [[-2.6, 0.2], [-2.9, 4.0], [-3.6, 6.4], [-4.2, 8.6], [-3.4, 8.0], [-3.3, 9.4], [-2.6, 8.4], [-2.2, 10.6], [-1.2, 11.6], [0, 12.0], [1.2, 11.6], [2.2, 10.6], [2.6, 8.4], [3.3, 9.4], [3.4, 8.0], [4.2, 8.6], [3.6, 6.4], [2.9, 4.0], [2.6, 0.2]];
+    g.fillStyle = ink('#2a2440'); fillPoly(g, P); g.fillStyle = ink('#3a3258'); fillPoly(g, P.map(([x, y]) => [x * 0.92, 0.2 + (y - 0.2) * 0.95]));
+    g.fillStyle = ink('#ffd23a', 'print'); for (const s of [-1, 1]) ell(g, s * 0.7, 9.9, 0.34, 0.2); g.fillStyle = ink('#2a2440', 'print'); for (const s of [-1, 1]) circ(g, s * 0.7, 9.9, 0.08);
+    g.fillStyle = ink('#f6f2e0', 'print'); for (let i = 0; i < 5; i++) fillPoly(g, [[-1.0 + i * 0.5, 8.6], [-0.75 + i * 0.5, 8.0], [-0.5 + i * 0.5, 8.6]]);   // зубы
+  }, 9, 12.4, 'fearSh');
+  const Ry = piece((g, ink) => { g.fillStyle = ink('#fff2a8'); fillPoly(g, [[2.4, 11.0], [3.4, 11.0], [3.8, 0.3], [-4.6, 0.3]]); g.fillStyle = ink('#fff8d0', 'print'); fillPoly(g, [[2.6, 10.8], [3.2, 10.8], [2.0, 0.5], [-2.0, 0.5]]); }, 9.6, 11.6, 'fearRy');
+  const Hg = piece((g, ink) => {                                                                                 // вешалка с курткой и торшер
+    g.fillStyle = ink('#6a4a2a'); g.fillRect(-0.18, 0, 0.36, 9.6); fillPoly(g, [[-1.2, 0], [1.2, 0], [0.3, 0.5], [-0.3, 0.5]]); fillPoly(g, tubePoly([[0, 9.4], [0.5, 9.8], [0.9, 9.5]], 0.12));
+    g.fillStyle = ink('#3a5a9a'); fillPoly(g, [[-0.4, 9.2], [0.4, 9.2], [1.6, 8.4], [1.9, 4.6], [1.2, 4.4], [1.1, 7.2], [0.9, 4.2], [-0.9, 4.2], [-1.1, 7.2], [-1.2, 4.4], [-1.9, 4.6], [-1.6, 8.4]]);   // куртка
+    g.fillStyle = ink('#5a7aba', 'print'); fillPoly(g, [[-0.4, 9.2], [0, 8.2], [0.4, 9.2]]); for (const y of [7.6, 6.6, 5.6]) circ(g, 0, y, 0.09); fillPoly(g, tubePoly([[0, 8.2], [0, 4.3]], 0.04));
+    g.fillStyle = ink('#6a4a2a'); g.fillRect(-1.2, 0, 5.0, 0.28);   // общая подставка
+    g.fillStyle = ink('#4a4a4a'); g.fillRect(2.85, 0, 0.3, 11.05); fillPoly(g, [[2.2, 0], [3.8, 0], [3.3, 0.35], [2.7, 0.35]]);   // торшер
+    g.fillStyle = ink('#d8a040'); fillPoly(g, [[2.2, 10.9], [3.8, 10.9], [3.4, 12.0], [2.6, 12.0]]); g.fillStyle = ink('#ffe080', 'print'); fillPoly(g, [[2.45, 10.95], [3.55, 10.95], [3.3, 11.5], [2.7, 11.5]]);
+  }, 8.4, 12.4, 'fearHg');
+  const Kd = piece((g, ink) => {                                                                                 // испуганный ребёнок
+    const body = (d) => { circ(g, 0, 12.2, 1.55 + d); g.fillRect(-0.45 - d, 10.4, 0.9 + 2 * d, 0.6); g.beginPath(); g.roundRect(-1.7 - d, 5.3 - d, 3.4 + 2 * d, 5.3 + 2 * d, 0.8); g.fill(); for (const s of [-1, 1]) { fillPoly(g, tubePoly([[s * 1.5, 10.2], [s * 2.4, 7.6], [s * 2.65, 5.3]], 0.8 + 2 * d, 0.65 + 2 * d)); fillPoly(g, tubePoly([[s * 0.75, 5.6], [s * 0.85, 0.5]], 1.1 + 2 * d, 0.9 + 2 * d)); ell(g, s * 0.95, 0.4, 0.62 + d, 0.26 + d); } };
+    g.fillStyle = ink('#b8a898'); body(0.12); g.fillStyle = ink('#f4e6dc'); body(0);
+    g.fillStyle = ink('#f2b8c8', 'print'); ell(g, 0, 12.85, 1.15, 0.62); g.fillStyle = ink('#f28a2a', 'print'); ell(g, 0.35, 12.55, 0.22, 0.14);   // мозг и миндалина
+    for (const s of [-1, 1]) { g.fillStyle = ink('#ffffff', 'print'); ell(g, s * 0.5, 12.1, 0.3, 0.26); g.fillStyle = ink('#2a1a1a', 'print'); circ(g, s * 0.5, 12.1, 0.14); g.fillStyle = ink('#6a4a3a', 'print'); fillPoly(g, tubePoly([[s * 0.25, 12.55], [s * 0.75, 12.42]], 0.06)); }   // широко раскрытые глаза
+    g.fillStyle = ink('#a0403a', 'print'); ell(g, 0, 11.35, 0.22, 0.28);
+    g.fillStyle = ink('#f6c8d0', 'print'); for (const s of [-1, 1]) ell(g, s * 0.85, 9.3, 0.6, 0.95);                 // лёгкие
+    g.fillStyle = ink('#a8404a', 'print'); for (const s of [-1, 1]) ell(g, s * 0.75, 6.85, 0.3, 0.45); g.fillStyle = ink('#f2c23a', 'print'); for (const s of [-1, 1]) fillPoly(g, [[s * 0.5, 7.25], [s * 0.75, 7.7], [s * 1.0, 7.25]]);   // почки и надпочечники
+    g.fillStyle = ink('#c9b8a8', 'print'); fillPoly(g, tubePoly([[0, 11.0], [0, 6.0]], 0.08));
+  }, 6.6, 13.9, 'fearKd');
+  const Ht = piece((g, ink) => { const [x, y] = V.heart; g.fillStyle = ink(C.heartD); circ(g, x - 0.28, y + 0.1, 0.38); circ(g, x + 0.28, y + 0.1, 0.38); fillPoly(g, [[x - 0.64, y], [x + 0.64, y], [x, y - 0.75]]);
+    g.fillStyle = ink(C.heart); circ(g, x - 0.28, y + 0.1, 0.3); circ(g, x + 0.28, y + 0.1, 0.3); fillPoly(g, [[x - 0.55, y + 0.02], [x + 0.55, y + 0.02], [x, y - 0.65]]); }, 6.6, 13.9, 'fearHt');
+  const M = piece((g, ink) => {                                                                                  // лупа: глаз
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink(C.skin); circ(g, 0, 14, 4.2);
+    const eye = [...bez([-3.4, 14], [-1.6, 16.4], [1.6, 16.4], [3.4, 14], 14), ...bez([3.4, 14], [1.6, 11.6], [-1.6, 11.6], [-3.4, 14], 14).slice(1)];
+    g.fillStyle = ink('#ffffff', 'print'); fillPoly(g, eye); g.fillStyle = ink('#5a3a2a', 'print'); fillPoly(g, tubePoly(eye.slice(0, 15), 0.12));
+    g.fillStyle = ink('#4a8a5a', 'print'); circ(g, 0, 14, 1.65); g.fillStyle = ink('#6aaa7a', 'print'); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; fillPoly(g, tubePoly([[Math.cos(a) * 0.9, 14 + Math.sin(a) * 0.9], [Math.cos(a) * 1.55, 14 + Math.sin(a) * 1.55]], 0.05)); }   // радужка
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('зрачок', 'pupil'), '#7a3a2a');
+  }, 10, 18.8, 'fearM');
+  const Pp = piece((g, ink) => { g.fillStyle = ink('#1a1a1a'); circ(g, ...V.pupil, 0.85); g.fillStyle = ink('#ffffff', 'print'); circ(g, 0.3, 14.3, 0.18); }, 4, 16, 'fearPp');
+  return { layers: [L(Sh, V.hDx, -0.95), L(Ry, V.hDx, -0.8), L(Hg, V.hDx, -0.6), L(Kd, V.kDx, -0.55), L(Ht, V.kDx, -0.45), L(M, V.mDx, -0.45), L(Pp, V.mDx, -0.3)], h: 18.8 };
 }
+
 // ---------- злость: облачко пара позади, спереди — красное сердитое лицо ----------
 function anger() {
   const steam = piece((g, ink) => { stalk(g, ink, C.whiteD, 1.0, 9, 2.2); g.fillStyle = ink(C.white); for (const [x, y, r] of [[0.4, 12.6, 2.2], [2.6, 14.2, 2.4], [4.8, 12.4, 2.0], [2.4, 11.2, 2.0]]) circ(g, x, y, r); }, 14, 17, 'steam');

@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD, GERMS, LYMPH, TONS, SNZ, TEMP, NERV, SPN, HORM, BAL, SLP, CELL, DNA, NAV, GRW, AGES, WAT, VIT, PLATEP, ENG, PUL, SWT, WRM, AGL, EMO } from './organs-pc.js?v=2.88.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD, GERMS, LYMPH, TONS, SNZ, TEMP, NERV, SPN, HORM, BAL, SLP, CELL, DNA, NAV, GRW, AGES, WAT, VIT, PLATEP, ENG, PUL, SWT, WRM, AGL, EMO, FEAR0 } from './organs-pc.js?v=2.89.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1, nails: 1.15, blood: 1.1, germs: 1.15, lymph: 1.0, tonsils: 1.05, sneeze: 1.0, temp: 0.95, nerves: 1.25, spine: 1.15, hormones: 1.15, balance: 1.2, sleep: 0.95, cells: 1.08, dna: 1.0, navel: 1.15, growth: 1.05, ages: 1.0, water: 1.05, vitamins: 1.12, plate: 1.05, energy: 1.05, pulse: 1.05, sweat: 1.05, warmup: 1.0, agility: 1.12, emotions: 1.05 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1, nails: 1.15, blood: 1.1, germs: 1.15, lymph: 1.0, tonsils: 1.05, sneeze: 1.0, temp: 0.95, nerves: 1.25, spine: 1.15, hormones: 1.15, balance: 1.2, sleep: 0.95, cells: 1.08, dna: 1.0, navel: 1.15, growth: 1.05, ages: 1.0, water: 1.05, vitamins: 1.12, plate: 1.05, energy: 1.05, pulse: 1.05, sweat: 1.05, warmup: 1.0, agility: 1.12, emotions: 1.05, fear: 1.05 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -937,6 +937,13 @@ const EMOFLOW = [
   { layer: 0, at: (u) => polyAt(EMO.sig, u), col: '#ffb040', n: 2, r: 0.3, steady: 1, v0: 0.45 },                     // от миндалины к лицу
   ...EMO.nn.map((P, i) => ({ layer: 7, at: (u) => polyAt(P, u), col: SPARK, n: 2, r: 0.2, steady: 1, v0: 0.35, ph: i * 0.5 })),
 ];
+// страх (координаты FEAR0 в organs-pc.js): 0 тень, 1 свет, 2 вешалка, 3 ребёнок, 4 сердце, 5 лупа, 6 зрачок
+const FEARFLOW = [
+  { layer: 3, at: (u) => polyAt(FEAR0.sig, u), col: SPARK, n: 2, r: 0.24 },                                             // глаз → миндалина → надпочечники
+  { layer: 3, at: (u) => polyAt(FEAR0.adr, u), col: '#ff9a2a', n: 2, r: 0.22, dot: 1, ph: 0.3 },                         // адреналин к сердцу
+  ...FEAR0.mus.map((P, i) => ({ layer: 3, at: (u) => polyAt(P, u), col: '#ff5a5a', n: 2, r: 0.2, dot: 1, ph: i * 0.5 })),   // кровь к мышцам
+];
+const SCARE = 8.0;
 const PEE = 9;   // наполнение ~7 с, опустошение ~2 с
 const peeAt = (t) => { const u = (t % PEE) / PEE; return u < 0.78 ? { f: 0.25 + 0.75 * u / 0.78, out: 0 } : { f: 1 - 0.75 * (u - 0.78) / 0.22, out: 1 }; };
 const URET = 2.6;   // мочеточник проталкивает мочу волной
@@ -1004,6 +1011,15 @@ const LIVE = {
     swing(cardOf(h1), 5 * Math.sin(Math.PI * 2 * t / 2.3) * Math.PI / 180 * open, ...SKIN.hair[0]);   // волоски качаются
     swing(cardOf(h2), 5 * Math.sin(Math.PI * 2 * t / 2.3 + 1.4) * Math.PI / 180 * open, ...SKIN.hair[1]);
     runAir(cardOf(hA), 0, open, 0.7 * p, LIVE.dt, SKINFLOW); runAir(cardOf(hM), 4, open, 0.06 * open, LIVE.dt, SKINFLOW);
+  },
+  fear(o, t) {
+    if (o.hs.length < 7) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[5].p ?? 1)), u = (t % SCARE) / SCARE, dark = 1 - smooth01((u - 0.5) / 0.08) * (1 - smooth01((u - 0.93) / 0.06)), f = dark * open;
+    const l = 0.04 + 0.96 * (1 - dark) * open; squeeze(cardOf(hs[1]), l, l, ...FEAR0.lamp);   // включили свет
+    squeeze(cardOf(hs[0]), 1 - 0.55 * (1 - f), 1 - 0.6 * (1 - f), 0, 0);              // чудище съёживается — это просто куртка
+    const b = beatAt((o.fph = (o.fph || 0) + LIVE.dt * (1 + 1.4 * f))) * open; squeeze(cardOf(hs[4]), 1 + 0.16 * b, 1 + 0.16 * b, ...FEAR0.heart);   // сердце колотится
+    const p = 0.6 + 0.7 * f; squeeze(cardOf(hs[6]), p, p, ...FEAR0.pupil);             // зрачок расширяется
+    runAir(cardOf(hs[3]), 3, open, 0.55 * f, LIVE.dt, FEARFLOW);
   },
   emotions(o, t) {
     if (o.hs.length < 8) return;
