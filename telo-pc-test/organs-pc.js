@@ -3269,12 +3269,55 @@ function mites() {
 }
 
 // ---------- микроскоп ----------
+// как в учебнике: строение микроскопа с номерами частей и вид в окуляре. Слои: Ms микроскоп (окуляр, тубус, объектив, столик, лампа, штатив) → Kn винт фокусировки (крутится) → Lb легенда 1–4 → M круг «в окуляре» → Hr волос с чешуйками → Sa кристаллы соли → Bl туман: пока не навели резкость
+export const MICP = {
+  lDx: -1.6, sDx: -8.6, mDx: 8.4, knob: [1.4 * 1.4, 6.6 * 1.4], mc: [0, 14],
+  light: [[[-0.6, 4.2], [-0.6, 5.4], [-0.6, 7.0], [-0.6, 9.5], [-0.6, 12.9]].map(([x, y]) => [x * 1.4, y * 1.4])],
+};
 function microscope() {
-  const lens = piece((g, ink) => { stalk(g, ink, '#3f5f9a', 1.0, 8.8, 3.4); g.fillStyle = ink('#4f6fb8'); circ(g, 3.4, 12.6, 4.2); g.fillStyle = ink('#f4f7f2', 'print'); circ(g, 3.4, 12.6, 3.4); g.fillStyle = ink(C.heart, 'print'); for (const [x, y] of [[2.2, 13.4], [4.4, 12.0], [3.0, 11.0], [4.6, 14.2]]) circ(g, x, y, 0.7); }, 15, 17.2, 'lens');
-  const mic = piece((g, ink) => { g.fillStyle = ink('#4f6fb8'); g.beginPath(); g.roundRect(-5.4, 0, 7.4, 1.8, 0.6); g.fill(); tube(g, [[0.6, 1.4], [1.8, 5.6], [0.2, 9.6]], 1.4); g.fillStyle = ink('#d9dfe6'); g.fillRect(-4.6, 4.4, 5.8, 0.9); tube(g, [[-0.6, 8.8], [-2.6, 12.6]], 1.8); g.fillStyle = ink('#4f6fb8'); tube(g, [[-2.5, 12.4], [-3.1, 13.6]], 2.2);
-    g.fillStyle = ink(C.sun, 'print'); circ(g, 1.6, 6.8, 0.6); }, 13, 14.4, 'scope');
-  return { layers: [L(lens, 0, -1.2), L(mic, -0.4, 0)], h: 17.2 };
+  const V = MICP, num = (g, ink, x, y, n) => { g.fillStyle = ink('#2a5a9a'); circ(g, x, y, 0.36); g.save(); g.translate(x, y - 0.16); g.scale(1, -1); g.font = '900 0.48px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink('#ffffff', 'print'); g.fillText(String(n), 0, 0); g.restore(); };
+  const Ms = piece((g, ink) => {                                                                                 // микроскоп
+    g.scale(1.4, 1.4);
+    stalk(g, ink, '#5a5a6a', 0.9, 2.5, 0);
+    tag(g, ink, 0, 1.3, T('микроскоп', 'microscope'), '#2a4a7a');
+    g.fillStyle = ink('#3a3a4a'); g.beginPath(); g.roundRect(-2.6, 2.4, 4.8, 0.85, 0.3); g.fill();                  // основание
+    fillPoly(g, tubePoly([[1.4, 3.1], [1.4, 8.8], [-0.5, 9.9]], 0.9, 0.75));                                         // штатив
+    g.fillStyle = ink('#f2c84a'); circ(g, -0.6, 3.85, 0.55); g.fillStyle = ink('#3a3a4a'); g.fillRect(-0.85, 3.1, 0.5, 0.3);   // лампа
+    g.fillStyle = ink('#4a4a5a'); g.fillRect(-2.6, 5.15, 4.3, 0.42); g.fillStyle = ink('#bfe0f5'); g.fillRect(-1.7, 5.55, 2.2, 0.16); g.fillStyle = ink('#a05ad8', 'print'); ell(g, -0.6, 5.63, 0.3, 0.06);   // столик и стёклышко
+    g.fillStyle = ink('#5a5a6a'); fillPoly(g, [[-1.05, 7.45], [-0.15, 7.45], [-0.35, 6.55], [-0.85, 6.55]]); g.fillStyle = ink('#c0c8d0'); g.fillRect(-0.8, 6.3, 0.4, 0.3);   // объектив
+    g.fillStyle = ink('#e8e8ee'); g.fillRect(-1.1, 7.4, 1.0, 4.3); g.fillStyle = ink('#c8c8d0', 'print'); g.fillRect(-1.1, 9.2, 1.0, 0.15);   // тубус
+    g.fillStyle = ink('#3a3a4a'); g.fillRect(-0.95, 11.65, 0.7, 1.15); g.fillRect(-1.05, 12.7, 0.9, 0.3);             // окуляр
+    num(g, ink, -1.28, 12.25, 1); num(g, ink, -1.3, 6.95, 2); num(g, ink, -2.85, 5.36, 3); num(g, ink, 2.15, 7.9, 4);
+  }, 12.4, 18.6, 'micMs');
+  const Kn = piece((g, ink) => { g.scale(1.4, 1.4); const [x, y] = [1.4, 6.6]; g.fillStyle = ink('#2a2a3a'); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; circ(g, x + Math.cos(a) * 0.72, y + Math.sin(a) * 0.72, 0.14); } circ(g, x, y, 0.72); g.fillStyle = ink('#6a6a7a'); circ(g, x, y, 0.55); g.fillStyle = ink('#e0e0e8', 'print'); g.fillRect(x - 0.06, y, 0.12, 0.5); }, 12.4, 18.6, 'micKn');
+  const Lb = piece((g, ink) => {                                                                                 // легенда
+    g.scale(1.25, 1.25);
+    stalk(g, ink, '#7a5a3a', 0.8, 2.5, 0);
+    g.fillStyle = ink('#c9b48a'); g.beginPath(); g.roundRect(-2.9, 2.4, 5.8, 4.8, 0.35); g.fill(); g.fillStyle = ink('#fbf4e2'); g.beginPath(); g.roundRect(-2.75, 2.55, 5.5, 4.5, 0.3); g.fill();
+    [T('окуляр', 'eyepiece'), T('объектив', 'objective'), T('столик', 'stage'), T('винт', 'focus knob')].forEach((s, i) => { const y = 6.35 - i * 1.05; g.fillStyle = ink('#2a5a9a', 'print'); circ(g, -2.05, y, 0.34); g.save(); g.translate(-2.05, y - 0.16); g.scale(1, -1); g.font = '900 0.46px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink('#ffffff', 'print'); g.fillText(String(i + 1), 0, 0); g.restore();
+      g.save(); g.translate(-1.5, y - 0.2); g.scale(1, -1); g.font = '900 0.58px Rubik, sans-serif'; g.textAlign = 'left'; g.fillStyle = ink('#3a3a3a', 'print'); g.fillText(s, 0, 0); g.restore(); });
+  }, 8.0, 9.5, 'micLb');
+  const M = piece((g, ink) => {                                                                                  // вид в окуляре
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#f8f8f0'); circ(g, ...V.mc, 4.2);
+    g.fillStyle = ink('#3a3a4a'); fillPoly(g, tubePoly(arcPts(...V.mc, 4.35, 0, Math.PI * 2, 40), 0.55));
+    tag(g, ink, 0, 8.6, T('в окуляре', 'eyepiece view'), '#2a4a7a');
+  }, 13, 18.8, 'micM');
+  const Hr = piece((g, ink) => {                                                                                 // волос с чешуйками
+    const a = [-2.9, 12.0], b = [2.9, 16.0], d = [(b[0] - a[0]) / 7, (b[1] - a[1]) / 7], ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    g.fillStyle = ink('#7a4a2a'); fillPoly(g, tubePoly([a, b], 1.7)); g.fillStyle = ink('#a06a3a'); fillPoly(g, tubePoly([a, b], 1.45));
+    g.fillStyle = ink('#5a3418', 'print'); for (let i = 0; i < 7; i++) { const cx = a[0] + d[0] * (i + 0.5), cy = a[1] + d[1] * (i + 0.5); fillPoly(g, tubePoly(arcPts(cx, cy, 0.7, ang - 1.4, ang + 1.4, 10), 0.08)); }   // чешуйки как у шишки
+  }, 9, 17.4, 'micHr');
+  const Sa = piece((g, ink) => {                                                                                 // кристаллы соли
+    const cube = (x, y, s) => { const k = s * 0.45; g.fillStyle = ink('#d8e4ee'); fillPoly(g, [[x, y], [x + s, y], [x + s, y + s], [x, y + s]]); g.fillStyle = ink('#ffffff'); fillPoly(g, [[x, y + s], [x + s, y + s], [x + s + k, y + s + k], [x + k, y + s + k]]); g.fillStyle = ink('#aebccc'); fillPoly(g, [[x + s, y], [x + s + k, y + k], [x + s + k, y + s + k], [x + s, y + s]]);
+      g.fillStyle = ink('#8a9aaa', 'print'); for (const p of [[[x, y], [x + s, y]], [[x + s, y], [x + s, y + s]], [[x, y + s], [x + s, y + s]], [[x + s, y + s], [x + s + k, y + s + k]]]) fillPoly(g, tubePoly(p, 0.05)); };
+    cube(-2.4, 11.6, 2.6); cube(0.0, 13.6, 1.7); cube(-1.0, 15.1, 1.1);
+  }, 9, 18, 'micSa');
+  const Bl = piece((g, ink) => { g.fillStyle = ink('#dde2e6'); circ(g, ...V.mc, 4.12); g.fillStyle = ink('#c8ced4', 'print'); for (const [x, y, r] of [[-0.6, 13.4, 2.2], [1.0, 15.0, 1.8], [-1.6, 15.4, 1.2]]) circ(g, x, y, r); g.fillStyle = ink('#d2d8dc', 'print'); for (const [x, y, r] of [[-0.6, 13.4, 1.4], [1.0, 15.0, 1.0]]) circ(g, x, y, r); }, 9, 18.4, 'micBl');   // размыто
+  return { layers: [L(Ms, V.sDx, -0.6), L(Kn, V.sDx, -0.52), L(Lb, V.lDx, -0.5), L(M, V.mDx, -0.55), L(Hr, V.mDx, -0.49), L(Sa, V.mDx, -0.48), L(Bl, V.mDx, -0.42)], h: 18.8 };
 }
+
 
 // ---------- солнце ----------
 // как в учебнике: ультрафиолет и кожа. Слои: Sn солнце на стойке → Ry лучи (вращаются) → Sk кожа в разрезе с меланоцитами → Bu ожог (краснеет) → Cr слой крема SPF → M лупа: меланин — зонтик над ядром клетки
