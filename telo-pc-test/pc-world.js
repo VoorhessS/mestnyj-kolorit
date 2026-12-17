@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH } from './organs-pc.js?v=2.49.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE } from './organs-pc.js?v=2.50.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -719,6 +719,14 @@ const TTHFLOW = [
   ...TTH.acid.map((P, i) => ({ layer: 3, at: (u) => lineAt(P, u), col: ACID, n: 1, r: 0.3, steady: 1, dot: 1, ph: i * 0.33 })),   // кислота капает на эмаль
 ];
 const CHEW = 1.2;   // жуём ~50 раз в минуту
+// глаз (координаты EYE в organs-pc.js): 0 — лицо, 1 — зрачок, 2 — веко, 3 — луч, 4 — фонарик, 5 — дерево, 6 — глаз в разрезе
+const LIGHTC = '#fff3b0';
+const EYEFLOW = [
+  ...EYE.rays.map((P, i) => ({ layer: 6, at: (u) => polyAt(P, u), col: LIGHTC, n: 3, r: 0.45, steady: 1, dot: 1, ph: i * 0.5 })),   // свет от дерева — через хрусталик на сетчатку
+  { layer: 6, at: (u) => polyAt(EYE.nerve, u), col: SPARK, n: 2, r: 0.42, steady: 1 },                                             // картинка — по нерву в мозг
+];
+const TORCH = 4.4, BLINK = 3.7;   // фонарик то светит, то гаснет; моргаем ~16 раз в минуту
+const lightAt = (t) => 0.5 + 0.5 * Math.tanh(3 * Math.sin(Math.PI * 2 * t / TORCH));
 const PEE = 9;   // наполнение ~7 с, опустошение ~2 с
 const peeAt = (t) => { const u = (t % PEE) / PEE; return u < 0.78 ? { f: 0.25 + 0.75 * u / 0.78, out: 0 } : { f: 1 - 0.75 * (u - 0.78) / 0.22, out: 1 }; };
 const URET = 2.6;   // мочеточник проталкивает мочу волной
@@ -778,6 +786,14 @@ const LIVE = {
     squeeze(cardOf(hB), 1 + 0.006 * b, 1 + 0.006 * b, 0, 10.2);   // почки чуть вздрагивают с каждым ударом сердца
     runAir(cardOf(hA), 0, open, 0.18 * open, LIVE.dt, KIDFLOW); runAir(cardOf(hB), 1, open, (0.03 + 0.4 * q) * open, LIVE.dt, KIDFLOW);
     runAir(cardOf(hM), 2, open, 0.16 * open, LIVE.dt, KIDFLOW);
+  },
+  eye(o, t) {
+    if (o.hs.length < 7) return;
+    const [hB, hP, hU, hR, hF, hO, hE] = o.hs, open = Math.min(1, Math.max(0, hE.p ?? 1)), l = lightAt(t), lp = lightAt(t - 0.35);
+    const r = 0.02 + 0.98 * l; squeeze(cardOf(hR), r, r, ...EYE.head);                 // луч фонарика
+    const p = 1 + (1.45 - 0.8 * lp - 1) * open; squeeze(cardOf(hP), p, p, ...EYE.pupil);   // в темноте зрачок шире, на свету уже
+    const b = pulse((t % BLINK) / BLINK, 0.5, 0.025), k = 0.13 + 0.87 * b; squeeze(cardOf(hU), 1, 1 + (k - 1) * open, 0, EYE.lidTop);   // моргаем
+    runAir(cardOf(hE), 6, open, 0.25 * open, LIVE.dt, EYEFLOW);
   },
   teeth(o, t) {
     if (o.hs.length < 4) return;

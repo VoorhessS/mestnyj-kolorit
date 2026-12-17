@@ -513,25 +513,82 @@ function muscles() {
 }
 
 // ---------- глаз ----------
+// подробный: спереди — B лицо и белок с радужкой → P зрачок (сужается на свету) → U верхнее веко (моргает) → R луч фонарика → F фонарик;
+// сбоку — O дерево → E глаз в разрезе: свет через хрусталик, перевёрнутая картинка на сетчатке, зрительный нерв в мозг
+export const EYE = (() => {
+  const lens = [-2.4, 9.0], ret = 3.95;
+  return {
+    faceDx: -5.4, eyeDx: 11.1, treeDx: 2.1, pupil: [0, 8.2], lidTop: 10.35, head: [-4.5, 4.5],
+    rays: [[[-9, 9.2], lens, [ret, 6.4]], [[-9, 3.0], lens, [ret, 11.6]]],          // свет от верхушки и от ствола — крест-накрест
+    nerve: [[4.2, 9.0], [5.4, 9.3], [6.6, 9.8]],
+  };
+})();
 function eye() {
-  const lid = piece((g, ink) => {
-    stalk(g, ink, C.skinD, 2.0, 3);
-    g.fillStyle = ink(C.skin); fillPoly(g, [...bez([-7, 7.5], [-4, 12.8], [4, 12.8], [7, 7.5]), ...bez([7, 7.5], [4, 2.4], [-4, 2.4], [-7, 7.5])]);
-    g.fillStyle = ink(C.skinD); fillPoly(g, tubePoly(bez([-6.6, 8.0], [-3.6, 12.2], [3.6, 12.2], [6.6, 8.0], 20), 0.5, 0.5));
-    g.fillStyle = ink(C.ink); for (let i = 0; i < 7; i++) { const t = 0.15 + i * 0.7 / 6, x = Math.cos(Math.PI * (1 - t)) * 6.4, y = 8.6 + Math.sin(Math.PI * t) * 3.6; tube(g, [[x, y], [x * 1.12, y + 1.3]], 0.28, 0.14); }
-    g.fillStyle = ink(C.hair); fillPoly(g, tubePoly(quad([-5.4, 13.6], [0, 15.4], [5.4, 13.6], 16), 0.7, 0.4));   // бровь
-  }, 15, 16, 'eyelid');
-  const ball = piece((g, ink) => {
-    stalk(g, ink, C.whiteD, 1.6, 4);
-    g.fillStyle = ink(C.sclera); circ(g, 0, 7.6, 3.9);
-    g.fillStyle = ink(C.iris); circ(g, 0.2, 7.6, 2.2);
-    g.fillStyle = ink(C.irisD, 'print'); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; g.fillRect(0.2 + Math.cos(a) * 1.2, 7.6 + Math.sin(a) * 1.2, 0.12, 0.12); }
-    g.fillStyle = ink('#1d1410'); circ(g, 0.2, 7.6, 1.0);
-    g.fillStyle = ink('#ffffff'); circ(g, -0.5, 8.4, 0.42);
-    g.fillStyle = ink('#e7b9ad', 'print'); for (const [a, b] of [[-3.6, 6.8], [3.5, 8.6], [-3.2, 9.2]]) fillPoly(g, tubePoly([[a, b], [a * 0.8, b + 0.3]], 0.1, 0.06));
-  }, 9, 12, 'eyeball');
-  return { layers: [L(lid, 0, -1.0), L(ball, 0, 0)], h: 15.5 };
+  const V = EYE, SKIN = C.skin, SD = C.skinD, SCL = C.sclera;
+  const almond = (k = 1) => [...bez([-3.9, 8.2], [-2.2, 10.9], [2.2, 10.9], [3.9, 8.2], 16), ...bez([3.9, 8.2], [2.2, 5.6], [-2.2, 5.6], [-3.9, 8.2], 16).slice(1)].map(([x, y]) => [x * k, 8.2 + (y - 8.2) * k]);
+  const B = piece((g, ink) => {                                                                                  // лицо: белок и радужка
+    stalk(g, ink, SD, 1.6, 3.2, 0);
+    g.fillStyle = ink(SD); fillPoly(g, blob(0, 8.4, 5.15, 5.55, 0.04, 5, 0.3));
+    g.fillStyle = ink(SKIN); fillPoly(g, blob(0, 8.4, 5.0, 5.4, 0.04, 5, 0.3));
+    g.fillStyle = ink(C.hair); fillPoly(g, tubePoly(quad([-4.0, 11.4], [0, 12.9], [4.0, 11.4], 16), 0.7, 0.4));   // бровь
+    g.fillStyle = ink(SCL); fillPoly(g, almond());
+    g.fillStyle = ink(C.iris); circ(g, ...V.pupil, 1.75);
+    g.fillStyle = ink(C.irisD, 'print'); for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; fillPoly(g, tubePoly([[Math.cos(a) * 0.95, 8.2 + Math.sin(a) * 0.95], [Math.cos(a) * 1.6, 8.2 + Math.sin(a) * 1.6]], 0.08)); }
+    fillPoly(g, tubePoly(arcPts(...V.pupil, 1.7, 0, 6.3, 30), 0.12));
+    g.fillStyle = ink('#e7b9ad', 'print'); for (const [a, b] of [[-3.3, 7.8], [3.2, 8.5], [-3.0, 8.7]]) fillPoly(g, tubePoly([[a, b], [a * 0.82, b + 0.25]], 0.08, 0.05));
+    g.fillStyle = ink(SD, 'print'); fillPoly(g, tubePoly(bez([3.9, 8.2], [2.2, 5.6], [-2.2, 5.6], [-3.9, 8.2], 16), 0.14));   // нижнее веко
+    for (let i = 1; i < 8; i++) { const [x, y] = bezAt0([3.9, 8.2], [2.2, 5.6], [-2.2, 5.6], [-3.9, 8.2], i / 8); fillPoly(g, tubePoly([[x, y - 0.05], [x * 1.06, y - 0.45]], 0.07)); }
+    tag(g, ink, 0, 3.7, T('зрачок', 'pupil'), '#2f4f7a');
+  }, 11.4, 14.6, 'eyeB');
+  const P = piece((g, ink) => {                                                                                  // зрачок: дырочка для света
+    g.fillStyle = ink('#1d1410'); circ(g, ...V.pupil, 0.85);
+    g.fillStyle = ink('#ffffff', 'print'); circ(g, -0.35, 8.6, 0.22);
+  }, 4, 10, 'eyeP');
+  const U = piece((g, ink) => {                                                                                  // верхнее веко: в pc-world сжато в полоску, при моргании опускается
+    const lid = almond(1.06);
+    g.fillStyle = ink(P2.shade(SKIN, -0.04)); fillPoly(g, lid);
+    g.fillStyle = ink(C.ink, 'print'); fillPoly(g, tubePoly(bez([3.9, 8.2], [2.2, 5.6], [-2.2, 5.6], [-3.9, 8.2], 16).map(([x, y]) => [x * 1.06, 8.2 + (y - 8.2) * 1.06]), 0.22));   // ресницы по краю
+    g.fillStyle = ink(SD, 'print'); fillPoly(g, tubePoly(bez([-3.4, 9.2], [-1.6, 10.6], [1.6, 10.6], [3.4, 9.2], 14), 0.1));
+  }, 9, 11, 'eyeU');
+  const R = piece((g, ink) => {                                                                                  // луч фонарика
+    g.fillStyle = ink('#fff3b0'); fillPoly(g, [[-4.9, 4.1], [-4.1, 4.9], [-2.6, 9.1], [-1.9, 6.6]]);
+    g.fillStyle = ink('#ffe27a', 'print'); for (const k of [0.3, 0.6]) fillPoly(g, tubePoly([[-4.5, 4.5], [-2.6 + 0.7 * k, 9.1 - 2.5 * k]], 0.08));
+  }, 10, 10, 'eyeR');
+  const F = piece((g, ink) => {                                                                                  // фонарик
+    stalk(g, ink, '#3a404c', 0.8, 1.0, -6.9);
+    g.fillStyle = ink('#4a5160'); tube(g, [[-6.9, 1.2], [-5.2, 3.5]], 1.3);
+    g.fillStyle = ink('#7b8494'); fillPoly(g, tubePoly([[-5.3, 3.4], [-4.7, 4.25]], 1.3, 2.0));
+    g.fillStyle = ink('#fff3b0', 'print'); ell(g, -4.6, 4.35, 0.95, 0.42, -0.95);
+    g.fillStyle = ink('#c8313d', 'print'); circ(g, -6.1, 2.35, 0.25);
+  }, 15.4, 5.6, 'eyeF');
+  const O = piece((g, ink) => {                                                                                  // дерево: его картинка попадёт на сетчатку
+    g.fillStyle = ink('#8a5a34'); tube(g, [[0, 0], [0, 5.4]], 0.7, 0.55, false);
+    g.fillStyle = ink('#5f9a48'); fillPoly(g, blob(0, 7.1, 2.15, 2.25, 0.1, 6));
+    g.fillStyle = ink('#8fd47a', 'print'); for (const [x, y, r] of [[-0.8, 7.8, 0.6], [0.7, 6.6, 0.5], [0.4, 8.3, 0.35]]) circ(g, x, y, r);
+  }, 5, 9.6, 'eyeO');
+  const E = piece((g, ink) => {                                                                                  // глаз в разрезе
+    stalk(g, ink, C.whiteD, 1.2, 5.0, 0.4);
+    g.fillStyle = ink(C.nerveD); tube(g, V.nerve, 1.15, 0.95);
+    g.fillStyle = ink(C.nerve); tube(g, V.nerve, 0.95, 0.75);
+    g.fillStyle = ink('#bfe3f5'); circ(g, -3.0, 9.0, 2.05);                                                         // роговица
+    g.fillStyle = ink(C.whiteD); circ(g, 0, 9.0, 4.45);
+    g.fillStyle = ink(SCL); circ(g, 0, 9.0, 4.3);                                                                   // белок снаружи
+    g.fillStyle = ink('#7a4a3a', 'print'); fillPoly(g, tubePoly(arcPts(0, 9.0, 3.9, -1.9, 1.9, 24), 0.18));          // сосудистая оболочка
+    g.fillStyle = ink('#ec8f80', 'print'); fillPoly(g, tubePoly(arcPts(0, 9.0, 3.68, -1.85, 1.85, 24), 0.3));        // сетчатка
+    g.fillStyle = ink('#eef7fb', 'print'); circ(g, 0, 9.0, 3.5);                                                    // прозрачное стекловидное тело
+    g.fillStyle = ink('#ffe27a', 'print');                                                                         // лучи света крест-накрест
+    for (const P of V.rays) fillPoly(g, tubePoly([[-3.4, 9.0 + (P[0][1] < 6 ? -0.35 : 0.35)], P[1], [P[2][0] - 0.1, P[2][1]]], 0.08));
+    g.fillStyle = ink(C.iris, 'print'); for (const s of [-1, 1]) fillPoly(g, tubePoly([[-2.95, 9.0 + s * 0.75], [-2.85, 9.0 + s * 1.95]], 0.32));   // радужка, между ней зрачок
+    g.fillStyle = ink('#f6f1d8', 'print'); ell(g, -2.35, 9.0, 0.6, 1.3);                                           // хрусталик
+    g.fillStyle = ink('#c9bf98', 'print'); fillPoly(g, tubePoly(arcPts(-2.35, 9.0, 0.62, 0, 6.3, 20).map(([x, y]) => [x, 9.0 + (y - 9.0) * 2.1]), 0.07));
+    g.fillStyle = ink('#8a5a34', 'print'); fillPoly(g, tubePoly([[3.05, 11.5], [3.05, 8.0]], 0.16));                 // перевёрнутое дерево на сетчатке
+    g.fillStyle = ink('#5f9a48', 'print'); fillPoly(g, blob(3.05, 7.25, 0.62, 0.8, 0.1, 6));
+    g.fillStyle = ink(C.nerveL, 'print'); fillPoly(g, tubePoly(V.nerve.slice(1).map(([x, y]) => [x, y + 0.15]), 0.14));
+    tag(g, ink, 1.2, 13.6, T('сетчатка', 'retina'), '#2f4f7a');
+  }, 14.8, 15, 'eyeE');
+  return { layers: [L(B, V.faceDx, -0.8), L(P, V.faceDx, -0.7), L(U, V.faceDx, -0.6), L(R, V.faceDx, -0.4), L(F, V.faceDx, -0.2), L(O, V.treeDx, -0.6), L(E, V.eyeDx, 0)], h: 15 };
 }
+function bezAt0(p0, p1, p2, p3, t) { const m = 1 - t; return [0, 1].map((k) => m * m * m * p0[k] + 3 * m * m * t * p1[k] + 3 * m * t * t * p2[k] + t * t * t * p3[k]); }
 
 // ---------- ухо ----------
 function ear() {
