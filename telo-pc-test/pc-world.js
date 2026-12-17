@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD, GERMS, LYMPH, TONS, SNZ, TEMP, NERV, SPN, HORM, BAL, SLP, CELL, DNA, NAV, GRW, AGES, WAT, VIT, PLATEP, ENG, PUL, SWT, WRM, AGL, EMO, FEAR0, ANG, LGH, SUNP, COLDP, AIRP, NOIS, BACP } from './organs-pc.js?v=2.96.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD, GERMS, LYMPH, TONS, SNZ, TEMP, NERV, SPN, HORM, BAL, SLP, CELL, DNA, NAV, GRW, AGES, WAT, VIT, PLATEP, ENG, PUL, SWT, WRM, AGL, EMO, FEAR0, ANG, LGH, SUNP, COLDP, AIRP, NOIS, BACP, VIRP } from './organs-pc.js?v=2.97.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1, nails: 1.15, blood: 1.1, germs: 1.15, lymph: 1.0, tonsils: 1.05, sneeze: 1.0, temp: 0.95, nerves: 1.25, spine: 1.15, hormones: 1.15, balance: 1.2, sleep: 0.95, cells: 1.08, dna: 1.0, navel: 1.15, growth: 1.05, ages: 1.0, water: 1.05, vitamins: 1.12, plate: 1.05, energy: 1.05, pulse: 1.05, sweat: 1.05, warmup: 1.0, agility: 1.12, emotions: 1.05, fear: 1.05, anger: 1.0, laugh: 1.2, sun: 1.05, cold: 1.0, air: 1.0, noise: 1.05, bacteria: 1.0 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1, nails: 1.15, blood: 1.1, germs: 1.15, lymph: 1.0, tonsils: 1.05, sneeze: 1.0, temp: 0.95, nerves: 1.25, spine: 1.15, hormones: 1.15, balance: 1.2, sleep: 0.95, cells: 1.08, dna: 1.0, navel: 1.15, growth: 1.05, ages: 1.0, water: 1.05, vitamins: 1.12, plate: 1.05, energy: 1.05, pulse: 1.05, sweat: 1.05, warmup: 1.0, agility: 1.12, emotions: 1.05, fear: 1.05, anger: 1.0, laugh: 1.2, sun: 1.05, cold: 1.0, air: 1.0, noise: 1.05, bacteria: 1.0, virus: 1.0 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -989,6 +989,11 @@ const VITF = [
   ...BACP.mvit.map((P, i) => ({ layer: 4, at: (u) => polyAt(P, u), col: '#ffc020', n: 2, r: 0.2, dot: 1, ph: i * 0.33 })),
 ];
 const GUTCYC = 11.0;
+// вирус (координаты VIRP в organs-pc.js): 0 мыло, 1 руки, 2 клетка, 3 вирус, 4 новые вирусы, 5 лупа, 6 оболочка, 7 капсид, 8 мыло-молекулы
+const VRNA = VIRP.rna.map((P) => ({ layer: 2, at: (u) => polyAt(P, u), col: '#f28a2a', n: 3, r: 0.2, dot: 1 }));   // РНК вируса идёт к ядру
+const VOUT = VIRP.out.map((P, i) => ({ layer: 2, at: (u) => polyAt(P, u), col: '#8a4ac0', n: 2, r: 0.3, dot: 1, ph: i * 0.2 }));   // новые вирусы вылетают
+const SUDS = VIRP.bub.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u), col: '#ffffff', n: 2, r: 0.26, steady: 1, dot: 1, v0: 0.3, ph: i * 0.33 }));   // пена
+const VCYC = 12.0;
 const PEE = 9;   // наполнение ~7 с, опустошение ~2 с
 const peeAt = (t) => { const u = (t % PEE) / PEE; return u < 0.78 ? { f: 0.25 + 0.75 * u / 0.78, out: 0 } : { f: 1 - 0.75 * (u - 0.78) / 0.22, out: 1 }; };
 const URET = 2.6;   // мочеточник проталкивает мочу волной
@@ -1056,6 +1061,20 @@ const LIVE = {
     swing(cardOf(h1), 5 * Math.sin(Math.PI * 2 * t / 2.3) * Math.PI / 180 * open, ...SKIN.hair[0]);   // волоски качаются
     swing(cardOf(h2), 5 * Math.sin(Math.PI * 2 * t / 2.3 + 1.4) * Math.PI / 180 * open, ...SKIN.hair[1]);
     runAir(cardOf(hA), 0, open, 0.7 * p, LIVE.dt, SKINFLOW); runAir(cardOf(hM), 4, open, 0.06 * open, LIVE.dt, SKINFLOW);
+  },
+  virus(o, t) {
+    if (o.hs.length < 9) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[5].p ?? 1)), u = (t % VCYC) / VCYC;
+    swing(cardOf(hs[1]), 0.1 * Math.sin(t * 7) * open, ...VIRP.hands);                    // руки трут друг друга
+    runAir(cardOf(hs[1]), 1, open, 0, LIVE.dt, SUDS);
+    const vin = smooth01(u / 0.15), vis = (1 - smooth01((u - 0.16) / 0.05)) * open, vc = cardOf(hs[3]);
+    squeeze(vc, Math.max(0.02, vis), Math.max(0.02, vis), ...VIRP.vi); if (vis > 0.03) swing(vc, 0.22 * vin + 0.02 * Math.sin(t * 6), ...VIRP.viPiv);   // вирус подлетает и входит в клетку
+    runAir(cardOf(hs[2]), 2, open, u > 0.18 && u < 0.4 ? 0.6 : 0, LIVE.dt, VRNA);
+    const nv = smooth01((u - 0.36) / 0.2) * (1 - smooth01((u - 0.62) / 0.06)) * open; squeeze(cardOf(hs[4]), Math.max(0.02, nv), Math.max(0.02, nv), ...VIRP.nv);   // клетка делает копии
+    runAir(cardOf(hs[2]), 2, open, u > 0.6 && u < 0.8 ? 0.7 : 0, LIVE.dt, VOUT);
+    const near = smooth01((u - 0.45) / 0.25), brk = smooth01((u - 0.72) / 0.05) * (1 - smooth01((u - 0.95) / 0.04));
+    const k = 1.15 - 0.33 * near * (1 - smooth01((u - 0.95) / 0.04)); squeeze(cardOf(hs[8]), k, k, ...VIRP.mc);   // мыло сходится к вирусу
+    const e = Math.max(0.02, 1 - brk * open); squeeze(cardOf(hs[6]), e, e, ...VIRP.mc);   // и рвёт жировую оболочку
   },
   bacteria(o, t) {
     if (o.hs.length < 5) return;
