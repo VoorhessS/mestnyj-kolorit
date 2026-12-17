@@ -3172,12 +3172,57 @@ function face3(g, ink, cx, cy, r, emo, skin = C.skin, hair = C.hair) {
   else if (emo === 'angry') { g.fillStyle = ink('#ffffff', 'print'); g.fillRect(cx - r * 0.3, my - r * 0.04, r * 0.6, r * 0.16); g.fillStyle = ink(C.ink, 'print'); g.fillRect(cx - r * 0.3, my + r * 0.03, r * 0.6, r * 0.03); }
   else { fillPoly(g, tubePoly(Array.from({ length: 9 }, (_, i) => [cx - r * 0.28 + i * r * 0.07, my + Math.sin(i * Math.PI / 2) * r * 0.05]), w)); }
 }
-// ---------- эмоции: весёлое лицо спереди, грустное позади ----------
-function emotions() {
-  const sad = piece((g, ink) => { stalk(g, ink, C.skinD, 1.0, 6, 3.4); face3(g, ink, 3.4, 11.4, 3.6, 'sad'); }, 14, 15.4, 'sadface');
-  const joy = piece((g, ink) => { stalk(g, ink, C.skinD, 1.2, 4, -1.6); face3(g, ink, -1.6, 8.2, 4.6, 'joy'); }, 14, 13.2, 'joyface');
-  return { layers: [L(sad, 0, -1.2), L(joy, -0.4, 0)], h: 15.4 };
+// ---------- эмоции ----------
+// как в учебнике: пять главных эмоций на лице и где они рождаются. Слои: Br мозг сбоку, глубоко внутри — миндалина → Bd доска с подписями → E0–E4 лица: радость, грусть, злость, страх, удивление → M лупа: миндалина
+// пути общие с pc-world.js: от миндалины к лицам бегут искорки, лица по очереди «загораются»
+export const EMO = {
+  bDx: -9.6, dDx: 2.0, mDx: 13.0, fc: [[-3.0, 12.6], [0, 12.6], [3.0, 12.6], [-1.5, 9.0], [1.5, 9.0]], r: 1.25, amy: [0.6, 9.3],
+  sig: [[0.6, 9.3], [2.2, 10.4], [4.6, 11.0], [7.0, 11.0]], nn: [[[-2.4, 14.6], [-0.6, 15.4], [1.0, 14.2], [2.4, 15.2]], [[-2.2, 12.6], [-0.4, 13.2], [1.4, 12.4], [2.6, 13.2]]],
+};
+function emoFace(g, ink, x, y, r, k) {                                                                           // лицо: 0 радость, 1 грусть, 2 злость, 3 страх, 4 удивление
+  const skin = k === 2 ? '#f0a890' : k === 3 ? '#f4dcc8' : C.skin;
+  g.fillStyle = ink(C.skinD); circ(g, x, y, r + 0.1); g.fillStyle = ink(skin); circ(g, x, y, r);
+  g.fillStyle = ink(C.hair, 'print'); fillPoly(g, [...arcPts(x, y + 0.05 * r, r * 0.98, 0.35, Math.PI - 0.35, 12)]);
+  const ex = r * 0.36, ey = y + r * 0.08, wide = k >= 3, br = (s) => { const i = x + s * r * 0.12, o = x + s * r * 0.58, yb = ey + r * 0.3;
+    return k === 0 ? quad([i, yb], [(i + o) / 2, yb + r * 0.1], [o, yb], 5) : k === 1 ? [[i, yb + r * 0.12], [o, yb - r * 0.06]] : k === 2 ? [[i, yb - r * 0.12], [o, yb + r * 0.1]] : k === 3 ? [[i, yb + r * 0.16], [o, yb + r * 0.02]] : quad([i, yb + r * 0.16], [(i + o) / 2, yb + r * 0.3], [o, yb + r * 0.16], 5); };
+  for (const s of [-1, 1]) { if (wide) { g.fillStyle = ink('#ffffff', 'print'); ell(g, x + s * ex, ey, r * 0.17, r * 0.2); }
+    g.fillStyle = ink('#3a2a1a', 'print'); circ(g, x + s * ex, ey, r * (wide ? 0.08 : 0.1)); fillPoly(g, tubePoly(br(s), r * 0.06)); }
+  g.fillStyle = ink('#a0403a', 'print'); const my = y - r * 0.45;
+  if (k === 0) { fillPoly(g, [...arcPts(x, my + r * 0.2, r * 0.42, Math.PI + 0.35, 2 * Math.PI - 0.35, 10)]); g.fillStyle = ink('#f29a9a', 'print'); for (const s of [-1, 1]) ell(g, x + s * r * 0.58, y - r * 0.18, r * 0.16, r * 0.1); }
+  else if (k === 1) { fillPoly(g, tubePoly(arcPts(x, my - r * 0.25, r * 0.35, 0.5, Math.PI - 0.5, 10), r * 0.06)); g.fillStyle = ink('#7ac0ee', 'print'); fillPoly(g, [[x + ex, ey - r * 0.25], [x + ex - r * 0.08, ey - r * 0.42], [x + ex + r * 0.08, ey - r * 0.42]]); circ(g, x + ex, ey - r * 0.44, r * 0.08); }
+  else if (k === 2) { fillPoly(g, tubePoly([[x - r * 0.3, my], [x, my + r * 0.05], [x + r * 0.3, my]], r * 0.08)); }
+  else if (k === 3) { ell(g, x, my, r * 0.22, r * 0.14); }
+  else { ell(g, x, my - r * 0.05, r * 0.16, r * 0.22); }
 }
+function emotions() {
+  const V = EMO, labs = [T('радость', 'joy'), T('грусть', 'sadness'), T('злость', 'anger'), T('страх', 'fear'), T('удивление', 'surprise')];
+  const Br = piece((g, ink) => {                                                                                 // мозг сбоку
+    stalk(g, ink, '#b08aa0', 0.7, 7.6, 0.4);
+    const cer = blob(0, 10.4, 3.2, 2.3, 0.07, 6);
+    g.fillStyle = ink('#a8607a'); fillPoly(g, cer.map(([a, b]) => [a * 1.04, 10.4 + (b - 10.4) * 1.05])); ell(g, -1.8, 8.4, 1.15, 0.75); fillPoly(g, tubePoly([[0.2, 8.6], [0.4, 7.4]], 0.85));
+    g.fillStyle = ink('#f2b8c8'); fillPoly(g, cer); g.fillStyle = ink('#e8a0b8'); ell(g, -1.8, 8.4, 1.02, 0.62); fillPoly(g, tubePoly([[0.2, 8.6], [0.4, 7.5]], 0.7));   // большой мозг, мозжечок, ствол
+    g.fillStyle = ink('#d07a98', 'print'); for (const P of [[[-2.4, 11.6], [-1.6, 12.2], [-0.6, 11.4]], [[-0.4, 12.4], [0.6, 11.6], [1.6, 12.3]], [[-2.6, 10.2], [-1.6, 10.8], [-0.8, 10.0]], [[1.2, 10.6], [2.2, 11.2], [2.8, 10.4]], [[-1.0, 9.4], [0.0, 10.0], [1.2, 9.8]]]) fillPoly(g, tubePoly(quad(...P, 8), 0.07));   // извилины
+    g.fillStyle = ink('#c86a88', 'print'); for (const a of [-0.5, 0, 0.5]) fillPoly(g, tubePoly([[-1.9, 8.4], [-1.9 + Math.cos(a) * 0.8, 8.4 + Math.sin(a) * 0.45]], 0.05));
+    g.fillStyle = ink('#f28a2a', 'print'); ell(g, ...V.amy, 0.42, 0.28); g.fillStyle = ink('#ffd08a', 'print'); ell(g, V.amy[0] - 0.1, V.amy[1] + 0.08, 0.16, 0.1);   // миндалина
+  }, 7.6, 13.2, 'emoBr');
+  const Bd = piece((g, ink) => {                                                                                 // доска
+    stalk(g, ink, '#8a6a4a', 0.9, 7.0, 0);
+    g.fillStyle = ink('#c9b48a'); g.beginPath(); g.roundRect(-4.8, 6.9, 9.6, 8.0, 0.5); g.fill(); g.fillStyle = ink('#fbf4e2'); g.beginPath(); g.roundRect(-4.65, 7.05, 9.3, 7.7, 0.4); g.fill();
+    V.fc.forEach(([x, y], i) => { g.save(); g.translate(x, y - V.r - 0.45); g.scale(1, -1); g.font = '900 0.44px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink('#5a3a24', 'print'); g.fillText(labs[i], 0, 0); g.restore(); });
+  }, 10, 15.2, 'emoBd');
+  const E = V.fc.map(([x, y], i) => piece((g, ink) => emoFace(g, ink, x, y, V.r, i), 10, 15.2, 'emoE' + i));
+  const M = piece((g, ink) => {                                                                                  // лупа: миндалина
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#fbe6ee'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#f28a2a', 'print'); fillPoly(g, blob(0, 14, 3.0, 2.1, 0.08, 5)); g.fillStyle = ink('#f6b060', 'print'); fillPoly(g, blob(0, 14, 2.75, 1.88, 0.08, 5));
+    g.fillStyle = ink('#c05a10', 'print'); for (const [x, y] of [[-1.8, 14.6], [-0.6, 15.4], [0.9, 14.9], [2.0, 13.8], [-1.4, 13.0], [0.3, 12.8], [1.4, 12.6], [-0.2, 14.1]]) { circ(g, x, y, 0.22); for (const a of [0.4, 2.2, 4.0]) fillPoly(g, tubePoly([[x, y], [x + Math.cos(a) * 0.5, y + Math.sin(a) * 0.4]], 0.05)); }   // нейроны
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('миндалина', 'amygdala'), '#7a3a2a');
+  }, 10, 18.8, 'emoM');
+  return { layers: [L(Br, V.bDx, -0.6), L(Bd, V.dDx, -0.75), ...E.map((e) => L(e, V.dDx, -0.6)), L(M, V.mDx, -0.45)], h: 18.8 };
+}
+
 // ---------- страх: ночное окно с луной; спереди — тень с жёлтыми глазами ----------
 function fear() {
   const win = piece((g, ink) => { stalk(g, ink, C.nightD, 1.2, 3); g.fillStyle = ink('#3a3460'); g.beginPath(); g.roundRect(-5.6, 2.6, 11.2, 13.4, 1.0); g.fill();
