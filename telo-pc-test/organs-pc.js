@@ -3367,16 +3367,53 @@ function warmup() {
 }
 
 
-// ---------- ловкость: три мяча на разной высоте ----------
+// ---------- ловкость ----------
+// как в учебнике: как мы ловим мяч. Слои: M лупа: мозжечок, «древо жизни» → Kd ребёнок сбоку, в голове мозг и мозжечок → Ar рука с раскрытой ладонью (поднимается навстречу) → Bl мяч (летит по дуге)
+// пути общие с pc-world.js: сигнал бежит глаз → затылок → мозжечок → шея → рука; белые точки — дуга, которую мозг предсказывает заранее
+export const AGL = (() => {
+  const C0 = [5.2, -3.0], R = 12.83, a0 = 60 * Math.PI / 180, a1 = 112 * Math.PI / 180, dx = -4.4;
+  return { dx, mDx: -12.2, C0, a0, a1, ball: [C0[0] + R * Math.cos(a0), C0[1] + R * Math.sin(a0)], sh: [0.9, 7.6],
+    pred: Array.from({ length: 21 }, (_, i) => { const a = a0 + (a1 - a0) * i / 20; return [C0[0] + R * Math.cos(a) - dx, C0[1] + R * Math.sin(a)]; }),
+    sig: [[1.25, 9.7], [0.2, 10.15], [-0.8, 10.0], [-0.9, 9.25], [-0.35, 8.3], [0.9, 7.6], [2.6, 7.3], [4.0, 8.2], [4.5, 8.6]] };
+})();
 function agility() {
-  const ball = (x, y, r, col, name, sx) => piece((g, ink) => {
-    stalk(g, ink, '#c9b08a', 0.6, y - r + 0.4, sx);
-    g.fillStyle = ink(col); circ(g, x, y, r);
-    g.fillStyle = ink('#ffffff', 'print'); ell(g, x - r * 0.35, y + r * 0.35, r * 0.28, r * 0.22, 0.6);
-  }, 15, y + r + 0.6, name);
-  const b1 = ball(-3.6, 9.0, 2.6, '#e8574a', 'ball1', -3.6), b2 = ball(0.4, 14.0, 2.6, '#f5c84a', 'ball2', 0.4), b3 = ball(4.2, 7.6, 2.6, '#4f8fcf', 'ball3', 4.2);
-  return { layers: [L(b2, 0, -1.4), L(b3, 0, -0.7), L(b1, 0, 0)], h: 17.2 };
+  const V = AGL;
+  const M = piece((g, ink) => {                                                                                  // лупа: мозжечок
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#fbeef2'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#b0608a', 'print'); ell(g, 0, 14.2, 3.4, 2.6); g.fillStyle = ink('#e8a0c0', 'print'); ell(g, 0, 14.2, 3.25, 2.45);
+    g.fillStyle = ink('#c87aa0', 'print'); for (let i = 0; i < 9; i++) { const a = Math.PI * (0.1 + i * 0.1); fillPoly(g, tubePoly([[Math.cos(a) * 3.2, 14.2 + Math.sin(a) * 2.4], [Math.cos(a) * 1.5, 14.2 + Math.sin(a) * 1.1]], 0.05)); fillPoly(g, tubePoly([[Math.cos(a) * 3.2, 14.2 - Math.sin(a) * 2.4], [Math.cos(a) * 1.5, 14.2 - Math.sin(a) * 1.1]], 0.05)); }   // складочки
+    g.fillStyle = ink('#fff4f8', 'print'); const tree = (x, y, a, l, d) => { if (d > 3) return; const x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l; fillPoly(g, tubePoly([[x, y], [x2, y2]], 0.28 - d * 0.06, 0.2 - d * 0.04)); tree(x2, y2, a - 0.5, l * 0.7, d + 1); tree(x2, y2, a + 0.5, l * 0.7, d + 1); };
+    tree(-1.0, 13.0, 0.35, 1.3, 0); tree(-1.0, 13.0, -0.35, 1.2, 0); tree(-1.0, 13.0, 1.2, 1.0, 1); tree(-1.0, 13.0, -1.2, 0.9, 1);   // белое вещество — «древо жизни»
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('мозжечок', 'cerebellum'), '#7a3a2a');
+  }, 11, 18.8, 'agilM');
+  const Kd = piece((g, ink) => {                                                                                 // ребёнок сбоку
+    g.fillStyle = ink('#3a3a5a'); fillPoly(g, tubePoly([[-0.3, 3.4], [-0.6, 1.6], [-1.3, 0.3]], 0.75, 0.6)); fillPoly(g, tubePoly([[0.4, 3.4], [1.0, 1.7], [1.2, 0.3]], 0.75, 0.6));
+    g.fillStyle = ink('#e0503a'); ell(g, -1.2, 0.25, 0.55, 0.25); ell(g, 1.5, 0.25, 0.55, 0.25);
+    g.fillStyle = ink('#2a6a4a'); g.beginPath(); g.roundRect(-1.25, 3.0, 2.5, 5.0, 0.7); g.fill(); g.fillStyle = ink('#3aa070'); g.beginPath(); g.roundRect(-1.12, 3.12, 2.24, 4.76, 0.6); g.fill();
+    g.fillStyle = ink(C.skin); fillPoly(g, tubePoly([[0, 7.7], [0.1, 8.5]], 0.8));
+    g.fillStyle = ink(C.skinD); circ(g, 0.2, 9.65, 1.55); g.fillStyle = ink(C.skin); circ(g, 0.2, 9.65, 1.44); ell(g, 1.62, 9.4, 0.22, 0.28);   // голова и нос
+    g.fillStyle = ink(C.hair, 'print'); fillPoly(g, [...arcPts(0.2, 9.7, 1.46, 0.6, Math.PI + 0.3, 14)]);
+    g.fillStyle = ink('#f6c8d8', 'print'); ell(g, -0.05, 10.0, 1.1, 0.72); g.fillStyle = ink('#c87aa0', 'print'); for (const x of [-0.6, -0.05, 0.5]) fillPoly(g, tubePoly(quad([x - 0.2, 9.75], [x, 10.35], [x + 0.2, 9.8], 5), 0.04));   // большой мозг
+    g.fillStyle = ink('#e070a8', 'print'); ell(g, -0.85, 9.22, 0.48, 0.32); g.fillStyle = ink('#fff0f6', 'print'); for (const a of [-0.4, 0, 0.4]) fillPoly(g, tubePoly([[-0.95, 9.2], [-0.95 + Math.cos(a) * 0.35, 9.2 + Math.sin(a) * 0.22]], 0.04));   // мозжечок
+    g.fillStyle = ink('#ffffff', 'print'); ell(g, 1.22, 9.75, 0.26, 0.2); g.fillStyle = ink('#3a2a1a', 'print'); circ(g, 1.32, 9.75, 0.12);   // глаз смотрит на мяч
+    g.fillStyle = ink('#d87878', 'print'); fillPoly(g, tubePoly(quad([1.15, 9.0], [1.3, 8.9], [1.45, 9.0], 5), 0.05));
+  }, 5.6, 11.4, 'agilKd');
+  const Ar = piece((g, ink) => {                                                                                 // рука ловит
+    const P = [V.sh, [2.6, 7.3], [4.0, 8.2]], F = [[4.4, 8.3, -0.5], [4.6, 8.55, -0.15], [4.65, 8.85, 0.15], [4.55, 9.1, 0.45], [4.2, 9.1, 1.3]];
+    g.fillStyle = ink('#2a6a4a'); fillPoly(g, tubePoly([V.sh, [1.8, 7.45]], 0.95)); g.fillStyle = ink('#3aa070'); fillPoly(g, tubePoly([V.sh, [1.75, 7.45]], 0.82));
+    g.fillStyle = ink(C.skinD); fillPoly(g, tubePoly(P.slice(1), 0.62, 0.52)); fillPoly(g, tubePoly([[1.6, 7.45], [2.6, 7.3]], 0.66)); ell(g, 4.25, 8.6, 0.42, 0.5); for (const [x, y, a] of F) fillPoly(g, tubePoly([[x - 0.1, y], [x + Math.cos(a) * 0.55, y + Math.sin(a) * 0.55]], 0.24, 0.2));
+    g.fillStyle = ink(C.skin); fillPoly(g, tubePoly(P.slice(1), 0.5, 0.42)); fillPoly(g, tubePoly([[1.6, 7.45], [2.6, 7.3]], 0.54)); ell(g, 4.25, 8.6, 0.32, 0.4); for (const [x, y, a] of F) fillPoly(g, tubePoly([[x - 0.1, y], [x + Math.cos(a) * 0.55, y + Math.sin(a) * 0.55]], 0.15, 0.12));
+  }, 11.4, 11.4, 'agilAr');
+  const Bl = piece((g, ink) => {                                                                                 // мяч
+    const [x, y] = V.ball; g.fillStyle = ink('#a02a2a'); circ(g, x, y, 0.72); g.fillStyle = ink('#e0503a'); circ(g, x, y, 0.62);
+    g.fillStyle = ink('#ffffff', 'print'); fillPoly(g, tubePoly(arcPts(x - 0.9, y, 0.85, -0.6, 0.6, 8), 0.06)); fillPoly(g, tubePoly(arcPts(x + 0.9, y, 0.85, Math.PI - 0.6, Math.PI + 0.6, 8), 0.06)); ell(g, x - 0.2, y + 0.28, 0.14, 0.09);
+  }, 25, 9.2, 'agilBl');
+  return { layers: [L(M, V.mDx, -0.45), L(Kd, V.dx, -0.55), L(Ar, V.dx, -0.45), L(Bl, 0, -0.35)], h: 18.8 };
 }
+
 
 const BUILD = { heart, lungs, brain, stomach, bones, muscles, eye, ear, tongue, skin, blood, germs, gut, teeth, nerves, liver, kidneys, joints, sleep, lymph, sneeze, spine, hormones, balance, tonsils, temp, voice, hair, nose, nails, cells, dna, growth, ages, bladder, pancreas, appendix, navel, water, vitamins, plate, energy, pulse, sweat, warmup, agility, emotions, fear, anger, laugh, sun: sunPg, cold: coldPg, air: airPg, noise: noisePg, bacteria, virus, mites, microscope, newborn, renew, aging, longlife, bigsmall, fastest, strongest, counts, tell, cut, burn, nosebleed, giraffe, octopus, elephant, eagle };
 export const buildOrgan = (id) => BUILD[id]();
