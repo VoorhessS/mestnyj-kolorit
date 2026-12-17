@@ -1735,21 +1735,69 @@ function tonsils() {
 }
 
 
-// ---------- температура: градусник, за ним солнце ----------
+// ---------- температура ----------
+// как в учебнике: термостат тела. Слои: B мозг с гипоталамусом и нервами к коже → H кожа, когда жарко (сосуд расширен, пот) → C кожа, когда холодно (мурашки, сосуд сужен) → S мышца дрожит → G градусник → Q ртутный столбик (растёт при жаре)
+// пути общие с pc-world.js: гипоталамус шлёт сигналы в кожу; жарко — пот выходит и уносит тепло; холодно — тепло держится внутри
+export const TEMP = {
+  dx: -0.6, bulb: [0, 1.9], musc: [8.2, 2.3],
+  nerveL: [[-0.2, 10.9], [-2.4, 10.2], [-4.6, 9.2], [-6.4, 8.7]], nerveR: [[0.5, 10.9], [2.6, 10.2], [4.8, 9.2], [6.6, 8.7]],
+  sweat: [[-7.3, 3.7], [-7.2, 5.6], [-7.4, 7.4], [-7.2, 8.5], [-7.3, 9.8], [-7.0, 11.2]],
+  heat: [[[-9.6, 8.4], [-9.8, 10.2], [-9.4, 11.6]], [[-5.2, 8.4], [-5.0, 10.0], [-5.4, 11.4]]],
+  cold: [[[9.6, 12.2], [9.4, 10.6], [9.2, 9.0]], [[5.4, 12.0], [5.6, 10.4], [5.4, 9.0]]],
+};
 function temp() {
-  const sun = piece((g, ink) => {
-    stalk(g, ink, C.sunD, 0.9, 9, 1.8);
-    g.fillStyle = ink(C.sun); fillPoly(g, Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2, r = i % 2 ? 2.4 : 3.6; return [1.8 + Math.cos(a) * r, 11.6 + Math.sin(a) * r]; }));
-    g.fillStyle = ink(C.sunD, 'print'); circ(g, 1.8, 11.6, 1.5);
-  }, 12, 15.4, 'sun');
-  const thermo = piece((g, ink) => {
-    stalk(g, ink, C.glassD, 1.4, 2.6, -1.0);
-    g.fillStyle = ink(C.glass); g.beginPath(); g.roundRect(-2.0, 3.6, 2.0, 11.6, 1.0); g.fill(); circ(g, -1.0, 3.4, 1.9);
-    g.fillStyle = ink(C.mer, 'print'); g.fillRect(-1.35, 3.4, 0.7, 7.6); circ(g, -1.0, 3.4, 1.25);
-    g.fillStyle = ink(C.glassD, 'print'); for (let y = 6; y < 14.6; y += 1.2) g.fillRect(-0.6, y, y % 2.4 < 1.2 ? 0.5 : 0.3, 0.16);
-  }, 6.4, 15.6, 'thermo', (P) => P.marks('hatch', { color: P2.shade(C.glassD, -0.3), alpha: 0.12, size: 0.04, angle: 1.57 }));
-  return { layers: [L(sun, 0, -1.0), L(thermo, 0, 0)], h: 15.6 };
+  const V = TEMP, NV = C.nerve, NVD = C.nerveD;
+  const blockHot = [-11.0, 1.4, 7.4], blockCold = [3.6, 1.4, 7.4];
+  const top = (x, x0) => 8.5 + 0.12 * Math.sin((x - x0) * 1.6);
+  const B = piece((g, ink) => {                                                                                  // мозг: термостат тела
+    stalk(g, ink, C.brainD, 0.9, 11.0, 0);
+    g.fillStyle = ink(NVD); fillPoly(g, tubePoly(V.nerveL, 0.4, 0.3)); fillPoly(g, tubePoly(V.nerveR, 0.4, 0.3));
+    g.fillStyle = ink(NV); fillPoly(g, tubePoly(V.nerveL, 0.26, 0.18)); fillPoly(g, tubePoly(V.nerveR, 0.26, 0.18));   // нервы в кожу
+    g.fillStyle = ink(C.brainD); fillPoly(g, blob(0, 12.9, 3.35, 2.35, 0.05, 7));
+    g.fillStyle = ink(C.brain); fillPoly(g, blob(0, 12.9, 3.2, 2.2, 0.05, 7));
+    g.fillStyle = ink(C.brainD, 'print'); for (const P of [[[-2.4, 12.2], [-1.6, 13.4], [-2.2, 14.4]], [[-0.8, 11.6], [0, 13.0], [-0.6, 14.8]], [[0.9, 11.8], [1.6, 13.2], [1.0, 14.7]], [[2.2, 12.2], [2.8, 13.2], [2.2, 14.2]]]) fillPoly(g, tubePoly(quad(...P, 10), 0.08));
+    g.fillStyle = ink('#ff8a4a', 'print'); circ(g, 0.15, 11.25, 0.55); g.fillStyle = ink('#ffd2a0', 'print'); circ(g, 0.15, 11.25, 0.26);   // гипоталамус
+  }, 15, 15.4, 'tempB');
+  const skin = (x0, hot) => piece((g, ink) => {                                                                // кусочек кожи в разрезе
+    const [xa, yb, w] = hot ? blockHot : blockCold, xb = xa + w, band = (f0, f1) => { const A = [], Bb = []; for (let i = 0; i <= 20; i++) { const x = xa + i * w / 20; A.push([x, f0(x)]); Bb.push([x, f1(x)]); } return [...A, ...Bb.reverse()]; };
+    const T = (x) => top(x, xa);
+    stalk(g, ink, C.skinD, 1.0, 1.6, xa + w / 2);
+    g.fillStyle = ink(hot ? C.fat : C.muscle); fillPoly(g, band(() => yb, () => 3.3));                              // жар: жир; холод: мышца
+    g.fillStyle = ink(hot ? '#f39a86' : '#eab0a0'); fillPoly(g, band(() => 3.2, (x) => T(x) - 0.9));                // дерма
+    g.fillStyle = ink(hot ? '#f6b4a0' : '#f3dcd2'); fillPoly(g, band((x) => T(x) - 0.95, T));                        // эпидермис: красный / бледный
+    if (hot) {
+      g.fillStyle = ink(C.art, 'print'); fillPoly(g, tubePoly([[xa, 5.4], [xb, 5.4]], 0.95)); for (const x of [xa + 1.6, xa + 4.6]) fillPoly(g, tubePoly([[x, 5.6], [x + 0.2, 7.3], [x + 0.6, 7.35], [x + 0.8, 5.6]], 0.3));   // сосуд расширен — тепло уходит
+      g.fillStyle = ink('#6fa8d6', 'print'); fillPoly(g, blob(-7.3, 3.7, 0.75, 0.48, 0.25, 5)); fillPoly(g, tubePoly(V.sweat.slice(0, 4), 0.26, 0.2));   // потовая железа
+      g.fillStyle = ink('#9fd3ec', 'print'); fillPoly(g, [...bez([-7.2, 8.45], [-7.7, 8.9], [-7.4, 9.4], [-7.2, 9.6], 6), ...bez([-7.2, 9.6], [-7.0, 9.4], [-6.7, 8.9], [-7.2, 8.45], 6).slice(1)]);   // капля пота
+      g.fillStyle = ink('#ffc23a'); circ(g, xa + 0.6, 9.6, 1.25); g.fillStyle = ink('#ffe07a', 'print'); circ(g, xa + 0.6, 9.6, 0.85);   // солнце
+      g.fillStyle = ink('#ffc23a'); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; fillPoly(g, tubePoly([[xa + 0.6 + Math.cos(a) * 1.05, 9.6 + Math.sin(a) * 1.05], [xa + 0.6 + Math.cos(a) * 1.9, 9.6 + Math.sin(a) * 1.9]], 0.22)); }
+    } else {
+      g.fillStyle = ink(C.art, 'print'); fillPoly(g, tubePoly([[xa, 5.4], [xb, 5.4]], 0.28));                       // сосуд сужен — тепло бережём
+      g.fillStyle = ink(C.muscleL, 'print'); for (let x = xa + 0.4; x < xb; x += 0.55) fillPoly(g, tubePoly([[x, 1.6], [x + 0.2, 3.1]], 0.06));
+      for (const x of [xa + 1.8, xa + 4.6]) { g.fillStyle = ink('#f3dcd2'); circ(g, x, T(x), 0.42); g.fillStyle = ink(C.hair); fillPoly(g, tubePoly([[x, T(x) - 1.6], [x + 0.05, T(x) + 1.3]], 0.13)); g.fillStyle = ink(C.muscle, 'print'); fillPoly(g, tubePoly([[x + 0.1, T(x) - 1.3], [x + 1.0, T(x) - 0.6]], 0.12)); }   // мурашки: волоски встали
+      g.fillStyle = ink('#bfe3ff'); const sx = xb - 0.6, sy = 9.6; for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; fillPoly(g, tubePoly([[sx - Math.cos(a) * 1.5, sy - Math.sin(a) * 1.5], [sx + Math.cos(a) * 1.5, sy + Math.sin(a) * 1.5]], 0.26)); }   // снежинка
+      g.fillStyle = ink('#ffffff', 'print'); circ(g, sx, sy, 0.3);
+    }
+  }, 24, 12, hot ? 'tempH' : 'tempC');
+  const S = piece((g, ink) => {                                                                                  // дрожащая мышца под холодной кожей
+    g.fillStyle = ink(C.muscleD); fillPoly(g, tubePoly([[4.0, 2.3], [10.6, 2.3]], 1.4, 1.4));
+    g.fillStyle = ink(C.muscle); fillPoly(g, tubePoly([[4.0, 2.3], [10.6, 2.3]], 1.2, 1.2));
+    g.fillStyle = ink(C.muscleL, 'print'); for (let x = 4.4; x < 10.4; x += 0.5) fillPoly(g, tubePoly([[x, 1.85], [x + 0.25, 2.75]], 0.06));
+  }, 24, 5, 'tempS');
+  const G = piece((g, ink) => {                                                                                  // градусник
+    g.fillStyle = ink('#9fb8c6'); g.beginPath(); g.roundRect(-0.58, 1.6, 1.16, 7.4, 0.58); g.fill(); circ(g, ...V.bulb, 0.95);
+    g.fillStyle = ink('#e6f2f7'); g.beginPath(); g.roundRect(-0.45, 1.7, 0.9, 7.2, 0.45); g.fill(); circ(g, ...V.bulb, 0.82);
+    g.fillStyle = ink('#5a6a78', 'print'); for (let i = 0; i <= 12; i++) { const y = 3.2 + i * 0.45; fillPoly(g, tubePoly([[0.18, y], [i % 2 ? 0.35 : 0.45, y]], 0.04)); }
+    g.fillStyle = ink('#e05040', 'print'); fillPoly(g, tubePoly([[0.1, 5.0], [0.45, 5.0]], 0.08));                     // отметка 36,6
+    tag(g, ink, -2.2, 5.0, '36,6°', '#7a3a2a');
+  }, 10, 9.6, 'tempG');
+  const Q = piece((g, ink) => {                                                                                  // ртутный столбик
+    g.fillStyle = ink('#c8323c'); circ(g, ...V.bulb, 0.62); g.beginPath(); g.roundRect(-0.16, 1.9, 0.32, 3.1, 0.12); g.fill();
+    g.fillStyle = ink('#f08a8a', 'print'); circ(g, -0.18, 2.1, 0.18);
+  }, 3, 6, 'tempQ');
+  return { layers: [L(B, V.dx, -0.9), L(skin(-7, true), V.dx, -0.7), L(skin(7, false), V.dx, -0.7), L(S, V.dx, -0.55), L(G, V.dx, -0.35), L(Q, V.dx, -0.25)], h: 15.4 };
 }
+
 
 // ---------- голос ----------
 // как в учебнике: голова сбоку в разрезе (та же, что у носа, но лицом направо) → X гортань крупно: хрящевая коробочка с кадыком и связками (дрожит, когда поём) → N ноты изо рта → M лупа: гортань сверху → L и R голосовые связки (раскрываются на вдохе, смыкаются и дрожат, когда поём)

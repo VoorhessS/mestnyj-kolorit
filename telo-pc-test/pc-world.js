@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD, GERMS, LYMPH, TONS, SNZ } from './organs-pc.js?v=2.68.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD, GERMS, LYMPH, TONS, SNZ, TEMP } from './organs-pc.js?v=2.69.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1, nails: 1.15, blood: 1.1, germs: 1.15, lymph: 1.0, tonsils: 1.05, sneeze: 1.0 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1, nails: 1.15, blood: 1.1, germs: 1.15, lymph: 1.0, tonsils: 1.05, sneeze: 1.0, temp: 0.95 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -830,6 +830,16 @@ const SNZFLOW = [
 ];
 const SNEEZE = 6.0;
 const smooth01 = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
+// температура (координаты TEMP в organs-pc.js): 0 мозг, 1 жаркая кожа, 2 холодная кожа, 3 мышца, 4 градусник, 5 столбик
+const HEATC = '#ffa24a', COLDC = '#bfe3ff';
+const TEMPFLOW = [
+  { layer: 0, at: (u) => polyAt(TEMP.nerveL, u), col: SPARK, n: 2, r: 0.3, steady: 1, v0: 0.4 },                     // гипоталамус: «охладиться!»
+  { layer: 0, at: (u) => polyAt(TEMP.nerveR, u), col: SPARK, n: 2, r: 0.3, steady: 1, v0: 0.4, ph: 0.5 },            // «согреться!»
+  { layer: 1, at: (u) => polyAt(TEMP.sweat, u), col: '#9fd3ec', n: 3, r: 0.26, steady: 1, dot: 1, v0: 0.12 },         // пот выходит и испаряется
+  ...TEMP.heat.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u), col: HEATC, n: 2, r: 0.3, steady: 1, v0: 0.2, ph: i * 0.5 })),   // тепло уходит
+  ...TEMP.cold.map((P, i) => ({ layer: 2, at: (u) => polyAt(P, u), col: COLDC, n: 2, r: 0.3, steady: 1, v0: 0.18, ph: i * 0.5 })),  // холод снаружи
+];
+const FEVER = 8.0;
 const PEE = 9;   // наполнение ~7 с, опустошение ~2 с
 const peeAt = (t) => { const u = (t % PEE) / PEE; return u < 0.78 ? { f: 0.25 + 0.75 * u / 0.78, out: 0 } : { f: 1 - 0.75 * (u - 0.78) / 0.22, out: 1 }; };
 const URET = 2.6;   // мочеточник проталкивает мочу волной
@@ -897,6 +907,13 @@ const LIVE = {
     swing(cardOf(h1), 5 * Math.sin(Math.PI * 2 * t / 2.3) * Math.PI / 180 * open, ...SKIN.hair[0]);   // волоски качаются
     swing(cardOf(h2), 5 * Math.sin(Math.PI * 2 * t / 2.3 + 1.4) * Math.PI / 180 * open, ...SKIN.hair[1]);
     runAir(cardOf(hA), 0, open, 0.7 * p, LIVE.dt, SKINFLOW); runAir(cardOf(hM), 4, open, 0.06 * open, LIVE.dt, SKINFLOW);
+  },
+  temp(o, t) {
+    if (o.hs.length < 6) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[5].p ?? 1)), f = pulse((t % FEVER) / FEVER, 0.55, 0.2) * open;
+    squeeze(cardOf(hs[5]), 1, 1 + 0.45 * f, ...TEMP.bulb);                             // столбик ползёт вверх, когда жар
+    swing(cardOf(hs[3]), 0.9 * Math.sin(Math.PI * 2 * 9 * t) * Math.PI / 180 * open, ...TEMP.musc);   // на холоде мышца мелко дрожит
+    for (const i of [0, 1, 2]) runAir(cardOf(hs[i]), i, open, 0, LIVE.dt, TEMPFLOW);
   },
   sneeze(o, t) {
     if (o.hs.length < 11) return;
