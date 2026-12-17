@@ -2998,14 +2998,55 @@ function eagle() {
     g.fillStyle = ink(C.cream); circ(g, 0, 16.4, 1.8); g.fillStyle = ink(C.sun); fillPoly(g, [[1.2, 16.4], [2.8, 16.0], [1.6, 15.4]]); g.fillStyle = ink(C.ink, 'print'); circ(g, 0.6, 16.9, 0.3); g.fillStyle = ink('#6e4628', 'print'); for (const x of [-1.2, 0, 1.2]) g.fillRect(x - 0.2, 9.0, 0.4, 1.0); }, 15, 18.6, 'eagle');
   return { layers: [L(br, -0.4, 0)], h: 18.6 };
 }
-// ---------- большое и маленькое: бедренная кость позади, спереди — лупа со стремечком ----------
+// ---------- большое и маленькое ----------
+// как в учебнике: рекорды на теле с номерами и легендой. Слои: Bd человек (с седалищным нервом и коленями) → Ao сердце и аорта (пульсирует) → Lg легенда 1–3 и сравнение кожи века и пятки → M лупа: яйцеклетка и волос для сравнения → Cr лучистый венец яйцеклетки (медленно крутится)
+export const BSP = {
+  bDx: -8.0, lDx: 1.4, mDx: 11.2, heart: [-0.4, 12.4], egg: [0, 14.2],
+  nerve: [[[0.4, 9.7], [0.9, 8.0], [0.98, 6.0], [0.95, 3.4], [1.45, 2.95]]],
+  blood: [[[-0.4, 12.6], [-0.1, 13.4], [0.4, 13.3], [0.35, 11.0], [0.35, 9.4], [0.85, 8.4]], [[-0.4, 12.6], [-0.1, 13.4], [0.4, 13.3], [0.35, 11.0], [0.35, 9.4], [-0.2, 8.4]]],
+};
 function bigsmall() {
-  const femur = piece((g, ink) => { g.fillStyle = ink(C.bone); g.beginPath(); g.roundRect(2.4, 1.6, 2.0, 12.8, 0.8); g.fill(); circ(g, 2.5, 1.4, 1.3); circ(g, 4.3, 1.4, 1.3); circ(g, 2.4, 14.8, 1.4); circ(g, 4.4, 14.4, 1.2);
-    g.fillStyle = ink(C.boneL, 'print'); g.fillRect(2.8, 3.0, 0.5, 10.0); g.fillStyle = ink(C.boneD, 'print'); g.fillRect(3.9, 3.0, 0.3, 10.0); }, 15, 16.6, 'femur');
-  const lens = piece((g, ink) => { stalk(g, ink, '#7a5a3a', 1.0, 5, -1.4); g.fillStyle = ink(C.glass); circ(g, -1.4, 8.6, 3.4); g.fillStyle = ink(C.ink); fillPoly(g, tubePoly(arcPts(-1.4, 8.6, 3.5, 0, Math.PI * 2, 24), 0.5));
-    g.fillStyle = ink(C.boneD, 'print'); fillPoly(g, [[-2.8, 7.0], [-2.3, 10.4], [-0.5, 10.4], [0.0, 7.0], [-0.7, 7.0], [-1.4, 9.4], [-2.1, 7.0]]); }, 13, 12.8, 'lens');
-  return { layers: [L(femur, 0, -1.2), L(lens, -0.4, 0)], h: 16.6 };
+  const V = BSP, num = (g, ink, x, y, n) => { g.fillStyle = ink('#2a5a9a'); circ(g, x, y, 0.38); g.save(); g.translate(x, y - 0.17); g.scale(1, -1); g.font = '900 0.5px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink('#ffffff', 'print'); g.fillText(String(n), 0, 0); g.restore(); };
+  const Bd = piece((g, ink) => {                                                                                 // человек
+    stalk(g, ink, '#7a5a3a', 0.9, 2.9, 0);
+    tag(g, ink, 0, 1.5, T('рекорды', 'records'), '#8a5a1a');
+    const body = (c, d) => { g.fillStyle = ink(c); circ(g, 0, 15.6, 1.25 + d); fillPoly(g, tubePoly([[0, 14.0], [0, 14.7]], 0.8 + 2 * d)); g.beginPath(); g.roundRect(-1.9 - d, 9.2 - d, 3.8 + 2 * d, 4.9 + 2 * d, 0.9); g.fill();
+      for (const s of [-1, 1]) { fillPoly(g, tubePoly([[s * 1.75, 13.6], [s * 2.55, 10.3], [s * 2.75, 8.0]], 0.75 + 2 * d, 0.6 + 2 * d)); fillPoly(g, tubePoly([[s * 0.85, 9.6], [s * 0.88, 6.0], [s * 0.92, 3.2]], 1.2 + 2 * d, 0.85 + 2 * d)); ell(g, s * 1.05, 2.95, 0.62 + d, 0.32 + d); } };
+    body('#c89a80', 0.1); body('#f2d4c0', 0);
+    g.fillStyle = ink('#f2c84a', 'print'); fillPoly(g, tubePoly(V.nerve[0], 0.16, 0.08));                                // седалищный нерв
+    g.fillStyle = ink('#4aa06a', 'print'); for (const s of [-1, 1]) fillPoly(g, tubePoly(arcPts(s * 0.88, 6.0, 0.5, 0, Math.PI * 2, 16), 0.1));   // колени
+    num(g, ink, 1.8, 7.7, 1); num(g, ink, -1.75, 6.0, 2); num(g, ink, -2.3, 12.4, 3);
+  }, 7.4, 17.2, 'bsBd');
+  const Ao = piece((g, ink) => { g.fillStyle = ink('#a02a2a'); fillPoly(g, tubePoly(V.blood[0].slice(1, 5), 0.5, 0.42)); for (const s of [-1, 1]) fillPoly(g, tubePoly([[0.35, 9.6], [s * 0.85 + 0.0, 8.2]], 0.36, 0.3));
+    g.fillStyle = ink('#d83a3a'); fillPoly(g, [...arcPts(V.heart[0] - 0.28, V.heart[1] + 0.12, 0.38, 0, Math.PI, 8), ...arcPts(V.heart[0] + 0.28, V.heart[1] + 0.12, 0.38, 0, Math.PI, 8), [V.heart[0], V.heart[1] - 0.7]].sort(() => 0)); circ(g, V.heart[0] - 0.25, V.heart[1] + 0.1, 0.42); circ(g, V.heart[0] + 0.25, V.heart[1] + 0.1, 0.42); fillPoly(g, [[V.heart[0] - 0.62, V.heart[1]], [V.heart[0] + 0.62, V.heart[1]], [V.heart[0], V.heart[1] - 0.75]]);
+  }, 7.4, 17.2, 'bsAo');
+  const Lg = piece((g, ink) => {                                                                                 // легенда и кожа
+    stalk(g, ink, '#7a5a3a', 0.9, 2.4, 0);
+    g.fillStyle = ink('#c9b48a'); g.beginPath(); g.roundRect(-3.9, 2.2, 7.8, 9.6, 0.4); g.fill(); g.fillStyle = ink('#fbf4e2'); g.beginPath(); g.roundRect(-3.75, 2.35, 7.5, 9.3, 0.35); g.fill();
+    const txt = (x, y, s, px, c, al) => { g.save(); g.translate(x, y); g.scale(1, -1); g.font = `900 ${px}px Rubik, sans-serif`; g.textAlign = al || 'left'; g.fillStyle = ink(c, 'print'); g.fillText(s, 0, 0); g.restore(); };
+    [T('самый длинный нерв', 'longest nerve'), T('самый большой сустав', 'biggest joint'), T('самая большая артерия', 'biggest artery')].forEach((s, i) => { const y = 10.9 - i * 0.95; g.fillStyle = ink('#2a5a9a', 'print'); circ(g, -3.2, y, 0.32); txt(-3.2, y - 0.14, String(i + 1), 0.42, '#ffffff', 'center'); txt(-2.7, y - 0.17, s, 0.44, '#3a3a3a'); });
+    g.fillStyle = ink('#c8b48a', 'print'); g.fillRect(-3.5, 7.9, 7.0, 0.06);
+    txt(0, 7.2, T('кожа', 'skin'), 0.52, '#8a3a3a', 'center');
+    txt(-1.8, 6.3, T('веко', 'eyelid'), 0.44, '#5a4a3a', 'center'); txt(1.8, 6.3, T('пятка', 'heel'), 0.44, '#5a4a3a', 'center');
+    g.fillStyle = ink('#f2b8a8', 'print'); g.fillRect(-3.0, 5.35, 2.4, 0.35); g.fillStyle = ink('#e88a8a', 'print'); g.fillRect(-3.0, 5.35, 2.4, 0.1);   // тонкая кожа века
+    g.fillStyle = ink('#f2d890', 'print'); g.fillRect(0.6, 2.9, 2.4, 2.8); g.fillStyle = ink('#e0c070', 'print'); for (let y = 3.2; y < 5.6; y += 0.35) g.fillRect(0.6, y, 2.4, 0.05); g.fillStyle = ink('#e88a8a', 'print'); g.fillRect(0.6, 2.9, 2.4, 0.12);   // толстая кожа пятки
+    txt(-1.8, 4.6, T('0,5 мм', '0.5 mm'), 0.42, '#8a3a3a', 'center'); txt(-0.3, 4.0, '×8', 0.6, '#b0302a', 'center');
+    g.save(); g.translate(1.8, 2.9 + 1.2); g.scale(1, -1); g.font = '900 0.46px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink('#7a5a2a', 'print'); g.fillText(T('4 мм', '4 mm'), 0, 0); g.restore();
+  }, 8.2, 12.2, 'bsLg');
+  const M = piece((g, ink) => {                                                                                  // лупа: яйцеклетка
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#f6eef4'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#8a5a3a', 'print'); fillPoly(g, [[-4.2, 11.9], [4.2, 11.9], [4.2, 16.5], [-4.2, 16.5]].map(([x, y]) => [x, y])); g.fillStyle = ink('#a06a48', 'print'); g.fillRect(-4.2, 12.3, 8.4, 0.25); g.fillRect(-4.2, 15.6, 8.4, 0.2);   // волос для сравнения
+    g.fillStyle = ink('#f2e0c8', 'print'); circ(g, ...V.egg, 2.05); g.fillStyle = ink('#f8ecf2', 'print'); circ(g, ...V.egg, 1.75); g.fillStyle = ink('#c89ad8', 'print'); circ(g, 0.3, 14.4, 0.55); g.fillStyle = ink('#9a5ab8', 'print'); circ(g, 0.3, 14.4, 0.2);
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('яйцеклетка', 'egg cell'), '#7a3a6a');
+    g.save(); g.translate(0, 17.0); g.scale(1, -1); g.font = '900 0.42px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink('#8a5a3a', 'print'); g.fillText(T('толщиной с волос', 'as thick as a hair'), 0, 0); g.restore();
+  }, 12, 18.8, 'bsM');
+  const Cr = piece((g, ink) => { g.fillStyle = ink('#f2c8a0'); fillPoly(g, tubePoly(arcPts(...V.egg, 2.35, 0.15, Math.PI * 2 - 0.15, 40), 0.18)); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + 0.2; circ(g, V.egg[0] + Math.cos(a) * 2.45, V.egg[1] + Math.sin(a) * 2.45, 0.27); } }, 6, 17.4, 'bsCr');   // лучистый венец
+  return { layers: [L(Bd, V.bDx, -0.65), L(Ao, V.bDx, -0.58), L(Lg, V.lDx, -0.6), L(M, V.mDx, -0.55), L(Cr, V.mDx, -0.48)], h: 18.8 };
 }
+
 // ---------- самое быстрое: секундомер позади, спереди — молния ----------
 function fastest() {
   const watch = piece((g, ink) => { stalk(g, ink, '#a89a80', 1.0, 8, 3.2); g.fillStyle = ink('#c9c3b8'); g.fillRect(2.4, 15.6, 1.6, 1.2); g.fillStyle = ink(C.cream); circ(g, 3.2, 11.8, 4.0); g.fillStyle = ink(C.ink); fillPoly(g, tubePoly(arcPts(3.2, 11.8, 4.0, 0, Math.PI * 2, 24), 0.4));
