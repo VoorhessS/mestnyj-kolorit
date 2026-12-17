@@ -3327,22 +3327,45 @@ function sweat() {
 }
 
 
-// ---------- разминка: фигурка с руками вверх; позади — коврик ----------
+// ---------- разминка ----------
+// как в учебнике: разминка от головы до ног. Слои: Mt коврик с номерами → 1 повороты головы (тело + голова) → 2 круги руками (тело + две руки) → 3 наклоны (ноги + верх) → 4 приседания → M лупа: холодная и тёплая мышца → Mc/Mw волокна (тёплое тянется сильнее)
+export const WRM = { Z: 1.6, xs: [-12.4, -7.6, -2.8, 1.8], mDx: 11.9, neck: [0, 5.0 * 1.6], sh: [[-0.75 * 1.6, 4.7 * 1.6], [0.75 * 1.6, 4.7 * 1.6]], hip: [0, 2.6 * 1.6], feet: [0, 0.3 * 1.6], fib: [[-3.0, 15.4], [-3.0, 12.4]] };
 function warmup() {
-  const mat = piece((g, ink) => {
-    stalk(g, ink, '#5f9a48', 1.0, 2.4, 3.2);
-    g.fillStyle = ink('#7fc96e'); g.beginPath(); g.roundRect(0.4, 2.2, 5.6, 13.6, 0.8); g.fill();
-    g.fillStyle = ink('#b8e3a8', 'print'); for (let y = 3.2; y < 15.2; y += 1.6) g.fillRect(0.8, y, 4.8, 0.3);
-  }, 12, 16, 'mat');
-  const man = piece((g, ink) => {
-    g.fillStyle = ink(C.skinD); g.fillRect(-2.0, 0, 1.0, 2.2); g.fillRect(0.0, 0, 1.0, 2.2);
-    g.fillStyle = ink('#4f6fb8'); tube(g, [[-1.5, 2.0], [-1.6, 6.4]], 1.3); tube(g, [[0.5, 2.0], [0.6, 6.4]], 1.3);
-    g.fillStyle = ink('#e88fb4'); g.beginPath(); g.roundRect(-2.6, 6.0, 4.2, 5.6, 0.9); g.fill();
-    g.fillStyle = ink(C.skin); tube(g, [[-2.2, 11.0], [-4.2, 15.6]], 1.0); tube(g, [[1.2, 11.0], [3.2, 15.6]], 1.0); circ(g, -0.5, 13.4, 1.8);
-    g.fillStyle = ink(C.ink, 'print'); circ(g, -1.1, 13.6, 0.25); circ(g, 0.1, 13.6, 0.25);
-  }, 11, 17.4, 'person');
-  return { layers: [L(mat, 0, -1.2), L(man, -0.4, 0)], h: 17.4 };
+  const V = WRM, SH = ['#e0503a', '#3aa070', '#4a7ad0', '#f2a020'];
+  const legs = (g, ink, i) => { g.fillStyle = ink('#3a3a5a'); for (const s of [-1, 1]) { fillPoly(g, tubePoly([[s * 0.35, 2.7], [s * 0.45, 0.45]], 0.55, 0.48)); ell(g, s * 0.55, 0.38, 0.42, 0.2); } };
+  const torso = (g, ink, i) => { g.fillStyle = ink(P2.shade(SH[i], -0.25)); g.beginPath(); g.roundRect(-0.85, 2.4, 1.7, 2.65, 0.45); g.fill(); g.fillStyle = ink(SH[i]); g.beginPath(); g.roundRect(-0.75, 2.5, 1.5, 2.45, 0.4); g.fill(); };
+  const head = (g, ink) => { g.fillStyle = ink(C.skin); fillPoly(g, tubePoly([[0, 4.8], [0, 5.2]], 0.4)); g.fillStyle = ink(C.skinD); circ(g, 0, 5.65, 0.66); g.fillStyle = ink(C.skin); circ(g, 0, 5.65, 0.57);
+    g.fillStyle = ink(C.hair); fillPoly(g, [...arcPts(0, 5.7, 0.6, 0.2, Math.PI - 0.2, 10)]); g.fillStyle = ink(C.ink, 'print'); for (const s of [-1, 1]) circ(g, s * 0.2, 5.62, 0.06); fillPoly(g, tubePoly(quad([-0.16, 5.38], [0, 5.3], [0.16, 5.38], 5), 0.035)); };
+  const arm = (g, ink, P) => { g.fillStyle = ink(C.skinD); fillPoly(g, tubePoly(P, 0.4, 0.34)); circ(g, ...P[P.length - 1], 0.25); g.fillStyle = ink(C.skin); fillPoly(g, tubePoly(P, 0.3, 0.25)); circ(g, ...P[P.length - 1], 0.17); };
+  const W = 4.4 * V.Z, H = 8.0 * V.Z, zp = (f) => (g, ink) => { g.scale(V.Z, V.Z); f(g, ink); };
+  const Mt = piece((g, ink) => {                                                                                 // коврик
+    g.fillStyle = ink('#6a8a5a'); g.beginPath(); g.roundRect(-9.9, 0, 19.8, 0.5, 0.2); g.fill(); g.fillStyle = ink('#8ab070'); g.beginPath(); g.roundRect(-9.8, 0.05, 19.6, 0.38, 0.16); g.fill();
+    g.fillStyle = ink('#f6f2e0', 'print'); V.xs.forEach((x, i) => { g.save(); g.translate(x + 5.2 + 1.5, 0.12); g.scale(1, -1); g.font = '900 0.34px Rubik, sans-serif'; g.textAlign = 'center'; g.fillText(String(i + 1), 0, 0); g.restore(); });
+  }, 20, 0.6, 'warmMt');
+  const B1 = piece(zp((g, ink) => { legs(g, ink, 0); torso(g, ink, 0); for (const s of [-1, 1]) arm(g, ink, [[s * 0.75, 4.7], [s * 1.0, 3.6], [s * 1.05, 2.6]]); }), W, H, 'warmB1');
+  const H1 = piece(zp((g, ink) => head(g, ink)), W, H, 'warmH1');
+  const B2 = piece(zp((g, ink) => { legs(g, ink, 1); torso(g, ink, 1); head(g, ink); }), W, H, 'warmB2');
+  const A2 = [-1, 1].map((s) => piece(zp((g, ink) => arm(g, ink, [[s * 0.75, 4.7], [s * 1.6, 4.75], [s * 2.3, 4.8]])), W + 1.6, H, 'warmA2' + (s < 0 ? 'l' : 'r')));
+  const L3 = piece(zp((g, ink) => { legs(g, ink, 2); g.fillStyle = ink('#3a3a5a'); g.beginPath(); g.roundRect(-0.8, 2.3, 1.6, 0.6, 0.25); g.fill(); }), W, H, 'warmL3');
+  const U3 = piece(zp((g, ink) => { torso(g, ink, 2); head(g, ink); for (const s of [-1, 1]) arm(g, ink, [[s * 0.7, 4.75], [s * 0.6, 5.8], [s * 0.35, 6.8]]); }), W, H, 'warmU3');
+  const F4 = piece(zp((g, ink) => { legs(g, ink, 3); torso(g, ink, 3); head(g, ink); for (const s of [-1, 1]) arm(g, ink, [[s * 0.75, 4.65], [s * 1.0, 4.55], [s * 1.6, 4.5]]); }), W, H, 'warmF4');
+  const M = piece((g, ink) => {                                                                                  // лупа: холодная и тёплая мышца
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#fbf4e2'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#5aa8e8', 'print'); const sx = 2.7, sy = 16.4; for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; fillPoly(g, tubePoly([[sx - Math.cos(a) * 0.55, sy - Math.sin(a) * 0.55], [sx + Math.cos(a) * 0.55, sy + Math.sin(a) * 0.55]], 0.1)); }   // снежинка — холодная
+    g.fillStyle = ink('#f2a020', 'print'); circ(g, 2.7, 11.4, 0.36); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; fillPoly(g, tubePoly([[2.7 + Math.cos(a) * 0.48, 11.4 + Math.sin(a) * 0.48], [2.7 + Math.cos(a) * 0.68, 11.4 + Math.sin(a) * 0.68]], 0.07)); }   // солнце — тёплая
+    g.fillStyle = ink('#c9b48a', 'print'); fillPoly(g, tubePoly([[-3.3, 17.2], [-3.3, 10.8]], 0.3));                    // кость-опора слева
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('мышца', 'muscle'), '#7a3a2a');
+  }, 10, 18.8, 'warmM');
+  const fiber = (y, col, colD, name) => piece((g, ink) => { g.fillStyle = ink(colD); g.beginPath(); g.roundRect(-3.1, y - 0.62, 4.6, 1.24, 0.6); g.fill(); g.fillStyle = ink(col); g.beginPath(); g.roundRect(-3.0, y - 0.52, 4.4, 1.04, 0.5); g.fill();
+    g.fillStyle = ink(P2.shade(col, 0.25), 'print'); for (let x = -2.7; x < 1.3; x += 0.32) fillPoly(g, tubePoly([[x, y - 0.4], [x, y + 0.4]], 0.06)); }, 10, 17.2, name);
+  const Mc = fiber(V.fib[0][1], '#8aa8c8', '#5a7898', 'warmMc'), Mw = fiber(V.fib[1][1], '#e0605a', '#a83a3a', 'warmMw');
+  const xs = V.xs;
+  return { layers: [L(Mt, -5.2, -0.3), L(B1, xs[0], -0.5), L(H1, xs[0], -0.45), L(B2, xs[1], -0.5), ...A2.map((a) => L(a, xs[1], -0.45)), L(L3, xs[2], -0.5), L(U3, xs[2], -0.46), L(F4, xs[3], -0.5), L(M, V.mDx, -0.45), L(Mc, V.mDx, -0.32), L(Mw, V.mDx, -0.32)], h: 18.8 };
 }
+
 
 // ---------- ловкость: три мяча на разной высоте ----------
 function agility() {
