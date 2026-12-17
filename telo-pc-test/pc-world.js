@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD, GERMS, LYMPH, TONS, SNZ, TEMP, NERV, SPN, HORM, BAL, SLP, CELL, DNA, NAV, GRW, AGES, WAT, VIT, PLATEP, ENG, PUL, SWT, WRM, AGL, EMO, FEAR0, ANG, LGH, SUNP, COLDP, AIRP, NOIS } from './organs-pc.js?v=2.95.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD, GERMS, LYMPH, TONS, SNZ, TEMP, NERV, SPN, HORM, BAL, SLP, CELL, DNA, NAV, GRW, AGES, WAT, VIT, PLATEP, ENG, PUL, SWT, WRM, AGL, EMO, FEAR0, ANG, LGH, SUNP, COLDP, AIRP, NOIS, BACP } from './organs-pc.js?v=2.96.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1, nails: 1.15, blood: 1.1, germs: 1.15, lymph: 1.0, tonsils: 1.05, sneeze: 1.0, temp: 0.95, nerves: 1.25, spine: 1.15, hormones: 1.15, balance: 1.2, sleep: 0.95, cells: 1.08, dna: 1.0, navel: 1.15, growth: 1.05, ages: 1.0, water: 1.05, vitamins: 1.12, plate: 1.05, energy: 1.05, pulse: 1.05, sweat: 1.05, warmup: 1.0, agility: 1.12, emotions: 1.05, fear: 1.05, anger: 1.0, laugh: 1.2, sun: 1.05, cold: 1.0, air: 1.0, noise: 1.05 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1, nails: 1.15, blood: 1.1, germs: 1.15, lymph: 1.0, tonsils: 1.05, sneeze: 1.0, temp: 0.95, nerves: 1.25, spine: 1.15, hormones: 1.15, balance: 1.2, sleep: 0.95, cells: 1.08, dna: 1.0, navel: 1.15, growth: 1.05, ages: 1.0, water: 1.05, vitamins: 1.12, plate: 1.05, energy: 1.05, pulse: 1.05, sweat: 1.05, warmup: 1.0, agility: 1.12, emotions: 1.05, fear: 1.05, anger: 1.0, laugh: 1.2, sun: 1.05, cold: 1.0, air: 1.0, noise: 1.05, bacteria: 1.0 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -982,6 +982,13 @@ const VENT = 12.0;
 // шум (координаты NOIS в organs-pc.js): 0 шкала, 1 столбик, 2 ребёнок, 3/4 лицо спокойное/морщится, 5/6 дуги звука, 7 лупа, 8–10 пучки волосков, 11 «слишком громко»
 const LOUD = 12.0;
 const dbAt = (u) => { const s = (x) => smooth01(x / 0.04); return 30 * s(u) + 30 * s(u - 0.25) + 45 * s(u - 0.5) - 105 * s(u - 0.78); };   // шёпот 30 → разговор 60 → молоток 105 → тишина
+// бактерии (координаты BACP в organs-pc.js): 0 еда, 1 кишка, 2 полезные бактерии, 3 вредная, 4 лупа
+const FIBER = BACP.fiber.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u), col: '#2a8a2a', n: 3, r: 0.32, dot: 1, ph: i * 0.5 }));   // клетчатка — еда для бактерий
+const VITF = [
+  ...BACP.vit.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u), col: '#ffc020', n: 2, r: 0.26, dot: 1, ph: i * 0.33 })),   // витамины в кровь
+  ...BACP.mvit.map((P, i) => ({ layer: 4, at: (u) => polyAt(P, u), col: '#ffc020', n: 2, r: 0.2, dot: 1, ph: i * 0.33 })),
+];
+const GUTCYC = 11.0;
 const PEE = 9;   // наполнение ~7 с, опустошение ~2 с
 const peeAt = (t) => { const u = (t % PEE) / PEE; return u < 0.78 ? { f: 0.25 + 0.75 * u / 0.78, out: 0 } : { f: 1 - 0.75 * (u - 0.78) / 0.22, out: 1 }; };
 const URET = 2.6;   // мочеточник проталкивает мочу волной
@@ -1049,6 +1056,17 @@ const LIVE = {
     swing(cardOf(h1), 5 * Math.sin(Math.PI * 2 * t / 2.3) * Math.PI / 180 * open, ...SKIN.hair[0]);   // волоски качаются
     swing(cardOf(h2), 5 * Math.sin(Math.PI * 2 * t / 2.3 + 1.4) * Math.PI / 180 * open, ...SKIN.hair[1]);
     runAir(cardOf(hA), 0, open, 0.7 * p, LIVE.dt, SKINFLOW); runAir(cardOf(hM), 4, open, 0.06 * open, LIVE.dt, SKINFLOW);
+  },
+  bacteria(o, t) {
+    if (o.hs.length < 5) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[4].p ?? 1)), u = (t % GUTCYC) / GUTCYC;
+    const grow = 0.35 + 0.65 * smooth01((u - 0.12) / 0.25) * (1 - smooth01((u - 0.92) / 0.06));
+    squeeze(cardOf(hs[2]), 1, grow * open + 0.02, ...BACP.band);                         // полезные бактерии разрастаются от клетчатки
+    const come = smooth01((u - 0.45) / 0.15), back = smooth01((u - 0.62) / 0.12), vis = smooth01((u - 0.4) / 0.04) * (1 - smooth01((u - 0.86) / 0.05)) * open;
+    const c = cardOf(hs[3]); squeeze(c, Math.max(0.02, vis), Math.max(0.02, vis), ...BACP.bad);
+    if (vis > 0.03) swing(c, 0.085 * come - 0.13 * back + 0.012 * Math.sin(t * 9), ...BACP.badPiv);   // лезет к стенке, полезные выталкивают её
+    runAir(cardOf(hs[1]), 1, open, u < 0.4 ? 0.5 : 0, LIVE.dt, FIBER);
+    runAir(cardOf(hs[1]), 1, open, grow > 0.8 ? 0.5 : 0, LIVE.dt, VITF); runAir(cardOf(hs[4]), 4, open, grow > 0.8 ? 0.5 : 0, LIVE.dt, VITF);
   },
   noise(o, t) {
     if (o.hs.length < 12) return;

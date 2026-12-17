@@ -3099,7 +3099,56 @@ function nosebleed() {
 // ---------- бактерии: фиолетовая «вредная» позади, спереди — зелёная полезная ----------
 function bactCard(x, y, w, h, col, colD, name, smile) { return piece((g, ink) => { stalk(g, ink, colD, 0.9, y - h / 2 + 0.4, x); g.fillStyle = ink(col); g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h / 2); g.fill();
   g.fillStyle = ink(C.ink, 'print'); circ(g, x + w * 0.12, y + h * 0.08, 0.38); circ(g, x + w * 0.32, y + h * 0.08, 0.38); fillPoly(g, tubePoly(arcPts(x + w * 0.22, y + (smile ? -h * 0.02 : -h * 0.34), h * 0.2, smile ? Math.PI * 1.2 : Math.PI * 0.2, smile ? Math.PI * 1.8 : Math.PI * 0.8, 8), 0.3)); }, 15, y + h / 2 + 0.4, name); }
-function bacteria() { const bad = bactCard(3.0, 12.4, 6.4, 3.4, '#b07ad0', '#8a5aa8', 'badbug', false), good = bactCard(-1.0, 7.4, 8.8, 4.4, '#8fd47a', '#5f9a48', 'goodbug', true); return { layers: [L(bad, 0, -1.2), L(good, -0.4, 0)], h: 14.4 }; }
+// ---------- бактерии ----------
+// как в учебнике: микробиом кишечника. Слои: Fd миска с клетчаткой и кефир → Gt кишка в разрезе с ворсинками и сосудом → Gd слой полезных бактерий у стенки (растёт, когда приходит клетчатка) → Bd вредная бактерия (пытается пролезть, её выталкивают) → M лупа: лактобактерии делают витамины
+// пути общие с pc-world.js: клетчатка из миски уходит в кишку, полезные бактерии отдают витамины в сосуд
+export const BACP = {
+  fDx: -10.8, gDx: -1.4, mDx: 10.0, band: [0, 5.3], bad: [3.4, 8.2], badPiv: [3.4, -22],
+  fiber: [[[-8.8, 8.6], [-6.8, 10.2], [-4.6, 8.6], [-2.6, 7.2], [-0.4, 6.6]], [[-9.6, 8.2], [-6.6, 9.4], [-4.4, 7.6], [-1.6, 6.5], [1.2, 6.4]]],
+  vit: [[[-3.0, 6.0], [-3.0, 4.5]], [[-0.6, 6.0], [-0.6, 4.5]], [[1.8, 6.0], [1.8, 4.5]]],
+  mvit: [[[-1.6, 13.6], [-2.8, 15.4], [-3.2, 17.0]], [[1.4, 14.6], [2.8, 15.8], [3.2, 17.0]], [[0.2, 12.6], [1.6, 11.4], [3.2, 11.0]]],
+};
+function bacteria() {
+  const V = BACP;
+  const Fd = piece((g, ink) => {                                                                                 // клетчатка и кефир
+    stalk(g, ink, '#7a5a3a', 0.9, 4.6, 0);
+    tag(g, ink, 0, 3.4, T('клетчатка', 'fiber'), '#3a7a3a');
+    g.fillStyle = ink('#c9b48a'); g.beginPath(); g.roundRect(-3.4, 4.4, 6.8, 0.5, 0.2); g.fill();
+    g.fillStyle = ink('#5a9ad0'); fillPoly(g, [[-3.0, 7.4], [1.0, 7.4], [0.6, 5.4], [-2.6, 5.4]]); g.fillRect(-1.6, 4.8, 1.2, 0.7);                 // миска
+    g.fillStyle = ink('#3a8a3a'); for (const [x, y, r] of [[-2.2, 8.2, 0.7], [-1.4, 8.8, 0.75], [-0.6, 8.1, 0.65]]) circ(g, x, y, r); g.fillStyle = ink('#6ab04a'); g.fillRect(-1.6, 7.2, 0.4, 1.2);   // брокколи
+    g.fillStyle = ink('#d84a3a'); circ(g, 0.2, 7.9, 0.62); g.fillStyle = ink('#5a3a1a'); g.fillRect(0.16, 8.4, 0.1, 0.35);   // яблоко
+    g.fillStyle = ink('#a8603a', 'print'); for (const [x, y] of [[-2.4, 7.1], [-1.9, 7.2], [-0.4, 7.15], [-1.0, 7.25]]) ell(g, x, y, 0.24, 0.15);   // фасоль
+    g.fillStyle = ink('#c8d8e8'); g.beginPath(); g.roundRect(1.6, 4.8, 1.5, 3.6, 0.25); g.fill(); g.fillRect(1.95, 8.2, 0.8, 0.9); g.fillStyle = ink('#4a7ad0'); g.fillRect(1.9, 9.0, 0.9, 0.35);   // кефир
+    g.fillStyle = ink('#ffffff', 'print'); g.fillRect(1.75, 5.6, 1.2, 1.6);
+    g.save(); g.translate(2.35, 6.25); g.rotate(Math.PI / 2); g.scale(1, -1); g.font = '900 0.38px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink('#3a5a9a', 'print'); g.fillText(T('кефир', 'kefir'), 0, 0); g.restore();
+  }, 8.4, 9.8, 'bactFd');
+  const Gt = piece((g, ink) => {                                                                                 // кишка в разрезе
+    stalk(g, ink, '#a06a5a', 0.9, 3.4, 0);
+    tag(g, ink, 0, 2.2, T('кишечник', 'gut'), '#8a3a3a');
+    g.fillStyle = ink('#b05a5a'); g.beginPath(); g.roundRect(-5.2, 3.2, 10.4, 8.6, 1.4); g.fill(); g.fillStyle = ink('#e88a8a'); g.beginPath(); g.roundRect(-5.0, 3.4, 10.0, 8.2, 1.3); g.fill();
+    g.fillStyle = ink('#fbe8d8', 'print'); g.beginPath(); g.roundRect(-4.4, 5.0, 8.8, 5.2, 0.8); g.fill();          // просвет
+    g.fillStyle = ink('#f2a0a0', 'print'); for (let x = -4.0; x <= 4.05; x += 0.8) { fillPoly(g, tubePoly([[x, 5.0], [x, 5.9]], 0.4, 0.3)); fillPoly(g, tubePoly([[x + 0.4, 10.2], [x + 0.4, 9.4]], 0.4, 0.3)); }   // ворсинки
+    g.fillStyle = ink('#c0303a', 'print'); fillPoly(g, tubePoly([[-4.6, 4.2], [4.6, 4.2]], 0.3));   // сосуд
+  }, 11.4, 12.2, 'bactGt');
+  const Gd = piece((g, ink) => {                                                                                 // полезные бактерии у стенки
+    g.fillStyle = ink('#a8e090'); g.beginPath(); g.roundRect(-4.4, 5.0, 8.8, 1.5, 0.5); g.fill();
+    for (let i = 0; i < 12; i++) { const x = -4.0 + i * 0.72, y = 5.55 + (i % 2) * 0.42; g.fillStyle = ink(i % 3 ? '#3a9a4a' : '#5ab05a', 'print'); if (i % 3) { g.save(); g.translate(x, y); g.rotate(i * 0.7); g.beginPath(); g.roundRect(-0.36, -0.14, 0.72, 0.28, 0.14); g.fill(); g.restore(); } else circ(g, x, y, 0.2); }
+  }, 11.4, 12.2, 'bactGd');
+  const Bd = piece((g, ink) => {                                                                                 // вредная бактерия
+    const [x, y] = V.bad; g.translate(x, y); g.scale(1.8, 1.8); g.translate(-x, -y); g.fillStyle = ink('#6a3a8a'); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; fillPoly(g, tubePoly([[x + Math.cos(a) * 0.5, y + Math.sin(a) * 0.45], [x + Math.cos(a) * 0.95, y + Math.sin(a) * 0.85]], 0.1, 0.04)); }
+    g.fillStyle = ink('#a070c8'); ell(g, x, y, 0.72, 0.62); g.fillStyle = ink('#3a1a4a', 'print'); for (const s of [-1, 1]) fillPoly(g, tubePoly([[x + s * 0.4, y + 0.3], [x + s * 0.12, y + 0.15]], 0.07)); for (const s of [-1, 1]) circ(g, x + s * 0.25, y + 0.03, 0.07); fillPoly(g, tubePoly(quad([x - 0.25, y - 0.32], [x, y - 0.18], [x + 0.25, y - 0.32], 5), 0.06));
+  }, 11.4, 12.2, 'bactBd');
+  const M = piece((g, ink) => {                                                                                  // лупа: лактобактерии
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#fbf6e8'); circ(g, 0, 14, 4.2);
+    const rod = (x, y, a) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = ink('#3a8a4a', 'print'); g.beginPath(); g.roundRect(-0.95, -0.36, 1.9, 0.72, 0.36); g.fill(); g.fillStyle = ink('#8ad07a', 'print'); g.beginPath(); g.roundRect(-0.85, -0.27, 1.7, 0.54, 0.27); g.fill(); g.fillStyle = ink('#3a6a3a', 'print'); fillPoly(g, tubePoly(Array.from({ length: 7 }, (_, i) => [-0.55 + i * 0.18, 0.1 * Math.sin(i * 1.8)]), 0.05)); g.restore(); };
+    for (const [x, y, a] of [[-2.4, 12.8, 0.5], [-1.0, 13.7, 0.5], [0.4, 14.6, 0.5], [1.6, 12.4, -0.3], [2.4, 15.4, 1.2], [-1.9, 16.0, -0.4], [-0.3, 11.4, 0.1]]) rod(x, y, a);
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('полезные бактерии', 'good bacteria'), '#3a7a3a');
+  }, 14, 18.8, 'bactM');
+  return { layers: [L(Fd, V.fDx, -0.55), L(Gt, V.gDx, -0.7), L(Gd, V.gDx, -0.62), L(Bd, V.gDx, -0.55), L(M, V.mDx, -0.45)], h: 18.8 };
+}
 // ---------- вирус: шар с шипами; позади — кусочек мыла ----------
 function virus() {
   const soap = piece((g, ink) => { stalk(g, ink, '#8fb4e0', 1.0, 8, 3.2); g.fillStyle = ink('#bfe0f5'); g.beginPath(); g.roundRect(-0.4, 8.6, 7.2, 4.6, 1.6); g.fill(); g.fillStyle = ink('#ffffff'); circ(g, 1.2, 14.0, 1.0); circ(g, 2.8, 14.6, 1.3); circ(g, 4.6, 14.0, 0.9); }, 15, 16.4, 'soap');
