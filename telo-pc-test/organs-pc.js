@@ -3164,13 +3164,57 @@ function sunPg() {
   return { layers: [L(Sn, V.sDx, -0.6), L(Ry, V.sDx, -0.7), L(Sk, V.kDx, -0.7), L(Bu, V.kDx, -0.62), L(Cr, V.kDx, -0.55), L(M, V.mDx, -0.45)], h: 18.8 };
 }
 
-// ---------- холод: снежинка позади, спереди — варежка ----------
+// ---------- холод ----------
+// как в учебнике: тепловая карта тела и слои одежды. Слои: Kd ребёнок-«тепловизор»: внутри тепло, руки-ноги-нос холоднее → Ht вязаная шапка (то надета, то нет) → Ly слои одежды в разрезе: кожа, футболка, свитер, куртка и тёплый воздух между ними → M лупа: сосуд в пальце → Vs сосуд (на холоде сужается)
+// пути общие с pc-world.js: без шапки тепло уходит через голову; изо рта пар; между слоями одежды гуляет тёплый воздух, а ветер бьётся о куртку
+export const COLDP = {
+  kDx: -8.4, lDx: 2.2, mDx: 12.8, hat: [0, 13.2], vessel: [0, 14],
+  heat: [[[-0.6, 13.6], [-0.9, 15.0], [-0.5, 16.4]], [[0.6, 13.6], [0.9, 15.2], [0.5, 16.6]], [[0, 13.8], [0.1, 15.6], [-0.2, 17.0]]], breath: [[[0.15, 11.5], [1.4, 12.0], [2.6, 12.9]]],
+  air: [[[-4.2, 5.6], [-1.4, 5.75], [1.4, 5.6], [4.2, 5.75]], [[4.2, 6.95], [1.4, 7.1], [-1.4, 6.95], [-4.2, 7.1]]], wind: [[[5.8, 10.6], [2.4, 9.3], [0.2, 9.0]], [[5.4, 11.4], [-0.8, 9.4], [-3.0, 9.1]]],
+};
 function coldPg() {
-  const flake = piece((g, ink) => { stalk(g, ink, C.airD, 0.8, 8, 3.0); g.fillStyle = ink(C.air); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, ex = 3.0 + Math.cos(a) * 4.4, ey = 12 + Math.sin(a) * 4.4, mx = 3.0 + Math.cos(a) * 2.6, my = 12 + Math.sin(a) * 2.6; tube(g, [[3.0, 12], [ex, ey]], 0.9); tube(g, [[mx, my], [mx + Math.cos(a + 0.8) * 1.4, my + Math.sin(a + 0.8) * 1.4]], 0.6); tube(g, [[mx, my], [mx + Math.cos(a - 0.8) * 1.4, my + Math.sin(a - 0.8) * 1.4]], 0.6); } circ(g, 3.0, 12, 1.0); }, 15, 17.4, 'flake');
-  const mit = piece((g, ink) => { g.fillStyle = ink('#c84a3e'); g.fillRect(-3.6, 0, 4.6, 2.2); g.fillStyle = ink('#e8574a'); fillPoly(g, [[-3.6, 2.0], [-3.8, 8.0], ...arcPts(-1.2, 8.0, 2.6, Math.PI, 0, 14), [1.4, 2.0]]); ell(g, -4.6, 6.0, 1.0, 2.0, 0.5);
-    g.fillStyle = ink(C.cream, 'print'); g.fillRect(-3.8, 1.2, 5.4, 1.4); }, 12, 11, 'mitten');
-  return { layers: [L(flake, 0, -1.2), L(mit, -0.4, 0)], h: 17.4 };
+  const V = COLDP;
+  const body = (g, d) => { circ(g, 0, 12.2, 1.35 + d); fillPoly(g, tubePoly([[0, 10.4], [0, 11.2]], 1.0 + 2 * d)); g.beginPath(); g.roundRect(-1.9 - d, 5.6 - d, 3.8 + 2 * d, 5.0 + 2 * d, 1.0); g.fill();
+    for (const s of [-1, 1]) { fillPoly(g, tubePoly([[s * 1.65, 10.1], [s * 2.6, 7.4], [s * 2.85, 5.3]], 0.95 + 2 * d, 0.75 + 2 * d)); fillPoly(g, tubePoly([[s * 0.9, 6.0], [s * 0.95, 0.5]], 1.35 + 2 * d, 1.05 + 2 * d)); ell(g, s * 1.05, 0.45, 0.75 + d, 0.3 + d); } };
+  const Kd = piece((g, ink) => {                                                                                 // тепловая карта
+    g.fillStyle = ink('#2a4a8a'); body(g, 0.13); g.fillStyle = ink('#6aa0e0'); body(g, 0);                         // холодные края
+    g.fillStyle = ink('#f2d040', 'print'); for (const s of [-1, 1]) { fillPoly(g, tubePoly([[s * 1.65, 10.1], [s * 2.6, 7.4], [s * 2.75, 6.3]], 0.72, 0.6)); fillPoly(g, tubePoly([[s * 0.9, 6.0], [s * 0.93, 2.0]], 1.15, 0.9)); } circ(g, 0, 12.15, 1.25);
+    g.fillStyle = ink('#f29a3a', 'print'); for (const s of [-1, 1]) { fillPoly(g, tubePoly([[s * 1.65, 10.1], [s * 2.3, 8.2]], 0.72, 0.65)); fillPoly(g, tubePoly([[s * 0.9, 6.0], [s * 0.92, 3.8]], 1.15, 1.0)); } circ(g, 0, 12.1, 1.0); g.beginPath(); g.roundRect(-1.8, 5.7, 3.6, 4.8, 0.9); g.fill();
+    g.fillStyle = ink('#e0403a', 'print'); ell(g, 0, 8.2, 1.35, 2.0); circ(g, 0, 12.2, 0.6);                        // тёплая середина: сердце и мозг
+    g.fillStyle = ink('#6aa0e0', 'print'); ell(g, 0, 11.85, 0.18, 0.16);                                            // холодный нос
+    g.fillStyle = ink('#1a2a4a', 'print'); for (const s of [-1, 1]) circ(g, s * 0.45, 12.3, 0.09);
+  }, 7.0, 13.8, 'coldKd');
+  const Ht = piece((g, ink) => {                                                                                 // вязаная шапка
+    g.translate(0, 0.5);
+    g.fillStyle = ink('#a02a3a'); fillPoly(g, [...arcPts(0, 12.55, 1.5, 0, Math.PI, 16)]); g.fillRect(-1.6, 12.1, 3.2, 0.62); circ(g, 0, 14.15, 0.45);
+    g.fillStyle = ink('#e0405a'); fillPoly(g, [...arcPts(0, 12.6, 1.38, 0.05, Math.PI - 0.05, 16)]); g.fillStyle = ink('#f6f2e8'); g.fillRect(-1.5, 12.18, 3.0, 0.46); circ(g, 0, 14.15, 0.34);
+    g.fillStyle = ink('#c02a40', 'print'); for (let x = -1.2; x <= 1.25; x += 0.3) fillPoly(g, tubePoly([[x, 12.25], [x, 12.55]], 0.05));
+  }, 4, 15.4, 'coldHt');
+  const Ly = piece((g, ink) => {                                                                                 // слои одежды в разрезе
+    stalk(g, ink, '#7a5a3a', 0.9, 3.5, 0);
+    tag(g, ink, 0, 2.3, T('слои одежды', 'clothing layers'), '#2a5a8a');
+    g.fillStyle = ink('#9a8a7a'); g.beginPath(); g.roundRect(-4.75, 3.35, 9.5, 5.8, 0.3); g.fill(); g.fillStyle = ink('#f6f2e8'); g.beginPath(); g.roundRect(-4.6, 3.5, 9.2, 5.5, 0.25); g.fill();
+    const band = (y0, y1, c, cd) => { g.fillStyle = ink(cd, 'print'); g.fillRect(-4.6, y0, 9.2, y1 - y0); g.fillStyle = ink(c, 'print'); g.fillRect(-4.6, y0 + 0.06, 9.2, y1 - y0 - 0.12); };
+    band(3.5, 4.4, '#f6c8b0', '#d8a088'); band(4.85, 5.3, '#ffffff', '#c8c8d0'); band(6.05, 6.6, '#e0503a', '#a83a2a'); band(7.4, 8.8, '#4a7ad0', '#2a4a9a');   // кожа, футболка, свитер, куртка
+    g.fillStyle = ink('#f0806a', 'print'); for (let x = -4.4; x < 4.6; x += 0.45) fillPoly(g, tubePoly(quad([x, 6.15], [x + 0.11, 6.45], [x + 0.22, 6.15], 4), 0.04));   // вязка свитера
+    g.fillStyle = ink('#3a5ab0', 'print'); for (let x = -3.6; x < 4.6; x += 1.8) fillPoly(g, tubePoly([[x, 7.45], [x, 8.75]], 0.05));   // стёжка пуховика
+    g.fillStyle = ink('#ffe8b0', 'print'); g.fillRect(-4.6, 5.32, 9.2, 0.7); g.fillRect(-4.6, 6.62, 9.2, 0.75);    // тёплый воздух
+    const txt = (y, s, c) => { g.save(); g.translate(-4.35, y); g.scale(1, -1); g.font = '900 0.32px Rubik, sans-serif'; g.textAlign = 'left'; g.fillStyle = ink(c, 'print'); g.fillText(s, 0, 0); g.restore(); };
+    txt(3.85, T('кожа', 'skin'), '#8a4a3a'); txt(8.0, T('куртка', 'jacket'), '#ffffff');
+  }, 12.6, 9.4, 'coldLy');
+  const M = piece((g, ink) => {                                                                                  // лупа: сосуд в пальце
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#f6c8b0'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#5aa8e8', 'print'); const sx = 2.6, sy = 16.6; for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; fillPoly(g, tubePoly([[sx - Math.cos(a) * 0.6, sy - Math.sin(a) * 0.6], [sx + Math.cos(a) * 0.6, sy + Math.sin(a) * 0.6]], 0.1)); }
+    g.fillStyle = ink('#d8a088', 'print'); for (const y of [12.0, 16.0]) fillPoly(g, tubePoly([[-4.0, y], [4.0, y]], 0.06));
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('сосуд', 'vessel'), '#7a3a2a');
+  }, 10, 18.8, 'coldM');
+  const Vs = piece((g, ink) => { g.fillStyle = ink('#a02a30'); g.fillRect(-4.1, 13.1, 8.2, 1.8); g.fillStyle = ink('#e0404a'); g.fillRect(-4.1, 13.25, 8.2, 1.5); g.fillStyle = ink('#f08080', 'print'); for (const x of [-2.6, -0.6, 1.4, 3.0]) ell(g, x, 14, 0.4, 0.25); }, 9, 16, 'coldVs');
+  return { layers: [L(Kd, V.kDx, -0.55), L(Ht, V.kDx, -0.42), L(Ly, V.lDx, -0.6), L(M, V.mDx, -0.45), L(Vs, V.mDx, -0.35)], h: 18.8 };
 }
+
 // ---------- воздух: окно с небом позади, спереди — дерево ----------
 function airPg() {
   const win = piece((g, ink) => { stalk(g, ink, C.envD, 1.0, 3); g.fillStyle = ink(C.cream); g.beginPath(); g.roundRect(-5.4, 2.6, 10.8, 13, 0.6); g.fill(); g.fillStyle = ink(C.air, 'print'); g.fillRect(-4.6, 3.4, 4.2, 5.6); g.fillRect(0.4, 3.4, 4.2, 5.6); g.fillRect(-4.6, 9.8, 4.2, 5.0); g.fillRect(0.4, 9.8, 4.2, 5.0);
