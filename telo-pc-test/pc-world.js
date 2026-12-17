@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN } from './organs-pc.js?v=2.57.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN } from './organs-pc.js?v=2.58.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -430,7 +430,7 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.2, voice: 1.15, skin: 1.15 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
@@ -745,12 +745,12 @@ const NOSEFLOW = [
   ...NOSE.cells.map((x, i) => ({ layer: 8, at: (u) => lineAt([[x + (i % 2 ? 0.7 : -0.7), 10.4], [x, 12.2]], u), col: SMELL, n: 1, r: 0.32, steady: 1, dot: 1, ph: i * 0.21 })),   // ресничка ловит молекулу
   ...NOSE.cells.map((x, i) => ({ layer: 8, at: (u) => lineAt([[x, 14.9], [x, 17.9]], u), col: SPARK, n: 1, r: 0.32, steady: 1, ph: 0.5 + i * 0.21 })),   // сигнал — в мозг
 ];
-// язык (координаты TNG в organs-pc.js): 0 — рот, 1 — леденец, 2 — язык, 3 — лупа со вкусовой почкой
+// язык (координаты TNG в organs-pc.js): 0–5 — лицо, рот, зубы, губы; 6 — язык, 7 — леденец, 8 — полочка вкусов, 9 — лупа
 const SWEET = '#ff7aa8';
 const TNGFLOW = [
-  { layer: 2, at: (u) => polyAt(TNG.sweet, u), col: SWEET, n: 3, r: 0.36, steady: 1, dot: 1 },                          // сладкое — на язык
-  ...TNG.drops.map((P, i) => ({ layer: 3, at: (u) => lineAt([P, TNG.pore], u), col: SWEET, n: 1, r: 0.3, steady: 1, dot: 1, ph: i * 0.33 })),   // сахар тает в слюне и попадает в пору
-  { layer: 3, at: (u) => polyAt(TNG.nerve, u), col: SPARK, n: 2, r: 0.36, steady: 1 },                                  // «сладко!» — в мозг
+  { layer: 6, at: (u) => polyAt(TNG.sweet, u), col: SWEET, n: 3, r: 0.36, steady: 1, dot: 1 },                          // сладкое — на язык
+  ...TNG.drops.map((P, i) => ({ layer: 9, at: (u) => lineAt(P, u), col: TNG.dropCol[i], n: 1, r: 0.3, steady: 1, dot: 1, ph: i * 0.25 })),   // вкусы тают в слюне и попадают в поры
+  ...TNG.nerves.map((P, i) => ({ layer: 9, at: (u) => polyAt(P, u), col: SPARK, n: 1, r: 0.34, steady: 1, ph: i * 0.5 })),   // «вкусно!» — в мозг
 ];
 const LICK = 1.4;
 // голос (координаты VOX в organs-pc.js): 0 — голова, 1 — ноты, 2 — лупа, 3 и 4 — связки
@@ -843,10 +843,10 @@ const LIVE = {
     runAir(cardOf(hA), 0, open, (oo > 0.5 ? -0.35 : 0.28) * open, LIVE.dt, VOXFLOW);
   },
   tongue(o, t) {
-    if (o.hs.length < 4) return;
-    const [hA, hP, hT, hM] = o.hs, open = Math.min(1, Math.max(0, hM.p ?? 1));
-    swing(cardOf(hT), 10 * Math.sin(Math.PI * 2 * t / LICK) * Math.PI / 180 * open, ...TNG.root);   // язык лижет леденец
-    runAir(cardOf(hT), 2, open, 0.2 * open, LIVE.dt, TNGFLOW); runAir(cardOf(hM), 3, open, 0.22 * open, LIVE.dt, TNGFLOW);
+    if (o.hs.length < 10) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[9].p ?? 1));
+    swing(cardOf(hs[6]), 10 * Math.sin(Math.PI * 2 * t / LICK) * Math.PI / 180 * open, ...TNG.root);   // язык лижет леденец
+    runAir(cardOf(hs[6]), 6, open, 0.2 * open, LIVE.dt, TNGFLOW); runAir(cardOf(hs[9]), 9, open, 0.22 * open, LIVE.dt, TNGFLOW);
   },
   nose(o, t) {
     if (o.hs.length < 9) return;
