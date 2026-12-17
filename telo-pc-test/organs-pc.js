@@ -3008,11 +3008,47 @@ function giraffe() {
 }
 
 // ---------- осьминог ----------
+// как в учебнике: три сердца, голубая кровь, нервы в щупальцах, маскировка. Слои: Rk камень со щелью «с монетку» → Oc осьминог красный → Cm осьминог-песок (маскировка) → Hs/Hl/Hr три сердца → M лупа: голубая кровь
+export const OCT = {
+  oDx: -6.6, rDx: 4.0, mDx: 12.2, K: 1.3, body: [0, 6.6], hs: [0, 10.7], hl: [-1.05, 9.9], hr: [1.05, 9.9],
+  blood: [[[-1.05, 9.9], [-0.5, 10.5], [0, 10.7], [0.05, 9.4], [0, 7.2], [-1.8, 5.4]], [[1.05, 9.9], [0.5, 10.5], [0, 10.7], [0.05, 9.4], [0.2, 7.2], [2.4, 5.0]], [[-2.6, 5.2], [-1.6, 7.4], [-1.3, 8.8], [-1.05, 9.9]], [[2.8, 5.0], [1.8, 7.4], [1.3, 8.8], [1.05, 9.9]]],
+  mblood: [[[-4.0, 12.6], [-1.6, 13.4], [1.2, 14.2], [4.0, 15.0]]],
+};
 function octopus() {
-  const oc = piece((g, ink) => { g.fillStyle = ink('#e8746a'); for (let i = 0; i < 6; i++) { const x = -4.0 + i * 1.6; fillPoly(g, tubePoly([[x * 0.5, 4.6], [x * 0.8, 2.6], [x, 1.0], [x + (i % 2 ? 0.8 : -0.8), 0.3]], 0.9, 0.5)); } ell(g, 0, 7.4, 4.0, 4.2);
-    g.fillStyle = ink('#ffffff', 'print'); circ(g, -1.5, 6.8, 0.9); circ(g, 1.5, 6.8, 0.9); g.fillStyle = ink(C.ink, 'print'); circ(g, -1.4, 6.7, 0.45); circ(g, 1.6, 6.7, 0.45); g.fillStyle = ink('#f4a6a0', 'print'); for (const [x, y] of [[-2.2, 9.6], [1.4, 10.2], [0, 8.8]]) circ(g, x, y, 0.4); }, 13, 12.2, 'octopus');
-  return { layers: [L(oc, -0.4, 0)], h: 12.2 };
+  const V = OCT;
+  const arms = Array.from({ length: 8 }, (_, i) => { const s = i < 4 ? -1 : 1, k = i < 4 ? i : 7 - i, x0 = s * (0.25 + k * 0.42), x1 = s * (1.4 + k * 1.15), y1 = 0.9 + (k % 2) * 0.6;
+    const P = [[x0, 6.9], [x0 * 1.4, 4.8], [x1, y1 + 0.8]]; const c = arcPts(x1 + s * 0.45, y1 + 0.8, 0.45, s > 0 ? Math.PI : 0, s > 0 ? Math.PI * 2.4 : -Math.PI * 1.4, 8); return [...P, ...c]; });
+  const shape = (g, ink, main, dark, camo) => { g.scale(V.K, V.K);
+    const sh = (c, d) => { g.fillStyle = ink(c); ell(g, 0, 10.2, 2.25 + d, 2.9 + d); ell(g, 0, 7.4, 1.75 + d, 1.0 + d); for (const P of arms) fillPoly(g, tubePoly(P, 0.75 + 2 * d, 0.2 + 2 * d)); };
+    sh(dark, 0.1); sh(main, 0);
+    if (camo) { g.fillStyle = ink('#a89870', 'print'); for (let i = 0; i < 70; i++) { const x = Math.sin(i * 12.9898) * 5.5, y = 1 + Math.abs(Math.sin(i * 78.233)) * 12; circ(g, x, y, 0.12 + (i % 3) * 0.06); } }
+    else { g.fillStyle = ink('#f2a090', 'print'); for (const P of arms) for (let k = 1; k < P.length - 2; k++) circ(g, P[k][0] + 0.18, P[k][1] - 0.1, 0.13); }
+    g.fillStyle = ink('#f2d860', 'print'); for (const P of arms) fillPoly(g, tubePoly(P.slice(0, 4), 0.07)); fillPoly(g, tubePoly(arcPts(0, 7.7, 0.55, 0, Math.PI * 2 - 0.3, 12), 0.12));   // нервы и мозг-кольцо
+    g.fillStyle = ink('#fbe8e0', 'print'); circ(g, 0, 10.4, 1.75); g.fillStyle = ink('#c86a8a', 'print'); for (const s of [-1, 1]) for (let k = 0; k < 4; k++) fillPoly(g, tubePoly([[s * 1.0, 10.6 + k * 0.22], [s * 1.5, 10.8 + k * 0.22]], 0.05));   // окошко в мантию, жабры
+    g.fillStyle = ink('#ffffff', 'print'); for (const s of [-1, 1]) circ(g, s * 0.95, 7.7, 0.38); g.fillStyle = ink('#1a1a1a', 'print'); for (const s of [-1, 1]) ell(g, s * 0.95, 7.65, 0.24, 0.1);
+  };
+  const Oc = piece((g, ink) => shape(g, ink, '#e0645a', '#a8403a', false), 17.8, 18.6, 'ocOc');
+  const Cm = piece((g, ink) => shape(g, ink, '#d4c49a', '#a89870', true), 17.8, 18.6, 'ocCm');
+  const heart = (c, r, nm) => piece((g, ink) => { g.scale(V.K, V.K); const [x, y] = c; g.fillStyle = ink('#3a5ab0'); circ(g, x - r * 0.45, y + r * 0.35, r * 0.6); circ(g, x + r * 0.45, y + r * 0.35, r * 0.6); fillPoly(g, [[x - r, y + 0.2 * r], [x + r, y + 0.2 * r], [x, y - r * 1.05]]); g.fillStyle = ink('#8ab0f0', 'print'); ell(g, x - r * 0.4, y + r * 0.45, r * 0.2, r * 0.12); }, 17.8, 18.6, nm);
+  const Rk = piece((g, ink) => { g.scale(1.4, 1.4);                                                                // камень со щелью
+    g.fillStyle = ink('#6a6a72'); fillPoly(g, blob(-1.3, 2.6, 1.7, 2.5, 0.12, 1)); fillPoly(g, blob(1.5, 2.3, 1.6, 2.2, 0.12, 4)); g.fillRect(-3.0, 0, 6.2, 1.0);
+    g.fillStyle = ink('#8a8a92', 'print'); fillPoly(g, blob(-1.6, 3.2, 0.8, 0.9, 0.2, 2)); fillPoly(g, blob(1.7, 2.8, 0.7, 0.8, 0.2, 5));
+    g.fillStyle = ink('#1a1a22', 'print'); fillPoly(g, [[0.05, 4.4], [0.3, 4.4], [0.28, 1.0], [0.08, 1.0]]);   // щель
+    g.fillStyle = ink('#e0b040'); circ(g, 2.2, 4.1, 0.55); g.fillStyle = ink('#f2d060', 'print'); circ(g, 2.2, 4.1, 0.42); g.fillStyle = ink('#b08020', 'print'); circ(g, 2.2, 4.1, 0.2);   // монетка
+    tag(g, ink, 0, 1.0, T('щель с монетку', 'coin-size gap'), '#4a4a5a');
+  }, 17.4, 7.6, 'ocRk');
+  const M = piece((g, ink) => {                                                                                  // лупа: голубая кровь
+    stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
+    g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
+    g.fillStyle = ink('#f6ece8'); circ(g, 0, 14, 4.2);
+    g.fillStyle = ink('#c87a8a', 'print'); fillPoly(g, tubePoly(V.mblood[0], 2.2)); g.fillStyle = ink('#bcd0f2', 'print'); fillPoly(g, tubePoly(V.mblood[0], 1.85));
+    g.fillStyle = ink('#c88a3a', 'print'); g.save(); g.translate(0, 10.6); g.scale(1, -1); g.font = '900 0.6px Rubik, sans-serif'; g.textAlign = 'center'; g.fillText(T('медь Cu', 'copper Cu'), 0, 0); g.restore();
+    g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(0, 14, 4.3, 0, Math.PI * 2, 40), 0.5));
+    tag(g, ink, 0, 8.6, T('голубая кровь', 'blue blood'), '#2a4a9a');
+  }, 12, 18.8, 'ocM');
+  return { layers: [L(Rk, V.rDx, -0.6), L(Oc, V.oDx, -0.62), L(Cm, V.oDx, -0.6), L(heart(V.hs, 0.55, 'ocHs'), V.oDx, -0.5), L(heart(V.hl, 0.36, 'ocHl'), V.oDx, -0.5), L(heart(V.hr, 0.36, 'ocHr'), V.oDx, -0.5), L(M, V.mDx, -0.55)], h: 18.8 };
 }
+
 // ---------- слон ----------
 function elephant() {
   const G = '#a8a8b0';
