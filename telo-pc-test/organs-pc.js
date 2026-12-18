@@ -1652,7 +1652,7 @@ export const SNZ = (() => {
   const m = (P) => P.map(([x, y]) => [-x, y]);
   const nose = m([[-6.6, 6.7], [-6.1, 7.6], [-4.6, 8.0], [-2.0, 7.95], [0.2, 8.4], [1.1, 7.6], [1.2, 5.0], [0.0, 4.2], [-1.0, 3.4], [-1.05, 0.6]]);   // снаружи — в трахею
   return {
-    headDx: -6.0, mDx: 13.4, shoulder: [11.0, 0.3],
+    headDx: -6.0, mDx: 13.4, shoulder: [4.0, 0.4], elbow: [7.85, 6.3], wrist: [4.75, 11.2], rest: 34,
     pollen: [[11.6, 12.4], [9.6, 10.6], [7.6, 8.3], [6.3, 7.7], [4.6, 8.0], [3.0, 8.5]],
     nerve: [[3.4, 8.85], [2.2, 9.55], [0.4, 10.05], [-1.6, 10.3], [-2.6, 9.9]],
     inhale: nose,
@@ -1668,14 +1668,20 @@ function sneeze() {
     g.fillStyle = ink(C.nerveD); fillPoly(g, tubePoly(V.nerve, 0.36, 0.3)); circ(g, ...V.nerve[V.nerve.length - 1], 0.42);
     g.fillStyle = ink(C.nerve); fillPoly(g, tubePoly(V.nerve, 0.22, 0.18)); circ(g, ...V.nerve[V.nerve.length - 1], 0.3);   // центр чиха в стволе мозга
   }, 9, 12, 'sneezeN');
-  const R = piece((g, ink) => {                                                                                  // рука: чихаем в локоть
-    const [sx, sy] = V.shoulder, el = [8.5, 6.9], hand = [11.3, 12.7];
-    g.fillStyle = ink(SLVD); fillPoly(g, tubePoly([[sx, sy], el], 1.75, 1.5)); fillPoly(g, tubePoly([el, hand], 1.5, 1.3)); circ(g, ...el, 0.95);
-    g.fillStyle = ink(SLV); fillPoly(g, tubePoly([[sx, sy], el], 1.55, 1.3)); fillPoly(g, tubePoly([el, hand], 1.3, 1.1)); circ(g, ...el, 0.82);   // рукав
-    g.fillStyle = ink(C.skinD); fillPoly(g, blob(hand[0] + 0.25, hand[1] + 0.55, 0.62, 0.72, 0.1, 4));
-    g.fillStyle = ink(C.skin); fillPoly(g, blob(hand[0] + 0.25, hand[1] + 0.55, 0.52, 0.62, 0.1, 4));               // кулак
-    g.fillStyle = ink(SLVD, 'print'); fillPoly(g, tubePoly([[hand[0] - 0.55, hand[1] - 0.25], [hand[0] + 0.6, hand[1] - 0.05]], 0.22));
-    g.fillStyle = ink(P2.shade(SLV, 0.25), 'print'); fillPoly(g, tubePoly(quad([8.0, 7.6], [8.2, 6.9], [8.0, 6.2], 8), 0.12));   // сгиб локтя
+  const R = piece((g, ink) => {                                                                                  // рука: чихаем в локоть — сгиб локтя у носа и рта, предплечье поперёк лица, кисть у лба
+    const [sx, sy] = V.shoulder, el = V.elbow, wr = V.wrist;
+    const up = [[sx, sy], [sx + 1.7, sy + 3.0], el], fo = [el, [(el[0] + wr[0]) / 2 + 0.1, (el[1] + wr[1]) / 2 + 0.15], wr];
+    g.fillStyle = ink(SLVD); fillPoly(g, tubePoly(up, 2.6, 2.25)); fillPoly(g, tubePoly(fo, 2.25, 1.85)); circ(g, ...el, 1.22);
+    g.fillStyle = ink(SLV); fillPoly(g, tubePoly(up, 2.4, 2.05)); fillPoly(g, tubePoly(fo, 2.05, 1.67)); circ(g, ...el, 1.1);   // рукав
+    g.fillStyle = ink(P2.shade(SLV, -0.18), 'print'); fillPoly(g, tubePoly([[sx + 0.8, sy + 0.4], [sx + 2.25, sy + 3.0], [el[0] + 0.6, el[1] - 0.3]], 0.4, 0.3));   // блик на рукаве
+    g.fillStyle = ink(SLVD, 'print'); for (const dy of [-0.42, 0.0, 0.42]) fillPoly(g, tubePoly(quad([el[0] - 1.3, el[1] + dy * 1.3], [el[0] - 0.85, el[1] + dy * 0.9 + 0.08], [el[0] - 0.45, el[1] + dy * 0.45], 8), 0.13, 0.05));   // складки в сгибе локтя
+    g.fillStyle = ink(P2.shade(SLV, 0.35), 'print'); for (const [dx, dy, r] of [[-1.15, 0.75, 0.15], [-0.95, 1.05, 0.11], [-1.2, -0.25, 0.12], [-0.9, 0.22, 0.09], [-1.05, 1.4, 0.08]]) circ(g, el[0] + dx, el[1] + dy, r);   // капли остались на рукаве
+    // манжета и кисть у лба
+    const an = Math.atan2(wr[1] - fo[1][1], wr[0] - fo[1][0]);
+    g.fillStyle = ink(SLVD); fillPoly(g, tubePoly([[wr[0] - Math.cos(an) * 0.4, wr[1] - Math.sin(an) * 0.4], [wr[0] + Math.cos(an) * 0.15, wr[1] + Math.sin(an) * 0.15]], 2.0));
+    g.fillStyle = ink('#7aa4e6', 'print'); fillPoly(g, tubePoly([[wr[0] - Math.cos(an) * 0.25, wr[1] - Math.sin(an) * 0.25], [wr[0] + Math.cos(an) * 0.05, wr[1] + Math.sin(an) * 0.05]], 1.82));
+    g.fillStyle = ink(C.skinD); fillPoly(g, tubePoly([[wr[0], wr[1]], [wr[0] + Math.cos(an) * 0.7, wr[1] + Math.sin(an) * 0.7]], 1.25, 1.2)); g.fillStyle = ink(C.skin); fillPoly(g, tubePoly([[wr[0], wr[1]], [wr[0] + Math.cos(an) * 0.72, wr[1] + Math.sin(an) * 0.72]], 1.1, 1.05));
+    handTip(g, ink, wr[0] + Math.cos(an) * 0.5, wr[1] + Math.sin(an) * 0.5, an, 2.5, -1);
   }, 25, 14.4, 'sneezeR');
   const M = piece((g, ink) => {                                                                                  // лупа: реснички в горле и бронхах
     stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
