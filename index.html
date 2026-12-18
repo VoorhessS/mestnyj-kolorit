@@ -1098,7 +1098,7 @@ document.title = TITLE;
 document.querySelector('meta[name=apple-mobile-web-app-title]').content = t('Бабкин баттл', 'Babushka');
 
 // Номер сборки — виден внизу «Правил», по нему проверяем, какая версия открыта у игрока
-const BUILD = 58;
+const BUILD = 59;
 
 // Для какого сайта собрана игра: build-single.mjs <сайт> вписывает window.KOLORIT_PORTAL
 // ('newgrounds', 'gamejolt', 'itch' — без рекламы, с игрой по сети; 'gd' — GameDistribution, 'poki' — их реклама)
@@ -1295,13 +1295,13 @@ const PORTAL = Boolean(HOST) || ADS.kind === 'yandex' || ADS.kind === 'vk' || AD
 // ---------- счётчик ----------
 // Сколько раз открыли игру, сколько разных телефонов за день, какие мини-игры запускают.
 // Ни имён, ни id не шлём — только названия событий; цифры на /stats сервера online/.
-// Не считаем на Яндексе, CrazyGames и itch (там правила порталов) и при запуске из файла.
+// Не считаем на Яндексе и CrazyGames (там правила порталов) и при запуске из файла. На itch считаем (друг, 17.12).
 // Метки источника для ссылок из роликов и постов: yt — YouTube, tt — TikTok, vk — ВК, ytl — длинное видео YouTube
 const SRC = /^(yt|ytl|tt|vk|pk|tg)$/;
 const STATS = {
   API: 'https://babushka-online.17homosapiens.workers.dev',
   on: location.protocol.startsWith('http') && ADS.kind !== 'yandex' && HOST !== 'gd' && HOST !== 'poki'
-    && !/(^|\.)(crazygames\.[a-z.]+|itch\.zone|itch\.io|hwcdn\.net|localhost|127\.0\.0\.1)$/.test(location.hostname),
+    && !/(^|\.)(crazygames\.[a-z.]+|localhost|127\.0\.0\.1)$/.test(location.hostname),
   hit(...keys) {
     if (!this.on) return;
     try { navigator.sendBeacon(`${this.API}/hit`, JSON.stringify({ k: keys })); } catch { /* не страшно */ }
@@ -4106,6 +4106,16 @@ function enterMenu() {
   fitLayout();
 }
 
+// Телеграм-канал игры (друг завёл 18.12): мультики и новости. Канал русский — кнопка только на русском,
+// и только там, где можно уводить наружу: Телеграм, свой сайт, порталы со ссылками (не Яндекс, ВК, CrazyGames)
+const CHANNEL = 'https://t.me/babkinbattle';
+function CHANNEL_OK() { return lang === 'ru' && (ADS.kind === 'tg' || !PORTAL || LINKS_OK); }
+function openChannel() {
+  const tg = window.Telegram?.WebApp;
+  if (ADS.kind === 'tg' && tg?.openTelegramLink) tg.openTelegramLink(CHANNEL);
+  else window.open(CHANNEL, '_blank', 'noopener');
+}
+
 // Стартовый экран: где играем
 function showStart() {
   BOT.stop();
@@ -4128,6 +4138,7 @@ function showStart() {
       <span class="btn" data-where="records">${t('🏆 Рекорды', '🏆 Records')}</span>
       <span class="btn" data-where="names">${t('✏️ Имена', '✏️ Names')}</span>
       <span class="btn" data-where="skins">${t('🎨 Стиль', '🎨 Style')}</span>
+      ${CHANNEL_OK() ? `<span class="btn" data-where="channel">📣 Канал</span>` : ''}
       <span class="btn" data-where="sound">${SOUND_ICONS[soundMode]}</span>
       <span class="btn" data-where="lang">${t('EN', 'RU')}</span>
     </div>`);
@@ -4147,6 +4158,7 @@ function showStart() {
     else if (where === 'skins') showSkins();
     else if (where === 'tour') showTour();
     else if (where === 'tgtour') window.open('https://t.me/BabushkaBattlesBot/play', '_blank', 'noopener');
+    else if (where === 'channel') { openChannel(); return; }
     else showOnline();
   };
 }
