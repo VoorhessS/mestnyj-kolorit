@@ -438,7 +438,12 @@ function audio() {
   } catch (e) {}
 }
 function applyOpt() { if (!ac) return; busS.gain.value = OPT.sfx ? 1 : 0; busM.gain.value = OPT.music ? .55 : 0; }
-function vib(p) { if (OPT.vib && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} }
+function vib(p) {
+  if (!OPT.vib) return;
+  const tg = window.TGA, h = tg && tg.HapticFeedback;   // в Телеграме (и на iPhone) — его вибрация
+  if (h && tg.isVersionAtLeast && tg.isVersionAtLeast('6.1')) { try { const n = Array.isArray(p) ? 99 : +p || 0; h.impactOccurred(n < 25 ? 'light' : n < 60 ? 'medium' : 'heavy'); } catch (e) {} return; }
+  if (navigator.vibrate) try { navigator.vibrate(p); } catch (e) {}
+}
 // ═════════ Музыка: своя, генерируется на лету ═════════
 // 4 такта: C – Am – F – G, бас, мягкие аккорды, мелодия на пентатонике, шорох «тарелки»
 const MUS = { next: 0, step: 0 }, BPM = 104;
@@ -1908,6 +1913,33 @@ requestAnimationFrame(frame);
 
 // для автотестов
 window.__p = { hzStart, get st() { return st; }, get mode() { return mode; }, get cfg() { return CFG; }, hook, topX, topY, tap, step, play, go: () => $('iGo').click(), setRunning: v => { running = v; }, get save() { return save; }, get ch() { return CH; }, chestTap, chestRoll };
+
+// ═════════ Телеграм (друг, msg 5545): игра как Mini App своего бота ═════════
+var TGA = null;
+if (/tgWebApp(Data|Platform|Version)/.test(location.hash + location.search)) {
+  const s = document.createElement('script'); s.src = 'https://telegram.org/js/telegram-web-app.js';
+  s.onload = () => {
+    const tg = window.Telegram && window.Telegram.WebApp; if (!tg) return; TGA = tg;
+    // язык — как в Телеграме у игрока, пока он сам не выбрал в меню
+    let stored = null; try { stored = localStorage.getItem('panelka-lang'); } catch (e) {}
+    const code = (tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code) || '';
+    const want = /^(ru|uk|be|kk)/.test(code) ? 'ru' : 'en';
+    if (code && !stored && !/[?&]lang=/.test(location.search) && want !== LANG) { try { localStorage.setItem('panelka-lang', want); } catch (e) {} location.reload(); return; }
+    tg.ready(); tg.expand();
+    if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();   // свайп вниз не сворачивает игру посреди стройки
+    try { tg.setHeaderColor('#4aa3f0'); tg.setBackgroundColor('#4aa3f0'); } catch (e) {}
+    // кнопка «Назад» Телеграма: в игре и на вложенных экранах — в меню
+    const back = tg.BackButton; if (!back) return;
+    const upd = () => { if ($('menu').classList.contains('hide')) back.show(); else back.hide(); };
+    back.onClick(() => {
+      if (!$('chest').classList.contains('hide') || (st && st.done && mode === 'play')) return;
+      for (const id of ['tasks', 'coll', 'dist']) $(id).classList.add('hide');
+      showMenu();
+    });
+    new MutationObserver(upd).observe($('menu'), { attributes: true, attributeFilter: ['class'] }); upd();
+  };
+  document.head.appendChild(s);
+}
 </script>
 </body>
 </html>
