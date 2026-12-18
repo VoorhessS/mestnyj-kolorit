@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD, GERMS, LYMPH, TONS, SNZ, TEMP, NERV, SPN, HORM, BAL, SLP, CELL, DNA, NAV, GRW, AGES, WAT, VIT, PLATEP, ENG, PUL, SWT, WRM, AGL, EMO, FEAR0, ANG, LGH, SUNP, COLDP, AIRP, NOIS, BACP, VIRP, MITP, MICP, NBP, RNP, AGP, LLP, BSP, FSP, STP, CNP, TLP, CTP, BRP, NBL, GRF, OCT, ELP, EGP } from './organs-pc.js?v=3.15.1';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD, GERMS, LYMPH, TONS, SNZ, TEMP, NERV, SPN, HORM, BAL, SLP, CELL, DNA, NAV, GRW, AGES, WAT, VIT, PLATEP, ENG, PUL, SWT, WRM, AGL, EMO, FEAR0, ANG, LGH, SUNP, COLDP, AIRP, NOIS, BACP, VIRP, MITP, MICP, NBP, RNP, AGP, LLP, BSP, FSP, STP, CNP, TLP, CTP, BRP, NBL, GRF, OCT, ELP, EGP } from './organs-pc.js?v=3.15.2';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -1209,7 +1209,7 @@ const LIVE = {
     FSP.speeds.forEach((v, i) => { const dx = Math.min(FSP.len, FSP.len * go / (0.5 * 430 / v)) * open; swing(cardOf(hs[1 + i]), -dx * FSP.RF / FAR, FSP.x0 * FSP.RF, FSP.lanes[i] * FSP.RF - FAR); });   // гонка: сигнал по нерву быстрее машины
     const ft = Math.max(0, Math.min(0.25, tt - 1.5)), drop = tt > 6.5 ? 0 : 0.5 * 9.8 * ft * ft * 10 * open;   // линейка падает 0,25 с, ~30 см
     swing(cardOf(hs[5]), Math.asin(Math.min(1, drop / FAR)), FSP.ruler[0] * FSP.RS + FAR, FSP.ruler[1] * FSP.RS);
-    const got = tt > 1.75 && tt < 6.5; const hp = FSP.hand.map((v) => v * FSP.RS); squeeze(cardOf(hs[6]), got ? 0.02 : 1, got ? 0.02 : 1, ...hp); squeeze(cardOf(hs[7]), got ? 1 : 0.02, got ? 1 : 0.02, ...hp);
+    const got = tt > 1.75 && tt < 6.5; const hp = FSP.hand.map((v) => v * FSP.RS); squeeze(cardOf(hs[6]), got ? 0.02 : 1, got ? 0.02 : 1, ...hp); squeeze(cardOf(hs[7]), got ? 1 : 0.02, got ? 1 : 0.02, ...hp); if (hs.length > 12) { squeeze(cardOf(hs[11]), got ? 0.02 : 1, got ? 0.02 : 1, ...hp); squeeze(cardOf(hs[12]), got ? 1 : 0.02, got ? 1 : 0.02, ...hp); }   // указательный за линейкой
     const bl = (t % 4) < 0.3 && open > 0.5; squeeze(cardOf(hs[9]), bl ? 0.02 : 1, bl ? 0.02 : 1, ...FSP.eye); squeeze(cardOf(hs[10]), bl ? 1 : 0.02, bl ? 1 : 0.02, ...FSP.eye);   // моргнул
   },
   bigsmall(o, t) {

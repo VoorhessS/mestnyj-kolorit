@@ -3194,6 +3194,38 @@ function bigsmall() {
   return { layers: [L(Bd, V.bDx, -0.65), L(Ao, V.bDx, -0.58), L(Lg, V.lDx, -0.6), L(M, V.mDx, -0.55), L(Cr, V.mDx, -0.48)], h: 18.8 };
 }
 
+// рука ловит линейку: сбоку со стороны большого пальца, пальцами влево. back — указательный (за линейкой), front — кисть, согнутые пальцы, большой палец (перед линейкой)
+function rulerHand(g, ink, closed, layer, S = C) {
+  const sk = S.skin, skd = S.skinD, nail = '#f8e0d6', crease = '#c07a58';
+  const part = (pts, w0, w1) => { g.fillStyle = ink(skd); fillPoly(g, tubePoly(pts, w0 + 0.1, w1 + 0.1)); circ(g, ...pts[pts.length - 1], (w1 + 0.1) / 2); g.fillStyle = ink(sk); fillPoly(g, tubePoly(pts, w0, w1)); circ(g, ...pts[pts.length - 1], w1 / 2); };
+  const nailAt = (x, y, a, len, w = 0.2) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = ink(nail, 'print'); g.beginPath(); g.roundRect(0, -w / 2, len, w, w / 2); g.fill(); g.fillStyle = ink('#ffffff', 'print'); g.fillRect(0.03, -0.025, 0.07, 0.05); g.restore(); };
+  const creaseAt = (x, y, h, a = 0) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = ink(crease, 'print'); fillPoly(g, tubePoly(quad([0.04, h / 2], [-0.05, 0], [0.04, -h / 2]), 0.045)); g.restore(); };
+  if (layer === 'back') {                                                                   // указательный за линейкой
+    const P = closed ? [[0.7, 5.78], [0.0, 5.7], [-0.55, 5.58], [-1.02, 5.46]] : [[0.7, 5.85], [0.05, 6.02], [-0.5, 6.25], [-1.0, 6.5]];
+    part(P, 0.46, 0.38);
+    { const an = Math.atan2(P[3][1] - P[2][1], P[3][0] - P[2][0]); g.save(); g.translate(...P[3]); g.rotate(an); nailAt(-0.3, 0.1, 0, 0.28, 0.15); g.restore(); }
+    const [a, b] = [P[2], P[3]]; creaseAt(...P[1], 0.4, Math.atan2(b[1] - a[1], b[0] - a[0]));
+    return;
+  }
+  // рукав и запястье
+  g.fillStyle = ink(skd); fillPoly(g, tubePoly([[3.05, 4.35], [1.75, 5.15]], 1.12, 1.02)); g.fillStyle = ink(sk); fillPoly(g, tubePoly([[3.05, 4.35], [1.75, 5.15]], 1.0, 0.92));
+  g.fillStyle = ink('#2f6fc0'); fillPoly(g, tubePoly([[3.65, 3.95], [2.95, 4.42]], 1.38, 1.32)); g.fillStyle = ink('#4a8ad8', 'print'); fillPoly(g, tubePoly([[3.02, 4.33], [2.9, 4.45]], 1.3));
+  // согнутые средний, безымянный, мизинец — под указательным, кончики к ладони
+  part([[0.75, 5.45], [0.15, 5.42], [-0.12, 5.22], [-0.05, 4.98], [0.25, 4.92]], 0.4, 0.34);
+  part([[0.8, 5.08], [0.3, 5.02], [0.08, 4.82], [0.18, 4.62], [0.45, 4.6]], 0.36, 0.3);
+  part([[0.85, 4.72], [0.48, 4.66], [0.32, 4.5], [0.42, 4.33], [0.65, 4.33]], 0.32, 0.26);
+  // кисть
+  const palm = [[2.15, 4.55], [2.3, 5.35], [1.95, 5.95], [1.15, 6.15], [0.5, 6.0], [0.42, 5.2], [0.62, 4.45], [1.3, 4.25]];
+  g.fillStyle = ink(skd); fillPoly(g, palm.map(([x, y]) => [x + (x > 1.3 ? 0.05 : -0.05), y + (y > 5.2 ? 0.05 : -0.05)])); g.fillStyle = ink(sk); fillPoly(g, palm);
+  // большой палец перед линейкой
+  const T = closed ? [[1.55, 4.75], [0.85, 4.95], [0.1, 5.2], [-0.72, 5.36]] : [[1.55, 4.7], [0.85, 4.6], [0.1, 4.38], [-0.62, 4.1]];
+  part(T, 0.5, 0.4);
+  { const [a, b] = [T[2], T[3]], an = Math.atan2(b[1] - a[1], b[0] - a[0]); g.save(); g.translate(...b); g.rotate(an); nailAt(-0.3, 0.1, 0, 0.3, 0.17); g.restore(); creaseAt(...T[2], 0.42, an); }
+  // костяшки и складка ладони
+  g.fillStyle = ink(S.skinL, 'print'); for (const [x, y] of [[0.68, 5.72], [0.72, 5.3], [0.78, 4.92]]) ell(g, x, y, 0.12, 0.09);
+  g.fillStyle = ink('#dca07e', 'print'); fillPoly(g, tubePoly(quad([1.9, 5.7], [1.45, 5.25], [1.6, 4.65]), 0.04));
+}
+
 // ---------- самое быстрое ----------
 // как в учебнике: гонка скоростей и опыт с падающей линейкой. Слои: Rb табло-трасса на три дорожки → Zp молния (нервный сигнал) → Cr гоночная машина → Rn бегун → Rt стойка «реакция» → Ru линейка (падает) → Ho/Hc пальцы раскрыты / сжаты → M лупа → Eo/Ec глаз открыт / закрыт
 export const FSP = {
@@ -3221,22 +3253,7 @@ function fastest() {
     g.fillStyle = ink('#5a4a1a', 'print'); for (let k = 0; k < 28; k++) g.fillRect(x - 0.27, y - 3.3 + k * 0.25, k % 4 ? 0.12 : 0.24, 0.03);
     for (let k = 0; k <= 6; k++) { g.save(); g.translate(x + 0.12, y + 3.25 - k * 1.0 - 0.15); g.scale(1, -1); g.font = '900 0.26px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink('#5a4a1a', 'print'); g.fillText(String(k * 5), 0, 0); g.restore(); }
   }, 20.2, 20.2, 'fsRu');
-  const hand = (closed) => piece((g, ink) => {                                                                   // большой и указательный пальцы
-    g.scale(1.5, 1.5);
-    const ix = closed ? [-0.7, 5.7] : [0.05, 6.1], th = closed ? [-0.65, 5.15] : [0.0, 4.45];
-    const d = (c, w) => { g.fillStyle = ink(c); fillPoly(g, tubePoly([[2.5, 3.4], [1.3, 4.8]], 1.0 + w, 0.9 + w));
-      for (const [y0, k] of [[5.25, 0], [4.95, 1], [4.65, 2]]) { const P = [[1.0, y0], [0.55 - k * 0.04, y0 + 0.02], [0.32 - k * 0.04, y0 - 0.15], [0.42 - k * 0.04, y0 - 0.32]]; fillPoly(g, tubePoly(P, 0.32 + w, 0.27 + w)); circ(g, ...P[3], 0.135 + w / 2); }   // согнутые пальцы
-      ell(g, 1.0, 5.2, 0.85 + w, 0.75 + w);
-      const ip = [[0.8, 5.65], [(0.8 + ix[0]) / 2, (5.65 + ix[1]) / 2 + 0.04], ix]; fillPoly(g, tubePoly(ip, 0.42 + w, 0.32 + w)); circ(g, ...ix, 0.16 + w / 2);
-      const tp = [[0.7, 4.75], [(0.7 + th[0]) / 2, (4.75 + th[1]) / 2 - 0.04], th]; fillPoly(g, tubePoly(tp, 0.46 + w, 0.36 + w)); circ(g, ...th, 0.18 + w / 2); };
-    d(C.skinD, 0.08); d(C.skin, 0);
-    g.fillStyle = ink('#2f6fc0'); fillPoly(g, tubePoly([[2.8, 3.0], [2.35, 3.6]], 1.25, 1.2)); g.fillStyle = ink('#4a8ad8', 'print'); fillPoly(g, tubePoly([[2.4, 3.52], [2.3, 3.66]], 1.2));   // рукав
-    const nail = (p, q) => { const a = Math.atan2(p[1] - q[1], p[0] - q[0]); g.save(); g.translate(...p); g.rotate(a); g.fillStyle = ink('#f8e0d6', 'print'); g.beginPath(); g.roundRect(-0.26, -0.03, 0.26, 0.15, 0.06); g.fill(); g.restore(); };
-    nail(ix, [0.8, 5.65]); g.save(); g.translate(0, 0); g.restore();
-    g.fillStyle = ink('#f8e0d6', 'print'); { const a = Math.atan2(th[1] - 4.75, th[0] - 0.7); g.save(); g.translate(...th); g.rotate(a); g.beginPath(); g.roundRect(-0.28, -0.16, 0.28, 0.15, 0.06); g.fill(); g.restore(); }
-    g.fillStyle = ink('#c07a58', 'print'); for (const [p, q] of [[[0.8, 5.65], ix], [[0.7, 4.75], th]]) { const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; fillPoly(g, tubePoly([[mx, my - 0.13], [mx - 0.04, my + 0.13]], 0.04)); }
-    g.fillStyle = ink('#f6cfae', 'print'); for (const [x, y] of [[0.75, 5.55], [0.95, 5.0], [0.95, 4.7]]) ell(g, x, y, 0.1, 0.07);
-  }, 20.2, 20.2, closed ? 'fsHc' : 'fsHo');
+  const hand = (closed, layer) => piece((g, ink) => { g.scale(1.5, 1.5); rulerHand(g, ink, closed, layer); }, 20.2, 20.2, (layer === 'back' ? 'fsI' : 'fsH') + (closed ? 'c' : 'o'));   // большой палец перед линейкой, указательный за ней
   const M = piece((g, ink) => {                                                                                  // лупа: моргание
     stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
     g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
@@ -3251,7 +3268,7 @@ function fastest() {
     else { g.fillStyle = ink('#e8b8a0'); fillPoly(g, [...arcPts(x, y - 1.4, 3.0, 0.48, Math.PI - 0.48, 20), ...arcPts(x, y + 1.4, 3.0, Math.PI + 0.48, Math.PI * 2 - 0.48, 20)]); g.fillStyle = ink('#a07a60', 'print'); fillPoly(g, tubePoly(arcPts(x, y + 1.6, 2.6, Math.PI + 0.5, Math.PI * 2 - 0.5, 16), 0.08));
       g.fillStyle = ink('#3a2418'); for (let k = -4; k <= 4; k++) { const a = -Math.PI / 2 + k * 0.17, px = x + Math.cos(a) * 2.6, py = y + 1.6 + Math.sin(a) * 2.6; fillPoly(g, tubePoly([[px, py + 0.05], [px + Math.cos(a) * 0.5, py + Math.sin(a) * 0.5]], 0.1, 0.03)); } }
   }, 8, 18, shut ? 'fsEc' : 'fsEo');
-  return { layers: [L(Rb, V.rDx, -0.65), L(Zp, V.rDx, -0.55), L(Cr, V.rDx, -0.55), L(Rn, V.rDx, -0.55), L(Rt, V.tDx, -0.6), L(Ru, V.tDx, -0.62), L(hand(false), V.tDx, -0.52), L(hand(true), V.tDx, -0.51), L(M, V.mDx, -0.55), L(eye(false), V.mDx, -0.48), L(eye(true), V.mDx, -0.47)], h: 18.8 };
+  return { layers: [L(Rb, V.rDx, -0.65), L(Zp, V.rDx, -0.55), L(Cr, V.rDx, -0.55), L(Rn, V.rDx, -0.55), L(Rt, V.tDx, -0.6), L(Ru, V.tDx, -0.62), L(hand(false, 'front'), V.tDx, -0.52), L(hand(true, 'front'), V.tDx, -0.51), L(M, V.mDx, -0.55), L(eye(false), V.mDx, -0.48), L(eye(true), V.mDx, -0.47), L(hand(false, 'back'), V.tDx, -0.64), L(hand(true, 'back'), V.tDx, -0.635)], h: 18.8 };
 }
 
 // ---------- самое сильное ----------
