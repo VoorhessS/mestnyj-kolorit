@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD, GERMS, LYMPH, TONS, SNZ, TEMP, NERV, SPN, HORM, BAL, SLP, CELL, DNA, NAV, GRW, AGES, WAT, VIT, PLATEP, ENG, PUL, SWT, WRM, AGL, EMO, FEAR0, ANG, LGH, SUNP, COLDP, AIRP, NOIS, BACP, VIRP, MITP, MICP, NBP, RNP, AGP, LLP, BSP, FSP, STP, CNP, TLP, CTP, BRP, NBL, GRF, OCT, ELP, EGP } from './organs-pc.js?v=3.15.3';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD, GERMS, LYMPH, TONS, SNZ, TEMP, NERV, SPN, HORM, BAL, SLP, CELL, DNA, NAV, GRW, AGES, WAT, VIT, PLATEP, ENG, PUL, SWT, WRM, AGL, EMO, FEAR0, ANG, LGH, SUNP, COLDP, AIRP, NOIS, BACP, VIRP, MITP, MICP, NBP, RNP, AGP, LLP, BSP, FSP, STP, CNP, TLP, CTP, BRP, NBL, GRF, OCT, ELP, EGP } from './organs-pc.js?v=3.16.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -1510,7 +1510,7 @@ const LIVE = {
     if (o.hs.length < 11) return;
     const hs = o.hs, open = Math.min(1, Math.max(0, hs[10].p ?? 1)), u = (t % SNEEZE) / SNEEZE, on = (a, b) => (u > a && u < b ? open : 0);
     const up = smooth01((u - 0.45) / 0.12) * (1 - smooth01((u - 0.8) / 0.12));
-    swing(cardOf(hs[9]), -SNZ.rest * (1 - up) * Math.PI / 180 * open, ...SNZ.shoulder);    // рука поднимается: чихаем в локоть
+    swing(cardOf(hs[9]), -SNZ.rest * (1 - up) * Math.PI / 180 * open, ...SNZ.shoulder); if (hs[11]) swing(cardOf(hs[11]), -SNZ.rest * (1 - up) * Math.PI / 180 * open, ...SNZ.shoulder);   // предплечье за головой — вместе с плечом    // рука поднимается: чихаем в локоть
     runAir(cardOf(hs[6]), 6, open, 0.3 * on(0, 0.36), LIVE.dt, SNZFLOW); runAir(cardOf(hs[8]), 8, open, 0.9 * on(0.33, 0.56), LIVE.dt, SNZFLOW);
     runAir(cardOf(hs[5]), 5, open, 0.55 * on(0.4, 0.6), LIVE.dt, SNZFLOW); runAir(cardOf(hs[7]), 7, open, 1.6 * on(0.62, 0.72), LIVE.dt, SNZFLOW);
     runAir(cardOf(hs[10]), 10, open, 0, LIVE.dt, SNZFLOW);

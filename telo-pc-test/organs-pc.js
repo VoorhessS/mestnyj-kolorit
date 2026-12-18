@@ -49,8 +49,10 @@ const blob = (cx, cy, rx, ry, k = 0.12, lobes = 7, ph = 0, n = 60) => Array.from
 let NOSTALK = false;
 const stalk = (g, ink, col, w, h, x = 0) => { if (NOSTALK) return; g.fillStyle = ink(col); g.fillRect(x - w / 2, 0, w, h); };   // ножка до сгиба; её закрывает передний слой
 const finish = (paint, extra) => (P) => { paint(P); if (extra) extra(P); P.rim(); };
-const piece = (draw, w, h, name, extra) => { const [pts, paint] = P2.drawnPiece(draw, { w, h, res: 32, name }); return { pts, paint: finish(paint, extra) }; };
-const L = (p, dx = 0, dz = 0, yaw = 0) => ({ ...p, dx, dz, yaw });
+// деталь вырезается лениво — при первом обращении к pts/paint. Так прогрев главы режет по одной детали за шаг, а не весь орган разом (на слабом телефоне это были подвисания на секунды)
+const piece = (draw, w, h, name, extra) => { let r = null; const get = () => r || (r = P2.drawnPiece(draw, { w, h, res: 32, name }));
+  return { get pts() { return get()[0]; }, get paint() { return finish(get()[1], extra); } }; };
+const L = (p, dx = 0, dz = 0, yaw = 0) => Object.assign(Object.create(p), { dx, dz, yaw });
 
 // ---------- сердце (как в «Бумажном сердце») ----------
 function heartPathPts() {
@@ -1077,9 +1079,9 @@ function germs() {
   }, 9, 16, 'germsP');
   const R = piece((g, ink) => {                                                                                  // бактерия-палочка
     const [x, y] = V.rod;
-    g.fillStyle = ink(GD); for (let k = 0; k < 3; k++) fillPoly(g, tubePoly(Array.from({ length: 8 }, (_, i) => [x - 0.9 - i * 0.22, y - 0.3 + k * 0.3 + Math.sin(i * 1.4 + k) * 0.12]), 0.07));   // жгутики
-    fillPoly(g, tubePoly([[x - 0.85, y - 0.2], [x + 0.85, y + 0.25]], 0.82));
-    g.fillStyle = ink(GR); fillPoly(g, tubePoly([[x - 0.85, y - 0.2], [x + 0.85, y + 0.25]], 0.66));
+    g.fillStyle = ink(GD); for (let k = 0; k < 3; k++) fillPoly(g, tubePoly(Array.from({ length: 9 }, (_, i) => [x - 0.6 - i * 0.22, y - 0.5 + k * 0.25 + (i ? Math.sin(i * 1.4 + k) * 0.12 : 0)]), 0.08));   // жгутики — растут из тела
+    fillPoly(g, tubePoly([[x - 0.85, y - 0.2], [x + 0.85, y + 0.25]], 0.82)); circ(g, x - 0.85, y - 0.2, 0.41); circ(g, x + 0.85, y + 0.25, 0.41);
+    g.fillStyle = ink(GR); fillPoly(g, tubePoly([[x - 0.85, y - 0.2], [x + 0.85, y + 0.25]], 0.66)); circ(g, x - 0.85, y - 0.2, 0.33); circ(g, x + 0.85, y + 0.25, 0.33);
     g.fillStyle = ink(P2.shade(GR, 0.25), 'print'); fillPoly(g, tubePoly([[x - 0.5, y], [x + 0.5, y + 0.28]], 0.12));
   }, 8, 12, 'germsR');
   const Mf = piece((g, ink) => {                                                                                 // макрофаг: «большой едок»
@@ -1652,7 +1654,7 @@ export const SNZ = (() => {
   const m = (P) => P.map(([x, y]) => [-x, y]);
   const nose = m([[-6.6, 6.7], [-6.1, 7.6], [-4.6, 8.0], [-2.0, 7.95], [0.2, 8.4], [1.1, 7.6], [1.2, 5.0], [0.0, 4.2], [-1.0, 3.4], [-1.05, 0.6]]);   // снаружи — в трахею
   return {
-    headDx: -6.0, mDx: 13.4, shoulder: [4.0, 0.4], elbow: [7.85, 6.3], wrist: [4.75, 11.2], rest: 34,
+    headDx: -6.0, mDx: 13.4, shoulder: [4.0, 0.4], elbow: [8.0, 6.45], wrist: [-0.3, 15.7], rest: 30,
     pollen: [[11.6, 12.4], [9.6, 10.6], [7.6, 8.3], [6.3, 7.7], [4.6, 8.0], [3.0, 8.5]],
     nerve: [[3.4, 8.85], [2.2, 9.55], [0.4, 10.05], [-1.6, 10.3], [-2.6, 9.9]],
     inhale: nose,
@@ -1668,21 +1670,25 @@ function sneeze() {
     g.fillStyle = ink(C.nerveD); fillPoly(g, tubePoly(V.nerve, 0.36, 0.3)); circ(g, ...V.nerve[V.nerve.length - 1], 0.42);
     g.fillStyle = ink(C.nerve); fillPoly(g, tubePoly(V.nerve, 0.22, 0.18)); circ(g, ...V.nerve[V.nerve.length - 1], 0.3);   // центр чиха в стволе мозга
   }, 9, 12, 'sneezeN');
-  const R = piece((g, ink) => {                                                                                  // рука: чихаем в локоть — сгиб локтя у носа и рта, предплечье поперёк лица, кисть у лба
-    const [sx, sy] = V.shoulder, el = V.elbow, wr = V.wrist;
-    const up = [[sx, sy], [sx + 1.7, sy + 3.0], el], fo = [el, [(el[0] + wr[0]) / 2 + 0.1, (el[1] + wr[1]) / 2 + 0.15], wr];
-    g.fillStyle = ink(SLVD); fillPoly(g, tubePoly(up, 2.6, 2.25)); fillPoly(g, tubePoly(fo, 2.25, 1.85)); circ(g, ...el, 1.22);
-    g.fillStyle = ink(SLV); fillPoly(g, tubePoly(up, 2.4, 2.05)); fillPoly(g, tubePoly(fo, 2.05, 1.67)); circ(g, ...el, 1.1);   // рукав
-    g.fillStyle = ink(P2.shade(SLV, -0.18), 'print'); fillPoly(g, tubePoly([[sx + 0.8, sy + 0.4], [sx + 2.25, sy + 3.0], [el[0] + 0.6, el[1] - 0.3]], 0.4, 0.3));   // блик на рукаве
-    g.fillStyle = ink(SLVD, 'print'); for (const dy of [-0.42, 0.0, 0.42]) fillPoly(g, tubePoly(quad([el[0] - 1.3, el[1] + dy * 1.3], [el[0] - 0.85, el[1] + dy * 0.9 + 0.08], [el[0] - 0.45, el[1] + dy * 0.45], 8), 0.13, 0.05));   // складки в сгибе локтя
-    g.fillStyle = ink(P2.shade(SLV, 0.35), 'print'); for (const [dx, dy, r] of [[-1.15, 0.75, 0.15], [-0.95, 1.05, 0.11], [-1.2, -0.25, 0.12], [-0.9, 0.22, 0.09], [-1.05, 1.4, 0.08]]) circ(g, el[0] + dx, el[1] + dy, r);   // капли остались на рукаве
-    // манжета и кисть у лба
-    const an = Math.atan2(wr[1] - fo[1][1], wr[0] - fo[1][0]);
-    g.fillStyle = ink(SLVD); fillPoly(g, tubePoly([[wr[0] - Math.cos(an) * 0.4, wr[1] - Math.sin(an) * 0.4], [wr[0] + Math.cos(an) * 0.15, wr[1] + Math.sin(an) * 0.15]], 2.0));
-    g.fillStyle = ink('#7aa4e6', 'print'); fillPoly(g, tubePoly([[wr[0] - Math.cos(an) * 0.25, wr[1] - Math.sin(an) * 0.25], [wr[0] + Math.cos(an) * 0.05, wr[1] + Math.sin(an) * 0.05]], 1.82));
-    g.fillStyle = ink(C.skinD); fillPoly(g, tubePoly([[wr[0], wr[1]], [wr[0] + Math.cos(an) * 0.7, wr[1] + Math.sin(an) * 0.7]], 1.25, 1.2)); g.fillStyle = ink(C.skin); fillPoly(g, tubePoly([[wr[0], wr[1]], [wr[0] + Math.cos(an) * 0.72, wr[1] + Math.sin(an) * 0.72]], 1.1, 1.05));
-    handTip(g, ink, wr[0] + Math.cos(an) * 0.5, wr[1] + Math.sin(an) * 0.5, an, 2.5, -1);
+  // рука: чихаем в локоть. R — плечо и локоть перед лицом (сгиб у носа и рта), Rb — предплечье и кисть заведены за голову (слой позади головы)
+  const fore = () => { const el = V.elbow, wr = V.wrist; return [el, [(el[0] + wr[0]) / 2 + 0.35, (el[1] + wr[1]) / 2 + 0.2], wr]; };
+  const R = piece((g, ink) => {
+    const [sx, sy] = V.shoulder, el = V.elbow;
+    const up = [[sx, sy], [sx + 1.8, sy + 3.1], el], fo = fore(), stub = [el, [el[0] + (fo[1][0] - el[0]) * 0.18, el[1] + (fo[1][1] - el[1]) * 0.18]];
+    g.fillStyle = ink(SLVD); fillPoly(g, tubePoly(up, 2.6, 2.25)); fillPoly(g, tubePoly(stub, 2.25, 2.2)); circ(g, ...el, 1.22);
+    g.fillStyle = ink(SLV); fillPoly(g, tubePoly(up, 2.4, 2.05)); fillPoly(g, tubePoly(stub, 2.05, 2.0)); circ(g, ...el, 1.1);   // рукав
+    g.fillStyle = ink(P2.shade(SLV, -0.18), 'print'); fillPoly(g, tubePoly([[sx + 0.8, sy + 0.4], [sx + 2.35, sy + 3.0], [el[0] + 0.6, el[1] - 0.3]], 0.4, 0.3));   // тень вдоль рукава
+    g.fillStyle = ink(SLVD, 'print'); for (const dy of [-0.42, 0.0, 0.42]) fillPoly(g, tubePoly(quad([el[0] - 1.05, el[1] + 0.25 + dy * 1.2], [el[0] - 0.65, el[1] + 0.3 + dy * 0.8], [el[0] - 0.3, el[1] + 0.25 + dy * 0.4], 8), 0.13, 0.05));   // складки в сгибе локтя
+    g.fillStyle = ink(P2.shade(SLV, 0.35), 'print'); for (const [dx, dy, r] of [[-0.9, 0.9, 0.15], [-0.75, 1.2, 0.11], [-1.0, -0.1, 0.12], [-0.7, 0.4, 0.09]]) circ(g, el[0] + dx, el[1] + dy, r);   // капли остались на рукаве
   }, 25, 14.4, 'sneezeR');
+  const Rb = piece((g, ink) => {
+    const fo = fore(), wr = V.wrist, an = Math.atan2(wr[1] - fo[1][1], wr[0] - fo[1][0]), cx = Math.cos(an), sy = Math.sin(an);
+    g.fillStyle = ink(SLVD); fillPoly(g, tubePoly(fo, 2.25, 1.85)); g.fillStyle = ink(SLV); fillPoly(g, tubePoly(fo, 2.05, 1.67));   // предплечье за головой
+    g.fillStyle = ink(SLVD); fillPoly(g, tubePoly([[wr[0] - cx * 0.4, wr[1] - sy * 0.4], [wr[0] + cx * 0.15, wr[1] + sy * 0.15]], 2.0));
+    g.fillStyle = ink('#7aa4e6', 'print'); fillPoly(g, tubePoly([[wr[0] - cx * 0.25, wr[1] - sy * 0.25], [wr[0] + cx * 0.05, wr[1] + sy * 0.05]], 1.82));   // манжета
+    g.fillStyle = ink(C.skinD); fillPoly(g, tubePoly([wr, [wr[0] + cx * 0.7, wr[1] + sy * 0.7]], 1.25, 1.2)); g.fillStyle = ink(C.skin); fillPoly(g, tubePoly([wr, [wr[0] + cx * 0.72, wr[1] + sy * 0.72]], 1.1, 1.05));
+    handTip(g, ink, wr[0] + cx * 0.5, wr[1] + sy * 0.5, an, 2.5, -1);   // кисть выглядывает из-за затылка
+  }, 25, 19.6, 'sneezeRb');
   const M = piece((g, ink) => {                                                                                  // лупа: реснички в горле и бронхах
     stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
     g.fillStyle = ink('#8a6a4a'); tube(g, [[0, 6.6], [0, 9.8]], 0.9);
@@ -1695,7 +1701,7 @@ function sneeze() {
     tag(g, ink, 0, 8.6, T('реснички', 'cilia'), '#7a3a2a');
   }, 10, 18.8, 'sneezeM');
   return { layers: [L(A0, V.headDx, -1.3), L(A1, V.headDx, -1.12), L(A2, V.headDx, -1.0), L(A3, V.headDx, -0.88), L(A4, V.headDx, -0.74), L(A5, V.headDx, -0.6), L(A6, V.headDx, -0.5), L(A7, V.headDx, -0.38),
-    L(N, V.headDx, -0.32), L(R, V.headDx, -0.2), L(M, V.mDx, -0.4)], h: 18.8 };
+    L(N, V.headDx, -0.32), L(R, V.headDx, -0.2), L(M, V.mDx, -0.4), L(Rb, V.headDx, -1.42)], h: 18.8 };
 }
 
 
@@ -3064,7 +3070,7 @@ export const ELP = {
 };
 function elephant() {
   const V = ELP, G = '#9a9aa6', GD = '#6e6e7a';
-  const Wt = piece((g, ink) => { stalk(g, ink, '#7a5a3a', 0.7, 1.6, 0); tag(g, ink, 0, 1.0, T('слышит ногами', 'hears with its feet'), '#6a4a2a'); }, 13, 2.6, 'elWt');
+  const Wt = piece((g, ink) => { stalk(g, ink, '#7a5a3a', 0.7, 1.6, 0); tag(g, ink, 0, 1.0, T('слышит ногами', 'hears with its feet'), '#6a4a2a'); }, 16.4, 2.6, 'elWt');
   const Wv = piece((g, ink) => { g.scale(1.5, 1.5); g.fillStyle = ink('#8a6a4a'); g.fillRect(0, 0, 3.5, 0.18); for (const r of [1.4, 2.4, 3.4]) fillPoly(g, tubePoly(arcPts(0, 0, r, 0, 1.0, 12), 0.16)); }, 11, 5.4, 'elWv');
   const El = piece((g, ink) => { g.scale(V.K, V.K);                                                                // слон
     const legs = [-4.0, -2.3, 0.6, 2.4];
@@ -3549,7 +3555,7 @@ function aging() {
     g.fillStyle = ink('#c8e0f0', 'print'); ell(g, -0.95, 8.6, 0.42, 1.1); g.fillStyle = ink('#9ac0e0', 'print'); fillPoly(g, tubePoly(arcPts(-0.95, 8.6, 0.42, 0, Math.PI * 2, 18).map(([px, py]) => [px, 8.6 + (py - 8.6) * 2.6]), 0.05));   // хрусталик
     g.fillStyle = ink('#fbf4e2'); g.beginPath(); g.roundRect(-4.6, 7.6, 1.1, 2.0, 0.15); g.fill(); fillPoly(g, tubePoly([[-4.05, 7.7], [-4.05, 4.9]], 0.25));   // страничка книги на подставке
     g.save(); g.translate(-4.05, 8.4); g.scale(1, -1); g.font = '900 0.7px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink('#3a3a3a', 'print'); g.fillText(T('Аа', 'Aa'), 0, 0); g.restore();
-  }, 16.2, 15.4, 'agEy');
+  }, 18.6, 15.4, 'agEy');
   const Gl = piece((g, ink) => { g.scale(1.3, 1.3); const [x, y] = [-2.6, 8.6]; g.fillStyle = ink('#3a3a4a'); ell(g, x, y, 0.42, 1.55); g.fillStyle = ink('#cfe8f8'); ell(g, x, y, 0.3, 1.42); }, 16.2, 15.4, 'agGl');
   const M = piece((g, ink) => {                                                                                  // лупа: волос
     stalk(g, ink, '#8a6a4a', 0.9, 9.6, 0);
@@ -3617,7 +3623,7 @@ function longlife() {
     g.fillStyle = ink('#ffffff', 'print'); for (let x = -2.4; x < 2.5; x += 0.6) ell(g, x, 5.35, 0.3, 0.22); g.fillStyle = ink('#f2c8d8', 'print'); for (let x = -1.6; x < 1.7; x += 0.5) circ(g, x, 6.6, 0.13);
     g.save(); g.translate(0, 3.85); g.scale(1, -1); g.font = '900 1.2px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink('#ffffff', 'print'); g.fillText('100', 0, 0); g.restore();
     for (const x of [-1.0, 0, 1.0]) { g.fillStyle = ink('#6aa0e0'); g.fillRect(x - 0.13, 7.2, 0.26, 1.4); g.fillStyle = ink('#ffffff', 'print'); for (let y = 7.4; y < 8.5; y += 0.35) fillPoly(g, tubePoly([[x - 0.13, y], [x + 0.13, y + 0.15]], 0.05)); g.fillStyle = ink('#3a3a3a'); g.fillRect(x - 0.02, 8.55, 0.04, 0.2); }
-  }, 7.0, 9.4, 'llCk');
+  }, 10.4, 9.4, 'llCk');
   const Fl = piece((g, ink) => { g.fillStyle = ink('#fff2a8'); ell(g, 0, 9.15, 1.75, 0.62); for (const x of [-1.0, 0, 1.0]) { g.fillStyle = ink('#f29a2a', 'print'); fillPoly(g, [...arcPts(x, 9.0, 0.22, Math.PI, Math.PI * 2, 8), [x, 9.65]]); g.fillStyle = ink('#ffe040', 'print'); fillPoly(g, [...arcPts(x, 9.02, 0.12, Math.PI, Math.PI * 2, 6), [x, 9.4]]); } }, 7.0, 10.2, 'llFl');
   return { layers: [L(Fm, V.fDx, -0.6), L(Hb, V.hDx, -0.65), L(Lf, V.hDx, -0.58), L(Ck, V.cDx, -0.6), L(Fl, V.cDx, -0.52)], h: 18.8 };
 }
@@ -3663,7 +3669,7 @@ function tell() {
     g.fillStyle = ink('#a02a2a'); g.beginPath(); g.roundRect(-2.3, 2.6, 4.6, 3.6, 0.4); g.fill(); g.fillStyle = ink('#f6f2ea'); g.beginPath(); g.roundRect(-2.15, 2.75, 4.3, 3.3, 0.35); g.fill();
     g.fillStyle = ink('#a02a2a'); fillPoly(g, tubePoly([[-0.8, 6.1], [-0.8, 6.7], [0.8, 6.7], [0.8, 6.1]], 0.22));   // ручка
     g.fillStyle = ink('#d83a3a', 'print'); g.fillRect(-0.3, 3.4, 0.6, 2.0); g.fillRect(-1.0, 4.1, 2.0, 0.6);
-  }, 10.4, 7.2, 'tlKt');
+  }, 13.4, 7.2, 'tlKt');
   return { layers: [L(Kd, V.kDx, -0.6), L(face(false), V.kDx, -0.53), L(face(true), V.kDx, -0.52), L(Bb, V.kDx, -0.5), L(Ad, V.aDx, -0.62), L(Pl, V.kDx, -0.5), L(Kt, V.tDx, -0.6)], h: 18.8 };
 }
 
@@ -4291,7 +4297,7 @@ function noisePg() {
     g.fillStyle = ink('#c8d8f0', 'print'); g.fillRect(-4.0, 15.4, 8.0, 0.55);   // покровная мембрана
     g.fillStyle = ink('#5a3a24'); fillPoly(g, tubePoly(arcPts(...V.ring, 4.3, 0, Math.PI * 2, 40), 0.5));
     tag(g, ink, 0, 8.6, T('волоски уха', 'ear hair cells'), '#7a3a2a');
-  }, 10, 18.8, 'noiseM');
+  }, 14, 18.8, 'noiseM');
   const Hb = (x) => piece((g, ink) => { g.fillStyle = ink('#8a4a8a'); g.fillRect(x - 0.55, V.hbY - 0.1, 1.1, 0.25); for (const [dx, h] of [[-0.4, 0.8], [0, 1.25], [0.4, 1.7]]) fillPoly(g, tubePoly([[x + dx, V.hbY], [x + dx, V.hbY + h]], 0.13, 0.09)); }, 6.4, 16, 'noiseHb' + x);
   const Wr = piece((g, ink) => { g.fillStyle = ink('#e0302a'); fillPoly(g, tubePoly(arcPts(...V.ring, 4.55, -Math.PI / 2 + 0.25, Math.PI * 1.5 - 0.25, 40) , 0.3)); g.beginPath(); g.roundRect(3.0, 17.0, 1.4, 1.4, 0.3); g.fill(); g.save(); g.translate(3.7, 17.25); g.scale(1, -1); g.font = '900 1.1px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = ink('#ffffff', 'print'); g.fillText('!', 0, 0); g.restore(); }, 10.2, 18.8, 'noiseWr');
   return { layers: [L(Sc, V.sDx, -0.7), L(Lv, V.sDx, -0.62), L(Kd, V.kDx, -0.55), L(face(false), V.kDx, -0.48), L(face(true), V.kDx, -0.47), L(ring(-1), V.kDx, -0.5), L(ring(1), V.kDx, -0.5), L(M, V.mDx, -0.5), ...V.hb.map((x) => L(Hb(x), V.mDx, -0.44)), L(Wr, V.mDx, -0.4)], h: 18.8 };
