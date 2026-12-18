@@ -53,6 +53,8 @@ h2{margin:0;font-size:30px;font-weight:900;line-height:1.05;text-shadow:0 3px 0 
 .rc .say{opacity:.85;margin-top:3px}
 .rc.lock{opacity:.6}
 .list{display:flex;flex-direction:column;gap:8px;width:100%}
+.rrow{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.12);border-radius:12px;padding:8px 12px;font-size:16px}.rrow.me{background:#ffd23f;color:#4a2c00}.rrow .pl{min-width:26px;font-weight:900;text-align:left}.rrow .nm{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rrow .fl{font-weight:900}.rrow.p1 .pl{color:#ffd23f}.rrow.me.p1 .pl{color:#b9700a}
+.opt.on{background:#fff;color:#1f3550}
 .it{display:flex;align-items:center;gap:10px;text-align:left;width:100%;box-sizing:border-box;font:inherit;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:16px;padding:10px 12px;background:rgba(255,255,255,.12);cursor:pointer}
 .it:active{transform:translateY(2px)}
 .it.lock{opacity:.45;cursor:default}
@@ -115,6 +117,7 @@ h2{margin:0;font-size:30px;font-weight:900;line-height:1.05;text-shadow:0 3px 0 
   <div class="sub" data-en="The crane swings the floor. <b>Tap</b> and it drops.<br>Land it straight for “Perfect!” and more tenants.">Кран качает этаж. <b>Тапни</b> — и он упадёт.<br>Ставь ровно — будет «Идеально!» и больше жильцов.</div>
   <button class="btn" id="bPlay" data-en="▶ Play">▶ Играть</button>
   <button class="btn sec" id="bSky" data-en="Skyscraper">Небоскрёб</button>
+  <button class="btn sec" id="bRec" data-en="Records">Рекорды</button>
   <button class="btn sec cbtn hide" id="bChest"></button>
   <div class="sub small" id="mInfo"></div>
   <button class="btn sec hide" id="bCont" data-en="Continue">Продолжить</button>
@@ -176,6 +179,20 @@ h2{margin:0;font-size:30px;font-weight:900;line-height:1.05;text-shadow:0 3px 0 
   <div class="sub small" id="dInfo"></div>
   <div id="dList" class="list"></div>
   <button class="btn sec" id="dBack" data-en="Back">Назад</button>
+</div></div>
+
+<div id="rec" class="ov hide"><div class="card wide">
+  <h2 data-en="Skyscraper records">Рекорды Небоскрёба</h2>
+  <div class="opts"><button class="opt on" id="rWeek" data-en="This week">Неделя</button><button class="opt" id="rAll" data-en="All time">Всё время</button></div>
+  <div class="sub small" id="rInfo"></div>
+  <div id="rList" class="list"></div>
+  <button class="btn hide" id="rTg" data-en="Open in Telegram">Открыть в Телеграме</button>
+  <button class="btn sec" id="rBack" data-en="Back">Назад</button>
+</div></div>
+<div id="gift" class="ov hide"><div class="card">
+  <h2 id="gT"></h2>
+  <div class="sub" id="gS"></div>
+  <button class="btn" id="gOk">OK</button>
 </div></div>
 
 <div id="coll" class="ov hide"><div class="card wide">
@@ -1310,7 +1327,7 @@ function finish(won) {
   if (ENDLESS) ctr('pansky:' + Math.max(st.peak || 0, st.floors.length)); else ctr((won ? 'panwin:' : 'panlose:') + (LVL + 1));
   if (st.cement >= 3) { save.inv.cement = (save.inv.cement || 0) + 1; st.cement = 0; store(); }
   if (ENDLESS) {
-    const n = Math.max(st.peak || 0, st.floors.length), rec = save.sky || 0, nr = n > rec; if (nr) { save.sky = n; save.skyPeople = st.people; } store(); if (nr) sfx.win(); else sfx.lose();
+    const n = Math.max(st.peak || 0, st.floors.length), rec = save.sky || 0, nr = n > rec; if (nr) { save.sky = n; save.skyPeople = st.people; } store(); if (nr) sfx.win(); else sfx.lose(); REC.send(n, st.t);
     $('eT').textContent = nr ? ln('Новый рекорд!', "New record!") : ln('Небоскрёб', "Skyscraper"); $('eStars').innerHTML = '';
     $('eS').innerHTML = ln(`Высота: <b>${n}</b> этажей (лучшая за игру) · Жильцов: <b>${st.people}</b><br>Рекорд: <b>${Math.max(rec, n)}</b> этажей<br><span class="small">Чем выше, тем сильнее качает и дует ветер.</span>`, `Height: <b>${n}</b> floors (best this run) · Tenants: <b>${st.people}</b><br>Record: <b>${Math.max(rec, n)}</b> floors<br><span class="small">The higher you go, the more it sways and the wind blows.</span>`);
     $('eNext').textContent = ln('↻ Ещё раз', "↻ Again"); $('eNext').dataset.act = 'sky'; $('eAgain').classList.add('hide');
@@ -1914,6 +1931,79 @@ requestAnimationFrame(frame);
 // для автотестов
 window.__p = { hzStart, get st() { return st; }, get mode() { return mode; }, get cfg() { return CFG; }, hook, topX, topY, tap, step, play, go: () => $('iGo').click(), setRunning: v => { running = v; }, get save() { return save; }, get ch() { return CH; }, chestTap, chestRoll };
 
+// ═════════ Рекорды Небоскрёба (друг, msg 5551/5557): таблица на сервере, топ-3 недели — помощники ═════════
+const SRV = 'https://panelka-srv.17homosapiens.workers.dev', BOT_LINK = 'https://t.me/PanelkaTowerBot?startapp';
+const wkNow = () => { const d = new Date(Date.now() + 3 * 3600e3); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
+const HELP_NAME = { plumb: ln('отвес', 'plumb line'), calm: ln('тихий кран', 'calm crane'), cement: ln('цемент', 'cement') };
+const REC = {
+  tab: 'week', data: null,
+  init: () => (window.TGA && TGA.initData) || '',
+  async call(path, body = {}) {
+    const r = await fetch(SRV + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ initData: REC.init(), ...body }) });
+    const j = await r.json(); if (j.error) throw new Error(j.error); return j;
+  },
+  // результат игры: отправляем, если он лучше того, что сервер уже знает за эту неделю (или за всё время)
+  async send(floors, sec) {
+    if (!REC.init() || !(floors > 0)) return;
+    const wk = wkNow(), sent = save.recSent && save.recSent.wk === wk ? save.recSent.n : 0;
+    if (floors <= sent && floors <= (save.recAll || 0)) return;
+    save.recQ = { floors, sec: Math.round(sec * 10) / 10, wk }; store(); REC.flush();
+  },
+  async flush() {
+    const q = save.recQ; if (!q || !REC.init()) return;
+    try { await REC.call('/score', { floors: q.floors, sec: q.sec }); }
+    catch (e) {   // сервер не принял: «часто» — повторим чуть позже, нет сети — при следующем запуске, неправдоподобный — выбрасываем
+      if (/too often/.test(e.message)) { setTimeout(REC.flush, 16000); return; }
+      if (!/too fast|bad floors|bad initData/.test(e.message)) return;
+      save.recQ = null; store(); return;
+    }
+    if (save.recQ !== q) return;
+    if (q.wk === wkNow()) save.recSent = { wk: q.wk, n: Math.max(q.floors, save.recSent && save.recSent.wk === q.wk ? save.recSent.n : 0) };
+    save.recAll = Math.max(save.recAll || 0, q.floors); save.recQ = null; store();
+  },
+  async show() {
+    audio(); $('menu').classList.add('hide'); $('rec').classList.remove('hide'); $('rList').innerHTML = '';
+    const tg = !!REC.init(); $('rTg').classList.toggle('hide', tg); $('rWeek').parentNode.classList.toggle('hide', !tg);
+    if (!tg) { $('rInfo').innerHTML = ln('Таблица рекордов работает в Телеграме: там видно имя игрока, и рекорд нельзя приписать себе чужим именем.<br>Топ-3 недели получают помощников.', 'The leaderboard lives in Telegram: it shows player names, so nobody can post a record under someone else’s name.<br>The weekly top 3 get helpers.'); return; }
+    $('rInfo').textContent = ln('Загрузка…', 'Loading…');
+    await REC.flush();
+    try { REC.data = await REC.call('/board'); REC.render(); }
+    catch (e) { $('rInfo').textContent = ln('Не получилось загрузить таблицу. Проверь интернет.', 'Could not load the leaderboard. Check your connection.'); }
+  },
+  render() {
+    const d = REC.data; if (!d) return;
+    const b = d[REC.tab], wk = REC.tab === 'week';
+    $('rWeek').classList.toggle('on', wk); $('rAll').classList.toggle('on', !wk);
+    const left = Math.max(0, d.end - Date.now()), dd = Math.floor(left / 864e5), hh = Math.floor(left % 864e5 / 36e5);
+    const mine = b.place ? ln(`Твоё место: <b>${b.place}</b> из ${b.players} · ${b.best} эт.`, `Your place: <b>${b.place}</b> of ${b.players} · ${b.best} floors`) : ln('Тебя ещё нет в таблице: сыграй в Небоскрёб.', 'You are not on the board yet: play Skyscraper.');
+    const prize = ln(`Неделя закончится через ${dd} д ${hh} ч. Топ-3 получат помощников: 1-е место — по ${d.prize[0]} каждого, 2-е — по ${d.prize[1]}, 3-е — по ${d.prize[2]}.`, `The week ends in ${dd}d ${hh}h. The top 3 get helpers: 1st place — ${d.prize[0]} of each, 2nd — ${d.prize[1]}, 3rd — ${d.prize[2]}.`);
+    const last = d.last && d.last.length ? '<br>' + ln('Прошлая неделя: ', 'Last week: ') + d.last.map(x => `${x.place}. ${esc(x.name)} (${x.floors})`).join(', ') : '';
+    $('rInfo').innerHTML = mine + (wk ? '<br>' + prize + last : '');
+    $('rList').innerHTML = b.top.length ? b.top.map((x, i) => `<div class="rrow${x.me ? ' me' : ''}${i < 3 && wk ? ' p1' : ''}"><span class="pl">${i + 1}</span><span class="nm">${esc(x.name)}</span><span class="fl">${x.floors}</span></div>`).join('')
+      : `<div class="sub small">${ln('Пока пусто. Будь первым!', 'Empty so far. Be the first!')}</div>`;
+  },
+  // награды за неделю ждут на сервере: забираем и кладём в запас
+  async claim() {
+    if (!REC.init()) return;
+    let r; try { r = await REC.call('/me'); } catch (e) { return; }
+    const it = r.items || {}, got = Object.entries(it).filter(([k, n]) => HELP_NAME[k] && n > 0);
+    if (!got.length) return;
+    for (const [k, n] of got) save.inv[k] = (save.inv[k] || 0) + n;
+    store(); if (mode === 'menu') showMenu();
+    const nt = (r.notes || [])[0];
+    $('gT').textContent = ln('Награда за неделю!', 'Weekly reward!');
+    $('gS').innerHTML = (nt ? ln(`<b>${nt.place}-е место</b> в Небоскрёбе: ${nt.floors} этажей.<br>`, `<b>Place ${nt.place}</b> in Skyscraper: ${nt.floors} floors.<br>`) : '') + got.map(([k, n]) => `${HELP_NAME[k]}: +${n}`).join('<br>');
+    $('gift').classList.remove('hide'); sfx.win();
+  },
+};
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+$('bRec').onclick = () => REC.show();
+$('rBack').onclick = () => { $('rec').classList.add('hide'); showMenu(); };
+$('rWeek').onclick = () => { REC.tab = 'week'; REC.render(); };
+$('rAll').onclick = () => { REC.tab = 'all'; REC.render(); };
+$('rTg').onclick = () => window.open(BOT_LINK, '_blank', 'noopener');
+$('gOk').onclick = () => $('gift').classList.add('hide');
+
 // ═════════ Телеграм (друг, msg 5545): игра как Mini App своего бота ═════════
 var TGA = null;
 if (/tgWebApp(Data|Platform|Version)/.test(location.hash + location.search)) {
@@ -1932,11 +2022,12 @@ if (/tgWebApp(Data|Platform|Version)/.test(location.hash + location.search)) {
     const back = tg.BackButton; if (!back) return;
     const upd = () => { if ($('menu').classList.contains('hide')) back.show(); else back.hide(); };
     back.onClick(() => {
-      if (!$('chest').classList.contains('hide') || (st && st.done && mode === 'play')) return;
-      for (const id of ['tasks', 'coll', 'dist']) $(id).classList.add('hide');
+      if (!$('chest').classList.contains('hide') || !$('gift').classList.contains('hide') || (st && st.done && mode === 'play')) return;
+      for (const id of ['tasks', 'coll', 'dist', 'rec']) $(id).classList.add('hide');
       showMenu();
     });
     new MutationObserver(upd).observe($('menu'), { attributes: true, attributeFilter: ['class'] }); upd();
+    REC.flush(); REC.claim();
   };
   document.head.appendChild(s);
 }
