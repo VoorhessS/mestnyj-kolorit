@@ -72,6 +72,10 @@ h2{margin:0;font-size:30px;font-weight:900;line-height:1.05;text-shadow:0 3px 0 
 .tk .nm b{display:block;font-size:15px}
 .tk .nm span{font-size:12px;opacity:.85}
 .claim{font:inherit;font-weight:900;font-size:14px;border:0;border-radius:12px;padding:8px 12px;background:linear-gradient(180deg,#ffe066,#ffb31f);color:#4a2c00;box-shadow:0 3px 0 #b9700a;flex:none}
+.si{width:15px;height:15px;vertical-align:-2px;margin-left:3px}
+.btn .si{width:20px;height:20px;vertical-align:-3px}
+.tk canvas.pv{width:44px;height:44px;flex:none;border-radius:10px;background:rgba(255,255,255,.12)}
+.tk.big{border-color:#ffd23f;background:rgba(255,210,63,.18)}
 .claim[disabled]{background:rgba(255,255,255,.2);color:#fff;box-shadow:none}
 .badge{display:inline-block;min-width:18px;padding:1px 6px;margin-left:6px;border-radius:99px;background:#ff5a5a;color:#fff;font-size:13px;line-height:18px}
 .opts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
@@ -118,6 +122,7 @@ h2{margin:0;font-size:30px;font-weight:900;line-height:1.05;text-shadow:0 3px 0 
   <button class="btn" id="bPlay" data-en="▶ Play">▶ Играть</button>
   <button class="btn sec" id="bSky" data-en="Skyscraper">Небоскрёб</button>
   <button class="btn sec" id="bRec" data-en="Records">Рекорды</button>
+  <button class="btn sec" id="bShop" data-en="Shop">Магазин</button>
   <button class="btn sec cbtn hide" id="bChest"></button>
   <div class="sub small" id="mInfo"></div>
   <button class="btn sec hide" id="bCont" data-en="Continue">Продолжить</button>
@@ -129,7 +134,7 @@ h2{margin:0;font-size:30px;font-weight:900;line-height:1.05;text-shadow:0 3px 0 
   <button class="btn sec hide" id="bInst" data-en="Add to Home Screen">На экран «Домой»</button>
   <div class="sub small hide" id="instHint"></div>
   <div class="opts"><button class="opt" id="oMus"></button><button class="opt" id="oSfx"></button><button class="opt" id="oVib"></button><button class="opt" id="oLang"></button></div>
-</div><div id="ver" data-en="version 0.15">версия 0.15</div></div>
+</div><div id="ver" data-en="version 0.16">версия 0.16</div></div>
 
 <div id="intro" class="ov hide"><div class="card">
   <span class="tag" data-en="Special build">Особая стройка</span>
@@ -142,6 +147,7 @@ h2{margin:0;font-size:30px;font-weight:900;line-height:1.05;text-shadow:0 3px 0 
   <h2 id="eT"></h2>
   <div class="stars" id="eStars"></div>
   <div class="sub" id="eS"></div>
+  <button class="btn hide" id="eChance"></button>
   <button class="btn" id="eNext"></button>
   <button class="btn sec cbtn hide" id="eChest"></button>
   <button class="btn sec" id="eAgain" data-en="↻ Restart">↻ Заново</button>
@@ -188,6 +194,13 @@ h2{margin:0;font-size:30px;font-weight:900;line-height:1.05;text-shadow:0 3px 0 
   <div id="rList" class="list"></div>
   <button class="btn hide" id="rTg" data-en="Open in Telegram">Открыть в Телеграме</button>
   <button class="btn sec" id="rBack" data-en="Back">Назад</button>
+</div></div>
+<div id="shop" class="ov hide"><div class="card wide">
+  <h2 data-en="Shop">Магазин</h2>
+  <div class="sub small" id="shInfo"></div>
+  <div id="shList" class="list"></div>
+  <button class="btn hide" id="shTg" data-en="Open in Telegram">Открыть в Телеграме</button>
+  <button class="btn sec" id="shBack" data-en="Back">Назад</button>
 </div></div>
 <div id="gift" class="ov hide"><div class="card">
   <h2 id="gT"></h2>
@@ -374,6 +387,7 @@ try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE) || '{}')); } cat
 save.res = save.res || {};
 save.h = save.h || {};
 save.inv = Object.assign({ plumb: 1, calm: 1, cement: 1 }, save.inv || {}); // по одному помощнику на пробу
+save.chance = save.chance || 0; // вторые попытки (покупка за звёзды)
 save.xp = save.xp || 0; save.pend = save.pend || []; save.dch = save.dch || {};
 function addChest(why, gold) { save.pend.push({ why, gold: !!(gold || Math.random() < .2) }); }
 save.own = Object.assign({ facade: ['panel'], crane: ['yellow'], decor: [] }, save.own || {});
@@ -1323,7 +1337,7 @@ function miss() {
 function stars() { const s = st, g = CFG.goal; return s.people >= g * 22 ? 3 : s.people >= g * 12 ? 2 : 1; }
 let endAt = 0;
 function finish(won) {
-  mode = 'end'; hudShow(false);
+  mode = 'end'; hudShow(false); $('eChance').classList.add('hide');
   if (ENDLESS) ctr('pansky:' + Math.max(st.peak || 0, st.floors.length)); else ctr((won ? 'panwin:' : 'panlose:') + (LVL + 1));
   if (st.cement >= 3) { save.inv.cement = (save.inv.cement || 0) + 1; st.cement = 0; store(); }
   if (ENDLESS) {
@@ -1354,6 +1368,7 @@ function finish(won) {
     const go2 = counts || save.lvl > LVL;
     $('eNext').textContent = go2 ? ln(`▶ Следующий дом`, `▶ Next house`) : ln('↻ Ещё раз', "↻ Again"); $('eNext').dataset.act = go2 ? 'next' : 'again'; $('eAgain').classList.toggle('hide', !go2);
   }
+  if (!won && st.why === 'lives') SHOP.chanceBtn();
   $('end').classList.remove('hide'); endAt = performance.now(); chestBtns();
 }
 
@@ -1982,20 +1997,104 @@ const REC = {
     $('rList').innerHTML = b.top.length ? b.top.map((x, i) => `<div class="rrow${x.me ? ' me' : ''}${i < 3 && wk ? ' p1' : ''}"><span class="pl">${i + 1}</span><span class="nm">${esc(x.name)}</span><span class="fl">${x.floors}</span></div>`).join('')
       : `<div class="sub small">${ln('Пока пусто. Будь первым!', 'Empty so far. Be the first!')}</div>`;
   },
-  // награды за неделю ждут на сервере: забираем и кладём в запас
-  async claim() {
-    if (!REC.init()) return;
-    let r; try { r = await REC.call('/me'); } catch (e) { return; }
-    const it = r.items || {}, got = Object.entries(it).filter(([k, n]) => HELP_NAME[k] && n > 0);
-    if (!got.length) return;
-    for (const [k, n] of got) save.inv[k] = (save.inv[k] || 0) + n;
-    store(); if (mode === 'menu') showMenu();
-    const nt = (r.notes || [])[0];
-    $('gT').textContent = ln('Награда за неделю!', 'Weekly reward!');
-    $('gS').innerHTML = (nt ? ln(`<b>${nt.place}-е место</b> в Небоскрёбе: ${nt.floors} этажей.<br>`, `<b>Place ${nt.place}</b> in Skyscraper: ${nt.floors} floors.<br>`) : '') + got.map(([k, n]) => `${HELP_NAME[k]}: +${n}`).join('<br>');
+  // награды за неделю и покупки ждут на сервере: забираем и кладём в запас. quiet — без окна «Награда»
+  async claim(quiet) {
+    if (!REC.init()) return false;
+    let r; try { r = await REC.call('/me'); } catch (e) { return false; }
+    const got = Object.entries(r.items || {}).filter(([k, n]) => n > 0 && (HELP_NAME[k] || k === 'chance' || /^(facade|crane|decor):/.test(k)));
+    if (!got.length) return false;
+    const lines = []; let look = false;
+    for (const [k, n] of got) {
+      if (HELP_NAME[k]) { save.inv[k] = (save.inv[k] || 0) + n; lines.push(`${HELP_NAME[k]}: +${n}`); }
+      else if (k === 'chance') { save.chance = (save.chance || 0) + n; lines.push(ln('вторая попытка', 'second chance') + `: +${n}`); }
+      else {
+        const [t, id] = k.split(':'), map = t === 'facade' ? FACADES : t === 'crane' ? CRANES : DECOR;
+        if (!map[id]) continue;
+        grant([t, id]); lines.push(itemName([t, id])); if (t !== 'decor') look = true;
+      }
+    }
+    store(); if (mode === 'menu') showMenu(); if (!$('shop').classList.contains('hide')) SHOP.render();
+    if (quiet) return true;
+    const notes = r.notes || [], nt = notes.find(x => x.place), buy = notes.some(x => x.buy);
+    $('gT').textContent = buy ? ln('Спасибо за покупку!', 'Thanks for your purchase!') : ln('Награда за неделю!', 'Weekly reward!');
+    $('gS').innerHTML = (nt ? ln(`<b>${nt.place}-е место</b> в Небоскрёбе: ${nt.floors} этажей.<br>`, `<b>Place ${nt.place}</b> in Skyscraper: ${nt.floors} floors.<br>`) : '') + lines.join('<br>')
+      + (look ? '<br><span class="small">' + ln('Выбрать вид — в «Стиле».', 'Pick the look in “Style”.') + '</span>' : '');
     $('gift').classList.remove('hide'); sfx.win();
+    return true;
   },
 };
+
+// ═════════ Магазин за звёзды Телеграма (друг, msg 5549/5557). Цены и выдачу решает сервер, здесь — витрина ═════════
+const STAR_SVG = '<svg class="si" viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z" fill="#fff" stroke="#b9700a" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+const SHOP = {
+  price: { foreman: 99, plumb5: 15, calm5: 15, cement5: 15, chance: 5, skin: 25 },
+  busy: false,
+  owned: k => { const [t, id] = k.split(':'); return save.own[t].includes(id); },
+  show() {
+    audio(); $('menu').classList.add('hide'); $('shop').classList.remove('hide');
+    const tg = !!REC.init(); $('shTg').classList.toggle('hide', tg);
+    SHOP.render();
+    if (tg) REC.claim();   // вдруг покупка пришла, пока игра была закрыта
+  },
+  render() {
+    const tg = !!REC.init();
+    $('shInfo').innerHTML = tg ? ln('Покупки за звёзды Телеграма. Всё приходит в игру сразу после оплаты.', 'Paid with Telegram Stars. Everything arrives in the game right after payment.')
+      : ln('Магазин работает в Телеграме: там оплата звёздами, и покупка привязана к твоему аккаунту.', 'The shop works in Telegram: you pay with Stars there, and purchases are tied to your account.');
+    const btn = (id, own) => own ? `<button class="claim" disabled>${ln('Есть', 'Owned')}</button>`
+      : `<button class="claim" data-buy="${id}"${tg ? '' : ' disabled'}>${SHOP.price[id] || SHOP.price.skin}${STAR_SVG}</button>`;
+    const row = (id, name, about, own, big) => `<div class="tk${big ? ' big' : ''}"><canvas class="pv" width="88" height="88" data-pv="${id}"></canvas><div class="nm"><b>${name}</b><span>${about}</span></div>${btn(id, own)}</div>`;
+    const have = k => ln(` · у тебя ${save.inv[k] || 0}`, ` · you have ${save.inv[k] || 0}`);
+    $('shList').innerHTML =
+      row('foreman', ln('Набор «Прораб»', 'Foreman pack'), ln('Все фасады, краны и украшения, по 5 помощников каждого вида и 3 вторые попытки.', 'All facades, cranes and decorations, 5 of each helper and 3 second chances.'), false, true)
+      + ['plumb', 'calm', 'cement'].map(k => row(k + '5', HELP[k].name + ' ×5', HELP[k].about + have(k))).join('')
+      + row('chance', ln('Вторая попытка', 'Second chance'), ln('Каски кончились — продолжай с того же этажа. Кнопка появится на экране итога.', 'Out of helmets? Keep building from the same floor. The button shows up on the results screen.') + ln(` · у тебя ${save.chance || 0}`, ` · you have ${save.chance || 0}`))
+      + SKINS_SOLD.map(k => { const [t, id] = k.split(':'); return row(k, itemName([t, id]), ln('Сразу, без сундука. Выбрать — в «Стиле».', 'Right away, no chest needed. Pick it in “Style”.'), SHOP.owned(k)); }).join('');
+    $('shList').querySelectorAll('canvas[data-pv]').forEach(c => {
+      const id = c.dataset.pv;
+      if (id === 'foreman') itemPreview(c, ['decor', 'statue']);
+      else if (id === 'chance') itemPreview(c, ['help', 'spare']);
+      else if (/5$/.test(id)) itemPreview(c, ['help', id.slice(0, -1)]);
+      else { const [t, k] = id.split(':'); itemPreview(c, [t, k]); }
+    });
+    $('shList').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => SHOP.buy(b.dataset.buy));
+  },
+  // счёт → окно оплаты Телеграма → ждём, пока сервер получит платёж, и забираем покупку
+  async buy(item, after) {
+    if (!REC.init() || SHOP.busy || !TGA.openInvoice) return;
+    SHOP.busy = true; audio();
+    let link;
+    try { link = (await REC.call('/invoice', { item })).link; }
+    catch (e) { SHOP.busy = false; SHOP.say(ln('Не получилось открыть оплату. Проверь интернет и попробуй ещё раз.', 'Could not open the payment. Check your connection and try again.')); return; }
+    TGA.openInvoice(link, async status => {
+      if (status !== 'paid') { SHOP.busy = false; if (status === 'failed') SHOP.say(ln('Оплата не прошла. Звёзды не списаны.', 'Payment failed. No Stars were charged.')); return; }
+      vib('medium');
+      for (let i = 0; i < 12; i++) { if (await REC.claim(!!after)) break; await new Promise(r => setTimeout(r, 1500)); }
+      SHOP.busy = false;
+      if (after) after();
+    });
+  },
+  say(t) { $('gT').textContent = ln('Магазин', 'Shop'); $('gS').innerHTML = t; $('gift').classList.remove('hide'); },
+  // экран итога, каски кончились (кроме Небоскрёба — там рекорды): своя попытка или купить за 5 звёзд
+  chanceBtn() {
+    const b = $('eChance'), n = save.chance || 0;
+    if (ENDLESS || (!n && !REC.init())) { b.classList.add('hide'); return; }
+    b.innerHTML = n ? ln(`Вторая попытка (есть ${n})`, `Second chance (${n} left)`) : ln('Продолжить за ', 'Continue for ') + SHOP.price.chance + STAR_SVG;
+    b.classList.remove('hide');
+  },
+  useChance() {
+    if (!(save.chance > 0) || !st || mode !== 'end' || ENDLESS) return;
+    save.chance--; store();
+    const s = st; s.done = false; s.why = ''; s.endT = 0; s.lives = CFG.lives; s.hold = null; s.wait = .5; s.usedChance = (s.usedChance || 0) + 1;
+    $('end').classList.add('hide'); $('eChance').classList.add('hide');
+    tapBlock = s.t + .5; mode = 'play'; hudShow(true); hud();
+    float(ln('Вторая попытка!', 'Second chance!'), CX, topY() + 130, '#ffd23f', 1.2, 'helmet'); sfx.win();
+  },
+};
+const SKINS_SOLD = ['facade:brick', 'facade:stalin', 'facade:glass', 'facade:color', 'crane:red', 'crane:striped', 'crane:garland'];
+$('bShop').onclick = () => SHOP.show();
+$('shBack').onclick = () => { $('shop').classList.add('hide'); showMenu(); };
+$('shTg').onclick = () => window.open(BOT_LINK, '_blank', 'noopener');
+$('eChance').onclick = () => { if (!endReady()) return; if (save.chance > 0) SHOP.useChance(); else SHOP.buy('chance', () => SHOP.useChance()); };
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 $('bRec').onclick = () => REC.show();
 $('rBack').onclick = () => { $('rec').classList.add('hide'); showMenu(); };
@@ -2023,7 +2122,7 @@ if (/tgWebApp(Data|Platform|Version)/.test(location.hash + location.search)) {
     const upd = () => { if ($('menu').classList.contains('hide')) back.show(); else back.hide(); };
     back.onClick(() => {
       if (!$('chest').classList.contains('hide') || !$('gift').classList.contains('hide') || (st && st.done && mode === 'play')) return;
-      for (const id of ['tasks', 'coll', 'dist', 'rec']) $(id).classList.add('hide');
+      for (const id of ['tasks', 'coll', 'dist', 'rec', 'shop']) $(id).classList.add('hide');
       showMenu();
     });
     new MutationObserver(upd).observe($('menu'), { attributes: true, attributeFilter: ['class'] }); upd();
