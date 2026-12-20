@@ -74,6 +74,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 .opt.bad{background:#f7c2b8}
 #qWhy{width:100%;max-width:440px;box-sizing:border-box;font-size:16px;line-height:1.35;padding:10px 30px 10px 14px;background:#fff8ea}
 #qWhy b{font-size:18px}
+@media (orientation:landscape) and (max-height:559px){#quiz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:'top top' 'q opts' 'why opts' 'go opts';grid-template-rows:auto auto auto 1fr;align-content:start;align-items:start;column-gap:12px;row-gap:8px;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 14px)}#qTop{grid-area:top;max-width:none}#qQ{grid-area:q;max-width:none;font-size:17px;padding:10px 28px 10px 12px}#qOpts{grid-area:opts;max-width:none;gap:7px}#qWhy{grid-area:why;max-width:none;font-size:14px;padding:8px 28px 8px 12px}#qWhy b{font-size:15px}#qGo{grid-area:go;justify-self:center}.opt{font-size:15px;padding:9px 28px 9px 12px}}
 #bToc,#ver{z-index:2}
 #cv3{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;touch-action:none}
 #toast3{position:fixed;left:50%;top:42%;transform:translateX(-50%);font-weight:900;font-size:17px;padding:10px 16px;z-index:4;pointer-events:none;animation:pop .5s cubic-bezier(.3,1.55,.5,1) both;text-align:center;max-width:80vw}
@@ -229,7 +230,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bLang"></button>
 <div id="fsHelp" class="hide"><div class="paper" data-en="<div style=&quot;font-weight:900;font-size:19px;margin-bottom:8px&quot;>Full screen on iPhone</div>Safari can’t go full screen with a button, but it can do this:<br>1. Tap <b>Share</b> at the bottom (the square with an arrow up).<br>2. Choose <b>Add to Home Screen</b> and tap <b>Add</b>.<br>3. A book icon appears on your home screen. Open the book from it: no address bar, full screen.<div style=&quot;margin-top:12px;text-align:center;font-weight:900&quot;>Got it</div>"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b data-en="Paper Body">Бумажное тело</b><div class="bar"><i></i></div><p data-en="Cutting out organs…">Вырезаем органы…</p></div>
-<div id="ver">papercraft 3.17.0</div>
+<div id="ver">papercraft 3.17.1</div>
 
 <script>
 'use strict';
@@ -1728,7 +1729,7 @@ $('qGo').onclick = () => {
   if (!z.shown) { if (z.sel < 0) return; const q = z.qs[z.i], good = z.sel === q.a; z.shown = true; if (good) z.ok++;
     $('qOpts').querySelectorAll('.opt').forEach(x => { const i = +x.dataset.i; x.classList.toggle('good', i === q.a); x.classList.toggle('bad', i === z.sel && !good); });
     $('qWhy').innerHTML = `<b>${good ? ln('Верно!', "Correct!") : ln('Неверно.', "Wrong.")}</b> ${q.why}`; $('qWhy').classList.remove('hide'); if (good) { sfx.ok(); vib(20); } else { sfx.bad(); vib([40, 30, 40]); }
-    if (z.Q.organ) speak(q.why, $('qWhy')); else speak($('qWhy')); $('qGo').textContent = z.i + 1 < z.qs.length ? ln('Дальше', "Next") : ln('Итог', "Results"); return; }
+    if (z.Q.organ) speak(q.why, $('qWhy')); else speak($('qWhy')); $('qGo').textContent = z.i + 1 < z.qs.length ? ln('Дальше', "Next") : ln('Итог', "Results"); setTimeout(() => $('qGo').scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60); return; }
   if (z.i + 1 < z.qs.length) { z.i++; showQ(); return; }
   const n = z.qs.length, st = z.ok === n ? 3 : z.ok >= n - 1 ? 2 : z.ok >= n - 2 ? 1 : 0, best = save.quiz[z.Q.name] || 0;
   if (z.Q.organ) { const oid = z.Q.organ, fresh = st === 3 && !save.sup[oid], wasP = passed(oid), chO = CHAPTERS.find(c => c.pages.includes(oid)), wasC = chO ? chapDone(chO) : true; if (st === 3) { save.sup[oid] = true; store(); } hush(); resMode = 'quiz'; $('rQuiz').classList.add('hide'); $('rBack').textContent = quizBackLabel();
