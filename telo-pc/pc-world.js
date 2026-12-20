@@ -8,7 +8,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { polarCameraPos } from 'papercraft/lib/paper-motion.js';
 import { createHarness, MOODS } from './harness.js?v=2.0.8';
-import { buildOrgan, C as OC } from './organs-pc.js?v=2.27.0';
+import { buildOrgan, C as OC, LUNG_BR, STOM, BRAIN, GUT, APP, LIV, PANC, KID, BLAD, BONE, MUSC, JNT, TTH, EYE, EAR, NOSE, TNG, VOX, SKIN, HAIR, NAIL, BLOOD, GERMS, LYMPH, TONS, SNZ, TEMP, NERV, SPN, HORM, BAL, SLP, CELL, DNA, NAV, GRW, AGES, WAT, VIT, PLATEP, ENG, PUL, SWT, WRM, AGL, EMO, FEAR0, ANG, LGH, SUNP, COLDP, AIRP, NOIS, BACP, VIRP, MITP, MICP, NBP, RNP, AGP, LLP, BSP, FSP, STP, CNP, TLP, CTP, BRP, NBL, GRF, OCT, ELP, EGP } from './organs-pc.js?v=3.16.0';
 import { buildProp } from './props.js?v=2.5.1';
 try { await Promise.all([document.fonts.load('900 40px Rubik'), document.fonts.load('700 40px Rubik')]); } catch (e) {}
 
@@ -44,7 +44,7 @@ setInterval(() => { const n = performance.now(), f = H.frames || 0, moving = MOB
 const wake = (sec = 3) => { activeUntil = Math.max(activeUntil, performance.now() + sec * 1000); };
 // поворот телефона: размер кадра у движка обновляется не сразу, поэтому камеру пересчитываем с задержкой (и ещё раз, когда iOS доиграет поворот)
 let reframeT = [];
-function reframe() { wake(1); if (scene === 'cover') shot(coverShot(), 0.3); else if (scene === 'toc' || scene === 'body') shot(pageShot(), 0.3); else if (scene === 'page') shot(pageView.zoom ? factShot(pageView.zoom) : pageView.over ? spreadShot() : organShot(cur), 0.3); }
+function reframe() { wake(1); if (scene === 'cover') shot(coverShot(), 0.3); else if (scene === 'toc' || scene === 'body') shot(pageShot(), 0.3); else if (scene === 'page') shot(pageView.zoom === ORG_ZOOM ? organClose(cur) : pageView.zoom ? factShot(pageView.zoom) : pageView.over ? spreadShot() : organShot(cur), 0.3); }
 const onResize = () => { reframeT.forEach(clearTimeout); reframeT = [120, 450, 900].map((ms) => setTimeout(reframe, ms)); };
 addEventListener('resize', onResize); addEventListener('orientationchange', onResize);
 if (MOBILE) H.maxFps = 40;      // телефон: не гоним 60 кадров, меньше греется
@@ -430,11 +430,11 @@ H.onStep(() => {
 
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
-const ORG_K = { lungs: 1.2 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1, nails: 1.15, blood: 1.1, germs: 1.15, lymph: 1.0, tonsils: 1.05, sneeze: 1.0, temp: 0.95, nerves: 1.25, spine: 1.15, hormones: 1.15, balance: 1.2, sleep: 0.95, cells: 1.08, dna: 1.0, navel: 1.15, growth: 1.05, ages: 1.0, water: 1.05, vitamins: 1.12, plate: 1.05, energy: 1.05, pulse: 1.05, sweat: 1.05, warmup: 1.0, agility: 1.12, emotions: 1.05, fear: 1.05, anger: 1.0, laugh: 1.2, sun: 1.05, cold: 1.0, air: 1.0, noise: 1.05, bacteria: 1.0, virus: 1.0, mites: 1.2, microscope: 1.1, newborn: 1.05, renew: 1.05, aging: 1.05, longlife: 1.35, bigsmall: 1.15, fastest: 1.1, strongest: 1.1, counts: 1.15, tell: 1.15, cut: 1.1, burn: 1.1, nosebleed: 1.15, giraffe: 1.0, octopus: 1.05, elephant: 1.05, eagle: 1.1 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
 function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
 function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
-  const hh = H.popup(l.pts, l.paint, { x: l.dx * s, z: ORG_Z + l.dz * s, yaw: l.yaw || 0, scale: s, order: 1 + i * 0.01, level: true, res: 0.8 });
+  const hh = H.popup(l.pts, l.paint, { x: l.dx * s, z: ORG_Z + l.dz * s, yaw: l.yaw || 0, scale: s, order: 1 + i * 0.01, level: true, res: Math.min(0.8, 0.8 * (s / 0.85) ** 2) });   // плотность текстуры = 40·res/s² пикс на единицу мира: мелкий масштаб (большой рисунок, как у сердца) давал в 2–3 раза больше пикселей
   hh.group.visible = false; st.hs.push(hh); }
 function dropPend(id) { const st = orgPend[id]; if (!st) return; delete orgPend[id]; for (const h of st.hs) dropHinge(h); }
 function buildOn(id) {
@@ -500,6 +500,9 @@ function factShot(c) { const a = H.frame?.aspect || H.camera.aspect, t = Math.ta
   const hv = (zBot - zTop) * sp + o.top * cp + 2;     // высота кадра: от верха органа до низа карточки
   const d = Math.max((x1 - x0 + 5) / 2 / (t * a), hv / 2 / t / 0.7);
   return { tgt: [(x0 + x1) / 2, o.top * 0.25, (zTop + zBot) / 2], dist: d, pitch: P, azim: 0, lift: a < 0.8 ? 0.12 : 0.08 }; }
+// крупный план раскладушки по тапу: камера подъезжает и держится, пока не тапнешь мимо или по ней снова
+const ORG_ZOOM = { kind: 'organ' };
+const organClose = (id) => { const o = buildOn(id); return { tgt: [o.x, o.top * 0.52, o.z], dist: H.frame.aspect < 0.8 ? Math.max(28, o.half * 5) : Math.max(24, o.top * 2.2), pitch: 14, azim: -0.1, lift: 0.3 }; };
 const organShot = (id) => { const o = buildOn(id); return { tgt: [o.x, o.top * 0.5, o.z], dist: H.frame.aspect < 0.8 ? 44 : 64, pitch: 34, azim: 0, lift: 0.4 }; };
 const cam = { from: coverShot(), to: coverShot(), t0: 0, dur: 1, now: coverShot() };
 const ease = (u) => (u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u));
@@ -536,6 +539,1133 @@ function setFact(id, i, noCam) { wake(2.6);
   const narrow = H.frame.aspect < 0.8 ? 2.25 / H.frame.aspect * 0.5 : 1.3;
   shot({ tgt: [cx, Math.max(o.top, p.top) * 0.45, (o.z + p.z) / 2], dist: Math.max(H.frame.aspect < 0.8 ? 44 : 64, w * narrow), pitch: 34, azim: cx * 0.01, lift: 0.4 }, 1.3);
 }
+// ---------- живые раскладушки: орган на странице двигается, пока она открыта ----------
+// Кадры рисуются только на странице органа и реже обычного (LIVE_FPS): телефон не греется, как при перелистывании.
+const LIVE_FPS = 30;
+const pulse = (u, c, w) => Math.exp(-(((u - c) / w) ** 2));
+const beatAt = (t) => { const u = (t % 0.85) / 0.85; return pulse(u, 0.07, 0.05) + 0.55 * pulse(u, 0.3, 0.055); };   // «тук-тук», ~70 ударов в минуту
+function cardOf(h) { const c = h.pivot.children[0]; if (!c.userData.base) c.userData.base = { p: c.position.clone(), s: c.scale.clone() }; return c; }
+function squeeze(c, kx, ky, cx, cy) { const B = c.userData.base; c.scale.set(B.s.x * kx, B.s.y * ky, B.s.z); c.position.set(B.p.x + B.s.x * (1 - kx) * cx, B.p.y + B.s.y * (1 - ky) * cy, B.p.z); }
+// поворот слоя в своей плоскости вокруг точки рисунка (cx, cy): рука машет вокруг плеча
+function swing(c, a, cx, cy) { const B = c.userData.base; if (B.r === undefined) B.r = c.rotation.z;
+  const px = B.s.x * cx, py = B.s.y * cy, rot = (r) => [Math.cos(r) * px - Math.sin(r) * py, Math.sin(r) * px + Math.cos(r) * py], [x0, y0] = rot(B.r), [x1, y1] = rot(B.r + a);
+  c.rotation.z = B.r + a; c.position.set(B.p.x + x0 - x1, B.p.y + y0 - y1, B.p.z); }
+const bezAt = (P, u) => { const m = 1 - u; return [0, 1].map((k) => m * m * m * P[0][k] + 3 * m * m * u * P[1][k] + 3 * m * u * u * P[2][k] + u * u * u * P[3][k]); };
+const lineAt = (P, u) => [P[0][0] + (P[1][0] - P[0][0]) * u, P[0][1] + (P[1][1] - P[0][1]) * u];
+const polyAt = (P, u) => { let L = 0; const d = []; for (let i = 1; i < P.length; i++) { d.push(Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); L += d[i - 1]; }
+  let r = u * L; for (let i = 0; i < d.length; i++) { if (r <= d[i] || i === d.length - 1) { const k = Math.min(1, r / d[i]); return [P[i][0] + (P[i + 1][0] - P[i][0]) * k, P[i][1] + (P[i + 1][1] - P[i][1]) * k]; } r -= d[i]; } };
+// русла крови (координаты рисунка сердца в organs-pc.js): откуда течёт → куда; layer — номер слоя
+const BLUE = '#a9c0f5', PINK = '#ffc0b0';
+const FLOW = [
+  { layer: 0, at: (u) => lineAt([[-3.6, 22.2], [-3.6, 10]], u), col: BLUE, n: 4, v: 0.4, r: 0.75 },                                  // верхняя полая вена: из тела в сердце
+  { layer: 0, at: (u) => bezAt([[0.6, 9], [0.4, 20.6], [6.6, 20.8], [6.4, 8]], u), col: PINK, n: 6, v: 0.4, r: 0.8, beat: 1 },       // аорта: из сердца в тело
+  { layer: 0, at: (u) => lineAt([[3.4, 19.4], [3.4, 23.2]], u), col: PINK, n: 2, v: 0.7, r: 0.55, beat: 1 },
+  { layer: 0, at: (u) => lineAt([[1.4, 18.4], [0.9, 22.6]], u), col: PINK, n: 1, v: 0.7, r: 0.5, beat: 1 },
+  { layer: 0, at: (u) => lineAt([[5.2, 18.6], [5.9, 22.4]], u), col: PINK, n: 1, v: 0.7, r: 0.5, beat: 1, ph: 0.5 },
+  { layer: 0, at: (u) => lineAt([[8.8, 11.3], [6.4, 11.3]], u), col: PINK, n: 1, v: 0.5, r: 0.5 },                                   // из лёгких в сердце
+  { layer: 1, at: (u) => polyAt([[1.6, 9], [2.0, 15], [0.4, 16.3], [-2.0, 15.6]], u), col: BLUE, n: 3, v: 0.4, r: 0.7, beat: 1 },   // из сердца в лёгкие
+  { layer: 1, at: (u) => polyAt([[1.6, 9], [2.0, 15], [4.6, 16.5], [8.4, 15.4]], u), col: BLUE, n: 3, v: 0.4, r: 0.7, beat: 1, ph: 0.5 },
+];
+let dotGeo = null, blobGeo = null;   // blobGeo: кругляш-микроб вместо стрелки (f.dot)
+function flowDots(card, layer, list = FLOW) {
+  if (card.userData.dots) return card.userData.dots;
+  dotGeo = dotGeo || new THREE.ShapeGeometry(new THREE.Shape([[-0.9, -0.28], [0.05, -0.28], [0.05, -0.7], [0.95, 0], [0.05, 0.7], [0.05, 0.28], [-0.9, 0.28]].map(([x, y]) => new THREE.Vector2(x, y))));   // стрелка по течению
+  const dots = [];
+  for (const f of list.filter((f) => f.layer === layer)) { const mat = new THREE.MeshBasicMaterial({ color: f.col, transparent: true, opacity: 0.9, depthWrite: false });
+    blobGeo = blobGeo || new THREE.CircleGeometry(0.62, 14);
+    for (let i = 0; i < f.n; i++) { const m = new THREE.Mesh(f.dot ? blobGeo : dotGeo, mat); m.renderOrder = 5; card.add(m); dots.push({ m, f, ph: (i + (f.ph || 0)) / f.n, acc: 0 }); } }
+  return (card.userData.dots = dots);
+}
+function runDots(card, layer, open, push, dt) {
+  for (const d of flowDots(card, layer)) { const f = d.f, sp = f.v * (f.beat ? 0.55 + push * 1.8 : 1); d.acc += sp * dt * 0.6; const u = (d.ph + d.acc) % 1;
+    const [x, y] = f.at(u), [x2, y2] = f.at(Math.min(1, u + 0.01)); d.m.position.set(x, y, 0.16); d.m.rotation.z = Math.atan2(y2 - y, x2 - x);
+    d.m.visible = open > 0.6; const k = Math.min(1, u * 7, (1 - u) * 7); d.m.scale.set(f.r * k, f.r * k, 1); }
+}
+// воздух в лёгких (координаты lungs в organs-pc.js): 0 — трахея, 1 — правое, 2 — левое (ветви LUNG_BR), 3 — лупа с альвеолами
+const AIR = '#eef8ff';
+const AIRFLOW = [
+  { layer: 0, at: (u) => lineAt([[0, 20.8], [0, 12.2]], u), col: AIR, n: 3, r: 0.85 },
+  { layer: 0, at: (u) => polyAt([[0, 11.8], [-1.8, 10.6], [-4.2, 9.2]], u), col: AIR, n: 1, r: 0.7, ph: 0.3 },
+  { layer: 0, at: (u) => polyAt([[0, 11.8], [2.2, 11.0], [4.4, 9.6]], u), col: AIR, n: 1, r: 0.7, ph: 0.8 },
+  ...['R', 'L'].flatMap((k, j) => LUNG_BR[k].map((P, i) => ({ layer: 1 + j, at: (u) => polyAt(P, u), col: AIR, n: P.length > 2 ? 2 : 1, r: P.length > 2 ? 0.62 : 0.5, ph: i * 0.23 }))),
+  { layer: 3, at: (u) => bezAt([[-3.6, 10.4], [-2.4, 11.6], [-1.4, 12.4], [-0.6, 13.0]], u), col: AIR, n: 1, r: 0.5 },
+];
+// поток со знаком: v > 0 — по пути вперёд (вдох), v < 0 — назад (выдох); стрелки тают, когда воздух стоит (кроме steady: медленный, но всегда вперёд)
+function runAir(card, layer, open, v, dt, list = AIRFLOW) {   // f.v0 — своя постоянная скорость потока (пот, чешуйки), не зависит от v
+  for (const d of flowDots(card, layer, list)) { const f = d.f, sp = f.v0 !== undefined ? f.v0 * open : v; d.acc += sp * dt; const u = (((d.ph + d.acc) % 1) + 1) % 1;
+    const [x, y] = f.at(u), [x2, y2] = f.at(Math.min(1, u + 0.01)); d.m.position.set(x, y, 0.16); d.m.rotation.z = Math.atan2(y2 - y, x2 - x) + (sp < 0 ? Math.PI : 0);
+    const k = (f.loop ? 1 : Math.min(1, u * 7, (1 - u) * 7)) * (f.steady ? 1 : Math.min(1, Math.abs(sp) * 5)); d.m.visible = open > 0.6 && k > 0.05; d.m.scale.set(f.r * k, f.r * k, 1); }
+}
+// еда в желудке (координаты STOM в organs-pc.js): 0 — пищевод и двенадцатиперстная кишка, 1 — желудок изнутри
+const FOOD = '#fff1c2';
+const STOMACH = [
+  { layer: 0, at: (u) => lineAt(STOM.eso, u), col: FOOD, n: 2, r: 0.75 },
+  { layer: 0, at: (u) => polyAt(STOM.duo, u), col: FOOD, n: 3, r: 0.6, ph: 0.2 },
+  { layer: 1, at: (u) => { const [cx, cy, rx, ry] = STOM.mix, a = Math.PI * 2 * u + 1.2; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; }, col: FOOD, n: 4, r: 0.65, loop: true },
+  { layer: 1, at: (u) => polyAt(STOM.out, u), col: FOOD, n: 2, r: 0.55, ph: 0.4 },
+];
+// сигналы в мозге (координаты BRAIN в organs-pc.js): 0 — зрительный нерв, 1 — большой мозг, 2 — лупа с нейронами
+const SPARK = '#fff09a';
+const BRAINFLOW = [
+  { layer: 0, at: (u) => polyAt(BRAIN.optic, u), col: SPARK, n: 2, r: 0.6 },
+  { layer: 1, at: (u) => polyAt([[-1.0, 6.6], [3.0, 8.4], [7.4, 10.4]], u), col: SPARK, n: 2, r: 0.6 },                       // от глаза в затылок
+  { layer: 1, at: (u) => bezAt([[7.2, 12.4], [5.6, 17.4], [-3.4, 17.6], [-5.4, 12.6]], u), col: SPARK, n: 3, r: 0.6, ph: 0.3 },   // по коре вперёд, ко лбу
+  { layer: 1, at: (u) => polyAt([[-4.6, 11.2], [-0.8, 9.0], [2.2, 6.6], [2.4, 0.8]], u), col: SPARK, n: 3, r: 0.6, ph: 0.6 },    // команда вниз, к телу
+  { layer: 2, at: (u) => polyAt(BRAIN.axon, u), col: SPARK, n: 2, r: 0.5 },
+];
+const THINK = 4.0, LOBE_ORDER = ['oc', 'te', 'pa', 'fr'];   // вижу → слышу → чувствую → решаю
+function lobeGlow(card) {
+  if (card.userData.glow) return card.userData.glow;
+  return (card.userData.glow = LOBE_ORDER.map((k) => { const P = BRAIN.lobes[k], cx = P.reduce((a, p) => a + p[0], 0) / P.length, cy = P.reduce((a, p) => a + p[1], 0) / P.length;   // чуть меньше доли: кромка остаётся видна
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, y]) => new THREE.Vector2(cx + (x - cx) * 0.93, cy + (y - cy) * 0.93)))),
+      new THREE.MeshBasicMaterial({ color: '#ffd98a', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.z = 0.1; m.renderOrder = 4; card.add(m); return m; }));
+}
+// еда в кишечнике (координаты GUT в organs-pc.js): 0 — толстая кишка, 1 — тонкая, 2 — лупа с ворсинками
+const GUTFLOW = [
+  { layer: 0, at: (u) => polyAt(GUT.colon, u), col: '#f3d29a', n: 5, r: 0.8, steady: 1 },
+  { layer: 1, at: (u) => polyAt(GUT.small, u), col: FOOD, n: 10, r: 0.62, steady: 1 },
+  ...GUT.villi.map((x, i) => ({ layer: 2, at: (u) => lineAt([[x, 17.6], [x, 11.2]], u), col: '#ffe27a', n: 1, r: 0.45, ph: i * 0.27 })),   // полезное — в ворсинку
+  { layer: 2, at: (u) => lineAt([[-3.8, 10.45], [3.8, 10.45]], u), col: '#ffb0a0', n: 2, r: 0.42 },                                    // и с кровью дальше
+];
+// аппендикс (координаты APP в organs-pc.js): 0 — толстая и тонкая кишка, 1 — аппендикс, 2 — лупа; микробы — кругляши, плавают туда-сюда
+const GERM = '#86c763';
+const swim = (P, a, b, wob) => (u) => { const k = a + (b - a) * (0.5 - 0.5 * Math.cos(Math.PI * 2 * u)), [x, y] = polyAt(P, k); return [x + Math.sin(u * 37) * wob, y + Math.cos(u * 29) * wob]; };
+const APPFLOW = [
+  { layer: 0, at: (u) => lineAt(APP.colon, u), col: FOOD, n: 3, r: 0.85, steady: 1 },
+  { layer: 0, at: (u) => polyAt(APP.ileum, u), col: FOOD, n: 2, r: 0.7, steady: 1 },
+  ...[[0.12, 0.95, 0], [0.2, 0.9, 0.35], [0.1, 0.8, 0.6], [0.3, 0.98, 0.8]].map(([a, b, ph]) => ({ layer: 1, at: swim(APP.tube, a, b, 0.18), col: GERM, n: 1, r: 0.42, ph, loop: true, steady: 1, dot: 1 })),
+  ...[[-1.0, 15.0, 2.0], [1.2, 13.0, 1.6], [-0.4, 12.4, 2.6]].map(([cx, cy, r], i) => ({ layer: 2, at: (u) => { const a = Math.PI * 2 * u * (i % 2 ? -1 : 1) + i; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.7]; }, col: GERM, n: 2, r: 0.5, ph: i * 0.3, loop: true, steady: 1, dot: 1 })),
+];
+// печень (координаты LIV в organs-pc.js): 0 — сосуды позади, 1 — сама печень, 2 — желчный пузырь и кишка, 3 — лупа с долькой
+const PURP = '#d6b6f2', BILEC = '#c2e889', POISON = '#7fd34e';
+const lobAt = (k, r) => { const [cx, cy] = LIV.lob, a = k * Math.PI / 3 + Math.PI / 6; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+const LIVFLOW = [
+  { layer: 0, at: (u) => lineAt(LIV.portal, u), col: PURP, n: 2, r: 0.75, steady: 1 },                                   // от кишечника — в печень
+  { layer: 0, at: (u) => lineAt(LIV.artery, u), col: PINK, n: 2, r: 0.5, steady: 1, ph: 0.4 },
+  { layer: 0, at: (u) => lineAt(LIV.ivc, u), col: BLUE, n: 4, r: 0.85, steady: 1 },                                      // чистая — к сердцу
+  ...LIV.portalBr.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u), col: PURP, n: 1, r: 0.5, steady: 1, ph: i * 0.33 })),
+  ...LIV.veinBr.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u), col: BLUE, n: 1, r: 0.5, steady: 1, ph: 0.15 + i * 0.3 })),
+  ...LIV.portalBr.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u * 0.6), col: POISON, n: 1, r: 0.4, steady: 1, dot: 1, ph: 0.6 + i * 0.31 })),   // яд застревает и пропадает
+  { layer: 2, at: (u) => polyAt(LIV.duct, u), col: BILEC, n: 3, r: 0.5 },                                                 // желчь — в кишку
+  { layer: 2, at: (u) => lineAt(LIV.hduct, u), col: BILEC, n: 1, r: 0.42, ph: 0.5 },
+  { layer: 2, at: (u) => polyAt(LIV.duo, u), col: FOOD, n: 3, r: 0.6, steady: 1 },
+  ...[0, 1, 2, 3, 4, 5].map((k) => ({ layer: 3, at: (u) => lineAt([lobAt(k, 3.1), lobAt(k, 0.75)], u), col: PURP, n: 1, r: 0.38, steady: 1, ph: k * 0.17 })),   // кровь — к центру дольки
+  ...[0, 1, 2, 3, 4, 5].map((k) => ({ layer: 3, at: (u) => lineAt([lobAt(k + 0.5, 0.9), lobAt(k + 0.5, 2.6)], u), col: BILEC, n: 1, r: 0.32, steady: 1, ph: 0.5 + k * 0.13 })),   // желчь — наружу
+];
+// поджелудочная (координаты PANC в organs-pc.js): 0 — вена позади, 1 — железа, 2 — желудок и кишка, 3 — лупа с островком
+const GOLD = '#ffe27a', JUICE = '#d9f2ff';
+const PANCFLOW = [
+  { layer: 0, at: (u) => polyAt(PANC.vein, u), col: BLUE, n: 4, r: 0.55, steady: 1 },
+  { layer: 0, at: (u) => polyAt(PANC.vein, u), col: GOLD, n: 2, r: 0.36, steady: 1, dot: 1, ph: 0.5 },                    // инсулин уплывает с кровью
+  { layer: 1, at: (u) => polyAt(PANC.duct, u), col: JUICE, n: 5, r: 0.42, steady: 1 },                                     // сок — по протоку к кишке
+  ...PANC.up.map((P, i) => ({ layer: 1, at: (u) => lineAt(P, u), col: GOLD, n: 1, r: 0.3, steady: 1, dot: 1, ph: i * 0.17 })),
+  { layer: 2, at: (u) => polyAt(PANC.duo, u), col: FOOD, n: 5, r: 0.65, steady: 1 },
+  { layer: 2, at: (u) => polyAt([PANC.papilla, ...PANC.duo.slice(19)], u), col: JUICE, n: 3, r: 0.45 },                   // сок брызгает к еде
+  { layer: 3, at: (u) => polyAt(PANC.cap, u), col: '#ffffff', n: 3, r: 0.32, steady: 1 },
+  { layer: 3, at: (u) => polyAt(PANC.cap.slice(10), u), col: GOLD, n: 3, r: 0.3, steady: 1, dot: 1, ph: 0.2 },
+  { layer: 3, at: (u) => polyAt(PANC.mduct, u), col: JUICE, n: 2, r: 0.28, steady: 1 },
+];
+// почки (координаты KID в organs-pc.js): 0 — аорта, полая вена и почечные сосуды, 1 — почки и мочеточники, 2 — лупа с нефроном
+const URIC = '#ffe38a';
+const KIDFLOW = [
+  { layer: 0, at: (u) => lineAt(KID.aorta, u), col: PINK, n: 4, r: 0.7, steady: 1 },
+  { layer: 0, at: (u) => lineAt(KID.ivc, u), col: BLUE, n: 4, r: 0.75, steady: 1, ph: 0.3 },
+  ...KID.rart.map((P, i) => ({ layer: 0, at: (u) => lineAt(P, u), col: PINK, n: 1, r: 0.45, steady: 1, ph: i * 0.5 })),     // грязная кровь — в почку
+  ...KID.rvein.map((P, i) => ({ layer: 0, at: (u) => lineAt(P, u), col: BLUE, n: 1, r: 0.45, steady: 1, ph: 0.25 + i * 0.5 })),   // чистая — обратно
+  ...KID.ureter.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u), col: URIC, n: 2, r: 0.45, ph: i * 0.5 })),               // моча — в пузырь, толчками
+  ...[-1, 1].flatMap((s) => { const [cx, cy] = KID.ctr(s), pc = [cx - s * 0.75, cy - 0.2]; return KID.pyr(s).map((p, i) => ({ layer: 1, at: (u) => lineAt([p.tip, pc], u), col: URIC, n: 1, r: 0.26, steady: 1, dot: 1, ph: i * 0.19 })); }),
+  { layer: 2, at: (u) => lineAt(KID.aff, u), col: PINK, n: 1, r: 0.36, steady: 1 },
+  { layer: 2, at: (u) => { const a = -Math.PI * 2 * u; return [KID.glom[0] + Math.cos(a) * 0.55, KID.glom[1] + Math.sin(a) * 0.55]; }, col: '#ff8a80', n: 3, r: 0.24, loop: true, steady: 1, dot: 1 },
+  { layer: 2, at: (u) => polyAt(KID.eff, u), col: PINK, n: 2, r: 0.3, steady: 1, ph: 0.3 },
+  { layer: 2, at: (u) => polyAt(KID.tub, u), col: URIC, n: 5, r: 0.3, steady: 1 },                                          // отфильтрованное — по канальцу
+  ...KID.back.map((P, i) => ({ layer: 2, at: (u) => lineAt(P, u), col: JUICE, n: 1, r: 0.24, steady: 1, dot: 1, ph: i * 0.5 })),   // вода — обратно в кровь
+  { layer: 2, at: (u) => lineAt(KID.cduct, u), col: URIC, n: 2, r: 0.34, steady: 1 },
+];
+// мочевой пузырь (координаты BLAD в organs-pc.js): 0 — мочеточники и нерв, 1 — пузырь и выход, 2 — моча (без стрелок), 3 — лупа
+const BLADFLOW = [
+  ...BLAD.ureter.map((P, i) => ({ layer: 0, at: (u) => polyAt(P, u), col: URIC, n: 2, r: 0.45, steady: 1, ph: i * 0.5 })),   // от почек — капля за каплей
+  { layer: 0, at: (u) => polyAt(BLAD.nerve, u), col: SPARK, n: 3, r: 0.55 },                                              // «пора в туалет» — в мозг
+  { layer: 1, at: (u) => lineAt(BLAD.out, u), col: URIC, n: 3, r: 0.55 },
+  { layer: 3, at: (u) => polyAt(BLAD.mnerve, u), col: SPARK, n: 2, r: 0.4 },
+];
+// кости (координаты BONE в organs-pc.js): 0 — скелет, 1 — рука, 2 — бедренная кость, 3 — лупа с костным мозгом
+const RBC = '#ff9da3', RBCM = '#e5525c', WBC = '#ffffff';
+const BONEFLOW = [
+  { layer: 2, at: (u) => polyAt(BONE.art, u), col: PINK, n: 3, r: 0.42, steady: 1 },                                      // кровь — в кость
+  ...BONE.cells.map((P, i) => ({ layer: 2, at: (u) => polyAt(P, u), col: RBC, n: 3, r: 0.32, steady: 1, dot: 1, ph: i * 0.17 })),   // новые клетки — из мозга в вену
+  { layer: 2, at: (u) => polyAt(BONE.cells[0], u), col: WBC, n: 1, r: 0.3, steady: 1, dot: 1, ph: 0.5 },
+  ...BONE.mout.map((P, i) => ({ layer: 3, at: (u) => polyAt(P, u), col: i === 1 ? WBC : RBCM, n: 1, r: 0.42, steady: 1, dot: 1, ph: i * 0.33 })),   // клетка-мама делит детей
+  { layer: 3, at: (u) => polyAt(BONE.ves, u), col: RBCM, n: 4, r: 0.4, steady: 1, dot: 1 },
+  { layer: 3, at: (u) => polyAt(BONE.ves, u), col: WBC, n: 1, r: 0.38, steady: 1, dot: 1, ph: 0.12 },
+];
+const HELLO = 1.3;   // взмах руки
+// мышцы (координаты MUSC в organs-pc.js): 0 — стол и кость с нервом бицепса, 1 — трицепс со своим нервом, 2 — предплечье, 3 — бицепс, 4 — лупа, 5 — волокна
+const MUSCFLOW = [
+  { layer: 0, at: (u) => polyAt(MUSC.bNerve, u), col: SPARK, n: 3, r: 0.5 },          // «сожмись!» — бицепсу, когда рука сгибается
+  { layer: 1, at: (u) => polyAt(MUSC.tNerve, u), col: SPARK, n: 3, r: 0.5 },          // и трицепсу, когда разгибается
+];
+const CURL = 3.4;   // подъём гантели ~1.4 с, пауза, опускание ~1.4 с
+const curlAt = (t) => { const u = (t % CURL) / CURL, e = (x) => x * x * (3 - 2 * x); return u < 0.4 ? e(u / 0.4) : u < 0.5 ? 1 : u < 0.9 ? 1 - e((u - 0.5) / 0.4) : 0; };
+// суставы (координаты JNT в organs-pc.js): 0 — стул и бедро со смазкой, 1 — голень, 2 — бедренная кость с шаром, 3 — таз
+const JNTFLOW = [
+  { layer: 0, at: (u) => { const [cx, cy, rx, ry] = JNT.fluid, a = Math.PI * 2 * u; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; }, col: '#ffffff', n: 4, r: 0.3, loop: true, dot: 1 },   // смазка перемешивается, когда колено двигается
+];
+const KICK = 2.6, SWAY = 3.2;   // колено машет голенью, нога в тазу качается шире и в своём ритме
+// зубы (координаты TTH в organs-pc.js): 0 — верхняя челюсть, 1 — нижняя (жуёт), 2 — зуб в разрезе, 3 — лупа
+const ACID = '#d4f06a';
+const TTHFLOW = [
+  ...TTH.canals.map((P, i) => ({ layer: 2, at: (u) => polyAt(P, u), col: PINK, n: 3, r: 0.32, steady: 1, dot: 1, ph: i * 0.5 })),   // кровь кормит зуб изнутри
+  ...[[-2.9, 13.2, 1.1, 0.5], [2.9, 13.6, 0.9, 0.45], [0.2, 15.6, 1.4, 0.5]].map(([cx, cy, rx, ry], i) => ({ layer: 3, at: (u) => { const a = Math.PI * 2 * u * (i % 2 ? -1 : 1) + i; return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]; }, col: GERM, n: 1, r: 0.55, ph: i * 0.3, loop: true, steady: 1, dot: 1 })),   // микробы ползают к сахару
+  ...TTH.acid.map((P, i) => ({ layer: 3, at: (u) => lineAt(P, u), col: ACID, n: 1, r: 0.3, steady: 1, dot: 1, ph: i * 0.33 })),   // кислота капает на эмаль
+];
+const CHEW = 1.2;   // жуём ~50 раз в минуту
+// глаз (координаты EYE в organs-pc.js): 0 — лицо, 1 — зрачок, 2 — веко, 3 — луч, 4 — фонарик, 5 — дерево, 6 — глаз в разрезе
+const LIGHTC = '#fff3b0';
+const EYEFLOW = [
+  ...EYE.rays.map((P, i) => ({ layer: 6, at: (u) => polyAt(P, u), col: LIGHTC, n: 3, r: 0.45, steady: 1, dot: 1, ph: i * 0.5 })),   // свет от дерева — через хрусталик на сетчатку
+  { layer: 6, at: (u) => polyAt(EYE.nerve, u), col: SPARK, n: 2, r: 0.42, steady: 1 },                                             // картинка — по нерву в мозг
+];
+const TORCH = 4.4, BLINK = 3.7;   // фонарик то светит, то гаснет; моргаем ~16 раз в минуту
+const lightAt = (t) => 0.5 + 0.5 * Math.tanh(3 * Math.sin(Math.PI * 2 * t / TORCH));
+// ухо (координаты EAR в organs-pc.js): 0 — барабан, 1 — палочка, 2 — ухо в разрезе, 3 — перепонка, 4 — косточки
+const EARFLOW = [
+  { layer: 2, at: (u) => { const [x, y] = polyAt(EAR.sound, u); return [x, y + 0.4 * Math.sin(u * 34)]; }, col: AIR, n: 6, r: 0.42, steady: 1, dot: 1 },   // звук — волной в ухо
+  { layer: 2, at: (u) => polyAt(EAR.spiral, u), col: '#ffffff', n: 4, r: 0.3, steady: 1, dot: 1 },                   // волна бежит по улитке
+  { layer: 2, at: (u) => polyAt(EAR.nerve, u), col: SPARK, n: 2, r: 0.45, steady: 1 },                                // сигнал — в мозг
+];
+const BEAT = 1.6;   // барабан бьёт, ухо дрожит и затихает
+const hitAt = (t) => { const u = (t % BEAT) / BEAT; return u < 0.08 ? u / 0.08 : Math.max(0, 1 - (u - 0.08) / 0.4); };   // 1 — палочка на коже
+// нос (координаты NOSE в organs-pc.js): 0 — пирожок, 1–8 — голова слоями (8 — наружный нос, на нём воздух и запах; 7 — луковица), 9 — лупа
+const SMELL = '#ffb35a';
+const NOSEFLOW = [
+  { layer: 8, at: (u) => polyAt(NOSE.air, u), col: AIR, n: 7, r: 0.4 },                                             // вдох — по носу в горло, выдох — обратно
+  { layer: 8, at: (u) => polyAt(NOSE.smell, u), col: SMELL, n: 4, r: 0.34, dot: 1, ph: 0.12 },                        // запах поднимается к клеткам запаха
+  { layer: 8, at: (u) => polyAt(NOSE.dust, u), col: '#9a9a9a', n: 1, r: 0.28, dot: 1, ph: 0.6 },                       // пылинка застревает в волосках
+  { layer: 7, at: (u) => polyAt(NOSE.signal, u), col: SPARK, n: 3, r: 0.36 },                                         // «пахнет пирожком!» — в мозг
+  ...NOSE.cells.map((x, i) => ({ layer: 9, at: (u) => lineAt([[x + (i % 2 ? 0.7 : -0.7), 10.4], [x, 12.2]], u), col: SMELL, n: 1, r: 0.32, steady: 1, dot: 1, ph: i * 0.21 })),   // ресничка ловит молекулу
+  ...NOSE.cells.map((x, i) => ({ layer: 9, at: (u) => lineAt([[x, 14.9], [x, 17.9]], u), col: SPARK, n: 1, r: 0.32, steady: 1, ph: 0.5 + i * 0.21 })),   // сигнал — в мозг
+];
+// язык (координаты TNG в organs-pc.js): 0 — горло, 1 — миндалины, 2 — язык, 3 — V-ряд сосочков, 4 — леденец, 5 — полочка вкусов, 6 — лупа
+const SWEET = '#ff7aa8';
+const TNGFLOW = [
+  { layer: 2, at: (u) => polyAt(TNG.sweet, u), col: SWEET, n: 3, r: 0.32, steady: 1, dot: 1 },                          // сладкое — на язык
+  ...TNG.drops.map((P, i) => ({ layer: 6, at: (u) => lineAt(P, u), col: TNG.dropCol[i], n: 1, r: 0.3, steady: 1, dot: 1, ph: i * 0.33 })),   // вкусы тают в слюне и попадают в пору
+  ...TNG.nerves.map((P, i) => ({ layer: 6, at: (u) => polyAt(P, u), col: SPARK, n: 1, r: 0.34, steady: 1, ph: i * 0.5 })),   // «вкусно!» — в мозг
+];
+const LICK = 1.4;
+// голос (координаты VOX в organs-pc.js): 0–7 — голова в разрезе, 8 — гортань (на ней воздух), 9 — ноты, 10 — лупа, 11 и 12 — связки
+const VOXFLOW = [{ layer: 8, at: (u) => polyAt(VOX.air, u), col: AIR, n: 8, r: 0.38 }];   // вдох — вниз, пение — вверх и изо рта
+const SING = 4.0;   // вдох ~1.2 с, потом поём
+const singAt = (t) => { const u = (t % SING) / SING; return u < 0.3 ? 1 : u < 0.36 ? 1 - (u - 0.3) / 0.06 : u > 0.94 ? (u - 0.94) / 0.06 : 0; };   // 1 — связки раскрыты (вдох)
+// кожа (координаты SKIN в organs-pc.js): 0 — кожа в разрезе, 1 и 2 — волоски, 3 — палец, 4 — лупа с отпечатком
+const SWEAT = '#9fd3ec', FLAKE = '#fbeee0';
+const SKINFLOW = [
+  { layer: 0, at: (u) => polyAt(SKIN.nerve, u), col: SPARK, n: 3, r: 0.42 },                                         // «трогают!» — по нерву в мозг
+  { layer: 0, at: (u) => polyAt(SKIN.sweat, u), col: SWEAT, n: 2, r: 0.3, steady: 1, dot: 1, v0: 0.1 },               // пот выходит из поры
+  ...SKIN.flakes.map((P, i) => ({ layer: 0, at: (u) => lineAt(P, u), col: FLAKE, n: 1, r: 0.28, steady: 1, v0: 0.06, ph: i * 0.37 })),   // старые клетки отшелушиваются
+  { layer: 4, at: (u) => polyAt(SKIN.print, u), col: '#ffffff', n: 2, r: 0.3, steady: 1, dot: 1 },                   // по бороздкам отпечатка
+];
+const TICKLE = 1.8;
+// волосы (координаты HAIR в organs-pc.js): 0 — кожа, 1 — фолликул, 2 — мышца, 3 — волос, 4 — линейка, 5 — лупа
+const SEBUM = '#f3d36a', COLD = '#bfe3ff';
+const HAIRFLOW = [
+  { layer: 0, at: (u) => polyAt(HAIR.cold, u), col: COLD, n: 4, r: 0.36 },                                           // холодный ветер
+  { layer: 1, at: (u) => polyAt(HAIR.blood, u), col: '#e0505a', n: 6, r: 0.26, steady: 1, dot: 1, v0: 0.08 },         // кровь приносит еду в сосочек
+  { layer: 1, at: (u) => polyAt(HAIR.sebum, u), col: SEBUM, n: 2, r: 0.24, steady: 1, dot: 1, v0: 0.12, ph: 0.3 },    // сало смазывает волос
+  { layer: 3, at: (u) => polyAt(HAIR.grow, u), col: '#e9c79a', n: 5, r: 0.2, steady: 1, dot: 1, v0: 0.05 },           // новые клетки толкают волос вверх
+  { layer: 5, at: (u) => lineAt([[0.4, 9.9], [-0.4, 18.1]], u), col: '#ffffff', n: 2, r: 0.26, steady: 1, dot: 1, v0: 0.12 },
+];
+const GOOSE = 5.0;   // ~1,6 с холодно: мышца сжимается, волос встаёт
+const coldAt = (t) => pulse((t % GOOSE) / GOOSE, 0.55, 0.2);
+// ногти (координаты NAIL в organs-pc.js): 0 — палец, 1 — ложе, 2 — пластина, 3 — складка, 4 — пилочка, 5 — лупа
+const NAILFLOW = [
+  { layer: 0, at: (u) => polyAt(NAIL.blood, u), col: '#e0505a', n: 4, r: 0.24, steady: 1, dot: 1, v0: 0.1 },          // кровь
+  { layer: 2, at: (u) => polyAt(NAIL.plate, u), col: '#ffffff', n: 4, r: 0.18, steady: 1, dot: 1, v0: 0.03 },         // ноготь ползёт от корня к краю
+  ...NAIL.dust.map((P, i) => ({ layer: 4, at: (u) => polyAt(P, u), col: '#f3e6da', n: 2, r: 0.18, dot: 1, ph: i * 0.5 })),   // пыль от пилочки
+  { layer: 5, at: (u) => lineAt([[0, 12.4], [0, 17.4]], u), col: '#ffffff', n: 2, r: 0.22, steady: 1, dot: 1, v0: 0.05 },
+];
+const FILE = 0.9;   // пилочка — туда-сюда
+// кровь (координаты BLOOD в organs-pc.js): 0 — капилляры, 1 — сосуд, 2 — сгусток, 3 — пробирка, 4 — лупа
+const RBC2 = '#c8323c', PLT = '#b48ad0', O2C = '#7fc8ff';
+const BLOODFLOW = [
+  ...BLOOD.lanes.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u), col: RBC2, n: 4, r: 0.4, steady: 1, dot: 1, loop: 1, ph: i * 0.13 })),   // эритроциты плывут
+  { layer: 1, at: (u) => polyAt(BLOOD.wbc, u), col: '#f4eef8', n: 1, r: 0.62, steady: 1, dot: 1, loop: 1, v0: 0.05 },          // лейкоцит плывёт медленнее
+  { layer: 1, at: (u) => polyAt(BLOOD.plt, u), col: PLT, n: 3, r: 0.18, steady: 1, dot: 1, v0: 0.1 },                         // тромбоциты спешат к ранке
+  ...BLOOD.caps.map((P, i) => ({ layer: 0, at: (u) => polyAt(P, u), col: '#c8323c', n: 2, r: 0.16, steady: 1, dot: 1, v0: 0.09, ph: i * 0.3 })),   // кровь по капиллярам
+  ...BLOOD.o2.map((P, i) => ({ layer: 4, at: (u) => lineAt(P, u), col: O2C, n: 1, r: 0.3, steady: 1, dot: 1, v0: 0.25, ph: i * 0.25 })),   // кислород садится на эритроцит
+];
+// иммунитет (координаты GERMS в organs-pc.js): 0 — ткань, 1 — заноза, 2 — палочка, 3 — макрофаг, 4 — кокки, 5 — лупа
+const ABY = '#f2c94a';
+const GERMFLOW = [
+  ...GERMS.leuk.map((P, i) => ({ layer: 0, at: (u) => polyAt(P, u), col: '#f4eef8', n: 1, r: 0.42, steady: 1, dot: 1, v0: 0.12, ph: i * 0.5 })),   // лейкоциты идут к микробам
+  ...GERMS.abs.map((P, i) => ({ layer: 0, at: (u) => polyAt(P, u), col: ABY, n: 2, r: 0.18, steady: 1, dot: 1, v0: 0.22, ph: i * 0.3 })),          // антитела летят к коккам
+  ...GERMS.vabs.map((P, i) => ({ layer: 5, at: (u) => lineAt(P, u), col: ABY, n: 1, r: 0.26, steady: 1, dot: 1, v0: 0.2, ph: i * 0.25 })),          // и садятся на вирус
+];
+// лимфоузел (координаты LYMPH в organs-pc.js): 0 — приходящие сосуды, 1 — узел, 2 — ворота, 3 — лупа
+const LYC = '#eef6c8';
+const LYMPHFLOW = [
+  ...LYMPH.aff.map((P, i) => ({ layer: 0, at: (u) => polyAt(P, u), col: LYC, n: 3, r: 0.22, steady: 1, dot: 1, v0: 0.1, ph: i * 0.3 })),   // лимфа течёт к узлу
+  { layer: 0, at: (u) => polyAt(LYMPH.aff[2], u), col: GERM, n: 1, r: 0.26, steady: 1, dot: 1, v0: 0.1, ph: 0.55 },                      // с ней микроб
+  ...LYMPH.sinus.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u), col: LYC, n: 3, r: 0.2, steady: 1, dot: 1, v0: 0.09, ph: i * 0.2 })),  // обтекает узел и выходит к воротам
+  { layer: 1, at: (u) => polyAt(LYMPH.caught, u), col: GERM, n: 1, r: 0.24, steady: 1, dot: 1, v0: 0.1 },                                // микроб застревает в фолликуле
+  { layer: 2, at: (u) => polyAt(LYMPH.eff, u), col: LYC, n: 3, r: 0.22, steady: 1, dot: 1, v0: 0.12 },                                     // чистая лимфа уходит
+  ...LYMPH.mgerm.map((P, i) => ({ layer: 3, at: (u) => lineAt(P, u), col: GERM, n: 1, r: 0.3, steady: 1, dot: 1, v0: 0.15, ph: i * 0.5 })),
+];
+const SWELL = 6.0;
+// миндалины (координаты TONS в organs-pc.js): 0 лицо, 1 нёбо, 2 и 3 миндалины, 4 язычок, 5 язык, 6 и 7 губы, 8 шпатель, 9 лупа
+const TONSFLOW = [
+  ...TONS.germs.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u), col: GERM, n: 1, r: 0.26, steady: 1, dot: 1, v0: 0.22, ph: i * 0.33 })),   // микробы летят к миндалинам
+  ...TONS.mgerms.map((P, i) => ({ layer: 9, at: (u) => polyAt(P, u), col: GERM, n: 1, r: 0.28, steady: 1, dot: 1, v0: 0.15, ph: i * 0.5 })),   // и застревают в ямках
+];
+const ANGINA = 7.0;
+// чих (координаты SNZ в organs-pc.js): 0–7 голова, 8 нерв, 9 рука, 10 лупа
+const POLLEN = '#f5c542', DROP = '#bfe6ff';
+const SNZFLOW = [
+  { layer: 6, at: (u) => polyAt(SNZ.pollen, u), col: POLLEN, n: 3, r: 0.3, dot: 1 },                                  // пыльца залетает в нос
+  { layer: 8, at: (u) => polyAt(SNZ.nerve, u), col: SPARK, n: 3, r: 0.34 },                                          // «щекотно!» — в центр чиха
+  { layer: 5, at: (u) => polyAt(SNZ.inhale, u), col: AIR, n: 6, r: 0.36 },                                           // глубокий вдох
+  { layer: 7, at: (u) => polyAt(SNZ.burstN, u), col: DROP, n: 8, r: 0.3, dot: 1 },                                   // «апчхи!» — через нос
+  { layer: 7, at: (u) => polyAt(SNZ.burstM, u), col: DROP, n: 8, r: 0.3, dot: 1, ph: 0.4 },                          // и через рот — прямо в локоть
+  { layer: 10, at: (u) => polyAt(SNZ.mucus, u), col: '#7a6a5a', n: 3, r: 0.18, steady: 1, dot: 1, v0: 0.08 },        // реснички гонят слизь с пылью
+];
+const SNEEZE = 6.0;
+const smooth01 = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
+// температура (координаты TEMP в organs-pc.js): 0 мозг, 1 жаркая кожа, 2 холодная кожа, 3 мышца, 4 градусник, 5 столбик
+const HEATC = '#ffa24a', COLDC = '#bfe3ff';
+const TEMPFLOW = [
+  { layer: 0, at: (u) => polyAt(TEMP.nerveL, u), col: SPARK, n: 2, r: 0.3, steady: 1, v0: 0.4 },                     // гипоталамус: «охладиться!»
+  { layer: 0, at: (u) => polyAt(TEMP.nerveR, u), col: SPARK, n: 2, r: 0.3, steady: 1, v0: 0.4, ph: 0.5 },            // «согреться!»
+  { layer: 1, at: (u) => polyAt(TEMP.sweat, u), col: '#9fd3ec', n: 3, r: 0.26, steady: 1, dot: 1, v0: 0.12 },         // пот выходит и испаряется
+  ...TEMP.heat.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u), col: HEATC, n: 2, r: 0.3, steady: 1, v0: 0.2, ph: i * 0.5 })),   // тепло уходит
+  ...TEMP.cold.map((P, i) => ({ layer: 2, at: (u) => polyAt(P, u), col: COLDC, n: 2, r: 0.3, steady: 1, v0: 0.18, ph: i * 0.5 })),  // холод снаружи
+];
+const FEVER = 8.0;
+// нервы (координаты NERV в organs-pc.js): 0 нейрон, 1 миелин, 2 мышца, 3 лупа
+const NERVFLOW = [
+  { layer: 1, at: (u) => polyAt(NERV.imp, u), col: SPARK, n: 1, r: 0.5, steady: 1, v0: 1 / 2.2 },                    // импульс от дендрита к мышце
+  ...NERV.syn.map((P, i) => ({ layer: 3, at: (u) => lineAt(P, u), col: '#e0a030', n: 2, r: 0.2, steady: 1, dot: 1, v0: 0.35, ph: i * 0.33 })),   // вещество-сигнал через щель
+];
+const IMPULSE = 2.2;
+// спинной мозг (координаты SPN в organs-pc.js): 0 позвонок, 1 мозг и нервы, 2 плечо, 3 бицепс, 4 предплечье, 5 свеча, 6 лупа
+const SPNFLOW = [
+  { layer: 1, at: (u) => polyAt(SPN.arc, u), col: SPARK, n: 2, r: 0.4, steady: 1, v0: 0.6 },                         // «горячо!» → спинной мозг → «убери руку!»
+  { layer: 6, at: (u) => lineAt([[0.55, 10.2], [0.55, 17.8]], u), col: SPARK, n: 2, r: 0.3, steady: 1, v0: 0.3 },
+];
+const REFLEX = 3.0;
+// гормоны (координаты HORM в organs-pc.js): 0 тело, 1 гипофиз, 2 щитовидная, 3 сердце, 4 почки с надпочечниками, 5 поджелудочная, 6 лупа
+const HORMFLOW = [
+  { layer: 0, at: (u) => polyAt(HORM.pit, u), col: '#b07ad8', n: 2, r: 0.22, steady: 1, dot: 1, v0: 0.12 },          // гипофиз командует другими железами
+  { layer: 0, at: (u) => polyAt(HORM.thy, u), col: '#5a9ad6', n: 2, r: 0.22, steady: 1, dot: 1, v0: 0.1, ph: 0.3 },   // гормон щитовидной — по всему телу
+  ...HORM.ins.map((P, i) => ({ layer: 0, at: (u) => polyAt(P, u), col: '#6ab85a', n: 2, r: 0.22, steady: 1, dot: 1, v0: 0.1, ph: i * 0.5 })),   // инсулин
+  ...HORM.adren.map((P, i) => ({ layer: 4, at: (u) => polyAt(P, u), col: '#ff9a2a', n: 3, r: 0.24, dot: 1, ph: i * 0.2 })),   // адреналин — к сердцу
+  ...HORM.key.map((P, i) => ({ layer: 6, at: (u) => polyAt(P, u), col: '#f2b84a', n: 1, r: 0.3, steady: 1, dot: 1, v0: 0.2, ph: i * 0.5 })),
+];
+const FEAR = 6.0;
+// равновесие (координаты BAL в organs-pc.js): 0 человечек, 1 лабиринт, 2 нерв, 3 лупа
+const BALFLOW = [
+  ...BAL.canals.map((R, i) => ({ layer: 1, at: (u) => polyAt(R, u), col: '#2a7ad0', n: 3, r: 0.2, steady: 1, dot: 1, loop: 1, ph: i * 0.2 })),   // жидкость в каналах
+  { layer: 2, at: (u) => polyAt(BAL.nerve, u), col: SPARK, n: 2, r: 0.32 },                                                                    // «наклонился!» — в мозг
+  { layer: 3, at: (u) => polyAt(BAL.mflow, u), col: '#2a7ad0', n: 4, r: 0.24, steady: 1, dot: 1, loop: 1 },
+];
+const TIPSY = 3.0;
+// сон (координаты SLP в organs-pc.js): 0 кровать, 1 одеяло, 2 облачко, 3 доска с гипнограммой, 4 лупа, 5 глаз под веком
+const DREAMLEN = 14.0;
+const SLPFLOW = [{ layer: 3, at: (u) => SLP.at(u), col: SPARK, n: 1, r: 0.38, steady: 1, v0: 1 / DREAMLEN }];   // огонёк идёт по ночи
+// клетки (координаты CELL в organs-pc.js): 0 оболочка, 1 сеть, 2 ядро, 3 Гольджи, 4–5 митохондрии, 6–7 дочерние клетки, 8 подпись, 9 лупа
+const CELLFLOW = [
+  ...CELL.spark.map((P, i) => ({ layer: 0, at: (u) => polyAt(P, u), col: SPARK, n: 1, r: 0.22, steady: 1, dot: 1, v0: 0.45, ph: i * 0.27 })),   // энергия из митохондрий
+  ...CELL.ves.map((P, i) => ({ layer: 0, at: (u) => polyAt(P, u), col: '#f0b040', n: 1, r: 0.26, steady: 1, dot: 1, v0: 0.3, ph: i * 0.5 })),   // пузырьки к оболочке
+  ...CELL.mATP.map((P, i) => ({ layer: 9, at: (u) => polyAt(P, u), col: SPARK, n: 2, r: 0.26, steady: 1, dot: 1, v0: 0.4, ph: i * 0.33 })),
+];
+const SPLIT = 6.0;
+// ДНК (координаты DNA в organs-pc.js): 0–1 хромосомы, 2 нить, 3 спираль, 4 лупа
+const DNAFLOW = [
+  { layer: 2, at: (u) => polyAt(DNA.thread, u), col: SPARK, n: 2, r: 0.26, steady: 1, dot: 1, v0: 0.25 },
+  { layer: 3, at: (u) => polyAt(DNA.A, u), col: SPARK, n: 1, r: 0.3, steady: 1, v0: 0.12 },                          // «чтение» инструкции
+  { layer: 4, at: (u) => lineAt([[-2.9, 17.4], [-2.9, 10.6]], u), col: SPARK, n: 1, r: 0.32, steady: 1, v0: 0.2 },
+];
+// пупок (координаты NAV в organs-pc.js): 0 матка, 1 плацента, 2 пуповина, 3 малыш, 4 живот, 5 лупа
+const NAVFLOW = [
+  { layer: 2, at: (u) => polyAt(NAV.toBaby, u), col: '#ff6a5a', n: 3, r: 0.2, steady: 1, dot: 1, v0: 0.32 },             // еда и кислород — к малышу
+  { layer: 2, at: (u) => polyAt(NAV.cord, u), col: '#6a8aff', n: 2, r: 0.18, steady: 1, dot: 1, v0: 0.32, ph: 0.25 },     // отработанное — обратно к маме
+];
+// рост (координаты GRW в organs-pc.js): 0 кость, 1 ростомер, 2 ребёнок, 3 доска, 4 лупа
+const GROWLEN = 12.0;
+const GRWFLOW = [
+  { layer: 3, at: (u) => GRW.at(u), col: SPARK, n: 1, r: 0.36, steady: 1, v0: 1 / GROWLEN },                          // огонёк идёт по годам
+  ...[-2.4, -1.2, 0, 1.2, 2.4].map((x, i) => ({ layer: 4, at: (u) => lineAt([[x, 17.2], [x, 11.4]], u), col: '#ffffff', n: 1, r: 0.16, steady: 1, dot: 1, v0: 0.15, ph: i * 0.2 })),   // клетки толкают кость вниз
+];
+// вода (координаты WAT в organs-pc.js): 0 силуэт, 1 вода внутри, 2 стакан, 3 арбуз, 4 лупа, 5 молекула
+const WATFLOW = [
+  { layer: 0, at: (u) => polyAt(WAT.drink, u), col: '#4a9ae8', n: 3, r: 0.3, steady: 1, dot: 1, v0: 0.3 },              // пьём
+  ...WAT.sweat.map((P, i) => ({ layer: 0, at: (u) => polyAt(P, u), col: '#8ac8f0', n: 1, r: 0.22, steady: 1, dot: 1, v0: 0.4, ph: i * 0.5 })),   // пот
+  ...WAT.breath.map((P) => ({ layer: 0, at: (u) => polyAt(P, u), col: '#ffffff', n: 2, r: 0.26, steady: 1, dot: 1, v0: 0.35 })),   // пар от дыхания
+  { layer: 1, at: (u) => polyAt(WAT.blood, u), col: '#d8f0ff', n: 4, r: 0.16, steady: 1, dot: 1, loop: 1, v0: 0.06 },     // вода с кровью по телу
+];
+// витамины (координаты VIT в organs-pc.js): 0 еда, 1 столбик, 2–4 значки A, C, D, 5 органы, 6 лупа
+const VITFLOW = [
+  ...VIT.lanes.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u), col: VIT.cols[i], n: 2, r: 0.3, steady: 1, dot: 1, v0: 0.22, ph: i * 0.33 })),   // от еды к органу
+  ...VIT.uv.map((P, i) => ({ layer: 6, at: (u) => lineAt(P, u), col: '#ffe060', n: 1, r: 0.22, steady: 1, v0: 0.5, ph: i * 0.3 })),             // солнечные лучи
+  ...VIT.dDot.map((P, i) => ({ layer: 6, at: (u) => lineAt(P, u), col: '#3a88e0', n: 1, r: 0.26, steady: 1, dot: 1, v0: 0.3, ph: i * 0.3 + 0.1 })),   // витамин D — в кровь
+];
+// тарелка (координаты PLT в organs-pc.js): 0 тарелка, 1–3 части, 4 вилка, 5 лупа, 6 огонёк
+const PLTFLOW = PLATEP.sp.map((P, i) => ({ layer: 5, at: (u) => lineAt(P, u), col: '#ffd040', n: 1, r: 0.2, steady: 1, dot: 1, v0: 0.6, ph: i * 0.5 }));   // искорки топлива
+// энергия (координаты ENG в organs-pc.js): 0 стойка, 1 коромысло, 2 доска, 3–5 столбики, 6 лупа, 7 капля жира
+const ENGFLOW = [{ layer: 1, at: (u) => polyAt(ENG.arc, u), col: SPARK, n: 3, r: 0.3, steady: 1, v0: 0.3 }];   // энергия из еды — на траты
+// пульс (координаты PUL в organs-pc.js): 0 сердце, 1 предплечье, 2 пальцы, 3 монитор, 4 лупа, 5 стенка артерии
+const PCYC = 12.0;
+const PULFLOW = [
+  { layer: 1, at: (u) => polyAt(PUL.artery, u), col: '#ff6a6a', n: 3, r: 0.22, dot: 1 },                               // толчки крови к запястью
+  { layer: 3, at: (u) => PUL.at(u), col: '#ffffff', n: 1, r: 0.3, steady: 1, v0: 1 / PCYC },                            // огонёк по графику
+];
+// пот (координаты SWT в organs-pc.js): 0 бегун, 1 бутылка, 2 кожа, 3–4 капли, 5 лупа
+const SWTFLOW = [
+  ...SWT.ducts.map((P, i) => ({ layer: 2, at: (u) => polyAt([...SWT.coils[i].slice(-8), ...P], u), col: '#2a7ad0', n: 3, r: 0.17, steady: 1, dot: 1, v0: 0.22, ph: i * 0.4 })),   // пот идёт по протоку
+  ...SWT.vap.map((P, i) => ({ layer: 2, at: (u) => polyAt(P, u), col: '#ffffff', n: 2, r: 0.22, steady: 1, dot: 1, v0: 0.4, ph: i * 0.3 })),   // испаряется
+  ...SWT.heat.map((P, i) => ({ layer: 2, at: (u) => polyAt(P, u), col: '#ff8a3a', n: 2, r: 0.2, steady: 1, v0: 0.25, ph: i * 0.5 })),          // и уносит тепло
+  ...SWT.drops.map((P, i) => ({ layer: 0, at: (u) => polyAt(P, u), col: '#5aa0e0', n: 1, r: 0.18, steady: 1, dot: 1, v0: 0.6, ph: i * 0.5 })),   // капли с бегуна
+  ...[[[-2.6, 13.0], [-0.8, 14.6], [1.2, 13.6], [2.6, 15.2]], [[2.4, 12.4], [0.6, 11.8], [-1.6, 12.8], [-2.8, 15.0]]].map((P, i) => ({ layer: 5, at: (u) => polyAt(P, u), col: i ? '#9a6ad0' : '#5aba6a', n: 2, r: 0.2, steady: 1, dot: 1, v0: 0.12 })),
+];
+// ловкость (координаты AGL в organs-pc.js): 0 лупа, 1 ребёнок, 2 рука, 3 мяч
+const CATCH = 3.0;
+const AGLFLOW = [
+  { layer: 1, at: (u) => polyAt(AGL.sig, u), col: SPARK, n: 2, r: 0.26, steady: 1, v0: 1 / CATCH },                   // глаз → мозжечок → рука
+  { layer: 1, at: (u) => polyAt(AGL.pred, u), col: '#ffffff', n: 4, r: 0.18, steady: 1, dot: 1, v0: 0.6 },              // мозг заранее «рисует» дугу
+];
+// эмоции (координаты EMO в organs-pc.js): 0 мозг, 1 доска, 2–6 лица, 7 лупа
+const EMOFLOW = [
+  { layer: 0, at: (u) => polyAt(EMO.sig, u), col: '#ffb040', n: 2, r: 0.3, steady: 1, v0: 0.45 },                     // от миндалины к лицу
+  ...EMO.nn.map((P, i) => ({ layer: 7, at: (u) => polyAt(P, u), col: SPARK, n: 2, r: 0.2, steady: 1, v0: 0.35, ph: i * 0.5 })),
+];
+// страх (координаты FEAR0 в organs-pc.js): 0 тень, 1 свет, 2 вешалка, 3 ребёнок, 4 сердце, 5 лупа, 6 зрачок
+const FEARFLOW = [
+  { layer: 3, at: (u) => polyAt(FEAR0.sig, u), col: SPARK, n: 2, r: 0.24 },                                             // глаз → миндалина → надпочечники
+  { layer: 3, at: (u) => polyAt(FEAR0.adr, u), col: '#ff9a2a', n: 2, r: 0.22, dot: 1, ph: 0.3 },                         // адреналин к сердцу
+  ...FEAR0.mus.map((P, i) => ({ layer: 3, at: (u) => polyAt(P, u), col: '#ff5a5a', n: 2, r: 0.2, dot: 1, ph: i * 0.5 })),   // кровь к мышцам
+];
+const SCARE = 8.0;
+// злость (координаты ANG в organs-pc.js): 0 термометр, 1 столбик, 2 сердитое лицо, 3 спокойное лицо, 4 кулаки, 5 круг дыхания, 6 шар
+const ANGFLOW = [
+  ...ANG.steam.map((P, i) => ({ layer: 2, at: (u) => polyAt(P, u), col: '#ffffff', n: 2, r: 0.3, dot: 1, ph: i * 0.5 })),   // пар из ушей
+  ...ANG.puff.map((P) => ({ layer: 3, at: (u) => polyAt(P, u), col: '#cfe8f8', n: 3, r: 0.22, dot: 1 })),                  // долгий выдох
+];
+const RAGE = 10.0;
+// смех (координаты LGH в organs-pc.js): 0 скамейка, 1–6 лица (обычное, смеющееся) по трое, 7 лупа
+const HA1 = [{ layer: 0, at: (u) => polyAt(LGH.ha[0], u), col: '#ffd040', n: 3, r: 0.28, dot: 1 }];
+const HA2 = [{ layer: 0, at: (u) => polyAt(LGH.ha[1], u), col: '#ffd040', n: 3, r: 0.28, dot: 1 }];
+const ENDO = [{ layer: 7, at: (u) => polyAt(LGH.endo, u), col: SPARK, n: 5, r: 0.22, steady: 1, loop: 1, v0: 0.12 }];   // эндорфины
+const GIGGLE = 9.0;
+// солнце (координаты SUNP в organs-pc.js): 0 солнце, 1 лучи, 2 кожа, 3 ожог, 4 крем, 5 лупа
+const UVNO = [
+  ...SUNP.uvb.map((P, i) => ({ layer: 2, at: (u) => polyAt(P, u), col: '#c070ff', n: 2, r: 0.22, dot: 1, ph: i * 0.4 })),   // UVB — в верхнюю кожу
+  ...SUNP.uva.map((P, i) => ({ layer: 2, at: (u) => polyAt(P, u), col: '#7a50e0', n: 2, r: 0.22, dot: 1, ph: i * 0.4 + 0.2 })),   // UVA — глубже
+];
+const UVCR = SUNP.stop.map((P, i) => ({ layer: 2, at: (u) => polyAt(P, u), col: '#a070ff', n: 2, r: 0.22, dot: 1, ph: i * 0.25 }));   // крем останавливает
+const MELF = SUNP.mel.map((P, i) => ({ layer: 5, at: (u) => polyAt(P, u), col: '#6a3a1a', n: 2, r: 0.16, steady: 1, dot: 1, v0: 0.3, ph: i * 0.5 }));
+const NOON = 10.0;
+// холод (координаты COLD в organs-pc.js): 0 ребёнок, 1 шапка, 2 слои одежды, 3 лупа, 4 сосуд
+const HEATOFF = COLDP.heat.map((P, i) => ({ layer: 0, at: (u) => polyAt(P, u), col: '#ff8a3a', n: 2, r: 0.24, dot: 1, ph: i * 0.33 }));   // тепло уходит через голову
+const COLDFLOW = [
+  ...COLDP.breath.map((P) => ({ layer: 0, at: (u) => polyAt(P, u), col: '#ffffff', n: 3, r: 0.24, steady: 1, dot: 1, v0: 0.35 })),   // пар изо рта
+  ...COLDP.air.map((P, i) => ({ layer: 2, at: (u) => polyAt(P, u), col: '#ff9a4a', n: 3, r: 0.17, steady: 1, dot: 1, v0: 0.18, ph: i * 0.5 })),   // тёплый воздух между слоями
+  ...COLDP.wind.map((P, i) => ({ layer: 2, at: (u) => polyAt(P, u), col: '#7ab8f0', n: 2, r: 0.2, steady: 1, v0: 0.5, ph: i * 0.5 })),   // ветер бьётся о куртку
+];
+const FROST = 10.0;
+// воздух (координаты AIRP в organs-pc.js, пути — в координатах ребёнка): 0 дерево, 1 легенда, 2 ребёнок, 3 окно, 4 створка, 5 лупа
+const AIRCYC = [
+  ...AIRP.o2.map((P, i) => ({ layer: 2, at: (u) => polyAt(P, u), col: '#4aa8f0', n: 3, r: 0.22, steady: 1, dot: 1, v0: 0.25, ph: i * 0.5 })),   // кислород от дерева
+  ...AIRP.co2.map((P, i) => ({ layer: 2, at: (u) => polyAt(P, u), col: '#8a8a8a', n: 3, r: 0.22, steady: 1, dot: 1, v0: 0.25, ph: i * 0.5 + 0.2 })),   // углекислый газ — дереву
+  ...AIRP.nose.map((P, i) => ({ layer: 5, at: (u) => polyAt(P, u), col: '#bfe4fa', n: 3, r: 0.2, steady: 1, dot: 1, v0: 0.3, ph: i * 0.5 })),
+];
+const FRESH = AIRP.fresh.map((P, i) => ({ layer: 3, at: (u) => polyAt(P, u), col: '#9ae0ff', n: 3, r: 0.24, dot: 1, ph: i * 0.5 }));   // свежий воздух в окно
+const VENT = 12.0;
+// шум (координаты NOIS в organs-pc.js): 0 шкала, 1 столбик, 2 ребёнок, 3/4 лицо спокойное/морщится, 5/6 дуги звука, 7 лупа, 8–10 пучки волосков, 11 «слишком громко»
+const LOUD = 12.0;
+const dbAt = (u) => { const s = (x) => smooth01(x / 0.04); return 30 * s(u) + 30 * s(u - 0.25) + 45 * s(u - 0.5) - 105 * s(u - 0.78); };   // шёпот 30 → разговор 60 → молоток 105 → тишина
+// бактерии (координаты BACP в organs-pc.js): 0 еда, 1 кишка, 2 полезные бактерии, 3 вредная, 4 лупа
+const FIBER = BACP.fiber.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u), col: '#2a8a2a', n: 3, r: 0.32, dot: 1, ph: i * 0.5 }));   // клетчатка — еда для бактерий
+const VITF = [
+  ...BACP.vit.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u), col: '#ffc020', n: 2, r: 0.26, dot: 1, ph: i * 0.33 })),   // витамины в кровь
+  ...BACP.mvit.map((P, i) => ({ layer: 4, at: (u) => polyAt(P, u), col: '#ffc020', n: 2, r: 0.2, dot: 1, ph: i * 0.33 })),
+];
+const GUTCYC = 11.0;
+// вирус (координаты VIRP в organs-pc.js): 0 мыло, 1 руки, 2 клетка, 3 вирус, 4 новые вирусы, 5 лупа, 6 оболочка, 7 капсид, 8 мыло-молекулы
+const VRNA = VIRP.rna.map((P) => ({ layer: 2, at: (u) => polyAt(P, u), col: '#f28a2a', n: 3, r: 0.2, dot: 1 }));   // РНК вируса идёт к ядру
+const VOUT = VIRP.out.map((P, i) => ({ layer: 2, at: (u) => polyAt(P, u), col: '#8a4ac0', n: 2, r: 0.3, dot: 1, ph: i * 0.2 }));   // новые вирусы вылетают
+const SUDS = VIRP.bub.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u), col: '#ffffff', n: 2, r: 0.26, steady: 1, dot: 1, v0: 0.3, ph: i * 0.33 }));   // пена
+const VCYC = 12.0;
+// клещи (координаты MITP в organs-pc.js): 0 машина, 1 барабан, 2 кровать, 3 ребёнок, 4/5 лицо спит/чихает, 6 лупа, 7/8 лапки, 9 тело клеща
+const FLAKES = MITP.flake.map((P, i) => ({ layer: 2, at: (u) => polyAt(P, u), col: '#f0dcc4', n: 2, r: 0.16, steady: 1, dot: 1, v0: 0.25, ph: i * 0.5 }));   // чешуйки кожи в подушку
+const MFOOD = MITP.mfood.map((P, i) => ({ layer: 6, at: (u) => polyAt(P, u), col: '#e8c8a8', n: 2, r: 0.22, steady: 1, dot: 1, v0: 0.2, ph: i * 0.5 }));
+const ACHOO = MITP.sneeze.map((P, i) => ({ layer: 2, at: (u) => polyAt(P, u), col: '#bfe4fa', n: 3, r: 0.18, dot: 1, ph: i * 0.15 }));   // чих
+const MCYC = 12.0;
+// микроскоп (координаты MICP в organs-pc.js): 0 микроскоп, 1 винт, 2 легенда, 3 круг окуляра, 4 волос, 5 соль, 6 туман
+const LAMP = MICP.light.map((P) => ({ layer: 0, at: (u) => polyAt(P, u), col: '#ffe060', n: 4, r: 0.17, steady: 1, dot: 1, v0: 0.45 }));   // свет идёт снизу через стёклышко в окуляр
+const FOCUS = 12.0;
+// новорождённый (координаты NBP в organs-pc.js): 0 череп, 1 родничок, 2 колыбель, 3/4 лицо спокойное/плачет, 5 мама, 6 лупа, 7/8 ладошка раскрыта/сжата
+const TEARS = NBP.tears.map((P, i) => ({ layer: 2, at: (u) => polyAt(P, u), col: '#7ac0f0', n: 2, r: 0.14, dot: 1, ph: i * 0.5 }));
+const MOMVOICE = NBP.voice.map((P, i) => ({ layer: 5, at: (u) => polyAt(P, u), col: '#f07aa0', n: 3, r: 0.2, dot: 1, ph: i * 0.4 }));   // мамин голос
+const NBCYC = 12.0;
+// обновление (координаты RNP в organs-pc.js): 0 график, 1–4 полоски времени, 5 кожа, 6 лупа, 7 старая ресница, 8 новая
+const SKINUP = RNP.up.map((P, i) => ({ layer: 5, at: (u) => polyAt(P, u), col: '#8a2aa8', n: 2, r: 0.26, steady: 1, dot: 1, v0: 0.16, ph: i * 0.27 }));   // клетки поднимаются
+const SKINOFF = RNP.off.map((P, i) => ({ layer: 5, at: (u) => polyAt(P, u), col: '#f6f0e0', n: 2, r: 0.26, steady: 1, dot: 1, v0: 0.3, ph: i * 0.5 }));   // чешуйки отпадают
+const LIFE = 12.0, LASHT = 6.0;
+// старение (координаты AGP в organs-pc.js): 0 плечи, 1/2 лицо молодое/пожилое, 3 очки на лице, 4 глаз, 5 линза очков, 6 лупа, 7/8 волос тёмный/седой
+const rays = (L, c) => L.map((P, i) => ({ layer: 4, at: (u) => polyAt(P, u).map((v) => v * 1.3), col: c, n: 2, r: 0.24, steady: 1, dot: 1, v0: 0.5, ph: i * 0.15 }));
+const RAYY = rays(AGP.young, '#f2b020'), RAYO = rays(AGP.old, '#e05a3a'), RAYG = rays(AGP.fixed, '#3aa060');   // в молодости фокус на сетчатке, потом за ней, в очках — снова на ней
+const PIGM = AGP.pig.map((P, i) => ({ layer: 6, at: (u) => polyAt(P, u), col: '#6a3a1a', n: 2, r: 0.15, steady: 1, dot: 1, v0: 0.25, ph: i * 0.5 }));
+const AGECYC = 14.0;
+// долгая жизнь (координаты LLP в organs-pc.js): 0 семья, 1 табло, 2 полоска жизни, 3 торт, 4 огоньки
+const GOODH = LLP.good.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u), col: '#3aa03a', n: 2, r: 0.22, dot: 1, ph: i * 0.25 }));   // хорошие привычки добавляют годы
+const BADH = LLP.bad.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u), col: '#d83a3a', n: 2, r: 0.22, dot: 1, ph: i * 0.5 }));
+const CHAT = LLP.talk.map((P, i) => ({ layer: 0, at: (u) => polyAt(P, u), col: '#f07aa0', n: 2, r: 0.18, steady: 1, dot: 1, v0: 0.3, ph: i * 0.5 }));
+const LONGC = 12.0;
+// большое и маленькое (координаты BSP в organs-pc.js): 0 человек, 1 аорта, 2 легенда, 3 лупа, 4 венец яйцеклетки
+const SCIAT = BSP.nerve.map((P) => ({ layer: 0, at: (u) => polyAt(P, u), col: '#ffe040', n: 3, r: 0.2, steady: 1, dot: 1, v0: 0.6 }));   // сигнал по самому длинному нерву
+const AORTA = BSP.blood.map((P, i) => ({ layer: 1, at: (u) => polyAt(P, u), col: '#ff5a5a', n: 3, r: 0.17, steady: 1, dot: 1, v0: 0.4, ph: i * 0.5 }));
+// самое быстрое (координаты FSP в organs-pc.js): 0 трасса, 1 молния, 2 машина, 3 бегун, 4 стойка, 5 линейка, 6/7 пальцы раскрыты/сжаты, 8 лупа, 9/10 глаз открыт/закрыт
+const RACE = 8.0, FAR = 120;
+// скажи взрослым (координаты TLP в organs-pc.js): 0 ребёнок, 1/2 лицо грустное/весёлое, 3 облачко, 4 мама, 5 пластырь, 6 аптечка
+const TELLC = 10.0;
+// порез (координаты CTP в organs-pc.js): 0 кран, 1 струя, 2 рука, 3 салфетка, 4 пластырь, 5 табличка, 6–8 стрелки шагов, 9 лупа, 10 новая кожа, 11 корочка
+const BLEED = CTP.blood.map((P) => ({ layer: 2, at: (u) => polyAt(P, u).map((v) => v * 1.5), col: '#c02a2a', n: 2, r: 0.16, dot: 1 }));
+const RINSE = CTP.water.map((P, i) => ({ layer: 2, at: (u) => polyAt(P, u).map((v) => v * 1.5), col: '#8ac8f0', n: 3, r: 0.15, dot: 1, ph: i * 0.5 }));
+const NEWSKIN = CTP.cells.map((P, i) => ({ layer: 9, at: (u) => polyAt(P, u), col: '#f28a9a', n: 2, r: 0.16, steady: 1, dot: 1, v0: 0.3, ph: i * 0.5 }));
+const CUTC = 12.0;
+// ожог (координаты BRP в organs-pc.js): 0 чайник, 1 кран с часами, 2 стрелка, 3 струя, 4 рука, 5 покраснение, 6 «нельзя», 7 лупа
+const STEAMK = BRP.steam.map((P, i) => ({ layer: 0, at: (u) => polyAt(P, u), col: '#ffffff', n: 2, r: 0.26, steady: 1, dot: 1, v0: 0.4, ph: i * 0.5 }));
+const COOLW = BRP.drip.map((P, i) => ({ layer: 4, at: (u) => polyAt(P, u).map((v) => v * BRP.HS), col: '#8ac8f0', n: 3, r: 0.17, steady: 1, dot: 1, v0: 0.6, ph: i * 0.5 }));
+const BURNC = 12.0;
+// кровь из носа (координаты NBL в organs-pc.js): 0 «так», 1/2 рука лежит/зажимает, 3 галочка, 4 «не так», 5 крестик, 6 часы, 7 стрелка, 8 лупа, 9 пальцы
+const NDRIP = NBL.drip.map((P) => ({ layer: 0, at: (u) => polyAt(P, u).map((v) => v * NBL.KS), col: '#c02a2a', n: 2, r: 0.16, dot: 1 }));   // капает вперёд
+const NTHROAT = NBL.throat.map((P) => ({ layer: 4, at: (u) => polyAt(P, u).map((v) => v * NBL.KS), col: '#c02a2a', n: 3, r: 0.15, steady: 1, dot: 1, v0: 0.4 }));   // стекает в горло
+const NLEAK = NBL.leak.map((P) => ({ layer: 8, at: (u) => polyAt(P, u), col: '#c02a2a', n: 2, r: 0.2, dot: 1 }));
+const NOSEC = 12.0;
+// жираф (координаты GRF в organs-pc.js): 0 акация, 1 жираф, 2 сердце, 3 язык, 4 человек
+const GRFBLOOD = GRF.artery.map((P) => ({ layer: 1, at: (u) => polyAt(P, u), col: '#ff4a4a', n: 4, r: 0.2, steady: 1, dot: 1, v0: 0.35 }));   // сердце гонит кровь вверх к голове
+// осьминог (координаты OCT в organs-pc.js): 0 камень, 1 осьминог красный, 2 песочный, 3 главное сердце, 4/5 жаберные сердца, 6 лупа
+const OCBLUE = OCT.blood.map((P, i) => ({ layer: 3, at: (u) => polyAt(P, u).map((v) => v * OCT.K), col: '#3a6ad8', n: 3, r: 0.16, steady: 1, dot: 1, v0: 0.3, ph: i * 0.25 }));
+const OCMB = OCT.mblood.map((P) => ({ layer: 6, at: (u) => polyAt(P, u), col: '#3a6ad8', n: 5, r: 0.3, steady: 1, dot: 1, v0: 0.15 }));
+const OCC = 10.0;
+// слон (координаты ELP в organs-pc.js): 0 табличка, 1 волны, 2 слон, 3 ухо, 4 хобот, 5 лужа, 6 лупа
+const ELWATER = ELP.water.map((P) => ({ layer: 4, at: (u) => polyAt(P, u).map((v) => v * ELP.K), col: '#5aa4dc', n: 4, r: 0.18, dot: 1 }));   // вода поднимается по хоботу
+const EAREB = [{ layer: 3, at: (u) => polyAt(ELP.veinR, u).map((v) => v * ELP.K), col: '#ff4a4a', n: 3, r: 0.15, steady: 1, dot: 1, v0: 0.4 }, { layer: 3, at: (u) => polyAt(ELP.veinB, u).map((v) => v * ELP.K), col: '#3a6ad8', n: 3, r: 0.15, steady: 1, dot: 1, v0: 0.4, ph: 0.5 }];   // тёплая кровь в ухо, остывшая обратно
+const ELC = 8.0;
+// орёл (координаты EGP в organs-pc.js): 0 луч взгляда, 1 нижний клюв, 2 орёл, 3 заяц, 4 табличка глаз, 5 лупа
+const EGAIR = EGP.air.map((P) => ({ layer: 5, at: (u) => polyAt(P, u), col: '#8ac8f0', n: 5, r: 0.22, steady: 1, dot: 1, v0: 0.25 }));   // воздух внутри полой кости
+const PEE = 9;   // наполнение ~7 с, опустошение ~2 с
+const peeAt = (t) => { const u = (t % PEE) / PEE; return u < 0.78 ? { f: 0.25 + 0.75 * u / 0.78, out: 0 } : { f: 1 - 0.75 * (u - 0.78) / 0.22, out: 1 }; };
+const URET = 2.6;   // мочеточник проталкивает мочу волной
+const FEED = 3.0;   // сок выходит порциями, когда идёт еда
+const GALL = 3.2;   // желчный пузырь сжимается и выпускает желчь
+const WAVE = 1.8;   // волна сокращения кишки
+const CHURN = 2.4;
+const BREATH = 3.6;   // вдох 40 %, выдох 60 %: спокойное дыхание, ~17 раз в минуту
+const breathAt = (t) => { const u = (t % BREATH) / BREATH, e = (x) => x * x * (3 - 2 * x); return u < 0.4 ? e(u / 0.4) : 1 - e((u - 0.4) / 0.6); };
+const LIVE = {
+  stomach(o, t) {
+    if (o.hs.length < 3) return;
+    const [hA, hB, hC] = o.hs, open = Math.min(1, Math.max(0, hC.p ?? 1)), a = Math.sin(Math.PI * 2 * t / CHURN) * open, a2 = Math.sin(Math.PI * 2 * t / CHURN - 1.3) * open;
+    for (const h of [hB, hC]) squeeze(cardOf(h), 1 + 0.035 * a, 1 - 0.03 * a2, -1.4, 7.0);   // стенка и внутренность мнут еду вместе
+    squeeze(cardOf(hA), 1, 1, 0, 0);
+    const sp = 0.3 * open;
+    runAir(cardOf(hA), 0, open, sp, LIVE.dt, STOMACH); runAir(cardOf(hB), 1, open, sp, LIVE.dt, STOMACH);
+  },
+  lungs(o, t) {
+    if (o.hs.length < 5) return;
+    const [hA, hR, hL, hM, hD] = o.hs, open = Math.min(1, Math.max(0, hD.p ?? 1)), b = breathAt(t) * open, v = (breathAt(t + 0.05) - breathAt(t - 0.05)) / 0.1 * open;
+    squeeze(cardOf(hR), 1 + 0.06 * b, 1 + 0.05 * b, -1.6, 18);   // лёгкие растут вбок и вниз, за опускающейся диафрагмой
+    squeeze(cardOf(hL), 1 + 0.06 * b, 1 + 0.05 * b, 1.6, 18);
+    squeeze(cardOf(hA), 1, 1 + 0.012 * b, 0, 0);
+    squeeze(cardOf(hM), 1 + 0.035 * b, 1 + 0.035 * b, 0, 14);    // альвеолы надуваются
+    squeeze(cardOf(hD), 1, 1 - 0.3 * b, 0, 0);                    // диафрагма на вдохе уплощается и опускается
+    const sp = v * 0.32;
+    runAir(cardOf(hA), 0, open, sp, LIVE.dt); runAir(cardOf(hR), 1, open, sp * 0.8, LIVE.dt); runAir(cardOf(hL), 2, open, sp * 0.8, LIVE.dt); runAir(cardOf(hM), 3, open, sp * 0.6, LIVE.dt);
+  },
+  appendix(o, t) {
+    if (o.hs.length < 3) return;
+    const [hA, hB, hM] = o.hs, open = Math.min(1, Math.max(0, hM.p ?? 1)), w = Math.sin(Math.PI * 2 * t / (WAVE * 1.6));
+    squeeze(cardOf(hA), 1 + 0.012 * w * open, 1 - 0.01 * w * open, -1.0, 4.6);
+    const ww = Math.sin(Math.PI * 2 * t / 2.6); squeeze(cardOf(hB), 1 + 0.012 * ww * open, 1 + 0.02 * ww * open, -1.8, 4.2);   // отросток чуть шевелится
+    runAir(cardOf(hA), 0, open, (0.03 + 0.04 * Math.max(0, w)) * open, LIVE.dt, APPFLOW);
+    runAir(cardOf(hB), 1, open, 0.09 * open, LIVE.dt, APPFLOW); runAir(cardOf(hM), 2, open, 0.12 * open, LIVE.dt, APPFLOW);
+  },
+  liver(o, t) {
+    if (o.hs.length < 4) return;
+    const [hA, hB, hG, hM] = o.hs, open = Math.min(1, Math.max(0, hM.p ?? 1)), s = pulse((t % GALL) / GALL, 0.2, 0.09) * open;
+    squeeze(cardOf(hG), 1 - 0.035 * s, 1 - 0.04 * s, 0.4, 5.2);
+    const w = 1 + 0.008 * Math.sin(Math.PI * 2 * t / 2.4) * open; squeeze(cardOf(hB), w, w, -0.4, 9.4);   // печень чуть дышит
+    runAir(cardOf(hA), 0, open, 0.2 * open, LIVE.dt, LIVFLOW); runAir(cardOf(hB), 1, open, 0.12 * open, LIVE.dt, LIVFLOW);
+    runAir(cardOf(hG), 2, open, (0.05 + 0.45 * s) * open, LIVE.dt, LIVFLOW); runAir(cardOf(hM), 3, open, 0.22 * open, LIVE.dt, LIVFLOW);
+  },
+  pancreas(o, t) {
+    if (o.hs.length < 4) return;
+    const [hA, hB, hG, hM] = o.hs, open = Math.min(1, Math.max(0, hM.p ?? 1)), j = pulse((t % FEED) / FEED, 0.3, 0.12) * open, w = Math.sin(Math.PI * 2 * t / WAVE) * open;
+    squeeze(cardOf(hB), 1 - 0.01 * j, 1 - 0.012 * j, -5.6, 6.4);
+    squeeze(cardOf(hG), 1 + 0.008 * w, 1 - 0.006 * w, -4.0, 8.0);
+    runAir(cardOf(hA), 0, open, 0.12 * open, LIVE.dt, PANCFLOW); runAir(cardOf(hB), 1, open, (0.08 + 0.25 * j) * open, LIVE.dt, PANCFLOW);
+    runAir(cardOf(hG), 2, open, (0.05 + 0.35 * j) * open, LIVE.dt, PANCFLOW); runAir(cardOf(hM), 3, open, 0.18 * open, LIVE.dt, PANCFLOW);
+  },
+  kidneys(o, t) {
+    if (o.hs.length < 3) return;
+    const [hA, hB, hM] = o.hs, open = Math.min(1, Math.max(0, hM.p ?? 1)), q = pulse((t % URET) / URET, 0.4, 0.15) * open, b = beatAt(t) * open;
+    squeeze(cardOf(hB), 1 + 0.006 * b, 1 + 0.006 * b, 0, 10.2);   // почки чуть вздрагивают с каждым ударом сердца
+    runAir(cardOf(hA), 0, open, 0.18 * open, LIVE.dt, KIDFLOW); runAir(cardOf(hB), 1, open, (0.03 + 0.4 * q) * open, LIVE.dt, KIDFLOW);
+    runAir(cardOf(hM), 2, open, 0.16 * open, LIVE.dt, KIDFLOW);
+  },
+  skin(o, t) {
+    if (o.hs.length < 5) return;
+    const [hA, h1, h2, hF, hM] = o.hs, open = Math.min(1, Math.max(0, hM.p ?? 1)), a = Math.sin(Math.PI * 2 * t / TICKLE), p = Math.exp(-a * a / 0.06) * open;
+    swing(cardOf(hF), 16 * a * Math.PI / 180 * open, ...SKIN.quill);                 // пёрышко ходит туда-сюда; над датчиком — щекотно
+    swing(cardOf(h1), 5 * Math.sin(Math.PI * 2 * t / 2.3) * Math.PI / 180 * open, ...SKIN.hair[0]);   // волоски качаются
+    swing(cardOf(h2), 5 * Math.sin(Math.PI * 2 * t / 2.3 + 1.4) * Math.PI / 180 * open, ...SKIN.hair[1]);
+    runAir(cardOf(hA), 0, open, 0.7 * p, LIVE.dt, SKINFLOW); runAir(cardOf(hM), 4, open, 0.06 * open, LIVE.dt, SKINFLOW);
+  },
+  eagle(o, t) {
+    if (o.hs.length < 6) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[5].p ?? 1));
+    const k = 0.15 + 0.85 * smooth01(((t * 0.4) % 1) * 1.5); const K = EGP.K; squeeze(cardOf(hs[0]), k * open + 0.02, k * open + 0.02, EGP.eye[0] * K, EGP.eye[1] * K);   // взгляд долетает до зайца
+    swing(cardOf(hs[1]), -0.32 * (0.5 + 0.5 * Math.sin(t * 9)) * open, EGP.beak[0] * K, EGP.beak[1] * K);    // часто дышит клювом
+    const hop = Math.max(0, Math.sin(t * 4)) * 0.5; swing(cardOf(hs[3]), -hop / 120 * open, EGP.hare[0] * K + 120, EGP.hare[1] * K);   // заяц прыгает
+    runAir(cardOf(hs[5]), 5, open, 0, LIVE.dt, EGAIR);
+  },
+  elephant(o, t) {
+    if (o.hs.length < 7) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[6].p ?? 1)), u = (t % ELC) / ELC;
+    squeeze(cardOf(hs[3]), 1 - 0.4 * (0.5 + 0.5 * Math.sin(t * 3)) * open, 1, ...ELP.earPv.map((v) => v * ELP.K));   // машет ухом
+    const up = u < 0.5 ? 0 : u < 0.7 ? smooth01((u - 0.5) / 0.2) : 1 - smooth01((u - 0.7) / 0.3);
+    swing(cardOf(hs[4]), 0.55 * up * open, ...ELP.tkPv.map((v) => v * ELP.K));                                  // поднимает хобот с водой
+    runAir(cardOf(hs[4]), 4, open, u < 0.5 ? 0.8 : 0, LIVE.dt, ELWATER); runAir(cardOf(hs[3]), 3, open, 0, LIVE.dt, EAREB);
+    const w = 0.6 + 0.6 * ((t * 0.6) % 1); squeeze(cardOf(hs[1]), w * open + 0.02, w * open + 0.02, 0, 0);   // дрожь земли идёт к ногам
+  },
+  octopus(o, t) {
+    if (o.hs.length < 7) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[6].p ?? 1)), u = (t % OCC) / OCC, camo = u > 0.5 && u < 0.95 && open > 0.5;
+    const K = OCT.K, k = (c) => c.map((v) => v * K); squeeze(cardOf(hs[2]), camo ? 1 : 0.02, camo ? 1 : 0.02, ...k(OCT.body));               // меняет цвет под песок
+    const b = pulse(beatAt(t), 0.5, 0.1) * open, b2 = pulse(beatAt(t + 0.3), 0.5, 0.1) * open;
+    squeeze(cardOf(hs[3]), 1 + 0.2 * b, 1 + 0.2 * b, ...k(OCT.hs)); squeeze(cardOf(hs[4]), 1 + 0.25 * b2, 1 + 0.25 * b2, ...k(OCT.hl)); squeeze(cardOf(hs[5]), 1 + 0.25 * b2, 1 + 0.25 * b2, ...k(OCT.hr));   // три сердца
+    runAir(cardOf(hs[3]), 3, open, 0, LIVE.dt, OCBLUE); runAir(cardOf(hs[6]), 6, open, 0, LIVE.dt, OCMB);
+  },
+  giraffe(o, t) {
+    if (o.hs.length < 5) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[1].p ?? 1)), b = pulse(beatAt(t * 0.7), 0.5, 0.12) * open;
+    squeeze(cardOf(hs[2]), 1 + 0.25 * b, 1 + 0.25 * b, ...GRF.heart);                  // большое сердце
+    runAir(cardOf(hs[1]), 1, open, 0, LIVE.dt, GRFBLOOD);
+    const tg = (t % 5) / 5, out = Math.sin(Math.PI * Math.min(1, Math.max(0, (tg - 0.2) / 0.6))); squeeze(cardOf(hs[3]), Math.max(0.05, out * open), 1, ...GRF.mouth);   // язык тянется к листьям
+  },
+  nosebleed(o, t) {
+    if (o.hs.length < 10) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[8].p ?? 1)), u = (t % NOSEC) / NOSEC, pin = u > 0.28 && u < 0.95 && open > 0.5;
+    const sw = (i, on, c) => squeeze(cardOf(hs[i]), on ? 1 : 0.02, on ? 1 : 0.02, ...c);
+    const K = NBL.KS; sw(1, !pin, [0.5 * K, 7.1 * K]); sw(2, pin, [0.5 * K, 7.1 * K]); sw(9, pin, [0, 17.6]);               // зажали нос — кровь остановилась
+    runAir(cardOf(hs[0]), 0, open, pin ? 0 : 0.6, LIVE.dt, NDRIP); runAir(cardOf(hs[8]), 8, open, pin ? 0 : 0.6, LIVE.dt, NLEAK); runAir(cardOf(hs[4]), 4, open, 0, LIVE.dt, NTHROAT);
+    const p3 = 1 + 0.12 * Math.max(0, Math.sin(t * 5)); squeeze(cardOf(hs[3]), p3, p3, ...NBL.gk.map((v) => v * K)); squeeze(cardOf(hs[5]), p3, p3, ...NBL.xk.map((v) => v * K));
+    swing(cardOf(hs[7]), -smooth01((u - 0.28) / 0.67) * Math.PI / 3 * open, ...NBL.clock);   // 10 минут
+  },
+  burn(o, t) {
+    if (o.hs.length < 8) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[7].p ?? 1)), u = (t % BURNC) / BURNC, H = BRP.HS;
+    swing(cardOf(hs[2]), -u * Math.PI * 4 / 3 * open, BRP.clock[0] * H, BRP.clock[1] * H);   // 20 минут под водой
+    const r = 1 - 0.75 * smooth01(u / 0.85); squeeze(cardOf(hs[5]), Math.max(0.02, r * open), Math.max(0.02, r * open), BRP.burn[0] * H, BRP.burn[1] * H);   // кожа остывает, краснота уходит
+    runAir(cardOf(hs[0]), 0, open, 0, LIVE.dt, STEAMK); runAir(cardOf(hs[4]), 4, open, 0, LIVE.dt, COOLW);
+  },
+  cut(o, t) {
+    if (o.hs.length < 12) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[9].p ?? 1)), u = (t % CUTC) / CUTC, st = u < 0.12 ? -1 : u < 0.4 ? 0 : u < 0.65 ? 1 : 2;
+    const sw = (i, on, c) => squeeze(cardOf(hs[i]), on ? 1 : 0.02, on ? 1 : 0.02, ...c);
+    const w = st === 0 ? smooth01((u - 0.12) / 0.04) : 0; squeeze(cardOf(hs[1]), 1, Math.max(0.02, w * open), ...CTP.tapOut.map((v) => v * CTP.FS));   // 1 промыть
+    const cc = CTP.cut.map((v) => v * CTP.FS); sw(3, st === 1 && open > 0.5, cc); sw(4, st === 2 && open > 0.5, cc);   // 2 прижать, 3 заклеить
+    [0, 1, 2].forEach((i) => sw(6 + i, st === i && open > 0.5, [-3.2 * CTP.SS, CTP.rows[i] * CTP.SS]));
+    runAir(cardOf(hs[2]), 2, open, st === -1 ? 0.5 : 0, LIVE.dt, BLEED); runAir(cardOf(hs[2]), 2, open, st === 0 ? 0.7 : 0, LIVE.dt, RINSE);
+    const nk = 0.15 + 0.85 * smooth01(u / 0.9); squeeze(cardOf(hs[10]), 1, Math.max(0.02, nk * open), 0, 10.95); runAir(cardOf(hs[9]), 9, open, 0, LIVE.dt, NEWSKIN);   // под корочкой растёт новая кожа
+  },
+  tell(o, t) {
+    if (o.hs.length < 7) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[6].p ?? 1)), u = (t % TELLC) / TELLC, ok = u > 0.68 && open > 0.5;
+    const sw = (i, on, c) => squeeze(cardOf(hs[i]), on ? 1 : 0.02, on ? 1 : 0.02, ...c);
+    sw(1, !ok, TLP.head); sw(2, ok, TLP.head);
+    const bb = smooth01((u - 0.18) / 0.06) * (1 - smooth01((u - 0.5) / 0.05)) * open; squeeze(cardOf(hs[3]), Math.max(0.02, bb), Math.max(0.02, bb), ...TLP.bub);   // зовёт маму
+    const come = smooth01((u - 0.38) / 0.18) * (1 - smooth01((u - 0.95) / 0.04)); swing(cardOf(hs[4]), -(1 - come) * 6.0 / 120 * open, ...TLP.aPiv);   // мама подходит
+    const pl = smooth01((u - 0.6) / 0.06) * (1 - smooth01((u - 0.95) / 0.04)) * open; squeeze(cardOf(hs[5]), Math.max(0.02, pl), Math.max(0.02, pl), ...TLP.knee);   // пластырь
+  },
+  counts(o, t) {
+    if (o.hs.length < 8) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[0].p ?? 1));
+    swing(cardOf(hs[2]), -t * 0.6 * open, ...CNP.globe);                                  // человечек обходит Землю
+    const f = ((t % 8) / 8); squeeze(cardOf(hs[4]), 1, Math.max(0.02, smooth01(f / 0.85) * open), ...CNP.sv);   // слюна набирается за «день»
+    const sp = 1 + 0.05 * Math.max(0, Math.sin(t * 9)) * open; squeeze(cardOf(hs[5]), sp, sp, ...CNP.bub);   // облачко «говорит»
+    swing(cardOf(hs[7]), -t * 0.8 * open, ...CNP.clock);                                 // стрелка бежит по суткам
+  },
+  strongest(o, t) {
+    if (o.hs.length < 7) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[5].p ?? 1));
+    swing(cardOf(hs[1]), -0.13 * (0.5 - 0.5 * Math.cos(t * 2 * Math.PI * 1.6)) * open, ...STP.tmj);   // жуёт
+    const tp = (t % 2.4) / 2.4, pt = Math.sin(Math.PI * Math.min(1, tp / 0.7)) * open; swing(cardOf(hs[3]), -0.55 * pt, ...STP.ankle);   // икра тянет ахиллово сухожилие — стопа вытягивается
+    const b = pulse(beatAt(t), 0.5, 0.1) * open; squeeze(cardOf(hs[6]), 1 - 0.1 * b, 1 - 0.1 * b, ...STP.heart);   // сердце сжимается
+  },
+  fastest(o, t) {
+    if (o.hs.length < 11) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[8].p ?? 1)), tt = t % RACE, go = tt < 7.4 ? tt : 0;
+    FSP.speeds.forEach((v, i) => { const dx = Math.min(FSP.len, FSP.len * go / (0.5 * 430 / v)) * open; swing(cardOf(hs[1 + i]), -dx * FSP.RF / FAR, FSP.x0 * FSP.RF, FSP.lanes[i] * FSP.RF - FAR); });   // гонка: сигнал по нерву быстрее машины
+    const ft = Math.max(0, Math.min(0.25, tt - 1.5)), drop = tt > 6.5 ? 0 : 0.5 * 9.8 * ft * ft * 10 * open;   // линейка падает 0,25 с, ~30 см
+    swing(cardOf(hs[5]), Math.asin(Math.min(1, drop / FAR)), FSP.ruler[0] * FSP.RS + FAR, FSP.ruler[1] * FSP.RS);
+    const got = tt > 1.75 && tt < 6.5; const hp = FSP.hand.map((v) => v * FSP.RS); squeeze(cardOf(hs[6]), got ? 0.02 : 1, got ? 0.02 : 1, ...hp); squeeze(cardOf(hs[7]), got ? 1 : 0.02, got ? 1 : 0.02, ...hp); if (hs.length > 12) { squeeze(cardOf(hs[11]), got ? 0.02 : 1, got ? 0.02 : 1, ...hp); squeeze(cardOf(hs[12]), got ? 1 : 0.02, got ? 1 : 0.02, ...hp); }   // указательный за линейкой
+    const bl = (t % 4) < 0.3 && open > 0.5; squeeze(cardOf(hs[9]), bl ? 0.02 : 1, bl ? 0.02 : 1, ...FSP.eye); squeeze(cardOf(hs[10]), bl ? 1 : 0.02, bl ? 1 : 0.02, ...FSP.eye);   // моргнул
+  },
+  bigsmall(o, t) {
+    if (o.hs.length < 5) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[3].p ?? 1)), b = pulse(beatAt(t), 0.5, 0.12) * open;
+    squeeze(cardOf(hs[1]), 1 + 0.12 * b, 1 + 0.04 * b, ...BSP.heart);                    // аорта пульсирует
+    runAir(cardOf(hs[0]), 0, open, 0, LIVE.dt, SCIAT); runAir(cardOf(hs[1]), 1, open, 0, LIVE.dt, AORTA);
+    swing(cardOf(hs[4]), t * 0.15, ...BSP.egg);                                          // венец медленно вращается
+  },
+  longlife(o, t) {
+    if (o.hs.length < 5) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[1].p ?? 1)), u = (t % LONGC) / LONGC;
+    const lv = 0.3 + 0.7 * smooth01((u - 0.05) / 0.35) - 0.3 * smooth01((u - 0.47) / 0.15) + 0.3 * smooth01((u - 0.68) / 0.15) - 0.7 * smooth01((u - 0.95) / 0.04);
+    squeeze(cardOf(hs[2]), Math.max(0.02, lv * open), 1, ...LLP.bar);                     // полоска жизни: растёт от хороших привычек, падает от плохих
+    const gd = (u > 0.03 && u < 0.4) || (u > 0.66 && u < 0.85); runAir(cardOf(hs[1]), 1, open, gd ? 0.6 : 0, LIVE.dt, GOODH); runAir(cardOf(hs[1]), 1, open, u > 0.45 && u < 0.62 ? 0.6 : 0, LIVE.dt, BADH);
+    const lit = lv > 0.97 && open > 0.5, fk = lit ? 0.9 + 0.12 * Math.sin(t * 17) : 0.02; squeeze(cardOf(hs[4]), lit ? 1 : 0.02, fk, ...LLP.flame);   // до ста — свечи горят
+    runAir(cardOf(hs[0]), 0, open, 0, LIVE.dt, CHAT);
+  },
+  aging(o, t) {
+    if (o.hs.length < 9) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[6].p ?? 1)), u = (t % AGECYC) / AGECYC, old = u > 0.38 && open > 0.5, gl = u > 0.68 && open > 0.5;
+    const sw = (i, on, c) => squeeze(cardOf(hs[i]), on ? 1 : 0.02, on ? 1 : 0.02, ...c);
+    sw(1, !old, AGP.head); sw(2, old, AGP.head); sw(3, gl, AGP.head); sw(5, gl, AGP.glass); sw(7, !old, AGP.hair); sw(8, old, AGP.hair);
+    const e = cardOf(hs[4]); runAir(e, 4, open, !old ? 0.5 : 0, LIVE.dt, RAYY); runAir(e, 4, open, old && !gl ? 0.5 : 0, LIVE.dt, RAYO); runAir(e, 4, open, gl ? 0.5 : 0, LIVE.dt, RAYG);
+    runAir(cardOf(hs[6]), 6, open, !old ? 0.5 : 0, LIVE.dt, PIGM);                       // пигмент идёт в волос, пока он не седой
+  },
+  renew(o, t) {
+    if (o.hs.length < 9) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[6].p ?? 1)), u = (t % LIFE) / LIFE, T4 = 4.0 * smooth01(u / 0.8) * (1 - smooth01((u - 0.94) / 0.05));
+    RNP.rows.forEach((y, i) => { const k = Math.max(0.02, Math.min(1, T4 / RNP.len[i]) * open); squeeze(cardOf(hs[1 + i]), k, 1, RNP.x0 * 1.25, y * 1.25); });   // время идёт: ресница сменилась первой, мозг — нет
+    runAir(cardOf(hs[5]), 5, open, 0, LIVE.dt, SKINUP); runAir(cardOf(hs[5]), 5, open, 0, LIVE.dt, SKINOFF);
+    const v = (t % LASHT) / LASHT, fall = smooth01((v - 0.35) / 0.15), lo = cardOf(hs[7]);
+    const vis = (1 - smooth01((v - 0.48) / 0.04)) * open; squeeze(lo, Math.max(0.02, vis), Math.max(0.02, vis), ...RNP.lash); if (vis > 0.03) swing(lo, -1.2 * fall, ...RNP.lash);   // старая выпадает
+    const gr = smooth01((v - 0.5) / 0.45) * open; squeeze(cardOf(hs[8]), gr > 0.02 ? 1 : 0.02, Math.max(0.02, gr), ...RNP.lash);   // новая вырастает
+  },
+  newborn(o, t) {
+    if (o.hs.length < 9) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[6].p ?? 1)), u = (t % NBCYC) / NBCYC, cry = u < 0.4 && open > 0.5;
+    const fo = 1 - 0.75 * smooth01((u - 0.05) / 0.8); squeeze(cardOf(hs[1]), Math.max(0.02, fo), Math.max(0.02, fo), ...NBP.fo);   // родничок зарастает
+    squeeze(cardOf(hs[3]), cry ? 0.02 : 1, cry ? 0.02 : 1, ...NBP.bface); squeeze(cardOf(hs[4]), cry ? 1 : 0.02, cry ? 1 : 0.02, ...NBP.bface);
+    runAir(cardOf(hs[2]), 2, open, cry ? 0.5 : 0, LIVE.dt, TEARS); runAir(cardOf(hs[5]), 5, open, u > 0.25 && u < 0.6 ? 0.5 : 0, LIVE.dt, MOMVOICE);   // плачет — мама говорит — успокоился
+    const gr = (u > 0.15 && u < 0.45) || (u > 0.65 && u < 0.95); squeeze(cardOf(hs[7]), gr ? 0.02 : 1, gr ? 0.02 : 1, ...NBP.hand); squeeze(cardOf(hs[8]), gr ? 1 : 0.02, gr ? 1 : 0.02, ...NBP.hand);   // сжимает палец
+  },
+  microscope(o, t) {
+    if (o.hs.length < 7) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[3].p ?? 1)), u = (t % FOCUS) / FOCUS, h = u < 0.5, v = (u % 0.5) / 0.5;
+    const turn = v > 0.12 && v < 0.5, sharp = smooth01((v - 0.12) / 0.36) * (1 - smooth01((v - 0.92) / 0.07));
+    o.kph = (o.kph || 0) + (turn ? LIVE.dt * 2.4 : 0); swing(cardOf(hs[1]), o.kph, ...MICP.knob);   // крутим винт
+    squeeze(cardOf(hs[4]), h ? 1 : 0.02, h ? 1 : 0.02, ...MICP.mc); squeeze(cardOf(hs[5]), h ? 0.02 : 1, h ? 0.02 : 1, ...MICP.mc);   // волос, потом соль
+    const f = Math.max(0.004, 1 - sharp * open); squeeze(cardOf(hs[6]), f, f, ...MICP.mc);   // туман уходит — резко
+    runAir(cardOf(hs[0]), 0, open, 0, LIVE.dt, LAMP);
+  },
+  mites(o, t) {
+    if (o.hs.length < 10) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[6].p ?? 1)), u = (t % MCYC) / MCYC, sn = u > 0.5 && u < 0.68 && open > 0.5;
+    squeeze(cardOf(hs[4]), sn ? 0.02 : 1, sn ? 0.02 : 1, ...MITP.head); squeeze(cardOf(hs[5]), sn ? 1 : 0.02, sn ? 1 : 0.02, ...MITP.head);   // аллергия: чих
+    runAir(cardOf(hs[2]), 2, open, 0, LIVE.dt, FLAKES); runAir(cardOf(hs[2]), 2, open, u > 0.55 && u < 0.66 ? 0.9 : 0, LIVE.dt, ACHOO);
+    const wash = smooth01((u - 0.7) / 0.05) * (1 - smooth01((u - 0.96) / 0.03)); o.dph = (o.dph || 0) + LIVE.dt * (0.6 + 9 * wash) * open;
+    swing(cardOf(hs[1]), -o.dph, ...MITP.drum);                                          // горячая стирка: барабан крутится
+    const st = Math.sin(t * 6) * 0.12 * open; swing(cardOf(hs[7]), st, -0.5, 14.0); swing(cardOf(hs[8]), -st, 0.5, 14.0);   // клещ шагает
+    runAir(cardOf(hs[6]), 6, open, 0, LIVE.dt, MFOOD);
+  },
+  virus(o, t) {
+    if (o.hs.length < 9) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[5].p ?? 1)), u = (t % VCYC) / VCYC;
+    swing(cardOf(hs[1]), 0.1 * Math.sin(t * 7) * open, ...VIRP.hands);                    // руки трут друг друга
+    runAir(cardOf(hs[1]), 1, open, 0, LIVE.dt, SUDS);
+    const vin = smooth01(u / 0.15), vis = (1 - smooth01((u - 0.16) / 0.05)) * open, vc = cardOf(hs[3]);
+    squeeze(vc, Math.max(0.02, vis), Math.max(0.02, vis), ...VIRP.vi); if (vis > 0.03) swing(vc, 0.22 * vin + 0.02 * Math.sin(t * 6), ...VIRP.viPiv);   // вирус подлетает и входит в клетку
+    runAir(cardOf(hs[2]), 2, open, u > 0.18 && u < 0.4 ? 0.6 : 0, LIVE.dt, VRNA);
+    const nv = smooth01((u - 0.36) / 0.2) * (1 - smooth01((u - 0.62) / 0.06)) * open; squeeze(cardOf(hs[4]), Math.max(0.02, nv), Math.max(0.02, nv), ...VIRP.nv);   // клетка делает копии
+    runAir(cardOf(hs[2]), 2, open, u > 0.6 && u < 0.8 ? 0.7 : 0, LIVE.dt, VOUT);
+    const near = smooth01((u - 0.45) / 0.25), brk = smooth01((u - 0.72) / 0.05) * (1 - smooth01((u - 0.95) / 0.04));
+    const k = 1.15 - 0.33 * near * (1 - smooth01((u - 0.95) / 0.04)); squeeze(cardOf(hs[8]), k, k, ...VIRP.mc);   // мыло сходится к вирусу
+    const e = Math.max(0.02, 1 - brk * open); squeeze(cardOf(hs[6]), e, e, ...VIRP.mc);   // и рвёт жировую оболочку
+  },
+  bacteria(o, t) {
+    if (o.hs.length < 5) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[4].p ?? 1)), u = (t % GUTCYC) / GUTCYC;
+    const grow = 0.35 + 0.65 * smooth01((u - 0.12) / 0.25) * (1 - smooth01((u - 0.92) / 0.06));
+    squeeze(cardOf(hs[2]), 1, grow * open + 0.02, ...BACP.band);                         // полезные бактерии разрастаются от клетчатки
+    const come = smooth01((u - 0.45) / 0.15), back = smooth01((u - 0.62) / 0.12), vis = smooth01((u - 0.4) / 0.04) * (1 - smooth01((u - 0.86) / 0.05)) * open;
+    const c = cardOf(hs[3]); squeeze(c, Math.max(0.02, vis), Math.max(0.02, vis), ...BACP.bad);
+    if (vis > 0.03) swing(c, 0.085 * come - 0.13 * back + 0.012 * Math.sin(t * 9), ...BACP.badPiv);   // лезет к стенке, полезные выталкивают её
+    runAir(cardOf(hs[1]), 1, open, u < 0.4 ? 0.5 : 0, LIVE.dt, FIBER);
+    runAir(cardOf(hs[1]), 1, open, grow > 0.8 ? 0.5 : 0, LIVE.dt, VITF); runAir(cardOf(hs[4]), 4, open, grow > 0.8 ? 0.5 : 0, LIVE.dt, VITF);
+  },
+  noise(o, t) {
+    if (o.hs.length < 12) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[7].p ?? 1)), u = (t % LOUD) / LOUD, db = dbAt(u) * open, lv = db / 120, hot = smooth01((db - 85) / 10);
+    squeeze(cardOf(hs[1]), 1, Math.max(0.02, lv), ...NOIS.bar);                           // столбик громкости
+    squeeze(cardOf(hs[3]), hot > 0.5 ? 0.02 : 1, hot > 0.5 ? 0.02 : 1, ...NOIS.head); squeeze(cardOf(hs[4]), hot > 0.5 ? 1 : 0.02, hot > 0.5 ? 1 : 0.02, ...NOIS.head);
+    const pul = 0.75 + 0.25 * Math.sin(Math.PI * 2 * t * (1 + 3 * lv)), k = Math.max(0.02, Math.min(1, lv * 1.6) * pul);
+    squeeze(cardOf(hs[5]), k, k, ...NOIS.cups[0]); squeeze(cardOf(hs[6]), k, k, ...NOIS.cups[1]);   // звук в наушниках
+    NOIS.hb.forEach((x, i) => swing(cardOf(hs[8 + i]), (0.05 + 0.5 * hot) * lv * Math.sin(Math.PI * 2 * t * (2 + 4 * lv) + i * 0.7), x, NOIS.hbY));   // волоски качаются, от грохота гнутся
+    const w = Math.max(0.02, hot * (0.8 + 0.2 * Math.sin(t * 12))); squeeze(cardOf(hs[11]), w, w, ...NOIS.ring);
+  },
+  air(o, t) {
+    if (o.hs.length < 6) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[5].p ?? 1)), u = (t % VENT) / VENT, w = smooth01((u - 0.35) / 0.1) * (1 - smooth01((u - 0.9) / 0.08)) * open;
+    squeeze(cardOf(hs[2]), 1 + 0.05 * (0.5 - 0.5 * Math.cos(Math.PI * 2 * t / 3)) * open, 1, ...AIRP.chest);   // 20 вдохов в минуту
+    squeeze(cardOf(hs[4]), Math.max(0.06, 1 - 0.94 * w), 1, ...AIRP.hinge);                // створка открывается
+    runAir(cardOf(hs[2]), 2, open, 0, LIVE.dt, AIRCYC); runAir(cardOf(hs[5]), 5, open, 0, LIVE.dt, AIRCYC); runAir(cardOf(hs[3]), 3, open, 0.45 * w, LIVE.dt, FRESH);
+  },
+  cold(o, t) {
+    if (o.hs.length < 5) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[3].p ?? 1)), u = (t % FROST) / FROST, hat = smooth01((u - 0.45) / 0.1) * (1 - smooth01((u - 0.93) / 0.06)) * open;
+    squeeze(cardOf(hs[1]), Math.max(0.02, hat), Math.max(0.02, hat), ...COLDP.hat);      // надели шапку
+    squeeze(cardOf(hs[4]), 1, 0.4 + 0.6 * hat + 0.6 * (1 - open), ...COLDP.vessel);       // без шапки холодно — сосуд сужается
+    runAir(cardOf(hs[0]), 0, open, 0.6 * (1 - hat), LIVE.dt, HEATOFF); runAir(cardOf(hs[0]), 0, open, 0, LIVE.dt, COLDFLOW); runAir(cardOf(hs[2]), 2, open, 0, LIVE.dt, COLDFLOW);
+  },
+  sun(o, t) {
+    if (o.hs.length < 6) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[5].p ?? 1)), u = (t % NOON) / NOON, cr = smooth01((u - 0.5) / 0.12) * (1 - smooth01((u - 0.94) / 0.05)), burn = smooth01((u - 0.15) / 0.3) * (1 - cr);
+    swing(cardOf(hs[1]), t * 0.25, ...SUNP.sun);                                         // лучи солнца крутятся
+    const bk = Math.max(0.02, burn * open); squeeze(cardOf(hs[3]), 1, bk, ...SUNP.burn);   // без крема кожа краснеет
+    squeeze(cardOf(hs[4]), Math.max(0.02, cr * open), 1, ...SUNP.cream);                 // крем намазывают слева направо
+    runAir(cardOf(hs[2]), 2, open, cr < 0.5 ? 0.5 : 0, LIVE.dt, UVNO); runAir(cardOf(hs[2]), 2, open, cr >= 0.5 ? 0.5 : 0, LIVE.dt, UVCR);
+    runAir(cardOf(hs[5]), 5, open, 0, LIVE.dt, MELF);
+  },
+  laugh(o, t) {
+    if (o.hs.length < 8) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[7].p ?? 1)), u = (t % GIGGLE) / GIGGLE;
+    for (let i = 0; i < 3; i++) { const on = open > 0.5 && u > 0.06 + i * 0.22 && u < 0.92, x = LGH.xs[i], y = LGH.hy[i];
+      squeeze(cardOf(hs[1 + 2 * i]), on ? 0.02 : 1, on ? 0.02 : 1, x, y);
+      const c = cardOf(hs[2 + 2 * i]); if (on) { squeeze(c, 1, 1, x, y); swing(c, 0.05 * Math.sin(Math.PI * 2 * t * 5 + i), x, 0); } else { if (c.userData.base.r !== undefined) c.rotation.z = c.userData.base.r; squeeze(c, 0.02, 0.02, x, y); } }   // смех передаётся по цепочке
+    runAir(cardOf(hs[0]), 0, open, u > 0.1 && u < 0.3 ? 0.7 : 0, LIVE.dt, HA1); runAir(cardOf(hs[0]), 0, open, u > 0.32 && u < 0.52 ? 0.7 : 0, LIVE.dt, HA2);
+    runAir(cardOf(hs[7]), 7, open, 0, LIVE.dt, ENDO);
+  },
+  anger(o, t) {
+    if (o.hs.length < 7) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[5].p ?? 1)), u = (t % RAGE) / RAGE, a = smooth01(u / 0.3) * (1 - smooth01((u - 0.4) / 0.5)), mad = a > 0.5 ? 1 : 0;
+    squeeze(cardOf(hs[1]), 1, 0.18 + 0.82 * (0.15 + 0.85 * a) * open + (1 - open) * 0.82, ...ANG.base);   // столбик злости
+    const fa = mad ? 1 : 0.02, fc = mad ? 0.02 : 1; squeeze(cardOf(hs[2]), fa, fa, ...ANG.face); squeeze(cardOf(hs[3]), fc, fc, ...ANG.face);
+    const sh = mad ? 0.04 * Math.sin(Math.PI * 2 * t * 7) * open : 0; swing(cardOf(hs[4]), sh, 0, 0);   // кулаки трясутся
+    const calm = u > 0.4 ? 0.5 - 0.5 * Math.cos(Math.PI * 2 * (u - 0.4) / 0.3) : 0, k = 0.35 + 0.65 * calm * open; squeeze(cardOf(hs[6]), k, k, ...ANG.ball);   // медленный вдох и долгий выдох
+    runAir(cardOf(hs[2]), 2, open, 0.6 * mad, LIVE.dt, ANGFLOW); runAir(cardOf(hs[3]), 3, open, u > 0.4 && Math.cos(Math.PI * 2 * (u - 0.4) / 0.3) > 0 ? 0.4 : 0, LIVE.dt, ANGFLOW);
+  },
+  fear(o, t) {
+    if (o.hs.length < 7) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[5].p ?? 1)), u = (t % SCARE) / SCARE, dark = 1 - smooth01((u - 0.5) / 0.08) * (1 - smooth01((u - 0.93) / 0.06)), f = dark * open;
+    const l = 0.04 + 0.96 * (1 - dark) * open; squeeze(cardOf(hs[1]), l, l, ...FEAR0.lamp);   // включили свет
+    squeeze(cardOf(hs[0]), 1 - 0.55 * (1 - f), 1 - 0.6 * (1 - f), 0, 0);              // чудище съёживается — это просто куртка
+    const b = beatAt((o.fph = (o.fph || 0) + LIVE.dt * (1 + 1.4 * f))) * open; squeeze(cardOf(hs[4]), 1 + 0.16 * b, 1 + 0.16 * b, ...FEAR0.heart);   // сердце колотится
+    const p = 0.6 + 0.7 * f; squeeze(cardOf(hs[6]), p, p, ...FEAR0.pupil);             // зрачок расширяется
+    runAir(cardOf(hs[3]), 3, open, 0.55 * f, LIVE.dt, FEARFLOW);
+  },
+  emotions(o, t) {
+    if (o.hs.length < 8) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[7].p ?? 1)), u = (t % 7.5) / 7.5;
+    for (let i = 0; i < 5; i++) { const k = 1 + 0.18 * pulse(u, (i + 0.5) / 5, 0.06) * open; squeeze(cardOf(hs[2 + i]), k, k, ...EMO.fc[i]); }   // лица по очереди
+    runAir(cardOf(hs[0]), 0, open, 0, LIVE.dt, EMOFLOW); runAir(cardOf(hs[7]), 7, open, 0, LIVE.dt, EMOFLOW);
+  },
+  agility(o, t) {
+    if (o.hs.length < 4) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[0].p ?? 1)), u = (t % CATCH) / CATCH;
+    swing(cardOf(hs[3]), (AGL.a1 - AGL.a0) * smooth01(u / 0.62) * open, ...AGL.C0);          // мяч летит по дуге
+    swing(cardOf(hs[2]), -0.45 * (1 - smooth01((u - 0.2) / 0.38)) * open, ...AGL.sh);     // рука заранее идёт навстречу
+    runAir(cardOf(hs[1]), 1, open, 0, LIVE.dt, AGLFLOW);
+  },
+  warmup(o, t) {
+    if (o.hs.length < 12) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[9].p ?? 1)), w = Math.PI * 2 * t / 1.8, s = Math.sin(w);
+    swing(cardOf(hs[2]), 0.35 * s * open, ...WRM.neck);                                  // 1: повороты головы
+    swing(cardOf(hs[4]), -w * open, ...WRM.sh[0]); swing(cardOf(hs[5]), w * open, ...WRM.sh[1]);   // 2: круги руками
+    swing(cardOf(hs[7]), 0.32 * s * open, ...WRM.hip);                                   // 3: наклоны
+    const q = 1 - 0.26 * (0.5 - 0.5 * Math.cos(w)) * open; squeeze(cardOf(hs[8]), 1 + (1 - q) * 0.35, q, ...WRM.feet);   // 4: приседания
+    const st = 0.5 - 0.5 * Math.cos(w * 0.5);
+    squeeze(cardOf(hs[10]), 1 + 0.04 * st * open, 1, ...WRM.fib[0]); squeeze(cardOf(hs[11]), 1 + 0.3 * st * open, 1 - 0.1 * st * open, ...WRM.fib[1]);   // тёплая мышца тянется сильнее
+  },
+  sweat(o, t) {
+    if (o.hs.length < 6) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[5].p ?? 1));
+    for (let i = 0; i < 2; i++) { const u = ((t / 3.2 + i * 0.45) % 1), k = (0.25 + 0.75 * smooth01(u / 0.6) * (1 - smooth01((u - 0.75) / 0.2))) * open; squeeze(cardOf(hs[3 + i]), Math.max(0.05, k), Math.max(0.05, k), ...SWT.pores[i]); }   // капля растёт и испаряется
+    swing(cardOf(hs[0]), 0.05 * Math.sin(Math.PI * 2 * t * 1.6) * open, ...SWT.feet);    // бегун бежит
+    runAir(cardOf(hs[0]), 0, open, 0, LIVE.dt, SWTFLOW); runAir(cardOf(hs[2]), 2, open, 0, LIVE.dt, SWTFLOW); runAir(cardOf(hs[5]), 5, open, 0, LIVE.dt, SWTFLOW);
+  },
+  pulse(o, t) {
+    if (o.hs.length < 6) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[4].p ?? 1)), u = ((o.pph = (o.pph || 0) + LIVE.dt * open / PCYC) % 1), bpm = PUL.bpm(u);
+    const b = beatAt((o.bph = (o.bph || 0) + LIVE.dt * bpm / 70.6)) * open;               // сердце бьётся в темпе графика
+    squeeze(cardOf(hs[0]), 1 + 0.12 * b, 1 + 0.12 * b, ...PUL.heart);
+    squeeze(cardOf(hs[5]), 1 + 0.1 * b, 1 + 0.1 * b, ...PUL.wall);                       // артерия расширяется с каждым толчком
+    squeeze(cardOf(hs[2]), 1, 1 + 0.025 * b, ...PUL.tip);                                 // пальцы чувствуют толчок
+    runAir(cardOf(hs[1]), 1, open, 0.25 * bpm / 70, LIVE.dt, PULFLOW); runAir(cardOf(hs[3]), 3, open, 0, LIVE.dt, PULFLOW);
+  },
+  energy(o, t) {
+    if (o.hs.length < 8) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[6].p ?? 1)), b = Math.sin(Math.PI * 2 * t / 8), u = (t % 6) / 6;
+    swing(cardOf(hs[1]), 0.1 * b * open, ...ENG.piv);                                   // съел больше — чаша с едой перевешивает
+    const d = 1 + 0.14 * Math.max(0, b) * open; squeeze(cardOf(hs[7]), d, d, ...ENG.drop);   // лишнее уходит в запас — капля растёт
+    for (let i = 0; i < 3; i++) { const k = 1 - (1 - (0.12 + 0.88 * smooth01((u - 0.08 - i * 0.18) / 0.14) * (1 - smooth01((u - 0.9) / 0.08)))) * open; squeeze(cardOf(hs[3 + i]), 1, k, ENG.bx[i], ENG.base); }   // столбики растут по очереди
+    runAir(cardOf(hs[1]), 1, open, 0, LIVE.dt, ENGFLOW);
+  },
+  plate(o, t) {
+    if (o.hs.length < 7) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[5].p ?? 1)), u = (t % 4.8) / 4.8;
+    for (let i = 0; i < 3; i++) { const k = 1 + 0.08 * pulse(u, 0.2 + i * 0.3, 0.08) * open; squeeze(cardOf(hs[1 + i]), k, k, ...PLATEP.c); }   // части тарелки по очереди
+    const f = 1 + 0.12 * Math.sin(Math.PI * 2 * t * 2.3) * open; squeeze(cardOf(hs[6]), 2 - f, f, ...PLATEP.flame);   // огонёк дрожит
+    runAir(cardOf(hs[5]), 5, open, 0, LIVE.dt, PLTFLOW);
+  },
+  vitamins(o, t) {
+    if (o.hs.length < 7) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[6].p ?? 1)), u = (t % 4.5) / 4.5;
+    for (let i = 0; i < 3; i++) { const k = 1 + 0.16 * pulse(u, 0.2 + i * 0.3, 0.07) * open; squeeze(cardOf(hs[2 + i]), k, k, 0, VIT.ys[i]); }   // значки вспыхивают по очереди
+    runAir(cardOf(hs[1]), 1, open, 0, LIVE.dt, VITFLOW); runAir(cardOf(hs[6]), 6, open, 0, LIVE.dt, VITFLOW);
+  },
+  water(o, t) {
+    if (o.hs.length < 6) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[4].p ?? 1));
+    squeeze(cardOf(hs[1]), 1, 1 + 0.03 * Math.sin(Math.PI * 2 * t / 6) * open, 0, 0);   // уровень воды: попил — поднялся, вспотел — опустился
+    swing(cardOf(hs[5]), 0.12 * Math.sin(Math.PI * 2 * t * 0.9) * open, ...WAT.mol);    // молекула дрожит
+    runAir(cardOf(hs[0]), 0, open, 0, LIVE.dt, WATFLOW); runAir(cardOf(hs[1]), 1, open, 0, LIVE.dt, WATFLOW);
+  },
+  ages(o, t) {
+    if (o.hs.length < 10) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[9].p ?? 1)), u = (t % 6) / 6, w = Math.PI * 2 * t / 1.1;
+    for (let i = 0; i < 5; i++) { const k = 1 + 0.07 * pulse(u, (i + 0.5) / 5, 0.07) * open; squeeze(cardOf(hs[1 + i]), k, k, AGES.xs[i] * 0, AGES.yb); }   // фигуры по очереди выходят вперёд
+    swing(cardOf(hs[7]), 0.2 * Math.sin(w) * open, ...AGES.hip[0]); swing(cardOf(hs[8]), -0.2 * Math.sin(w) * open, ...AGES.hip[1]);   // шаги
+    swing(cardOf(hs[9]), 0.06 * Math.sin(w) * open, ...AGES.waist);                     // вперевалку
+  },
+  growth(o, t) {
+    if (o.hs.length < 5) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[4].p ?? 1)), u = ((o.gph = (o.gph || 0) + LIVE.dt * open / GROWLEN) % 1), s = GRW.H(GRW.ageAt(u)) / 174;
+    const k = 1 - (1 - s) * open; squeeze(cardOf(hs[2]), 0.55 + 0.45 * k, k, 0, 0);   // ребёнок растёт
+    squeeze(cardOf(hs[0]), 1, 1 - (1 - (0.55 + 0.45 * s)) * open, ...GRW.bone0);   // и кость вместе с ним
+    runAir(cardOf(hs[3]), 3, open, 0, LIVE.dt, GRWFLOW); runAir(cardOf(hs[4]), 4, open, 0, LIVE.dt, GRWFLOW);
+  },
+  navel(o, t) {
+    if (o.hs.length < 6) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[5].p ?? 1)), kick = pulse((t % 5) / 5, 0.6, 0.08);
+    swing(cardOf(hs[3]), (0.025 * Math.sin(Math.PI * 2 * t / 4) + 0.05 * kick) * open, ...NAV.fe);   // малыш покачивается в водах и толкается
+    squeeze(cardOf(hs[4]), 1, 1 + 0.035 * (0.5 + 0.5 * Math.sin(Math.PI * 2 * t / 3.6)) * open, ...NAV.belly);   // живот дышит
+    runAir(cardOf(hs[2]), 2, open, 0, LIVE.dt, NAVFLOW);
+  },
+  dna(o, t) {
+    if (o.hs.length < 5) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[4].p ?? 1)), w = Math.PI * 2 * t / 5;
+    squeeze(cardOf(hs[3]), 1 - 0.16 * (0.5 - 0.5 * Math.cos(w)) * open, 1, 0, 0);   // спираль словно поворачивается
+    swing(cardOf(hs[0]), 0.035 * Math.sin(w * 0.8) * open, 0, 0); swing(cardOf(hs[1]), -0.035 * Math.sin(w * 0.8 + 0.6) * open, 0, 0);
+    for (const i of [2, 3, 4]) runAir(cardOf(hs[i]), i, open, 0, LIVE.dt, DNAFLOW);
+  },
+  cells(o, t) {
+    if (o.hs.length < 10) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[9].p ?? 1)), u = (t % SPLIT) / SPLIT, d = smooth01((u - 0.25) / 0.35) * (1 - smooth01((u - 0.88) / 0.1)) * open;
+    swing(cardOf(hs[6]), 0.24 * d, 0, 0); swing(cardOf(hs[7]), -0.24 * d, 0, 0);       // из одной клетки — две
+    CELL.mito.forEach(([x, y], i) => { const k = 1 + 0.07 * Math.max(0, Math.sin(Math.PI * 2 * (t / 1.3 + i * 0.4))) * open; squeeze(cardOf(hs[4 + i]), k, k, x, y); });   // электростанции работают
+    runAir(cardOf(hs[0]), 0, open, 0, LIVE.dt, CELLFLOW); runAir(cardOf(hs[9]), 9, open, 0, LIVE.dt, CELLFLOW);
+  },
+  sleep(o, t) {
+    if (o.hs.length < 6) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[4].p ?? 1)), u = ((o.sph = (o.sph || 0) + LIVE.dt * open / DREAMLEN) % 1);   // та же скорость, что у огонька
+    let r = 0; for (const [a, b] of SLP.remU) r = Math.max(r, smooth01((u - a) / 0.012) * (1 - smooth01((u - b) / 0.012)));
+    r *= open; const s = 0.3 + 0.7 * r;
+    squeeze(cardOf(hs[2]), s, s, ...SLP.bub);                                          // в быстром сне снится сон
+    swing(cardOf(hs[5]), 0.035 * r * Math.sin(Math.PI * 2 * t * 1.7) * Math.sign(Math.sin(Math.PI * 2 * t * 0.9) + 0.3), ...SLP.eyeC);   // глаза бегают под веками
+    squeeze(cardOf(hs[1]), 1, 1 + 0.07 * (0.5 + 0.5 * Math.sin(Math.PI * 2 * t / 4.2)) * open, ...SLP.chest);   // спокойное дыхание
+    runAir(cardOf(hs[3]), 3, open, 0, LIVE.dt, SLPFLOW);
+  },
+  balance(o, t) {
+    if (o.hs.length < 4) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[3].p ?? 1)), w = Math.PI * 2 / TIPSY, a = 11 * Math.sin(w * t) * open, v = Math.cos(w * t) * open;
+    swing(cardOf(hs[0]), a * Math.PI / 180, ...BAL.foot);                             // человечек качается на одной ноге
+    runAir(cardOf(hs[1]), 1, open, 0.35 * v, LIVE.dt, BALFLOW); runAir(cardOf(hs[2]), 2, open, Math.abs(v) * 0.8, LIVE.dt, BALFLOW);
+    runAir(cardOf(hs[3]), 3, open, 0.3 * v, LIVE.dt, BALFLOW);
+  },
+  hormones(o, t) {
+    if (o.hs.length < 7) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[6].p ?? 1)), f = pulse((t % FEAR) / FEAR, 0.55, 0.16) * open;
+    const ph = (o.hph = (o.hph || 0) + LIVE.dt * (1 + 1.2 * f)), b = 1 + 0.12 * beatAt(ph) * open;   // испуг — сердце бьётся чаще
+    squeeze(cardOf(hs[3]), b, b, ...HORM.heart);
+    const a = 1 + 0.06 * f; squeeze(cardOf(hs[4]), a, a, ...HORM.adr);
+    for (const i of [0, 6]) runAir(cardOf(hs[i]), i, open, 0, LIVE.dt, HORMFLOW);
+    runAir(cardOf(hs[4]), 4, open, 0.6 * f, LIVE.dt, HORMFLOW);
+  },
+  spine(o, t) {
+    if (o.hs.length < 7) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[6].p ?? 1)), u = (t % REFLEX) / REFLEX, c = smooth01((u - 0.45) / 0.08) * (1 - smooth01((u - 0.78) / 0.2)) * open;
+    swing(cardOf(hs[4]), -32 * c * Math.PI / 180, ...SPN.elbow);                       // рука отдёргивается от огня
+    squeeze(cardOf(hs[3]), 1 - 0.12 * c, 1 + 0.5 * c, ...SPN.bic);                     // бицепс напрягается
+    const fl = 1 + 0.08 * Math.sin(Math.PI * 2 * t * 3.1) * open; squeeze(cardOf(hs[5]), 2 - fl, fl, ...SPN.wick);   // огонёк дрожит
+    runAir(cardOf(hs[1]), 1, open, 0, LIVE.dt, SPNFLOW); runAir(cardOf(hs[6]), 6, open, 0, LIVE.dt, SPNFLOW);
+  },
+  nerves(o, t) {
+    if (o.hs.length < 4) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[3].p ?? 1)), c = pulse(((t + 0.15) % IMPULSE) / IMPULSE, 0.98, 0.06) + pulse(((t + 0.15) % IMPULSE) / IMPULSE, -0.02, 0.06);
+    squeeze(cardOf(hs[2]), 1, 1 - 0.1 * c * open, ...NERV.musc);                     // сигнал дошёл — мышца сжимается
+    runAir(cardOf(hs[1]), 1, open, 0, LIVE.dt, NERVFLOW); runAir(cardOf(hs[3]), 3, open, 0, LIVE.dt, NERVFLOW);
+  },
+  temp(o, t) {
+    if (o.hs.length < 6) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[5].p ?? 1)), f = pulse((t % FEVER) / FEVER, 0.55, 0.2) * open;
+    squeeze(cardOf(hs[5]), 1, 1 + 0.45 * f, ...TEMP.bulb);                             // столбик ползёт вверх, когда жар
+    swing(cardOf(hs[3]), 0.9 * Math.sin(Math.PI * 2 * 9 * t) * Math.PI / 180 * open, ...TEMP.musc);   // на холоде мышца мелко дрожит
+    for (const i of [0, 1, 2]) runAir(cardOf(hs[i]), i, open, 0, LIVE.dt, TEMPFLOW);
+  },
+  sneeze(o, t) {
+    if (o.hs.length < 11) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[10].p ?? 1)), u = (t % SNEEZE) / SNEEZE, on = (a, b) => (u > a && u < b ? open : 0);
+    const up = smooth01((u - 0.45) / 0.12) * (1 - smooth01((u - 0.8) / 0.12));
+    swing(cardOf(hs[9]), -SNZ.rest * (1 - up) * Math.PI / 180 * open, ...SNZ.shoulder); if (hs[11]) swing(cardOf(hs[11]), -SNZ.rest * (1 - up) * Math.PI / 180 * open, ...SNZ.shoulder);   // предплечье за головой — вместе с плечом    // рука поднимается: чихаем в локоть
+    runAir(cardOf(hs[6]), 6, open, 0.3 * on(0, 0.36), LIVE.dt, SNZFLOW); runAir(cardOf(hs[8]), 8, open, 0.9 * on(0.33, 0.56), LIVE.dt, SNZFLOW);
+    runAir(cardOf(hs[5]), 5, open, 0.55 * on(0.4, 0.6), LIVE.dt, SNZFLOW); runAir(cardOf(hs[7]), 7, open, 1.6 * on(0.62, 0.72), LIVE.dt, SNZFLOW);
+    runAir(cardOf(hs[10]), 10, open, 0, LIVE.dt, SNZFLOW);
+  },
+  tonsils(o, t) {
+    if (o.hs.length < 10) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[9].p ?? 1)), sw = 1 + 0.14 * pulse((t % ANGINA) / ANGINA, 0.6, 0.15) * open;
+    squeeze(cardOf(hs[2]), sw, sw, ...TONS.tl); squeeze(cardOf(hs[3]), sw, sw, ...TONS.tr);   // миндалины опухают, когда воюют с микробами
+    swing(cardOf(hs[4]), 6 * Math.sin(Math.PI * 2 * t / 1.6) * Math.PI / 180 * open, ...TONS.uv);   // язычок качается
+    swing(cardOf(hs[8]), 2.5 * Math.sin(Math.PI * 2 * t / 2.4) * Math.PI / 180 * open, ...TONS.spat);
+    runAir(cardOf(hs[1]), 1, open, 0, LIVE.dt, TONSFLOW); runAir(cardOf(hs[9]), 9, open, 0, LIVE.dt, TONSFLOW);
+  },
+  lymph(o, t) {
+    if (o.hs.length < 4) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[3].p ?? 1)), w = 1 + 0.06 * pulse((t % SWELL) / SWELL, 0.6, 0.18) * open;
+    squeeze(cardOf(hs[1]), w, w, ...LYMPH.c);                                        // узел припухает, когда ловит микробов
+    for (const i of [0, 1, 2, 3]) runAir(cardOf(hs[i]), i, open, 0, LIVE.dt, LYMPHFLOW);
+  },
+  germs(o, t) {
+    if (o.hs.length < 6) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[5].p ?? 1));
+    swing(cardOf(hs[2]), 8 * Math.sin(Math.PI * 2 * t / 0.9) * Math.PI / 180 * open, ...GERMS.rod);     // палочка дёргается, пытается вырваться
+    swing(cardOf(hs[4]), 5 * Math.sin(Math.PI * 2 * t / 1.4) * Math.PI / 180 * open, ...GERMS.cocci);
+    const m = 1 + 0.04 * Math.sin(Math.PI * 2 * t / 2.2) * open; squeeze(cardOf(hs[3]), m, 2 - m, ...GERMS.mac);   // макрофаг «дышит» и подтягивает добычу
+    runAir(cardOf(hs[0]), 0, open, 0, LIVE.dt, GERMFLOW); runAir(cardOf(hs[5]), 5, open, 0, LIVE.dt, GERMFLOW);
+  },
+  blood(o, t) {
+    if (o.hs.length < 5) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[4].p ?? 1)), b = beatAt(t) * open;
+    squeeze(cardOf(hs[1]), 1, 1 + 0.025 * b, ...BLOOD.mid);                           // сосуд чуть расширяется с каждым ударом сердца
+    runAir(cardOf(hs[1]), 1, open, (0.12 + 0.1 * b) * open, LIVE.dt, BLOODFLOW); runAir(cardOf(hs[0]), 0, open, 0, LIVE.dt, BLOODFLOW);
+    runAir(cardOf(hs[4]), 4, open, 0, LIVE.dt, BLOODFLOW);
+  },
+  nails(o, t) {
+    if (o.hs.length < 6) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[5].p ?? 1)), w = Math.sin(Math.PI * 2 * t / FILE);
+    swing(cardOf(hs[4]), 4 * w * Math.PI / 180 * open, ...NAIL.handle);                // пилочка стачивает край
+    runAir(cardOf(hs[0]), 0, open, 0, LIVE.dt, NAILFLOW); runAir(cardOf(hs[2]), 2, open, 0, LIVE.dt, NAILFLOW);
+    runAir(cardOf(hs[4]), 4, open, 0.5 * open, LIVE.dt, NAILFLOW); runAir(cardOf(hs[5]), 5, open, 0, LIVE.dt, NAILFLOW);
+  },
+  hair(o, t) {
+    if (o.hs.length < 6) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[5].p ?? 1)), c = coldAt(t) * open, a = 16 * c * Math.PI / 180;
+    swing(cardOf(hs[1]), a, ...HAIR.exit); swing(cardOf(hs[3]), a, ...HAIR.exit);      // на холоде волос встаёт
+    const m = 1 - 0.16 * c; squeeze(cardOf(hs[2]), m, m, ...HAIR.musTop);                 // мышца сжимается
+    runAir(cardOf(hs[0]), 0, open, 0.5 * c, LIVE.dt, HAIRFLOW); runAir(cardOf(hs[1]), 1, open, 0, LIVE.dt, HAIRFLOW);
+    runAir(cardOf(hs[3]), 3, open, 0, LIVE.dt, HAIRFLOW); runAir(cardOf(hs[5]), 5, open, 0, LIVE.dt, HAIRFLOW);
+  },
+  voice(o, t) {
+    if (o.hs.length < 13) return;
+    const hs = o.hs, hX = hs[8], hN = hs[9], hL = hs[11], hR = hs[12], open = Math.min(1, Math.max(0, hR.p ?? 1)), oo = singAt(t), buzz = (1 - oo) * 1.3 * Math.sin(Math.PI * 2 * 11 * t);
+    swing(cardOf(hL), (-19 * oo + buzz) * Math.PI / 180 * open, ...VOX.front);         // на вдохе связки расходятся буквой V
+    swing(cardOf(hR), (19 * oo - buzz) * Math.PI / 180 * open, ...VOX.front);          // когда поём — смыкаются и дрожат
+    const z = 1 + 0.035 * (1 - oo) * Math.sin(Math.PI * 2 * 9 * t) * open; squeeze(cardOf(hX), z, z, ...VOX.lar);   // гортань дрожит — пальцами на шее это слышно
+    const n = 0.02 + 0.98 * (1 - oo) * open; squeeze(cardOf(hN), n, n, ...VOX.mouth);   // ноты вылетают, только когда поём
+    runAir(cardOf(hX), 8, open, (oo > 0.5 ? -0.3 : 0.24) * open, LIVE.dt, VOXFLOW);
+  },
+  tongue(o, t) {
+    if (o.hs.length < 7) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[6].p ?? 1)), a = 8 * Math.sin(Math.PI * 2 * t / LICK) * Math.PI / 180 * open;
+    swing(cardOf(hs[2]), a, ...TNG.root); swing(cardOf(hs[3]), a, ...TNG.root);        // язык лижет леденец
+    runAir(cardOf(hs[2]), 2, open, 0.2 * open, LIVE.dt, TNGFLOW); runAir(cardOf(hs[6]), 6, open, 0.22 * open, LIVE.dt, TNGFLOW);
+  },
+  nose(o, t) {
+    if (o.hs.length < 10) return;
+    const hs = o.hs, open = Math.min(1, Math.max(0, hs[9].p ?? 1)), b = breathAt(t) * open, v = (breathAt(t + 0.05) - breathAt(t - 0.05)) / 0.1 * open;
+    const st = 1 + 0.04 * Math.sin(Math.PI * 2 * t / 1.7) * open; squeeze(cardOf(hs[0]), 1, st, 0, 1.6);   // пар колышется
+    squeeze(cardOf(hs[8]), 1 + 0.05 * b, 1 + 0.03 * b, ...NOSE.flare);                 // на вдохе крыло носа чуть раздувается
+    runAir(cardOf(hs[8]), 8, open, v * 0.3, LIVE.dt, NOSEFLOW); runAir(cardOf(hs[7]), 7, open, Math.max(0, v) * 0.9, LIVE.dt, NOSEFLOW);
+    runAir(cardOf(hs[9]), 9, open, 0.25 * open, LIVE.dt, NOSEFLOW);
+  },
+  ear(o, t) {
+    if (o.hs.length < 5) return;
+    const [hS, hK, hA, hD, hO] = o.hs, open = Math.min(1, Math.max(0, hO.p ?? 1)), u = (t % BEAT) / BEAT, env = u < 0.08 ? 0 : Math.exp(-(u - 0.08) * BEAT / 0.45) * open, buzz = Math.sin(Math.PI * 2 * 9 * t);
+    swing(cardOf(hK), -25 * (1 - hitAt(t)) * Math.PI / 180 * open, ...EAR.stick);     // палочка бьёт по барабану
+    const sk = 1 - 0.06 * env * buzz; squeeze(cardOf(hS), 1, sk, 0, 1.2);               // кожа барабана дрожит
+    squeeze(cardOf(hD), 1 + 0.9 * env * buzz, 1, ...EAR.drumHead);                       // перепонка дрожит
+    swing(cardOf(hO), 4 * env * buzz * Math.PI / 180, ...EAR.anvil);                     // косточки передают дрожь в улитку
+    runAir(cardOf(hA), 2, open, (0.12 + 0.3 * env) * open, LIVE.dt, EARFLOW);
+  },
+  eye(o, t) {
+    if (o.hs.length < 7) return;
+    const [hB, hP, hU, hR, hF, hO, hE] = o.hs, open = Math.min(1, Math.max(0, hE.p ?? 1)), l = lightAt(t), lp = lightAt(t - 0.35);
+    const r = 0.02 + 0.98 * l; squeeze(cardOf(hR), r, r, ...EYE.head);                 // луч фонарика
+    const p = 1 + (1.45 - 0.8 * lp - 1) * open; squeeze(cardOf(hP), p, p, ...EYE.pupil);   // в темноте зрачок шире, на свету уже
+    const b = pulse((t % BLINK) / BLINK, 0.5, 0.025), k = 0.13 + 0.87 * b; squeeze(cardOf(hU), 1, 1 + (k - 1) * open, 0, EYE.lidTop);   // моргаем
+    runAir(cardOf(hE), 6, open, 0.25 * open, LIVE.dt, EYEFLOW);
+  },
+  teeth(o, t) {
+    if (o.hs.length < 4) return;
+    const [hU, hJ, hB, hM] = o.hs, open = Math.min(1, Math.max(0, hM.p ?? 1)), c = 0.5 - 0.5 * Math.cos(Math.PI * 2 * t / CHEW);
+    swing(cardOf(hJ), -13 * c * Math.PI / 180 * open, ...TTH.tmj);                    // нижняя челюсть ходит вокруг сустава
+    runAir(cardOf(hB), 2, open, 0.12 * open, LIVE.dt, TTHFLOW); runAir(cardOf(hM), 3, open, 0.22 * open, LIVE.dt, TTHFLOW);
+  },
+  joints(o, t) {
+    if (o.hs.length < 4) return;
+    const [hA, hS, hH, hP] = o.hs, open = Math.min(1, Math.max(0, hP.p ?? 1)), k = 0.5 - 0.5 * Math.cos(Math.PI * 2 * t / KICK), kv = Math.sin(Math.PI * 2 * t / KICK);
+    swing(cardOf(hS), 50 * k * Math.PI / 180 * open, ...JNT.K);                       // петля: только вперёд и обратно
+    swing(cardOf(hH), 32 * Math.sin(Math.PI * 2 * t / SWAY) * Math.PI / 180 * open, ...JNT.ball);   // шар крутится в чашке
+    runAir(cardOf(hA), 0, open, (0.15 + 0.6 * Math.abs(kv)) * kv * open, LIVE.dt, JNTFLOW);
+  },
+  muscles(o, t) {
+    if (o.hs.length < 6) return;
+    const [hA, hT, hF, hB, hM, hW] = o.hs, open = Math.min(1, Math.max(0, hW.p ?? 1)), c = curlAt(t) * open, v = (curlAt(t + 0.05) - curlAt(t - 0.05)) / 0.1 * open;
+    swing(cardOf(hF), (-16 + 66 * curlAt(t)) * Math.PI / 180 * open, ...MUSC.E);   // предплечье с гантелей ходит вокруг локтя
+    squeeze(cardOf(hB), 1 + 0.22 * c, 1 - 0.1 * c, ...MUSC.bTop);                    // бицепс короче и толще
+    squeeze(cardOf(hT), 1 - 0.14 * c, 1 + 0.03 * c, ...MUSC.tTop);                   // трицепс тянется и худеет
+    squeeze(cardOf(hW), 1 - 0.2 * c, 1, 0, 14);                                        // полоски в волокне сдвигаются
+    runAir(cardOf(hA), 0, open, Math.max(0, v) * 0.9, LIVE.dt, MUSCFLOW); runAir(cardOf(hT), 1, open, Math.max(0, -v) * 0.9, LIVE.dt, MUSCFLOW);
+  },
+  bones(o, t) {
+    if (o.hs.length < 4) return;
+    const [hA, hR, hB, hM] = o.hs, open = Math.min(1, Math.max(0, hM.p ?? 1));
+    swing(cardOf(hR), 0.22 * Math.sin(Math.PI * 2 * t / HELLO) * open, ...BONE.shoulder);   // скелет машет: «привет!»
+    runAir(cardOf(hB), 2, open, 0.12 * open, LIVE.dt, BONEFLOW); runAir(cardOf(hM), 3, open, 0.16 * open, LIVE.dt, BONEFLOW);
+  },
+  bladder(o, t) {
+    if (o.hs.length < 4) return;
+    const [hA, hB, hU, hM] = o.hs, open = Math.min(1, Math.max(0, hM.p ?? 1)), { f, out } = peeAt(t), k = 1 + (0.88 + 0.16 * f - 1) * open;
+    squeeze(cardOf(hB), k, k, 0, 3.6);                                     // пузырь надувается, как шарик
+    squeeze(cardOf(hU), k, k * (1 + (0.12 + 0.88 * f - 1) * open), 0, BLAD.bottom);   // уровень мочи
+    const sig = f > 0.55 && !out ? 0.5 : 0;                                // от половины — сигнал в мозг
+    runAir(cardOf(hA), 0, open, (0.06 + sig) * open, LIVE.dt, BLADFLOW); runAir(cardOf(hB), 1, open, 0.7 * out * open, LIVE.dt, BLADFLOW);
+    runAir(cardOf(hM), 3, open, sig * 0.8 * open, LIVE.dt, BLADFLOW);
+  },
+  gut(o, t) {
+    if (o.hs.length < 3) return;
+    const [hA, hB, hM] = o.hs, open = Math.min(1, Math.max(0, hM.p ?? 1)), w = Math.sin(Math.PI * 2 * t / WAVE), push = Math.max(0, w) ** 2;
+    squeeze(cardOf(hB), 1 + 0.018 * w * open, 1 - 0.022 * w * open, -0.2, 9.6);   // петли сжимаются волнами
+    const w2 = Math.sin(Math.PI * 2 * t / (WAVE * 2.2)); squeeze(cardOf(hA), 1 + 0.01 * w2 * open, 1 - 0.01 * w2 * open, 0, 9);
+    runAir(cardOf(hB), 1, open, (0.012 + 0.05 * push) * open, LIVE.dt, GUTFLOW);   // еда ползёт толчками
+    runAir(cardOf(hA), 0, open, (0.012 + 0.02 * Math.max(0, w2)) * open, LIVE.dt, GUTFLOW);
+    runAir(cardOf(hM), 2, open, 0.35 * open, LIVE.dt, GUTFLOW);
+  },
+  brain(o, t) {
+    if (o.hs.length < 3) return;
+    const [hA, hB, hM] = o.hs, open = Math.min(1, Math.max(0, hM.p ?? 1)), u = (t % THINK) / THINK;
+    lobeGlow(cardOf(hB)).forEach((m, i) => { const c = (i + 0.5) / 4, d = Math.min(Math.abs(u - c), 1 - Math.abs(u - c)); m.material.opacity = 0.42 * Math.exp(-((d / 0.08) ** 2)) * open; });
+    const w = 1 + 0.03 * Math.exp(-((((t % 1.1) / 1.1 - 0.1) / 0.12) ** 2)) * open; squeeze(cardOf(hM), w, w, 0, 14);   // нейрон вспыхивает
+    runAir(cardOf(hA), 0, open, 0.45 * open, LIVE.dt, BRAINFLOW); runAir(cardOf(hB), 1, open, 0.35 * open, LIVE.dt, BRAINFLOW); runAir(cardOf(hM), 2, open, 0.9 * open, LIVE.dt, BRAINFLOW);
+  },
+  heart(o, t) {
+    if (o.hs.length < 4) return;
+    const [hA, hB, hC, hD] = o.hs, open = Math.min(1, Math.max(0, hD.p ?? 1)), u = (t % 0.85) / 0.85;
+    const atr = (pulse(u, 0.93, 0.05) + pulse(u, -0.07, 0.05)) * open, ven = (pulse(u, 0.07, 0.055) + 0.35 * pulse(u, 0.2, 0.06)) * open;
+    squeeze(cardOf(hD), 1 - 0.08 * ven, 1 - 0.06 * ven, 0.4, 6.4);       // желудочки: главный толчок
+    squeeze(cardOf(hC), 1 - 0.07 * atr, 1 - 0.07 * atr, 0.2, 12.4);      // предсердия сжимаются чуть раньше
+    const sw = 1 + 0.02 * pulse(u, 0.14, 0.08) * open; squeeze(cardOf(hA), sw, sw, 3.4, 14); squeeze(cardOf(hB), sw, sw, 2.0, 12);   // сосуды чуть расширяются от толчка
+    const push = pulse(u, 0.12, 0.1);
+    runDots(cardOf(hA), 0, open, push, LIVE.dt); runDots(cardOf(hB), 1, open, push, LIVE.dt);
+  },
+  dt: 0,
+};
+const liveOn = () => scene === 'page' && curOrgan && LIVE[curOrgan] && organs[curOrgan] && organs[curOrgan].hs.every((h) => h.open);
+H.onStep((t, dt) => { if (!liveOn()) return; LIVE.dt = dt; try { LIVE[curOrgan](organs[curOrgan], t); } catch (e) { console.warn('live', e); } });
 // нажатие на факт на странице поднимает его штуку
 document.addEventListener('click', (e) => {
   const el = e.target.closest && e.target.closest('#pScroll .fact'); if (!el || scene !== 'page' || !cur) return;
@@ -571,7 +1701,9 @@ function sync() {
     else if (want && !lo && !sharp) { sharp = true; H.setPixelRatio(2); finalUntil = performance.now() + 120; }
     if (want && !active && transT0) { lastTrans = performance.now() - transT0; transT0 = 0; }
   }
-  H.paused = !want || (!active && performance.now() > finalUntil);
+  const live = want && !active && liveOn();
+  H.maxFps = live ? LIVE_FPS : MOBILE ? 40 : 0;
+  H.paused = !want || (!active && performance.now() > finalUntil && !live);
   if (!chg) { if (s === 'res' && !resPre && R3 && sceneT() > 1.4) { resPre = true; pageCanvas('floor', 'toc'); } return; }
   resPre = false;
   wake(3.5); transT0 = performance.now();
@@ -589,23 +1721,34 @@ function sync() {
   else if (s === 'page') { book3.target = WALL_A; const id = cur;
     if (curOrgan && curOrgan !== id) setOrgan(null);
     turnTo('p:' + id, () => { if (scene === 'page' && cur === id) setOrgan(id); });
+    warmNext(id);
     const pv = pageView = { t0: clock, over: false, zoom: null }; shot(organShot(id), 1.5, 0.15);
     setTimeout(() => { if (scene === 'page' && pageView === pv && !pv.zoom && !pv.over) { pv.over = true; shot(spreadShot(), 1.6); } }, 3200);   // мир на паузе — onStep не тикает, поэтому таймер
-    if (!hintShown) { hintShown = true; setTimeout(() => scene === 'page' && toast3(ln('Тапни факт — подвину и прочитаю', 'Tap a fact to zoom in and hear it')), 3400); } }
+    if (!hintShown) { hintShown = true; setTimeout(() => scene === 'page' && toast3(ln('Тапни факт — подвину и прочитаю. Тапни раскладушку — покажу крупно', 'Tap a fact to zoom in and hear it. Tap the pop-up to see it up close')), 3400); } }
 }
 H.onStep(() => { if (scene === 'open' && clock - openT > 1.7) go('toc'); });
 let pageView = { t0: 0, over: false, zoom: null }, hintShown = false;
 let warmQ = [], warmT = 0;
+// пока раскладушка встаёт или складывается, не вырезаем соседние органы: на телефоне слой режется 0,3–1 с и анимация дёргается
+const unfolding = () => H.hinges.some((h) => h.group.visible && h.group.parent && (h.pending || Math.abs(h.p - (h.open ? 1 : 0)) > 0.03));
 function warmChapter(ch) {
   const rd = ch.pages.filter((id) => ready(id)), orgW = MOBILE ? rd.slice(0, KEEP - 1) : [];
   for (const id of Object.keys(orgPend)) if (!orgW.includes(id)) dropPend(id);
   warmQ = rd.slice(0, 3).flatMap((id) => [['floor', 'p:' + id], ['wall', 'p:' + id]]).concat(orgW.map((id) => ['org', id]));
-  clearTimeout(warmT); const step = () => { if (!warmQ.length) return; if (flip || (cam.t0 + cam.dur > clock && !H.paused)) { warmT = setTimeout(step, 250); return; }
-    const [kind, k] = warmQ.shift();
-    if (kind === 'org') { if (!organs[k]) { const st = orgPend[k] || orgStart(k); if (st.hs.length < st.layers.length) { orgLayer(st); warmQ.unshift(['org', k]); } else buildOn(k); } }
-    else pageCanvas(kind, k);
-    warmT = setTimeout(step, 90); };
-  warmT = setTimeout(step, 900);
+  clearTimeout(warmT); warmT = setTimeout(warmStep, 900);
+}
+function warmStep() { if (!warmQ.length) return; if (flip || (cam.t0 + cam.dur > clock && !H.paused) || unfolding()) { warmT = setTimeout(warmStep, 250); return; }
+  const [kind, k] = warmQ.shift();
+  if (kind === 'org') { if (!organs[k]) { const st = orgPend[k] || orgStart(k); if (st.hs.length < st.layers.length) { orgLayer(st); warmQ.unshift(['org', k]); } else buildOn(k); } }
+  else pageCanvas(kind, k);
+  warmT = setTimeout(warmStep, 90); }
+// пока читают страницу органа, вырезаем следующий орган главы по слою: иначе его первое открытие ждёт несколько секунд
+function warmNext(id) {
+  const ch = chapOf(id); if (!ch) return;
+  const nx = ch.pages.slice(ch.pages.indexOf(id) + 1).filter((p) => ready(p)).slice(0, 1);
+  for (const p of Object.keys(orgPend)) if (p !== id && !nx.includes(p)) dropPend(p);
+  warmQ = nx.flatMap((p) => [['floor', 'p:' + p], ['wall', 'p:' + p], ...(MOBILE && !organs[p] ? [['org', p]] : [])]);
+  clearTimeout(warmT); if (warmQ.length) warmT = setTimeout(warmStep, 2500);
 }
 // в 3D список фактов и название внизу не нужны: они напечатаны на развороте
 const pcCss = document.createElement('style'); pcCss.textContent = 'body.pc3d #pScroll, body.pc3d #pT { display: none !important }'; document.head.appendChild(pcCss);
@@ -629,6 +1772,12 @@ cv.addEventListener('pointerup', (e) => {
 });
 function tapFact() {
   const id = cur, lay = factLayout(id); let found = null;
+  const oh = curOrgan === id && organs[id] ? ray.intersectObjects(organs[id].hs.map((h) => h.group), true) : [];
+  if (oh.length) {
+    if (pageView.zoom === ORG_ZOOM) { pageView.zoom = null; pageView.over = true; shot(spreadShot(), 1.1); }
+    else { pageView.zoom = ORG_ZOOM; pageView.over = true; hush(); shot(organClose(id), 1.0); }
+    return;
+  }
   if (ray.ray.intersectPlane(plane, hit) && Math.abs(hit.z) <= PD / 2 && Math.abs(hit.x) <= PW) {
     const side = hit.x < 0 ? 'L' : 'R', px = side === 'L' ? hit.x + PW : hit.x, py = hit.z + PD / 2;
     found = lay[side].find((c) => px >= c.x0 - 0.3 && px <= c.x0 + c.w + 0.3 && py >= c.y0 - 0.3 && py <= c.y0 + c.h + 0.3) || null;
