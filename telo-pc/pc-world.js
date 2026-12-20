@@ -1675,7 +1675,10 @@ const LIVE = {
   },
   dt: 0,
 };
-const liveOn = () => scene === 'page' && curOrgan && LIVE[curOrgan] && organs[curOrgan] && organs[curOrgan].hs.every((h) => h.open);
+// 3.17.2: живой орган двигается 25 с после последнего касания, дальше страница замирает (телефон остывает); тап — оживает снова
+let lastIn = performance.now(); addEventListener('pointerdown', () => { lastIn = performance.now(); }, true);
+const LIVE_IDLE = 25000;
+const liveOn = () => scene === 'page' && curOrgan && LIVE[curOrgan] && organs[curOrgan] && organs[curOrgan].hs.every((h) => h.open) && performance.now() - lastIn < LIVE_IDLE;
 H.onStep((t, dt) => { if (!liveOn()) return; LIVE.dt = dt; try { LIVE[curOrgan](organs[curOrgan], t); } catch (e) { console.warn('live', e); } });
 // нажатие на факт на странице поднимает его штуку
 document.addEventListener('click', (e) => {
