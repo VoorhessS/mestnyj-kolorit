@@ -67,7 +67,7 @@ const FONT = 'Rubik, Arial, sans-serif';
 const ctext = (g, s, x, y, size, col = C.ink, wt = 900, al = 'center', maxW = 0) => { g.font = `${wt} ${size}px ${FONT}`; if (maxW) { const m = g.measureText(s).width; if (m > maxW) g.font = `${wt} ${size * maxW / m}px ${FONT}`; } g.textAlign = al; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, x, y); return Math.min(maxW || 1e9, g.measureText(s).width); };
 const totalStars = () => [CHAPTERS.reduce((a, c) => a + chapStars(c), 0), CHAPTERS.reduce((a, c) => a + chapMax(c), 0)];
 const chapOf = (id) => CHAPTERS.find((c) => c.pages.includes(id));
-const ICON = { inside: 'heart', move: 'bones', senses: 'eye', guard: 'blood', control: 'sleep', grow: 'cells', food: 'plate', motion: 'agility', feel: 'emotions', world: 'sun', micro: 'virus', life: 'newborn', records: 'strongest', animals: 'giraffe' };
+const ICON = { inside: 'heart', move: 'bones', senses: 'eye', guard: 'blood', control: 'sleep', grow: 'cells', food: 'plate', motion: 'agility', feel: 'emotions', world: 'sun', micro: 'virus', life: 'newborn', records: 'strongest', help: 'cut', animals: 'giraffe' };
 
 // ---------- развороты по порядку: оглавление, глава, её органы, следующая глава… — отсюда номера страниц ----------
 let SPREADS = null;
