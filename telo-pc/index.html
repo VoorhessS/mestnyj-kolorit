@@ -74,7 +74,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 .opt.bad{background:#f7c2b8}
 #qWhy{width:100%;max-width:440px;box-sizing:border-box;font-size:16px;line-height:1.35;padding:10px 30px 10px 14px;background:#fff8ea}
 #qWhy b{font-size:18px}
-.side2d #game{left:calc(env(safe-area-inset-left) + 8px);right:auto;width:calc(var(--gx,300px) - env(safe-area-inset-left) - 14px);top:calc(env(safe-area-inset-top) + 8px);bottom:8px;padding:0;gap:8px;overflow:auto}.side2d #gTop{max-width:none}.side2d #gHint{max-width:none;font-size:14px}.side2d #gTitle,.side2d #gScore{font-size:15px}.side2d #gStart{font-size:20px;padding:12px 26px}
+.side2d #game{left:calc(env(safe-area-inset-left) + 8px);right:auto;width:calc(var(--gx,300px) - env(safe-area-inset-left) - 14px);top:calc(env(safe-area-inset-top) + 8px);bottom:8px;padding:0;gap:8px;overflow:auto}.side2d #gTop{max-width:none}.side2d #gHint{max-width:none;font-size:14px}.side2d #gTitle,.side2d #gScore{font-size:15px}.side2d #gTop{flex-wrap:wrap}.side2d #gTitle{flex:1 1 130px;min-width:0;padding:6px 8px;font-size:14px}.side2d #gScore{flex:none;padding:6px 8px}.side2d #gStart{font-size:20px;padding:12px 26px}
 @media (orientation:landscape) and (max-height:559px){#quiz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:'top top' 'q opts' 'why opts' 'go opts';grid-template-rows:auto auto auto 1fr;align-content:start;align-items:start;column-gap:12px;row-gap:8px;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 14px)}#qTop{grid-area:top;max-width:none}#qQ{grid-area:q;max-width:none;font-size:17px;padding:10px 28px 10px 12px}#qOpts{grid-area:opts;max-width:none;gap:7px}#qWhy{grid-area:why;max-width:none;font-size:14px;padding:8px 28px 8px 12px}#qWhy b{font-size:15px}#qGo{grid-area:go;justify-self:center}.opt{font-size:15px;padding:9px 28px 9px 12px}}
 #bToc,#ver{z-index:2}
 #cv3{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;touch-action:none}
@@ -231,7 +231,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bLang"></button>
 <div id="fsHelp" class="hide"><div class="paper" data-en="<div style=&quot;font-weight:900;font-size:19px;margin-bottom:8px&quot;>Full screen on iPhone</div>Safari can’t go full screen with a button, but it can do this:<br>1. Tap <b>Share</b> at the bottom (the square with an arrow up).<br>2. Choose <b>Add to Home Screen</b> and tap <b>Add</b>.<br>3. A book icon appears on your home screen. Open the book from it: no address bar, full screen.<div style=&quot;margin-top:12px;text-align:center;font-weight:900&quot;>Got it</div>"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b data-en="Paper Body">Бумажное тело</b><div class="bar"><i></i></div><p data-en="Cutting out organs…">Вырезаем органы…</p></div>
-<div id="ver">papercraft 3.17.2</div>
+<div id="ver">papercraft 3.17.3</div>
 
 <script>
 'use strict';
@@ -247,7 +247,7 @@ function setLang(v) { try { localStorage.setItem('telo-lang', v); } catch (e) {}
 if (EN) { document.documentElement.lang = 'en'; document.title = 'Paper Body — a pop-up book'; document.querySelectorAll('[data-en]').forEach(e => { e.innerHTML = e.dataset.en; }); }
 // ═════════ Основа ═════════
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), $ = id => document.getElementById(id);
-let W = 0, H = 0, DPR = 1, K = 1, VW = 400, VH = 760, X0 = 0;
+let W = 0, H = 0, DPR = 1, K = 1, VW = 400, VH = 760, X0 = 0, XG = 0;
 const INK = '#4a2e1c', SH = 'rgba(140,80,30,.38)', SKIN = '#f2c6a0', BONE = '#fbf3df';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, PI = Math.PI;
 const SAVE = 'bumtelo-v1';
@@ -259,7 +259,9 @@ let cache = {};
 function resize() {
   DPR = Math.min(devicePixelRatio || 1, 2.5); W = innerWidth; H = innerHeight;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-  K = Math.min((W - X0) / 400, H / 700); VW = (W - X0) / K; VH = H / K; cache = {};
+  K = Math.min((W - X0) / 400, H / 700); VW = (W - X0) / K; VH = H / K; XG = X0; cache = {};
+  // 3.17.3: боком поле игры не шире книжки (560), иначе палитра и кнопки вылезали за страницы
+  if (X0 && VW > 560) { XG = X0 + (VW - 560) * K / 2; VW = 560; }
 }
 // 3.17.2: телефон боком — у мини-игры заголовок и подсказка уходят в колонку слева, а поле игры получает всю высоту справа
 function side2d(force) { const on = innerWidth > innerHeight * 1.2 && innerHeight < 560 && (force || ((scene === 'game' || (scene === 'res' && resMode !== 'quiz')) && !!game));
@@ -1758,14 +1760,12 @@ $('qGo').onclick = () => {
 $('qX').onclick = () => { audio(); quizLeave(); };
 
 // ═════════ Рисование кадра ═════════
-function drawDesk() {
-  const c = cached('desk', VW, VH, 0, 0, g => {
-    g.fillStyle = '#8a6a48'; g.fillRect(0, 0, VW, VH);
-    g.globalCompositeOperation = 'multiply'; g.fillStyle = GRAIN; g.fillRect(0, 0, VW, VH); g.globalCompositeOperation = 'source-over';
-    const v = g.createRadialGradient(VW / 2, VH * .45, 50, VW / 2, VH * .45, Math.max(VW, VH) * .75); v.addColorStop(0, 'rgba(255,220,160,.12)'); v.addColorStop(1, 'rgba(40,20,5,.45)'); g.fillStyle = v; g.fillRect(0, 0, VW, VH);
-  });
-  blit(c, 0, 0, VW, VH);
+function deskPaint(g, w, h) {
+  g.fillStyle = '#8a6a48'; g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'multiply'; g.fillStyle = GRAIN; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
+  const v = g.createRadialGradient(w / 2, h * .45, 50, w / 2, h * .45, Math.max(w, h) * .75); v.addColorStop(0, 'rgba(255,220,160,.12)'); v.addColorStop(1, 'rgba(40,20,5,.45)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
 }
+function drawDesk() { blit(cached('desk', VW, VH, 0, 0, g => deskPaint(g, VW, VH)), 0, 0, VW, VH); }
 const book = () => { const w = Math.min(VW - 16, 560), h = Math.min(VH - 24, 820); return { x: (VW - w) / 2, y: (VH - h) / 2, w, h }; };
 function drawSpread() {
   const B = book();
@@ -3879,12 +3879,23 @@ MODES.push({ e: '❓', c: '#ffe08a', n: () => ln('Вопрос дня', "Questio
 const COLOR_PICS = ['heart', 'brain', 'lungs', 'stomach', 'eye', 'liver', 'kidneys', 'bones', 'giraffe', 'octopus', 'elephant', 'eagle'];
 const PALETTE = ['#e8343f', '#f4a6a0', '#f08a3a', '#f5c84a', '#9ed39a', '#4fa25a', '#8fc6e8', '#4f6fb8', '#b48fd8', '#8a5a34', '#f2c6a0', '#9a9a9a', '#ffffff'];
 const CN = 320, LINE_ART = {}, ALBUM_IMG = {};
-function lineArt(id) { if (LINE_ART[id]) return LINE_ART[id]; const c = document.createElement('canvas'); c.width = c.height = CN; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, CN, CN);
-  const im = artFit(id); if (im.width) { const k = CN * .9 / Math.max(im.width, im.height); g.drawImage(im, (CN - im.width * k) / 2, (CN - im.height * k) / 2, im.width * k, im.height * k); }
-  const d = g.getImageData(0, 0, CN, CN), p = d.data, ln_ = new Uint8Array(CN * CN);
-  for (let i = 0; i < CN * CN; i++) { const r = p[i * 4], gg = p[i * 4 + 1], b = p[i * 4 + 2], a = p[i * 4 + 3]; ln_[i] = a > 100 && (Math.hypot(r - 74, gg - 46, b - 28) < 70 || Math.max(r, gg, b) < 60) ? 1 : 0; }
-  const dl = ln_.slice(); for (let y = 1; y < CN - 1; y++) for (let x = 1; x < CN - 1; x++) { const i = y * CN + x; if (ln_[i]) { dl[i - 1] = dl[i + 1] = dl[i - CN] = dl[i + CN] = 1; } }
-  for (let i = 0; i < CN * CN; i++) { const L = dl[i]; p[i * 4] = L ? 74 : 255; p[i * 4 + 1] = L ? 46 : 255; p[i * 4 + 2] = L ? 28 : 255; p[i * 4 + 3] = 255; } g.putImageData(d, 0, 0); return LINE_ART[id] = c; }
+// 3.17.3: контур считаем на холсте вдвое крупнее и замыкаем щели до ~5 px — раньше тонкие линии рвались и заливка утекала на фон.
+// LINE_EXTRA: цвета, которые тоже считаются контуром (бронхи лёгких лежат поверх обводки и разрывали её)
+const LINE_EXTRA = { lungs: [182, 79, 69] };
+function lineArt(id) { if (LINE_ART[id]) return LINE_ART[id]; const M = CN * 2, h = document.createElement('canvas'); h.width = h.height = M; const hg = h.getContext('2d', { willReadFrequently: true }); hg.fillStyle = '#fff'; hg.fillRect(0, 0, M, M);
+  const im = artFit(id); if (im.width) { const k = M * .9 / Math.max(im.width, im.height); hg.imageSmoothingQuality = 'high'; hg.drawImage(im, (M - im.width * k) / 2, (M - im.height * k) / 2, im.width * k, im.height * k); }
+  const ex = LINE_EXTRA[id], hp = hg.getImageData(0, 0, M, M).data, big = new Uint8Array(M * M);
+  for (let i = 0; i < M * M; i++) { const r = hp[i * 4], gg = hp[i * 4 + 1], b = hp[i * 4 + 2]; big[i] = (Math.hypot(r - 74, gg - 46, b - 28) < 70 || Math.max(r, gg, b) < 60 || (ex && Math.hypot(r - ex[0], gg - ex[1], b - ex[2]) < 45)) ? 1 : 0; }
+  let m = new Uint8Array(CN * CN); for (let y = 0; y < CN; y++) for (let x = 0; x < CN; x++) { const j = y * 2 * M + x * 2; m[y * CN + x] = big[j] | big[j + 1] | big[j + M] | big[j + M + 1]; }
+  const grow = (a, r) => { const o = a.slice(); for (let y = 0; y < CN; y++) for (let x = 0; x < CN; x++) { if (!a[y * CN + x]) continue; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (dx * dx + dy * dy > r * r + r) continue; const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < CN && yy < CN) o[yy * CN + xx] = 1; } } return o; };
+  m = grow(grow(m, 3).map(v => 1 - v), 2).map(v => 1 - v);
+  { const seen = new Uint8Array(CN * CN); for (let s0 = 0; s0 < CN * CN; s0++) { if (!m[s0] || seen[s0]) continue; const part = [s0], st = [s0]; seen[s0] = 1;
+      while (st.length) { const i = st.pop(), x = i % CN; for (const j of [x > 0 ? i - 1 : -1, x < CN - 1 ? i + 1 : -1, i - CN, i + CN]) if (j >= 0 && j < CN * CN && m[j] && !seen[j]) { seen[j] = 1; st.push(j); part.push(j); } }
+      if (part.length < 40) for (const i of part) m[i] = 0; } }
+  const c = document.createElement('canvas'); c.width = c.height = CN; const g = c.getContext('2d', { willReadFrequently: true }), d = g.createImageData(CN, CN), p = d.data;
+  for (let i = 0; i < CN * CN; i++) { const L = m[i]; p[i * 4] = L ? 74 : 255; p[i * 4 + 1] = L ? 46 : 255; p[i * 4 + 2] = L ? 28 : 255; p[i * 4 + 3] = 255; } g.putImageData(d, 0, 0); return LINE_ART[id] = c; }
+// картинки, раскрашенные со старыми дырявыми контурами, начинаем заново один раз
+if ((save.colorV || 0) < 2) { save.colorV = 2; if (save.colored) for (const id of ['lungs', 'bones', 'elephant', 'kidneys']) delete save.colored[id]; store(); }
 function albumImg(id) { const u = (save.colored || {})[id]; if (!u) return null; if (!ALBUM_IMG[id] || ALBUM_IMG[id].src !== u) { const im = new Image(); im.src = u; ALBUM_IMG[id] = im; } return ALBUM_IMG[id].complete && ALBUM_IMG[id].naturalWidth ? ALBUM_IMG[id] : null; }
 function floodFill(cv, x, y, hex) { const g = cv.getContext('2d', { willReadFrequently: true }), d = g.getImageData(0, 0, CN, CN), px = new Uint32Array(d.data.buffer), i0 = y * CN + x, t = px[i0];
   const n = parseInt(hex.slice(1), 16), f = (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0, line = (255 << 24 | 28 << 16 | 46 << 8 | 74) >>> 0; if (t === line || t === f) return false;
@@ -3898,7 +3909,7 @@ function startColor() {
 function colorRes(g) {
   if (game !== g || g.over || !g.cv) return; save.colored = save.colored || {}; save.colored[g.id2] = g.cv.toDataURL('image/png'); store(); resMode = 'color'; g.over = true; const n = Object.keys(save.colored).length;
   $('rT').textContent = ln('Красота!', "Beautiful!"); $('rStars').innerHTML = '';
-  $('rS').innerHTML = `<img alt="" src="${save.colored[g.id2]}" style="width:min(62vw,260px);border-radius:14px;border:2px solid #4a2e1c;background:#fff;display:block;margin:0 auto 10px">` + ln(`Картинка в альбоме. Раскрашено: <b>${n}</b> из ${COLOR_PICS.length}.`, `Saved to your album. Colored: <b>${n}</b> of ${COLOR_PICS.length}.`) + '<div class="say rFact">' + ((FACTS[g.id2] || [])[0] || '') + '</div>';
+  $('rS').innerHTML = `<img alt="" src="${save.colored[g.id2]}" style="width:min(62vw,260px,34vh);border-radius:14px;border:2px solid #4a2e1c;background:#fff;display:block;margin:0 auto 10px">` + ln(`Картинка в альбоме. Раскрашено: <b>${n}</b> из ${COLOR_PICS.length}.`, `Saved to your album. Colored: <b>${n}</b> of ${COLOR_PICS.length}.`) + '<div class="say rFact">' + ((FACTS[g.id2] || [])[0] || '') + '</div>';
   $('rQuiz').classList.add('hide'); $('rBack').textContent = ln('К оглавлению', "Back to contents"); go('res'); sfx.win();
   setTimeout(() => { if (scene === 'res' && resMode === 'color' && game === g) speak($('rS').querySelector('.rFact')); }, 900);
 }
@@ -5107,7 +5118,7 @@ GAMES.sleep = {
 // 2.27.6: на iPhone при показе/скрытии панели Safari холст (100dvh) успевает растянуться раньше, чем придёт resize,
 // и касание мимо нарисованной кнопки (друг: «Угадай эмоцию» — нажимал верное, засчитывало соседнее). Считаем по реальному размеру холста
 function toWorld(e) { const r = cv.getBoundingClientRect(); if (Math.abs(r.height - H) > 2 || Math.abs(r.width - W) > 2) resize();
-  return [((e.clientX - r.left) * (W / (r.width || W)) - X0) / K, (e.clientY - r.top) * (H / (r.height || H)) / K]; }
+  return [((e.clientX - r.left) * (W / (r.width || W)) - XG) / K, (e.clientY - r.top) * (H / (r.height || H)) / K]; }
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); audio(); const [x, y] = toWorld(e);
   if (scene === 'cover') { swish(.6, .35, 1400); go('open'); return; }
@@ -5141,9 +5152,9 @@ function frame() {
   if (still && stillKey === sk) return; stillKey = still ? sk : '';
   if (scene === 'res' && !still && !floatTxt.length) { if (tn - resDrawn < 32) return; resDrawn = tn; }
   side2d();
-  if (X0) { ctx.setTransform(DPR * K, 0, 0, DPR * K, DPR * (X0 - VW * K), 0); drawDesk(); }
-  ctx.setTransform(DPR * K, 0, 0, DPR * K, DPR * X0, 0);
-  drawDesk();
+  if (X0) { ctx.setTransform(DPR * K, 0, 0, DPR * K, 0, 0); const ww = W / K; blit(cached('deskW', ww, VH, 0, 0, g => deskPaint(g, ww, VH)), 0, 0, ww, VH); }
+  ctx.setTransform(DPR * K, 0, 0, DPR * K, DPR * XG, 0);
+  if (!X0) drawDesk();
   if (scene === 'cover') drawCover(t);
   else if (scene === 'open') { drawSpread(); if (t < .7) drawCover(t, t / .7); else go('toc'); }
   else if (scene === 'toc') drawToc(t);
@@ -5182,6 +5193,6 @@ let toastTimer = 0;
 function toast3(s) { const el = document.getElementById('toast3'); el.textContent = s; el.classList.remove('hide'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hide'), 1800); }
 </script>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "papercraft/": "./papercraft/" } }</script>
-<script type="module" src="./pc-world.js?v=3.17.2"></script>
+<script type="module" src="./pc-world.js?v=3.17.3"></script>
 </body>
 </html>
