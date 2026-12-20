@@ -231,7 +231,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bLang"></button>
 <div id="fsHelp" class="hide"><div class="paper" data-en="<div style=&quot;font-weight:900;font-size:19px;margin-bottom:8px&quot;>Full screen on iPhone</div>Safari can’t go full screen with a button, but it can do this:<br>1. Tap <b>Share</b> at the bottom (the square with an arrow up).<br>2. Choose <b>Add to Home Screen</b> and tap <b>Add</b>.<br>3. A book icon appears on your home screen. Open the book from it: no address bar, full screen.<div style=&quot;margin-top:12px;text-align:center;font-weight:900&quot;>Got it</div>"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b data-en="Paper Body">Бумажное тело</b><div class="bar"><i></i></div><p data-en="Cutting out organs…">Вырезаем органы…</p></div>
-<div id="ver">papercraft 3.17.3</div>
+<div id="ver">papercraft 3.17.4</div>
 
 <script>
 'use strict';
@@ -1701,7 +1701,8 @@ $('pBack').onclick = () => { audio(); swish(.4, .3); go('body'); };
 $('gStart').onclick = () => { if (!game || game.ready) return; audio(); hush(); game.ready = true; game.t = 0; $('gStart').classList.add('hide'); sfx.pop(); };
 $('pTest').onclick = () => { audio(); if (cur) startQuiz(organQuiz(cur)); };
 $('pPlay').onclick = () => { audio(); startGame(cur); };
-$('gX').onclick = () => { audio(); if (fromModes) { backToModes(); return; } const h = game && (game.id === 'human' || game.daily); game = null; if (h) { go('toc'); return; } go('page'); openPage(cur); };
+$('gX').onclick = () => { audio(); if (game && game.id === 'color' && game.st === 'paint' && !game.over) { game.st = 'pick'; game.cv = null; sfx.pop(); return; } // 3.17.4: из картинки раскраски — к выбору картинок
+  if (fromModes) { backToModes(); return; } const h = game && (game.id === 'human' || game.daily); game = null; if (h) { go('toc'); return; } go('page'); openPage(cur); };
 $('bHuman').onclick = () => startHuman();
 $('rAgain').onclick = () => { audio(); if (resMode === 'human') { startHuman(); return; } if (resMode === 'doctor') { startDoctor(); return; } if (resMode === 'guess') { startGuess(); return; } if (resMode === 'boss') { startBoss(); return; } if (resMode === 'trip') { startTrip(); return; } if (resMode === 'color') { startColor(); return; } if (resMode === 'quiz') startQuiz(quiz.Q); else if (lastDaily && cur === dailyId()) startDaily(); else startGame(cur); };
 $('rBack').onclick = () => { audio(); if (fromModes && resMode !== 'quiz') { backToModes(); return; } if (resMode === 'doctor' || resMode === 'guess' || resMode === 'boss' || resMode === 'trip' || resMode === 'color') { game = null; resMode = 'game'; go('toc'); return; } if (resMode === 'human') { game = null; resMode = 'game'; go('toc'); return; } if (resMode === 'quiz') { quizLeave(); return; } const dl = game && game.daily; game = null; if (dl) { go('toc'); return; } openPage(cur); };
@@ -5193,6 +5194,6 @@ let toastTimer = 0;
 function toast3(s) { const el = document.getElementById('toast3'); el.textContent = s; el.classList.remove('hide'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hide'), 1800); }
 </script>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "papercraft/": "./papercraft/" } }</script>
-<script type="module" src="./pc-world.js?v=3.17.3"></script>
+<script type="module" src="./pc-world.js?v=3.17.4"></script>
 </body>
 </html>
