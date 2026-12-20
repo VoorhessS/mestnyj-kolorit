@@ -486,11 +486,22 @@ function coverShot() {   // закрытая книга на весь экран
 }
 // разворот целиком: на телефоне по ширине страницы, на широком экране — чтобы влезли страница и закладки по высоте
 // на телефоне — правая страница целиком и край левой; на широком экране — весь разворот
-const pageShot = () => { const a = H.frame?.aspect || H.camera.aspect; return a < 0.8 ? { tgt: [PW * 0.45, 0, 1.5], dist: 112, pitch: 62, azim: 0, lift: 0.04 } : { tgt: [0, 0, 0.5], dist: a < 1.2 ? 150 : 118, pitch: 60, azim: 0, lift: 0.02 }; };
+// невысокий альбомный экран: книга встаёт между колонками кнопок оглавления слева и справа
+function sideGaps() { let L = 0, R = 0; const vis = (id) => { const e = document.getElementById(id); return e && e.getClientRects().length ? e.getBoundingClientRect() : null; };
+  for (const id of ['bNew', 'bDaily', 'bDoc', 'bMus', 'bToc']) { const r = vis(id); if (r && r.bottom > innerHeight * 0.35) L = Math.max(L, r.right); }
+  for (const id of ['bAw', 'bHuman', 'bClose', 'bVoice']) { const r = vis(id); if (r && r.bottom > innerHeight * 0.35) R = Math.max(R, innerWidth - r.left); }
+  return [L, R]; }
+const pageShot = () => { const a = H.frame?.aspect || H.camera.aspect;
+  if (a >= 1.2 && innerHeight < 560) { const t = Math.tan(THREE.MathUtils.degToRad(H.camera.fov / 2)), [L, R] = sideGaps(), f = Math.max(0.5, (innerWidth - L - R - 12) / innerWidth), d = Math.max(118, (PW + 3) / (t * a * f));
+    return { tgt: [(R - L) / innerWidth * d * t * a, 0, 0.5], dist: d, pitch: 60, azim: 0, lift: 0.02 }; }
+  return a < 0.8 ? { tgt: [PW * 0.45, 0, 1.5], dist: 112, pitch: 62, azim: 0, lift: 0.04 } : { tgt: [0, 0, 0.5], dist: a < 1.2 ? 150 : 118, pitch: 60, azim: 0, lift: 0.02 }; };
 const SHOTS = { get toc() { return pageShot(); }, get chap() { return pageShot(); } };
 // разворот органа целиком (на телефоне мелко — тап по факту подвозит к нему камеру)
 const spreadShot = () => { const a = H.frame?.aspect || H.camera.aspect, t = Math.tan(THREE.MathUtils.degToRad(H.camera.fov / 2));
+  if (a >= 0.8 && sideW()) { const R = sideW(), f = (innerWidth - R) / innerWidth, d = Math.max(118, (PW + 3) / (t * a * f)); return { tgt: [R / innerWidth * d * t * a, 0, 1.5], dist: d, pitch: 60, azim: 0, lift: 0.1 }; }
   return a < 0.8 ? { tgt: [0, 0, 1], dist: (PW + 2.6) / (t * a), pitch: 62, azim: 0, lift: 0.1 } : { tgt: [0, 0, 1.5], dist: Math.max(a < 1.2 ? 150 : 118, (PW + 3) / (t * a)), pitch: 60, azim: 0, lift: 0.1 }; };
+// невысокий альбомный экран (телефон боком): кнопки страницы стоят колонкой справа, кадр сдвигаем влево
+const sideW = () => (innerWidth > innerHeight * 1.2 && innerHeight < 560) ? Math.round(Math.min(230, innerWidth * 0.26)) : 0;
 const factWorld = (c) => ({ x: (c.side === 'L' ? c.x0 - PW : c.x0) + c.w / 2, z: c.y0 + c.h / 2 - PD / 2 });
 function factShot(c) { const a = H.frame?.aspect || H.camera.aspect, t = Math.tan(THREE.MathUtils.degToRad(H.camera.fov / 2)), p = factWorld(c);
   const o = buildOn(cur), pr = c.kind === 'fact' ? propOn(cur, c.i) : null, cx0 = c.side === 'L' ? c.x0 - PW : c.x0;
@@ -498,8 +509,8 @@ function factShot(c) { const a = H.frame?.aspect || H.camera.aspect, t = Math.ta
   if (pr) { x0 = Math.min(x0, pr.x - pr.half); x1 = Math.max(x1, pr.x + pr.half); }
   const zTop = o.z - 1, zBot = c.y0 + c.h - PD / 2 + 0.6, P = 62, sp = Math.sin(THREE.MathUtils.degToRad(P)), cp = Math.cos(THREE.MathUtils.degToRad(P));
   const hv = (zBot - zTop) * sp + o.top * cp + 2;     // высота кадра: от верха органа до низа карточки
-  const d = Math.max((x1 - x0 + 5) / 2 / (t * a), hv / 2 / t / 0.7);
-  return { tgt: [(x0 + x1) / 2, o.top * 0.25, (zTop + zBot) / 2], dist: d, pitch: P, azim: 0, lift: a < 0.8 ? 0.12 : 0.08 }; }
+  const R = sideW(), f = (innerWidth - R) / innerWidth, d = Math.max((x1 - x0 + 5) / 2 / (t * a * f), hv / 2 / t / 0.7);
+  return { tgt: [(x0 + x1) / 2 + R / innerWidth * d * t * a, o.top * 0.25, (zTop + zBot) / 2], dist: d, pitch: P, azim: 0, lift: a < 0.8 ? 0.12 : 0.08 }; }
 // крупный план раскладушки по тапу: камера подъезжает и держится, пока не тапнешь мимо или по ней снова
 const ORG_ZOOM = { kind: 'organ' };
 const organClose = (id) => { const o = buildOn(id); return { tgt: [o.x, o.top * 0.52, o.z], dist: H.frame.aspect < 0.8 ? Math.max(28, o.half * 5) : Math.max(24, o.top * 2.2), pitch: 14, azim: -0.1, lift: 0.3 }; };
@@ -1709,6 +1720,8 @@ function sync() {
   wake(3.5); transT0 = performance.now();
   const prev = last.scene; last = { scene: s, chap: chap.id, cur }; keepSharp = s !== 'page';
   if (!want) return;          // игра, тест, итог — их рисует основной скрипт; мир ждёт на паузе
+  // боковые кнопки появляются уже после выбора кадра — на невысоком альбомном экране перекадрируем, когда они встанут
+  if (sideW() && (s === 'open' || s === 'toc' || s === 'body')) setTimeout(() => { if (scene === s) shot(s === 'body' ? 'chap' : 'toc', s === 'open' ? 1.9 : 0.7); }, 100);
   if (s === 'cover') { const close = () => { finishFlip(); setOrgan(null); book3.target = 0; showSpread('toc'); placeRibbons(-1); shot(coverShot(), prev ? 1.4 : 0.01); };
     if (prev && showing.floor && showing.floor !== 'toc') turnTo('toc', close); else close(); }
   else if (s === 'open') { setOrgan(null); showSpread('toc'); placeRibbons(-1); book3.target = WALL_A; openT = clock; shot('toc', 2.0); }
@@ -1849,4 +1862,4 @@ await prebuild((n, N) => { lb.querySelector('i').style.width = (n / N * 100).toF
 window.__loadMs = Math.round(performance.now() - t0);
 wake(3); R3 = { frame() {} };            // теперь основной скрипт отдаёт сцены книжки этому миру
 lb.classList.add('gone'); setTimeout(() => lb.remove(), 700);
-window.__pc = { H, organs, props, setFact, shot, turnTo, sheets, sheet, THREE, wallPivot, book3, floor, get flip() { return flip; }, get showing() { return showing; }, get curOrgan() { return curOrgan; }, spreads, pageNo, factLayout, get pageView() { return pageView; }, floorTex, wallTex, pageCache };
+window.__pc = { H, organs, props, setFact, shot, pageShot, sideGaps, get cam() { return cam; }, turnTo, sheets, sheet, THREE, wallPivot, book3, floor, get flip() { return flip; }, get showing() { return showing; }, get curOrgan() { return curOrgan; }, spreads, pageNo, factLayout, get pageView() { return pageView; }, floorTex, wallTex, pageCache };

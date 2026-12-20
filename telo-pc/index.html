@@ -23,6 +23,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #page,#game,#res{position:fixed;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 14px;box-sizing:border-box;pointer-events:none}
 #page{bottom:calc(env(safe-area-inset-bottom) + 14px);max-height:60%;}
 #page > *,#res > *,#game > *{pointer-events:auto}
+@media (orientation:landscape) and (max-height:559px){#page{left:auto;top:0;bottom:0;right:calc(env(safe-area-inset-right) + 10px);width:min(230px,26vw);max-height:none;padding:0;justify-content:center;gap:8px}#page .row{flex-direction:column;align-items:stretch;gap:8px;width:100%}#page .btn{font-size:15px;padding:9px 10px}#page .btn.big{font-size:16px;padding:11px 10px}#pScroll{max-height:40vh}#bNew,#bDaily,#bDoc,#bMus,#bToc,#bAw,#bHuman,#bClose,#bVoice{font-size:12px!important;padding:6px 9px!important}}
 #pScroll{width:100%;max-width:440px;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:4px 6px 8px;box-sizing:border-box;touch-action:pan-y}
 .banner{font-weight:900;font-size:24px;padding:6px 18px;background:#ffd36b;transform:rotate(-1.5deg)}
 .fact{font-size:15.5px;line-height:1.36;padding:9px 12px;text-align:left;transform-origin:50% 100%;animation:pop .75s cubic-bezier(.3,1.55,.5,1) both}
@@ -228,7 +229,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bLang"></button>
 <div id="fsHelp" class="hide"><div class="paper" data-en="<div style=&quot;font-weight:900;font-size:19px;margin-bottom:8px&quot;>Full screen on iPhone</div>Safari can’t go full screen with a button, but it can do this:<br>1. Tap <b>Share</b> at the bottom (the square with an arrow up).<br>2. Choose <b>Add to Home Screen</b> and tap <b>Add</b>.<br>3. A book icon appears on your home screen. Open the book from it: no address bar, full screen.<div style=&quot;margin-top:12px;text-align:center;font-weight:900&quot;>Got it</div>"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b data-en="Paper Body">Бумажное тело</b><div class="bar"><i></i></div><p data-en="Cutting out organs…">Вырезаем органы…</p></div>
-<div id="ver">papercraft 3.16.1</div>
+<div id="ver">papercraft 3.17.0</div>
 
 <script>
 'use strict';
@@ -5167,6 +5168,6 @@ let toastTimer = 0;
 function toast3(s) { const el = document.getElementById('toast3'); el.textContent = s; el.classList.remove('hide'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hide'), 1800); }
 </script>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "papercraft/": "./papercraft/" } }</script>
-<script type="module" src="./pc-world.js?v=3.16.1"></script>
+<script type="module" src="./pc-world.js?v=3.17.0"></script>
 </body>
 </html>
