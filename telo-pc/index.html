@@ -231,7 +231,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bLang"></button>
 <div id="fsHelp" class="hide"><div class="paper" data-en="<div style=&quot;font-weight:900;font-size:19px;margin-bottom:8px&quot;>Full screen on iPhone</div>Safari can’t go full screen with a button, but it can do this:<br>1. Tap <b>Share</b> at the bottom (the square with an arrow up).<br>2. Choose <b>Add to Home Screen</b> and tap <b>Add</b>.<br>3. A book icon appears on your home screen. Open the book from it: no address bar, full screen.<div style=&quot;margin-top:12px;text-align:center;font-weight:900&quot;>Got it</div>"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b data-en="Paper Body">Бумажное тело</b><div class="bar"><i></i></div><p data-en="Cutting out organs…">Вырезаем органы…</p></div>
-<div id="ver">papercraft 3.17.5</div>
+<div id="ver">papercraft 3.17.6</div>
 
 <script>
 'use strict';
@@ -281,7 +281,9 @@ const grainC = document.createElement('canvas'); grainC.width = grainC.height = 
 const GRAIN = ctx.createPattern(grainC, 'repeat');
 // кусок картона: тень → контур → заливка → зерно → светлая кромка
 let FLAT = false; // рисуем текстуру для 3D: тени даст свет
+let LINEMODE = 0; // 3.17.6: >0 — контур для раскраски: белая заливка, линия INK не тоньше LINEMODE px холста
 function piece(g, path, col, o = {}) {
+  if (LINEMODE) { const t = g.getTransform(), s = Math.hypot(t.a, t.b) || 1; g.save(); g.beginPath(); path(g); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = INK; g.lineJoin = 'round'; g.lineWidth = Math.max((o.lw ?? 1.6) * 1.2, LINEMODE / s); g.stroke(); g.restore(); return; }
   g.save();
   if (o.shadow !== false && !FLAT) { g.shadowColor = o.shc || SH; g.shadowBlur = (o.blur ?? 4) * K * DPR; g.shadowOffsetX = (o.sx ?? 2.5) * K * DPR; g.shadowOffsetY = (o.sy ?? 3.5) * K * DPR; }
   g.beginPath(); path(g); g.fillStyle = col; g.fill(); g.restore();
@@ -3625,6 +3627,10 @@ const ART_FIT = {};
 function artFit(id) { if (ART_FIT[id]) return ART_FIT[id]; const N = 360, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); g.translate(N / 2, N / 2); g.scale(1.4, 1.4); try { organArt(id, g); } catch (e) {}
   const d = g.getImageData(0, 0, N, N).data; let x0 = N, y0 = N, x1 = -1, y1 = -1; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (d[(y * N + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   const o = document.createElement('canvas'); if (x1 < 0) { o.width = o.height = 0; return ART_FIT[id] = o; } o.width = x1 - x0 + 3; o.height = y1 - y0 + 3; o.getContext('2d').drawImage(c, x0 - 1, y0 - 1, o.width, o.height, 0, 0, o.width, o.height); return ART_FIT[id] = o; }
+// 3.17.6: тот же рисунок крупно и в режиме контура — тонкие внутренние линии (доли лёгких) больше не рвутся
+function artLine(id) { const N = 1000, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); g.translate(N / 2, N / 2); g.scale(4, 4); LINEMODE = 5; try { organArt(id, g); } catch (e) {} LINEMODE = 0;
+  const d = g.getImageData(0, 0, N, N).data; let x0 = N, y0 = N, x1 = -1, y1 = -1; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (d[(y * N + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const o = document.createElement('canvas'); if (x1 < 0) { o.width = o.height = 0; return o; } o.width = x1 - x0 + 3; o.height = y1 - y0 + 3; o.getContext('2d').drawImage(c, x0 - 1, y0 - 1, o.width, o.height, 0, 0, o.width, o.height); return o; }
 function wrapLines(g, s, size, maxW, wt = 800) { g.font = `${wt} ${size}px Rubik, system-ui, sans-serif`; const out = []; let line = '';
   for (const w of s.split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; } if (line) out.push(line); return out; }
 function docRes(g) {
@@ -3884,7 +3890,7 @@ const CN = 320, LINE_ART = {}, ALBUM_IMG = {};
 // LINE_EXTRA: цвета, которые тоже считаются контуром (бронхи лёгких лежат поверх обводки и разрывали её)
 const LINE_EXTRA = { lungs: [182, 79, 69] };
 function lineArt(id) { if (LINE_ART[id]) return LINE_ART[id]; const M = CN * 2, h = document.createElement('canvas'); h.width = h.height = M; const hg = h.getContext('2d', { willReadFrequently: true }); hg.fillStyle = '#fff'; hg.fillRect(0, 0, M, M);
-  const im = artFit(id); if (im.width) { const k = M * .9 / Math.max(im.width, im.height); hg.imageSmoothingQuality = 'high'; hg.drawImage(im, (M - im.width * k) / 2, (M - im.height * k) / 2, im.width * k, im.height * k); }
+  const im = artLine(id); if (im.width) { const k = M * .9 / Math.max(im.width, im.height); hg.imageSmoothingQuality = 'high'; hg.drawImage(im, (M - im.width * k) / 2, (M - im.height * k) / 2, im.width * k, im.height * k); }
   const ex = LINE_EXTRA[id], hp = hg.getImageData(0, 0, M, M).data, big = new Uint8Array(M * M);
   for (let i = 0; i < M * M; i++) { const r = hp[i * 4], gg = hp[i * 4 + 1], b = hp[i * 4 + 2]; big[i] = (Math.hypot(r - 74, gg - 46, b - 28) < 70 || Math.max(r, gg, b) < 60 || (ex && Math.hypot(r - ex[0], gg - ex[1], b - ex[2]) < 45)) ? 1 : 0; }
   let m = new Uint8Array(CN * CN); for (let y = 0; y < CN; y++) for (let x = 0; x < CN; x++) { const j = y * 2 * M + x * 2; m[y * CN + x] = big[j] | big[j + 1] | big[j + M] | big[j + M + 1]; }
@@ -3897,11 +3903,19 @@ function lineArt(id) { if (LINE_ART[id]) return LINE_ART[id]; const M = CN * 2, 
   for (let i = 0; i < CN * CN; i++) { const L = m[i]; p[i * 4] = L ? 74 : 255; p[i * 4 + 1] = L ? 46 : 255; p[i * 4 + 2] = L ? 28 : 255; p[i * 4 + 3] = 255; } g.putImageData(d, 0, 0); return LINE_ART[id] = c; }
 // картинки, раскрашенные со старыми дырявыми контурами, начинаем заново один раз
 if ((save.colorV || 0) < 2) { save.colorV = 2; if (save.colored) for (const id of ['lungs', 'bones', 'elephant', 'kidneys']) delete save.colored[id]; store(); }
+if (save.colorV < 3) { save.colorV = 3; if (save.colored) delete save.colored.lungs; store(); } // 3.17.6: новый контур лёгких
 function albumImg(id) { const u = (save.colored || {})[id]; if (!u) return null; if (!ALBUM_IMG[id] || ALBUM_IMG[id].src !== u) { const im = new Image(); im.src = u; ALBUM_IMG[id] = im; } return ALBUM_IMG[id].complete && ALBUM_IMG[id].naturalWidth ? ALBUM_IMG[id] : null; }
+const LINE_PX = (255 << 24 | 28 << 16 | 46 << 8 | 74) >>> 0, hexPx = hex => { const n = parseInt(hex.slice(1), 16); return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; };
 function floodFill(cv, x, y, hex) { const g = cv.getContext('2d', { willReadFrequently: true }), d = g.getImageData(0, 0, CN, CN), px = new Uint32Array(d.data.buffer), i0 = y * CN + x, t = px[i0];
-  const n = parseInt(hex.slice(1), 16), f = (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0, line = (255 << 24 | 28 << 16 | 46 << 8 | 74) >>> 0; if (t === line || t === f) return false;
+  const f = hexPx(hex), line = LINE_PX; if (t === line || t === f) return false;
   const st = [i0]; px[i0] = f; while (st.length) { const i = st.pop(), xx = i % CN; for (const j of [xx > 0 ? i - 1 : -1, xx < CN - 1 ? i + 1 : -1, i - CN, i + CN]) if (j >= 0 && j < CN * CN && px[j] === t) { px[j] = f; st.push(j); } }
   g.putImageData(d, 0, 0); return true; }
+function toolIcon(g, tool, x, y, col) { g.save(); g.translate(x, y); g.lineJoin = g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = 1.6;
+  if (tool === 'brush') { g.rotate(-.7); g.fillStyle = '#c98a4b'; g.beginPath(); g.rect(-2, -12, 4, 13); g.fill(); g.stroke(); g.fillStyle = '#bdbdbd'; g.beginPath(); g.rect(-3, 1, 6, 4); g.fill(); g.stroke();
+    g.fillStyle = col; g.beginPath(); g.moveTo(-3, 5); g.quadraticCurveTo(-4, 11, 0, 14); g.quadraticCurveTo(4, 11, 3, 5); g.closePath(); g.fill(); g.stroke(); }
+  else { g.fillStyle = '#d9dde3'; g.beginPath(); g.moveTo(-9, -5); g.lineTo(7, -5); g.lineTo(5, 10); g.lineTo(-7, 10); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.ellipse(-1, -5, 8, 2.5, 0, 0, 7); g.fillStyle = col; g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(7, -4); g.quadraticCurveTo(12, 0, 10, 6); g.lineWidth = 3; g.strokeStyle = col; g.stroke(); g.lineWidth = 1.6; g.strokeStyle = INK; g.beginPath(); g.arc(10.5, 8, 2, 0, 7); g.fillStyle = col; g.fill(); g.stroke(); }
+  g.restore(); }
 function startColor() {
   audio(); sfx.pop(); side2d(true); game = GAMES.color.init(); game.id = 'color'; game.t = 0; game.ready = false; resMode = 'game'; go('game');
   $('gTitle').textContent = ln('🎨 Раскраски', "🎨 Coloring"); $('dTag').classList.add('hide'); setHint(game.hint); setScore(''); $('gStart').classList.remove('hide');
@@ -3915,21 +3929,32 @@ function colorRes(g) {
   setTimeout(() => { if (scene === 'res' && resMode === 'color' && game === g) speak($('rS').querySelector('.rFact')); }, 900);
 }
 GAMES.color = {
-  init() { return { st: 'pick', id2: null, cv: null, col: 0, undo: [], msg: null, hint: ln('Раскраски! Выбери картинку, потом цвет внизу и тапай по картинке: область зальётся краской. Готовые картинки попадут в твой альбом.', "Coloring! Pick a picture, then a color at the bottom, and tap the picture to fill an area with paint. Finished pictures go to your album.") }; },
+  init() { return { st: 'pick', id2: null, cv: null, col: 0, undo: [], msg: null, tool: 'fill', br: null, hint: ln('Раскраски! Выбери картинку, потом цвет внизу и тапай по картинке: область зальётся краской. Готовые картинки попадут в твой альбом.', "Coloring! Pick a picture, then a color at the bottom, and tap the picture to fill an area with paint. Finished pictures go to your album.") }; },
   grid() { const A = gArea(), c = Math.min((VW - 40) / 3, (A.h - 16) / 4); return { A, c, x0: (VW - c * 3) / 2, y0: A.top + 6 }; },
   lay() { const A = gArea(), S = Math.min(VW - 24, A.h - 190), x0 = (VW - S) / 2, y0 = A.top + 4, pr = Math.min(17, (VW - 40) / 14 - 3), py = y0 + S + 26, by = A.bot - 56; return { A, S, x0, y0, pr, py, by }; },
   sw(L, k) { const row = k < 7 ? 0 : 1, i = row ? k - 7 : k, n = row ? 6 : 7, w = (VW - 40) / 7; return [20 + w * (i + .5) + (row ? w / 2 : 0), L.py + row * (L.pr * 2 + 10), L.pr]; },
-  btns(L) { const w = (VW - 48) / 4; return [['📋', 'pick'], ['↩', 'undo'], ['🧽', 'clear'], [ln('✅ Готово', "✅ Done"), 'done']].map(([s, k], i) => ({ s, k, x: 12 + i * (w + 8), y: L.by, w, h: 48 })); },
-  open(g, id) { g.st = 'paint'; g.id2 = id; g.undo = []; const c = document.createElement('canvas'); c.width = c.height = CN; const cg = c.getContext('2d', { willReadFrequently: true }); const im = albumImg(id); cg.drawImage(im || lineArt(id), 0, 0, CN, CN); g.cv = c; sfx.pop(); speak(ORG[id].name); },
+  btns(L) { const w = (VW - 52) / 5; return [['📋', 'pick'], ['', 'tool'], ['↩', 'undo'], ['🧽', 'clear'], [ln('✅ Готово', "✅ Done"), 'done']].map(([s, k], i) => ({ s, k, x: 12 + i * (w + 7), y: L.by, w: k === 'done' ? w : w, h: 48 })); },
+  // 3.17.6 кисть: красит кружком вдоль пальца, контур не закрашивает
+  paint(g, x, y) { const L = this.lay(), B = g.br, px = (x - L.x0) / L.S * CN, py = (y - L.y0) / L.S * CN, [lx, ly] = B.last || [px, py]; B.last = [px, py];
+    const r = 9, n = Math.max(1, Math.ceil(Math.hypot(px - lx, py - ly) / 2)), P = B.px;
+    for (let s = 0; s <= n; s++) { const cx = lx + (px - lx) * s / n, cy = ly + (py - ly) * s / n;
+      for (let yy = Math.max(0, Math.floor(cy - r)); yy <= Math.min(CN - 1, Math.ceil(cy + r)); yy++) for (let xx = Math.max(0, Math.floor(cx - r)); xx <= Math.min(CN - 1, Math.ceil(cx + r)); xx++) { if ((xx - cx) ** 2 + (yy - cy) ** 2 > r * r) continue; const i = yy * CN + xx; if (P[i] !== LINE_PX) P[i] = B.f; } }
+    g.cv.getContext('2d').putImageData(B.d, 0, 0); },
+  move(g, x, y) { if (g.br && g.cv && !g.over) this.paint(g, x, y); },
+  up(g) { g.br = null; },
+  open(g, id) { g.st = 'paint'; g.id2 = id; g.undo = []; g.br = null; const c = document.createElement('canvas'); c.width = c.height = CN; const cg = c.getContext('2d', { willReadFrequently: true }); const im = albumImg(id); cg.drawImage(im || lineArt(id), 0, 0, CN, CN); g.cv = c; sfx.pop(); speak(ORG[id].name); },
   step(g, dt) { if (g.msg) { g.msg.k -= dt; if (g.msg.k <= 0) g.msg = null; } setScore(g.st === 'pick' ? `${Object.keys(save.colored || {}).length}/${COLOR_PICS.length}` : ''); },
   tapAt(g, x, y) { if (!g.ready || g.over) return;
     if (g.st === 'pick') { const G = this.grid(), i = Math.floor((x - G.x0) / G.c), j = Math.floor((y - G.y0) / G.c); if (i < 0 || i > 2 || j < 0 || j > 3) return; const id = COLOR_PICS[j * 3 + i]; if (id) this.open(g, id); return; }
     const L = this.lay();
+    if (g.tool === 'brush' && x > L.x0 && x < L.x0 + L.S && y > L.y0 && y < L.y0 + L.S) { const cg = g.cv.getContext('2d', { willReadFrequently: true }), d = cg.getImageData(0, 0, CN, CN);
+      g.undo.push(cg.getImageData(0, 0, CN, CN)); if (g.undo.length > 12) g.undo.shift(); g.br = { d, px: new Uint32Array(d.data.buffer), f: hexPx(PALETTE[g.col]), last: null }; this.paint(g, x, y); tone(520 + g.col * 40, .05); vib(6); return; }
     if (x > L.x0 && x < L.x0 + L.S && y > L.y0 && y < L.y0 + L.S) { const px = Math.floor((x - L.x0) / L.S * CN), py = Math.floor((y - L.y0) / L.S * CN), cg = g.cv.getContext('2d', { willReadFrequently: true }), snap = cg.getImageData(0, 0, CN, CN);
       if (floodFill(g.cv, px, py, PALETTE[g.col])) { g.undo.push(snap); if (g.undo.length > 12) g.undo.shift(); tone(520 + g.col * 40, .06); vib(8); } return; }
     for (let k = 0; k < PALETTE.length; k++) { const [sx, sy, r] = this.sw(L, k); if (Math.hypot(x - sx, y - sy) < r + 6) { g.col = k; sfx.pop(); return; } }
     for (const B of this.btns(L)) if (x > B.x && x < B.x + B.w && y > B.y && y < B.y + B.h) {
-      if (B.k === 'pick') { g.st = 'pick'; g.cv = null; sfx.pop(); }
+      if (B.k === 'pick') { g.st = 'pick'; g.cv = null; g.br = null; sfx.pop(); }
+      else if (B.k === 'tool') { g.tool = g.tool === 'fill' ? 'brush' : 'fill'; sfx.pop(); float(g.tool === 'brush' ? ln('Кисть: веди пальцем', "Brush: drag your finger") : ln("Заливка: тапни по области", "Fill: tap an area"), VW / 2, L.y0 + 26, INK); }
       else if (B.k === 'undo') { const u = g.undo.pop(); if (u) { g.cv.getContext('2d').putImageData(u, 0, 0); sfx.pop(); } }
       else if (B.k === 'clear') { const cg = g.cv.getContext('2d'); g.undo.push(cg.getImageData(0, 0, CN, CN)); cg.drawImage(lineArt(g.id2), 0, 0); sfx.pop(); }
       else if (B.k === 'done') colorRes(g); return; } },
@@ -3939,7 +3964,9 @@ GAMES.color = {
       if (!g.ready) return; return; }
     const L = this.lay(); piece(ctx, gg => rr(gg, L.x0 - 4, L.y0 - 4, L.S + 8, L.S + 8, 14), '#ffffff', { lw: 1.4 }); ctx.imageSmoothingEnabled = true; ctx.drawImage(g.cv, L.x0, L.y0, L.S, L.S);
     PALETTE.forEach((c, k) => { const [x, y, r] = this.sw(L, k); if (k === g.col) { ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r + 5, 0, 7); ctx.stroke(); } piece(ctx, gg => gg.arc(x, y, r, 0, 7), c, { lw: 1.3, shadow: false }); if (c === '#ffffff') text(ctx, '🧼', x, y + 1, r, INK, 'center', 400); });
-    for (const B of this.btns(L)) { piece(ctx, gg => tornRect(gg, B.x, B.y, B.w, B.h, 7 + B.x | 0, 1.3), B.k === 'done' ? '#cfe8c4' : '#fff8ea', { lw: 1.3 }); text(ctx, B.s, B.x + B.w / 2, B.y + B.h / 2, B.k === 'done' ? 15 : 20, INK, 'center', 900, B.w - 8); } },
+    for (const B of this.btns(L)) { piece(ctx, gg => tornRect(gg, B.x, B.y, B.w, B.h, 7 + B.x | 0, 1.3), B.k === 'done' ? '#cfe8c4' : B.k === 'tool' ? '#ffe9a8' : '#fff8ea', { lw: 1.3 });
+      if (B.k === 'tool') { toolIcon(ctx, g.tool, B.x + B.w / 2, B.y + 18, PALETTE[g.col]); text(ctx, g.tool === 'brush' ? ln('Кисть', "Brush") : ln('Заливка', "Fill"), B.x + B.w / 2, B.y + 38, 11, INK, 'center', 800, B.w - 6); }
+      else text(ctx, B.s, B.x + B.w / 2, B.y + B.h / 2, B.k === 'done' ? 15 : 20, INK, 'center', 900, B.w - 8); } },
   bot() { return null; },
 };
 // ═════════ Путешествие капли крови: сердце → лёгкие → сердце → развилка → клетки → домой ═════════
@@ -5194,6 +5221,6 @@ let toastTimer = 0;
 function toast3(s) { const el = document.getElementById('toast3'); el.textContent = s; el.classList.remove('hide'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hide'), 1800); }
 </script>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "papercraft/": "./papercraft/" } }</script>
-<script type="module" src="./pc-world.js?v=3.17.5"></script>
+<script type="module" src="./pc-world.js?v=3.17.6"></script>
 </body>
 </html>
