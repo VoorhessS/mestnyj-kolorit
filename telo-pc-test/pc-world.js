@@ -202,7 +202,9 @@ function drawFacts(g, id, side, u) {
 // ---------- печатные страницы ----------
 function pageBase(g, c, seed = 5) {
   g.fillStyle = C.page; g.fillRect(0, 0, c.width, c.height);
+  const G = g, S8 = 8; const lo = pageBase.lo || (pageBase.lo = document.createElement('canvas')); lo.width = Math.ceil(c.width / S8); lo.height = Math.ceil(c.height / S8); g = lo.getContext('2d'); g.fillStyle = C.page; g.fillRect(0, 0, lo.width, lo.height); g.scale(1 / S8, 1 / S8);
   const r = P2.rng(seed); for (let i = 0; i < 50; i++) { const x = r() * c.width, y = r() * c.height, rr0 = (4 + r() * 10) * PPU, gr = g.createRadialGradient(x, y, 0, x, y, rr0); gr.addColorStop(0, r() < 0.5 ? 'rgba(255,250,236,.22)' : 'rgba(210,184,140,.14)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rr0, y - rr0, 2 * rr0, 2 * rr0); }
+  G.imageSmoothingEnabled = true; G.imageSmoothingQuality = 'high'; G.drawImage(lo, 0, 0, lo.width * S8, lo.height * S8);
 }
 const spineShade = (g, c, u, atRight) => { const x = atRight ? c.width : 0, grd = g.createLinearGradient(x, 0, atRight ? x - 3.4 * u : 3.4 * u, 0); grd.addColorStop(0, 'rgba(120,80,40,.34)'); grd.addColorStop(1, 'rgba(120,80,40,0)'); g.fillStyle = grd; g.fillRect(atRight ? x - 3.4 * u : 0, 0, 3.4 * u, c.height); };
 // правая страница: canvas сверху — дальний край, слева — корешок; номер внизу справа
@@ -431,24 +433,34 @@ H.onStep(() => {
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
 const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1, nails: 1.15, blood: 1.1, germs: 1.15, lymph: 1.0, tonsils: 1.05, sneeze: 1.0, temp: 0.95, nerves: 1.25, spine: 1.15, hormones: 1.15, balance: 1.2, sleep: 0.95, cells: 1.08, dna: 1.0, navel: 1.15, growth: 1.05, ages: 1.0, water: 1.05, vitamins: 1.12, plate: 1.05, energy: 1.05, pulse: 1.05, sweat: 1.05, warmup: 1.0, agility: 1.12, emotions: 1.05, fear: 1.05, anger: 1.0, laugh: 1.2, sun: 1.05, cold: 1.0, air: 1.0, noise: 1.05, bacteria: 1.0, virus: 1.0, mites: 1.2, microscope: 1.1, newborn: 1.05, renew: 1.05, aging: 1.05, longlife: 1.35, bigsmall: 1.15, fastest: 1.1, strongest: 1.1, counts: 1.15, tell: 1.15, cut: 1.1, burn: 1.1, nosebleed: 1.15, giraffe: 1.0, octopus: 1.05, elephant: 1.05, eagle: 1.1 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
-// Готовые органы: вырезаны и напечатаны заранее на ПК (cut/ru/<орган>.bin: контуры + картинки WebP).
-// Телефону остаётся распаковать картинки. Нет файла, другой язык или медленная сеть — орган режется на месте, как раньше.
-const PRE = { ids: MOBILE && !EN && !Q.has('nocut') ? new Set(["heart","gut","kidneys","joints","nose","hair","lymph","nerves","sleep","growth","plate","warmup","anger","air","mites","aging","strongest","burn","elephant","lungs","appendix","bladder","teeth","tongue","nails","tonsils","spine","cells","ages","energy","agility","laugh","noise","microscope","longlife","counts","nosebleed","eagle","stomach","liver","bones","eye","voice","blood","sneeze","hormones","dna","water","pulse","emotions","sun","bacteria","newborn","bigsmall","tell","giraffe","brain","pancreas","muscles","ear","skin","germs","temp","balance","navel","vitamins","sweat","fear","cold","virus","renew","fastest","cut","octopus"]) : new Set(), packs: new Map(), on: {}, stat: { ms: [], bytes: 0, late: 0, fail: 0, flip: null },
+// Готовые органы: вырезаны и напечатаны заранее на ПК (cut/<язык>/<орган>.bin и <орган>.p.bin — штучки к фактам: контуры + картинки WebP).
+// Телефону остаётся распаковать картинки. Нет файла или медленная сеть — орган режется на месте, как раньше.
+const PRE = { ids: MOBILE && !Q.has('nocut') ? new Set(["ages","agility","aging","air","anger","appendix","bacteria","balance","bigsmall","bladder","blood","bones","brain","burn","cells","cold","counts","cut","dna","eagle","ear","elephant","emotions","energy","eye","fastest","fear","germs","giraffe","growth","gut","hair","heart","hormones","joints","kidneys","laugh","liver","longlife","lungs","lymph","microscope","mites","muscles","nails","navel","nerves","newborn","noise","nose","nosebleed","octopus","pancreas","plate","pulse","renew","skin","sleep","sneeze","spine","stomach","strongest","sun","sweat","teeth","tell","temp","tongue","tonsils","virus","vitamins","voice","warmup","water"]) : new Set(), packs: new Map(), on: {}, stat: { ms: [], bytes: 0, late: 0, fail: 0, flip: null },
   has(id) { return PRE.ids.has(id); },
   net(id) { let p = PRE.packs.get(id); if (p) { PRE.packs.delete(id); PRE.packs.set(id, p); return p; }
-    p = fetch('./cut/ru/' + id + '.bin?v=1').then((r) => { if (!r.ok) throw new Error('cut ' + r.status); return r.arrayBuffer(); }).then((b) => { PRE.stat.bytes += b.byteLength; return b; });
-    p.catch(() => PRE.packs.delete(id)); PRE.packs.set(id, p); if (PRE.packs.size > 14) PRE.packs.delete(PRE.packs.keys().next().value); return p; },
+    p = fetch('./cut/' + (EN ? 'en/' : 'ru/') + id + '.bin?v=2').then((r) => { if (!r.ok) throw new Error('cut ' + r.status); return r.arrayBuffer(); }).then((b) => { PRE.stat.bytes += b.byteLength; return b; });
+    p.catch(() => PRE.packs.delete(id)); PRE.packs.set(id, p); if (PRE.packs.size > 24) PRE.packs.delete(PRE.packs.keys().next().value); return p; },
   // умеет ли браузер сразу перевернуть картинку (старый Safari — нет, там переворачиваем через холст)
   flip: null, canFlip() { return PRE.flip || (PRE.flip = (async () => { try { const c = document.createElement('canvas'); c.width = 1; c.height = 2; const g = c.getContext('2d'); g.fillStyle = '#f00'; g.fillRect(0, 0, 1, 1); g.fillStyle = '#00f'; g.fillRect(0, 1, 1, 1);
     const b = await createImageBitmap(await new Promise((r) => c.toBlob(r)), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), d = document.createElement('canvas'); d.width = 1; d.height = 2; const q = d.getContext('2d'); q.drawImage(b, 0, 0); return (PRE.stat.flip = q.getImageData(0, 0, 1, 1).data[2] > 128); } catch (e) { return (PRE.stat.flip = false); } })()); },
   async pic(blob, flip) { if (flip) return createImageBitmap(blob, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
     const im = new Image(), u = URL.createObjectURL(blob); try { im.src = u; await im.decode(); const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); return c; } finally { URL.revokeObjectURL(u); } },
   job: {}, load(id) { return PRE.job[id] || (PRE.job[id] = PRE.load0(id).finally(() => delete PRE.job[id])); },
-  async load0(id) { if (PRE.on[id] || organs[id]) return; const t = performance.now(), [buf, flip] = await Promise.all([PRE.net(id), PRE.canFlip()]), n = new DataView(buf).getUint32(0, true), m = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); let o = 4 + n;
-    const bl = m.len.map((l) => { const b = new Blob([new Uint8Array(buf, o, l)], { type: 'image/webp' }); o += l; return b; }), bm = await Promise.all(bl.map((b) => PRE.pic(b, flip)));
+  async load0(id) { if (PRE.on[id] || organs[id]) return; const t = performance.now(), { m, bm } = await PRE.open(id);
     if (organs[id] || orgPend[id]) { bm.forEach((b) => b.close && b.close()); PRE.stat.late++; return; }   // пока качали, орган уже вырезали на месте
-    for (const [k, r] of Object.entries(m.rec)) P2.CUT.play[k] = r.pts ? r : { ...r, canvas: bm[r.c], glow: r.g == null ? null : bm[r.g] };
+    PRE.lay(m, bm);
     PRE.on[id] = { keys: Object.keys(m.rec), bm }; PRE.stat.ms.push([id, Math.round(performance.now() - t)]); for (const x of Object.keys(PRE.on).slice(0, -3)) PRE.drop(x); },
+  async open(name) { const [buf, flip] = await Promise.all([PRE.net(name), PRE.canFlip()]), n = new DataView(buf).getUint32(0, true), m = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); let o = 4 + n;
+    const bl = m.len.map((l) => { const b = new Blob([new Uint8Array(buf, o, l)], { type: 'image/webp' }); o += l; return b; }); return { m, bm: await Promise.all(bl.map((b) => PRE.pic(b, flip))) }; },
+  lay(m, bm, skip) { for (const [k, r] of Object.entries(m.rec)) if (!skip || !skip(k)) P2.CUT.play[k] = r.pts ? r : { ...r, canvas: bm[r.c], glow: r.g == null ? null : bm[r.g] }; },
+  // штучки к фактам: держим готовыми только для открытого органа
+  pr: null, async loadProps(id) { if (!PRE.has(id) || (PRE.pr && PRE.pr.id === id)) return; PRE.dropProps(); const me = PRE.pr = { id, bm: [], own: new Map() };
+    try { const { m, bm } = await PRE.open(id + '.p'); if (PRE.pr !== me) { bm.forEach(PRE.shut); return; } const made = (k) => !!props[k.slice(2, k.indexOf('#'))];
+      for (const [k, r] of Object.entries(m.rec)) if (!r.pts) for (const j of [r.c, r.g]) if (j != null) { if (made(k)) PRE.shut(bm[j]); else me.own.set(bm[j], k.slice(2, k.indexOf('#'))); }
+      PRE.lay(m, bm, made); PRE.stat.props = (PRE.stat.props || 0) + 1; } catch (e) { PRE.stat.fail++; if (PRE.pr === me) PRE.pr = null; } },
+  shut(b) { if (b.close) b.close(); else b.width = b.height = 0; },
+  usedProp(key) { for (const k of Object.keys(P2.CUT.play)) if (k.startsWith('p:' + key + '#')) delete P2.CUT.play[k]; if (PRE.pr) for (const [b, k] of PRE.pr.own) if (k === key) PRE.pr.own.delete(b); },   // картинки теперь у штучки, их закроет dropHinge
+  dropProps() { const x = PRE.pr; PRE.pr = null; if (!x) return; for (const k of Object.keys(P2.CUT.play)) if (k.startsWith('p:' + x.id + ':')) delete P2.CUT.play[k]; for (const b of x.own.keys()) PRE.shut(b); },
   used(id) { const x = PRE.on[id]; if (!x) return; delete PRE.on[id]; for (const k of x.keys) delete P2.CUT.play[k]; },   // картинки теперь принадлежат органу, их закроет dropHinge
   drop(id) { const x = PRE.on[id]; if (!x || orgPend[id]) return; PRE.used(id); x.bm.forEach((b) => b.close ? b.close() : (b.width = b.height = 0)); },
   ready(id, ms) { return Promise.race([PRE.load(id).catch((e) => { PRE.stat.fail++; console.info('cut', id, e.message); }), new Promise((r) => setTimeout(r, ms))]); },
@@ -488,11 +500,11 @@ if (MOBILE) setInterval(() => { try { trimOrgans(); } catch (e) { console.warn('
 const props = {};
 function propOn(id, i) {
   const key = id + ':' + i; if (props[key]) return props[key];
-  const o = buildOn(id), col = chapOf(id)?.tab || '#a3341f', { pts, paint, size } = buildProp(id, i, FACTS[id][i], P2.shade(col, -0.15));
+  const o = buildOn(id), col = chapOf(id)?.tab || '#a3341f'; P2.cutCtx('p:' + key); const { pts, paint, size } = buildProp(id, i, FACTS[id][i], P2.shade(col, -0.15));
   let y1 = 0, x0 = 1e9, x1 = -1e9; for (const [px, py] of pts) { y1 = Math.max(y1, py); x0 = Math.min(x0, px); x1 = Math.max(x1, px); }
   const k = size / y1, side = factLayout(id).L.some((c) => c.kind === 'fact' && c.i === i) ? -1 : 1, half = (x1 - x0) / 2 * k;   // штука встаёт с той стороны, где напечатан её факт
   const x = o.x + side * (o.half * 0.55 + half * 0.85), z = o.z + 3.4;
-  const h = H.popup(pts, paint, { x: x - (x0 + x1) / 2 * k, z, yaw: -side * 0.12, scale: k, order: 1.6, level: true, res: 0.7 });
+  const h = H.popup(pts, paint, { x: x - (x0 + x1) / 2 * k, z, yaw: -side * 0.12, scale: k, order: 1.6, level: true, res: 0.7 }); P2.cutCtx(''); if (PRE.usedProp) PRE.usedProp(key);
   return (props[key] = { h, x, z, top: size, half });
 }
 H.onStep(() => {
@@ -559,7 +571,7 @@ let curOrgan = null, curProp = null;
 function setOrgan(id) { wake(3);
   if (curOrgan && curOrgan !== id) { organs[curOrgan].hs.forEach((h) => H.fold(h, false)); setFact(null, -1); }
   if (id && curOrgan !== id) buildOn(id).hs.forEach((h, i) => H.fold(h, true, 0.1 + i * 0.12));
-  curOrgan = id;
+  curOrgan = id; if (id) setTimeout(() => { if (curOrgan === id) PRE.loadProps(id); }, 700);
 }
 function setFact(id, i, noCam) { wake(2.6);
   if (curProp && curProp !== id + ':' + i && props[curProp]) H.fold(props[curProp].h, false);
@@ -1859,7 +1871,7 @@ function tap(cx, cy) {
 
 // ---------- загрузка: всё вырезаем и печатаем заранее, потом один кадр со всем видимым ----------
 async function prebuild(onProgress) {
-  const jobs = [];
+  const jobs = [], first = Object.keys(ORG).find((id) => ready(id)); if (PRE.has(first)) await Promise.race([Promise.all([PRE.load(first), PRE.loadProps(first)]).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
   jobs.push(() => { showSpread('toc'); pageCanvas('floor', 'toc'); });
   for (const c of CHAPTERS) { jobs.push(() => pageCanvas('floor', 'c:' + c.id)); jobs.push(() => pageCanvas('wall', 'c:' + c.id)); }
   const warm = Object.keys(ORG).find((id) => ready(id));
@@ -1893,4 +1905,4 @@ window.__pc = { H, organs, props, setFact, shot, pageShot, sideGaps, get cam() {
 
 // открытие страницы ждёт готовый орган не дольше секунды с небольшим; пока ждём, новый тап важнее старого
 { const o0 = window.openPage; let want = 0; window.openPage = (id) => { const n = ++want; if (!use3D() && scene !== 'game' && scene !== 'res' || !PRE.need(id)) return o0(id); PRE.ready(id, 1300).then(() => n === want && o0(id)); }; }
-window.__pre = { PRE, P2, organs, orgPend, orgStart, orgLayer, buildOn, dropHinge, FACTS };
+window.__pre = { PRE, P2, organs, orgPend, orgStart, orgLayer, buildOn, dropHinge, FACTS, propOn, props, pageBase, floorCanvas, wallCanvas };
