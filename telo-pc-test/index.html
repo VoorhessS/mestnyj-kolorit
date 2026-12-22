@@ -23,6 +23,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #page,#game,#res{position:fixed;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 14px;box-sizing:border-box;pointer-events:none}
 #page{bottom:calc(env(safe-area-inset-bottom) + 14px);max-height:60%;}
 #page > *,#res > *,#game > *{pointer-events:auto}
+@media (orientation:landscape) and (max-height:559px){#page{left:auto;top:0;bottom:0;right:calc(env(safe-area-inset-right) + 10px);width:min(230px,26vw);max-height:none;padding:0;justify-content:center;gap:8px}#page .row{flex-direction:column;align-items:stretch;gap:8px;width:100%}#page .btn{font-size:15px;padding:9px 10px}#page .btn.big{font-size:16px;padding:11px 10px}#pScroll{max-height:40vh}#bNew,#bDaily,#bDoc,#bMus,#bToc,#bAw,#bHuman,#bClose,#bVoice{font-size:12px!important;padding:6px 9px!important}}
 #pScroll{width:100%;max-width:440px;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:4px 6px 8px;box-sizing:border-box;touch-action:pan-y}
 .banner{font-weight:900;font-size:24px;padding:6px 18px;background:#ffd36b;transform:rotate(-1.5deg)}
 .fact{font-size:15.5px;line-height:1.36;padding:9px 12px;text-align:left;transform-origin:50% 100%;animation:pop .75s cubic-bezier(.3,1.55,.5,1) both}
@@ -73,9 +74,11 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 .opt.bad{background:#f7c2b8}
 #qWhy{width:100%;max-width:440px;box-sizing:border-box;font-size:16px;line-height:1.35;padding:10px 30px 10px 14px;background:#fff8ea}
 #qWhy b{font-size:18px}
+.side2d #game{left:calc(env(safe-area-inset-left) + 8px);right:auto;width:calc(var(--gx,300px) - env(safe-area-inset-left) - 14px);top:calc(env(safe-area-inset-top) + 8px);bottom:8px;padding:0;gap:8px;overflow:auto}.side2d #gTop{max-width:none}.side2d #gHint{max-width:none;font-size:14px}.side2d #gTitle,.side2d #gScore{font-size:15px}.side2d #gTop{flex-wrap:wrap}.side2d #gTitle{flex:1 1 130px;min-width:0;padding:6px 8px;font-size:14px}.side2d #gScore{flex:none;padding:6px 8px}.side2d #gStart{font-size:20px;padding:12px 26px}
+@media (orientation:landscape) and (max-height:559px){#quiz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:'top top' 'q opts' 'why opts' 'go opts';grid-template-rows:auto auto auto 1fr;align-content:start;align-items:start;column-gap:12px;row-gap:8px;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 14px)}#qTop{grid-area:top;max-width:none}#qQ{grid-area:q;max-width:none;font-size:17px;padding:10px 28px 10px 12px}#qOpts{grid-area:opts;max-width:none;gap:7px}#qWhy{grid-area:why;max-width:none;font-size:14px;padding:8px 28px 8px 12px}#qWhy b{font-size:15px}#qGo{grid-area:go;justify-self:center}.opt{font-size:15px;padding:9px 28px 9px 12px}}
 #bToc,#ver{z-index:2}
 #cv3{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;touch-action:none}
-#toast3{position:fixed;left:50%;top:42%;transform:translateX(-50%);font-weight:900;font-size:17px;padding:10px 16px;z-index:4;pointer-events:none;animation:pop .5s cubic-bezier(.3,1.55,.5,1) both;text-align:center;max-width:80vw}
+#toast3{position:fixed;left:0;right:0;margin:0 auto;width:max-content;top:42%;font-weight:900;font-size:17px;padding:10px 16px;z-index:4;pointer-events:none;animation:pop .5s cubic-bezier(.3,1.55,.5,1) both;text-align:center;max-width:80vw}
 #hint3{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);transform:translateX(-50%);font-weight:900;font-size:17px;padding:9px 18px;z-index:3;pointer-events:none;animation:hintp 1.1s ease-in-out infinite}
 @keyframes hintp{50%{transform:translateX(-50%) scale(1.07)}}
 #bMus{position:fixed;left:calc(env(safe-area-inset-left) + 14px);bottom:calc(env(safe-area-inset-bottom) + 22px);font-size:14px;padding:8px 12px;z-index:2}
@@ -228,7 +231,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button class="btn sec paper hide" id="bLang"></button>
 <div id="fsHelp" class="hide"><div class="paper" data-en="<div style=&quot;font-weight:900;font-size:19px;margin-bottom:8px&quot;>Full screen on iPhone</div>Safari can’t go full screen with a button, but it can do this:<br>1. Tap <b>Share</b> at the bottom (the square with an arrow up).<br>2. Choose <b>Add to Home Screen</b> and tap <b>Add</b>.<br>3. A book icon appears on your home screen. Open the book from it: no address bar, full screen.<div style=&quot;margin-top:12px;text-align:center;font-weight:900&quot;>Got it</div>"><div style="font-weight:900;font-size:19px;margin-bottom:8px">Во весь экран на iPhone</div>Safari не умеет разворачивать сайт кнопкой, зато умеет так:<br>1. Внизу нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Выбери <b>«На экран „Домой“»</b> и нажми <b>«Добавить»</b>.<br>3. На экране появится иконка книжки. Открывай с неё — будет без адресной строки, во весь экран.<div style="margin-top:12px;text-align:center;font-weight:900">Понятно</div></div></div>
 <div id="load"><b data-en="Paper Body">Бумажное тело</b><div class="bar"><i></i></div><p data-en="Cutting out organs…">Вырезаем органы…</p></div>
-<div id="ver">papercraft 3.16.1</div>
+<div id="ver">papercraft 3.18.0-test</div>
 
 <script>
 'use strict';
@@ -244,7 +247,7 @@ function setLang(v) { try { localStorage.setItem('telo-lang', v); } catch (e) {}
 if (EN) { document.documentElement.lang = 'en'; document.title = 'Paper Body — a pop-up book'; document.querySelectorAll('[data-en]').forEach(e => { e.innerHTML = e.dataset.en; }); }
 // ═════════ Основа ═════════
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), $ = id => document.getElementById(id);
-let W = 0, H = 0, DPR = 1, K = 1, VW = 400, VH = 760;
+let W = 0, H = 0, DPR = 1, K = 1, VW = 400, VH = 760, X0 = 0, XG = 0;
 const INK = '#4a2e1c', SH = 'rgba(140,80,30,.38)', SKIN = '#f2c6a0', BONE = '#fbf3df';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, PI = Math.PI;
 const SAVE = 'bumtelo-v1';
@@ -256,8 +259,14 @@ let cache = {};
 function resize() {
   DPR = Math.min(devicePixelRatio || 1, 2.5); W = innerWidth; H = innerHeight;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-  K = Math.min(W / 400, H / 700); VW = W / K; VH = H / K; cache = {};
+  K = Math.min((W - X0) / 400, H / 700); VW = (W - X0) / K; VH = H / K; XG = X0; cache = {};
+  // 3.17.3: боком поле игры не шире книжки (560), иначе палитра и кнопки вылезали за страницы
+  if (X0 && VW > 560) { XG = X0 + (VW - 560) * K / 2; VW = 560; }
 }
+// 3.17.2: телефон боком — у мини-игры заголовок и подсказка уходят в колонку слева, а поле игры получает всю высоту справа
+function side2d(force) { const on = innerWidth > innerHeight * 1.2 && innerHeight < 560 && (force || ((scene === 'game' || (scene === 'res' && resMode !== 'quiz')) && !!game));
+  const x0 = on ? Math.round(Math.min(300, innerWidth * .34)) : 0; document.body.classList.toggle('side2d', x0 > 0);
+  if (x0 !== X0) { X0 = x0; document.documentElement.style.setProperty('--gx', x0 + 'px'); resize(); } }
 addEventListener('resize', resize); resize();
 if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (Math.abs(innerHeight - H) > 2 || Math.abs(innerWidth - W) > 2) resize(); });
 if (window.ResizeObserver) new ResizeObserver(() => { const r = cv.getBoundingClientRect(); if (Math.abs(r.height - H) > 2 || Math.abs(r.width - W) > 2) resize(); }).observe(cv);
@@ -272,7 +281,9 @@ const grainC = document.createElement('canvas'); grainC.width = grainC.height = 
 const GRAIN = ctx.createPattern(grainC, 'repeat');
 // кусок картона: тень → контур → заливка → зерно → светлая кромка
 let FLAT = false; // рисуем текстуру для 3D: тени даст свет
+let LINEMODE = 0; // 3.17.6: >0 — контур для раскраски: белая заливка, линия INK не тоньше LINEMODE px холста
 function piece(g, path, col, o = {}) {
+  if (LINEMODE) { const t = g.getTransform(), s = Math.hypot(t.a, t.b) || 1; g.save(); g.beginPath(); path(g); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = INK; g.lineJoin = 'round'; g.lineWidth = Math.max((o.lw ?? 1.6) * 1.2, LINEMODE / s); g.stroke(); g.restore(); return; }
   g.save();
   if (o.shadow !== false && !FLAT) { g.shadowColor = o.shc || SH; g.shadowBlur = (o.blur ?? 4) * K * DPR; g.shadowOffsetX = (o.sx ?? 2.5) * K * DPR; g.shadowOffsetY = (o.sy ?? 3.5) * K * DPR; }
   g.beginPath(); path(g); g.fillStyle = col; g.fill(); g.restore();
@@ -350,7 +361,7 @@ const SAY = {
 const sayText = k => SAY[k] || k.replace(/→/g, ',').replace(/[«»]/g, '');
 const VOICES = [['kseniya', 'Ксения'], ['xenia', 'Ксюша'], ['baya', 'Бая'], ['aidar', 'Айдар'], ['eugene', 'Евгений']];
 save.voice = 'eugene'; // один голос — Евгений
-const VO18 = new Set(['10xmr2d', 'ofgqel', '18ojg6m', 'lveukz', '1ivc26l', '312i42', '1gj3iwp', '11vaa8b', '1d1bq3x', 'vhj497', 'qu7hk']);   // ударения окна / руки / ноги (msg 4616, 4619, 4627)
+const VO18 = new Set(['10xmr2d', 'ofgqel', '18ojg6m', 'lveukz', '1ivc26l', '312i42', '1gj3iwp', '11vaa8b', '1d1bq3x', 'vhj497', 'qu7hk', '1yekb42', 'gvuhw4']);   // ударения окна / руки / ноги (msg 4616, 4619, 4627)
 const REVO = new Set(['7ay6i0','mux5s9','r3fpkp','8c5m26','15tyeyl','144yom3','19luxlb','pkv7p3','vl77vn','a8ltog','1m8jdyn','1gso7fx','110hycq','1hf9fmu','1i59nyv','1pjythe','1wbrfze','1xnijmr','5y0n47','8ho66q','8i6t27','8siuqa','chpzg8','e1uw5j','gaxlmx','gjc0p7','j2il0n','v8zv6x','yw902p','163udjx','1dwh7eu','1h20qkm','1zs9jp','6cxyic','6fjjnh','ccbrc','e0odxe','ekzjqh','f31ggw','mjql72','nlveal','zsth0g']);   // 2.28.2: кост+ей   // 2.27.7: + «шимпанз+э»; 2.28.1: слон с паузами   // 2.27.6: переозвучены с «л+ет» (было «лёт»), новый адрес мимо кэша
 const LOCAL_VO = new Set(['lveukz', 'qu7hk', '1aky331', '1x07d4q', '1q725l', '1p4w8rh', '115mdm2', '11mpfsd', '121f3ni', '13npxh1', '1b0o6bl', '1b1c4ya', '1cjx4ey', '1d0no6e', '1i0uyb3', '1i2lm2s', '1kk6cpb', '1ox79do', '1qwqxfa', '1s49mhv', '1svg1pc', '1tnlllv', '1udysvg', '1vr3pmz', '1w67ql', '1wo8yw7', '1y71mqb', '33l0r0', '4x5tty', '8djk6u', 'hfimgi', 'k7zggl', 'kuisnb', 'm8efvf', 'rh9vhy', 'u5ko0u', 'vkpazk', 'vs62jw', 'xqcvpq', 'yzupw0', '1gx3c7t', '10xkd25', '110hycq', '11bu7ws', '11mt1yb', '12d92hx', '12vyax2', '13geihg', '13lhgvc', '13mun77', '15hhsc2', '15okcmj', '16eslvb', '1799vd', '17z6gne', '18jem7j', '18ojg6m', '19diu4d', '19nbu1t', '19txfw7', '19zhy30', '1ampskn', '1b9926c', '1bvp8eo', '1cd1w7i', '1cey4la', '1cxtec1', '1dh2gv9', '1fjs034', '1g3qtx8', '1gso7fx', '1h7mpw4', '1hea1tg', '1hryoln', '1i1t7uj', '1i9471p', '1ieobnw', '1j6f9l3', '1jc50bz', '1k74e3g', '1klmgdo', '1lfgfxs', '1lo4sf7', '1lyj5z0', '1mkzv4y', '1mm2v4o', '1nom9wa', '1noqujd', '1qoxleo', '1rb6c7p', '1riumm1', '1rp03m5', '1vll06x', '1vmxbiy', '1wbrfze', '1wf5n51', '1wlwz9i', '1wqg52g', '1wz6g59', '1x3x0lx', '1xd0q5c', '1xx4eq3', '1y48mid', '1yfduwc', '1yy589', '2dsoke', '34rf6b', '53ui1v', '5er55t', '5mjgl7', '5pb2av', '6bjzmd', '6w2vg9', '8u2hwz', '9hcyrc', '9w8rqf', 'amtdt3', 'b23b4b', 'bea8lu', 'c33s1p', 'cf1zm0', 'cmvgup', 'e5xz0p', 'ekx0xb', 'enj4tn', 'f2ba3k', 'faixtl', 'fnt9qi', 'gaxlmx', 'gje59y', 'h0a63z', 'h235ia', 'jgt16x', 'jofqsa', 'jxynv6', 'kkncet', 'l3wtr7', 'm7n9ka', 'n6una0', 'olh8mn', 'p2awha', 'p86p5z', 'pfb5ld', 'qi1h51', 'qmpsrp', 'qslr8f', 'rfpisk', 'roeks4', 'rqc5gt', 'rz9370', 'sqipwy', 'sy8nnu', 'tlaoh4', 'uq7fzy', 'v4v4an', 'wc0xyb', 'x289nd', 'y1dovj', 'y9b63x', 'yb5szy', 'yh1h1g', 'zsdixt', '14318c8', '1ams1g3', '1g18l25', '1mzzjtn', '3dg9oz', '4mp7pt', 'eq1r4w', 'jlibqp', 'm06lot', 'ohvl9t', 's3x87f', 'tfpvjm', 'ua5mda', 'wzekyl', '11debs6', '11e5j9p', '11mc7xv', '11sui36', '1200nh7', '13b3fh8', '1432u47', '167cswl', '173ctc2', '18k7yx2', '18ptmd8', '18r0l1d', '18yw377', '191jox', '19fjz0m', '19odweq', '1ai3kc9', '1bkvwe4', '1d07eae', '1dirg15', '1drbwdn', '1eh0ho4', '1fq11b7', '1gfi1r6', '1gtcvey', '1gtxdk8', '1h50lae', '1hf9fmu', '1hof8m7', '1i7k6se', '1k27msy', '1kdi0o2', '1l7br8l', '1n931sc', '1pdo6ph', '1prtia7', '1rjbm5o', '1rnx6oj', '1rs8bdx', '1tbrxsr', '1tbyo1i', '1tfjre7', '1uaiwev', '1uar36x', '1uobjw9', '1uyadqa', '1vctoz7', '1vw62jl', '1w0q1eq', '1x2mw1d', '1xnijmr', '1ydqwp1', '2hc07p', '2tnfdb', '2x51am', '3nh8sc', '6aax0z', '6wuuxv', '7cwf1j', '7pwflj', '7w3b75', '7y8cy4', '83e8nm', '84fp9', '8tei80', '91eadw', '95h2os', 'aq3nr0', 'bkhcqp', 'brv3ji', 'c0768q', 'cgj4je', 'd9s62a', 'dm8alk', 'ei35bd', 'ekzjqh', 'fga9oz', 'gh8djp', 'hnwgaq', 'i2j3lq', 'i3t64x', 'idsxyg', 'kpns2m', 'llxk6z', 'm1hy47', 'mhw66s', 'nezqz', 'o545zz', 'odusxz', 'qhrjvm', 'qs3ze6', 'rcaky9', 'rccyin', 'sdfr59', 'sdz300', 'sjvqdu', 'sp3y7p', 'tssm70', 'uu5x41', 'x6m4lk', 'xabqp3', 'xqh5d6', 'yw902p', 'z4fwgx', 'z5g6iv', 'zq3zr5', '103knki', '111869r', '11lg207', '13159uo', '144yom3', '15siooi', '15tyeyl', '15vf1aw', '164zy7h', '16aniyg', '16iugo', '17du6on', '17eumcf', '17yyh01', '195kkpv', '19luxlb', '19o1zhr', '1ad56kd', '1ahfno3', '1bsyt0x', '1c58udr', '1cdxz8d', '1cou816', '1cqde56', '1d5yfls', '1dklijn', '1dm37t1', '1e6w410', '1e8bkt1', '1eldprg', '1fimncq', '1gcjoov', '1h18prg', '1hcw3mc', '1hxvhsq', '1ij44hn', '1im8naz', '1iz38ze', '1k1qulz', '1l7jsx7', '1m933tq', '1medzho', '1nou494', '1o17emw', '1owcgbq', '1p1a8w2', '1q3qtq9', '1qc6ypi', '1qn6h9b', '1qtkgh', '1r5m3ln', '1rrx7ey', '1rtigmc', '1ryn1d7', '1s8azil', '1sliq1n', '1t4cby9', '1u2ubyd', '1u86isj', '1uat8gp', '1v61wp1', '1woxcxn', '1x9pl1m', '2ye470', '4hy91t', '5u6vbb', '68tikj', '6ng5et', '6wbb5p', '75xcpz', '79v4i5', '7s4x0l', '7zn8n7', '80gk5y', '82dh0g', '83czr2', '89yfxm', '8c5m26', '8tsr54', '92mhiq', '9bbe6o', '9orgpp', 'a8ltog', 'agcep7', 'b0jzlb', 'b860hy', 'dh6suo', 'dnfloy', 'du022k', 'e3bzd3', 'el0yn4', 'elr1b2', 'eofgi1', 'f7f8c7', 'gwdpdh', 'hhsdke', 'ia6k2l', 'jk2ix5', 'l24pvp', 'mk6x8b', 'mu23gr', 'nfclqr', 'nkkp53', 'oqm78i', 'owi5l2', 'oxnegm', 'oz4q4e', 'pb61vn', 'pkv7p3', 'q227q', 'qrikas', 'r3fpkp', 'rbvy2r', 'sol4b5', 'st3mr1', 'tmn0hs', 'u9a98z', 'ucln2x', 'vl77vn', 'whnhn9', 'wpu04a', 'yjnm7p', 'yn84cw', 'ywd88v', 'zi5ehy', '105q23f', '10bjf6d', '119jrr0', '11ds4pc', '11fxp8i', '11jr67y', '11qsrqb', '12us37z', '12zachu', '13pf9ed', '149flws', '14g053o', '14wgopb', '16h95gt', '16i9k3l', '17ln840', '17v0nbd', '18oprov', '19sf4xm', '1aes4h6', '1byq0y9', '1c5lto', '1ch8bqw', '1do9uwp', '1dyyutv', '1ed7lnv', '1fpgxce', '1fus00r', '1g2dvda', '1glo3d1', '1gna2l0', '1heel06', '1i9tveh', '1ia538z', '1j2fmlp', '1j7pdpr', '1jg7gdw', '1k5puk8', '1k8j699', '1k9m88k', '1kro1z1', '1l7u5l2', '1mdfci6', '1mjcwto', '1n9uqx1', '1nhbl08', '1nqtm6a', '1pqj3j2', '1qe1u6o', '1qg8ui3', '1ss7crr', '1t08fub', '1tqu6gz', '1u8bba7', '1ulv0a8', '1vhqabz', '1virs1w', '1vttiyv', '1wcpwns', '1xch9vx', '1ynsw88', '3dp8xd', '3xk7yu', '45wkqz', '57b9r4', '5f2o99', '5idwrl', '5vniyd', '63bt92', '6r720v', '7aruyh', '7ay6i0', '80qxuy', '8jtdzl', '8m0vei', '90skob', 'b1yio1', 'b59x0f', 'bub5bl', 'cuo2b4', 'e2daye', 'ezp3jn', 'f4k7y6', 'fehrc2', 'fy2e1l', 'geud3s', 'h89ld9', 'h8krzv', 'hc4oey', 'i6nxbu', 'i7s7p3', 'ikz4m8', 'ith2jh', 'iuuaft', 'k57dfe', 'kwpzlf', 'lvxjy6', 'lw9mn3', 'mux5s9', 'o32ke3', 'oeaqix', 'oegu4k', 'ofgqel', 'po9nw8', 'qs5g1u', 'qsba0c', 'qtccpb', 'r109sl', 'rybnug', 's20vf8', 'sudj8z', 'sylkxv', 't1hqxf', 'up3h3n', 'w36lxt', 'wegmio', 'wqss4x', 'x75vt', '10xmr2d', '10yrzs', '11pqaip', '11ved43', '12bovh', '12dhrd7', '12du0ik', '13gfvdq', '1610e1u', '16jzj0h', '16kk1v5', '172ir0m', '17pw3xt', '17wv5p3', '19ktn3n', '1b7l07d', '1bxgrzk', '1c20ns2', '1elgjfm', '1fpfxz8', '1gd8hrp', '1gkadyt', '1go9rfh', '1i0dt1s', '1i0ey4n', '1iuqoyw', '1j0lrry', '1jr09mg', '1k3wuvs', '1kgikb7', '1khbx0d', '1lg0ita', '1lmbsai', '1ltoozl', '1n07ueh', '1nujwop', '1o9lzat', '1ozvnv', '1prfi0u', '1qnyv2f', '1qzaj7k', '1rvtltn', '1snssvz', '1t40hq', '1tcfqew', '1tg2ccb', '1twbhtz', '1u2kyys', '1vmwxzz', '1wuwidh', '1x510jx', '1xjty0l', '1xnn0tk', '1xtz6oe', '1yjrqse', '2uxqk7', '4496kd', '5idlib', '5kr2p', '5wzsn2', '6ihmgi', '6swe4b', '76k0wk', '7b3zhq', '7crblb', '7gcuzm', '7ugrw3', '86c114', '8z76s8', '944fh2', 'bi2uw5', 'bok6v5', 'cek8rp', 'e3penz', 'engr7t', 'f4q85q', 'fokuj6', 'fxt66h', 'gch1jd', 'gh2b15', 'i5a8m0', 'iqlhj2', 'iqmdt1', 'iqwh72', 'jfqjft', 'ji5mp1', 'jjaqb1', 'kwae4r', 'la76fq', 'lcwrjl', 'lkkvnk', 'lp9jva', 'lx6ql9', 'mi5ahz', 'mv09f8', 'n879wc', 'p05c6a', 'pk0x4o', 'pv2mnq', 'qhyulg', 'qlu665', 'qnzbwk', 'qrjjeo', 's0ehdp', 's6hsrc', 'sfvdp2', 't2c8x', 't76evf', 'ti5nhw', 'tm7tmi', 'tn2v87', 'v3aj3h', 'wirrk8', 'x3en9a', 'xxld0z', 'ydehec', 'ohm80', 'lfvqfc', '1ljowk5', '41d1yd', 'k8mx24', '14vvob8', '1orpo7f', '1ohwe3v', '9onans', '19eksa6', 'a55pik', '15e67gs', '97rmsl', '7jefgw', '9e4zzw', '73yxck', '1o7g2dh', '1xkca0b', 'g2e5wk', '1jhizcv', 'yl9hn6', 'jdu1rx', 'izfs5l', '1q7zd8t', '1suqhs6', 'absj3r', '1cq8pla', '1emc5ko', 'pvb57h', '1r2shuc', '1m0eav3', 'xcfqin', '49g3t0', '1weo72r', 'ht994b', '1uulj5', '15k1xkk', '1xenyx6', '18dt2no', '10qcn6s', 'jutzi9', 'cerdk8', '2pkchg', 'b02py1', '115k1vj', '1xrmbfn', '19gmzt3', '1m8jdyn', '1esma0c', '175hqsf', '2ayqb', '17iyuxv', 'wx9xao', '16falxd', '1os14f2', '1ft79fx', '1ykrcu0', 'jt028t', 'pc29v1', '1rb03fk', '1l6uz4d', '1gfcb0g', '73hmyu', '1lh00wf', '1nzsuni', 'cb6xza', '1ronfz8', '1ypkjde', '1ivc26l', 'o5q0i9', '1b8o4ho', '2598pt', '4bdgji', 'jhbon7', 'p7puk8', '116jw9t', '1f5evax', '1itsbhb', 'otsxub', 'pphhi0', '1eflngg', '89p961', '1h1csei', 'pxy1g2', '1x1du22', '19c64hf', '1fnng9i', '12slalu', 'y1k82r', '86jfs9', '7963z1', '1kg9k1p', '1idzibs', 'eg3qx4', '1nn9jb1', '1tnvs98', 'qkv9xm', '10tg6w8', '13o4f5j', 'gn6m5k', 'efu41b', '1rwiu9x', '6jhn31', '11cy59b', '1ypayr9', 'fszlb9', '1emrcok', '1bib03k', '1jbegfp', '10jmeoh', '1mefz3g', '13kmac4', '3l9uys', '1ab33ak', '104jr3x', '1r95w52', '40f4qd', 'c3158r', '4x411r', '1awixkj', 'j1jtso', 'flzhk2', 'x3re75', '1b09rhg', '1apgena', '1tqxh46', '1xcgkic', 'gvuhw4', '1yekb42', '1suyki6', 'pibf3b', 'eq48vd', 'yyvth8', 'h8ib53', 'hubj62', 'r0wwj', '12ghylk', '17jygij', 'hqq3kk', '1ip6k9o', 'elv41o', '1vwr4rq', '11rfkrs', '1vlsekg', '180wf9j', '1j6dc9w', '11s876d', '1357l55', '1lzfqu3', '1xf46ah', 'uwgztv', '5b9kz9', '1sm60qw', 'snz7aj', '14uuk1t', '1cv16wd', '85qxla', 'ca1uf3', '1ba3z4n', '1cymzqu', '8mmcsd', '2so36o', '9rhlho', '1a6zril', 'yjwvki', 'rvk3ut', '1utkq5h', '8pyi92', '5ukdqh', '10ehlfs', '1vrj7d8', '1r8m627', '1rtx6ir', '4paajq', '1ioan46', '1lqapkt', '1ccuep7', 'm8u2st', '188a3lz', '1b1k5tp', 'mt1xef', '7045yl', '165itn4', '1seg1p5', '1dy1wry', '1envca6', 'rpikl3', 'd8dtmn', '180yitq', '1dnomb7', '1rmvigv', 'p3ajyj', 'zkw3y9', 'u39513', '1yjrpkp', 'szr5bo', 'uo1sz7', '1nxmvyd', '65tiab', '2htmaj', '15p8nrj', '2nhm7a', 'd6u4ak', '1f97r6p', '1acmqa6', 'yu0tqm', '1vrbtsy', 'g607rx', '1ghxovx', 'jjv7ke', '9fvqtp', '1dvy0pf', '1h4fvtl', 'b2nvub', 'knttuf', '1blaxl9', 'v0vvxt', '1utmw82', '11m1s6i', '1nx0sl8', '1bricbc', '1c3r0un', '1tprzxu', '1kn22tp', 'wls7yb', '1km7aw0', 'b3ygnk', '1firn30', 'l8kxwo', '1oar3ja', 'p6f7p5', '1e1ftfh', '18xrjow', '1az7tjk', '1azv7ah', 'bvbodt', 'vs3pg9', '1un2auz', 'r6xyk9', '1cymjev', '1qi6u52', 'dfi7m2', 'giuo55', 'mu9q7e', '1dc05xz', 'y1nw71', '121j9ab', 'qbv570', 'ap3338', '1txm1yo', '17upwe4', 'b8wzr0', '1poc6zi', 'bybinf', 'xzq7cx', 'qm8vb3', 'kb9ild', '1ifauin', 'ibpm77', '1pnij0d', '1q1uwzh', '1xy2trd', '1yenb9c', '1vswcqu', 'pjitqp', '1tk3ajh', '1ag5hz', '147j5vi', '1xc3789', '1qxcas7', 'p7j85', '17azh9c', '7x3jtj', 'g2mpzh', 'osf0kc', 'w0ygad', '5wf4ok', 'j0ezd8', '1q47tbv', '1a7b8p3', '69pef7', 'bug0af', 'tjerry', 'o3z9p3', 'uoqdmv', '12plq5v', '1bhjqmz', '1b6a8ea', 'ktby62', '1c5t71u', 'c5l3lh', '1vbhi4j', '1lk3p4t', '1quwrta', 'hjs8zk', '1axe07g', 'ers9on', 'gkcuqv', '1adrqum', 'fqekv1', '12lu2wz', '1i4aoew', '1gztzqk', '2npfef', '1ckge19', 'kbrn6c', '7iz00z', '1i6f8xj', '1bu3tfm', 'gmzkga', '6zwbe2', '1cv5tqt', 'ijxf3b', '1x0etop', 'lqadhl', 'luq5ty', '1ukwkqr', '4tak7o', 'z2oi68', 'hnxz8e', '1yib6l', '4mek0x', 'rh4b1x', 'vqknd', '1yyg0po', 'bl5gwh', '1rthq7w', '15yqrx7', '12spjo8', '1dtvw81', '1srvi4b', '1bsxd91', 'z35dgi', '1wv9d6t', '156kzws', '17ztxzr', '11am7j6', 'fopf8m', 'ozpvy4', 'eo9kiz', '1coesio', '13nx4zg', 'efsvwf', '1ljkz10', 'ln4011', '1xr3k5c', '9mhyi1', 'zxiryg', '1is7m7i', '7eqg7m', '17dpmw7', 'snmx5x', '1ismt4a', '12esawf', '1xhhhh6', '7yyn56', 'chixv6', '8oyo7v', '1r96mo0', '1cdddpw', '7k7duu', '8udqc9', 'nlb19b', 'b1ncd7', '13ux8dm', 'ur4w15', '12qgsio', '7mzuub', '7chzeb', '14kxxgo', 'x2mqgo', '9b6c8z', 'z6qz2j', '1nvl8cw', 'yl58v0', 'hs7u6z', 'y06st', 'blpwa3', 'n92jrj', '14frrwa', '5ykl6v', '1ybhuz8', '3rb81b', '1mdk3nq', 'vlfa9n', '48zpx8', '134zfaj', 'cdge75', '1e43hpl', 't98bch', '1stpi88', '1grul2x', 'ifamm3', '1m48t2h', '1pgv3lv', '1ac9rhs', '1csedbi', '1r8gk35', 'i4s3w5', 'x29tk7', 'js8k9p', '1vq6aja', 'noluqf', 'gj0k05', 've9zyz', '14gtspp', 'olqokn', 'pt3fme', '1m6wtz7', 'lni4os', '1ikr4el', '1de0h1n', '10dbi6', '17vp6bn', 'cdh0y1', '1rd178j', 'fzxcwo', '12plgkb', 'ubwqv8', 'dry17e', 'rap6dz', '1vr2i62', '1di91co', '1weovcv', 'vycvye', 'xg7qb6', '12ry1x4', '1vw00r9', '1km01rz', '1e12hpb', '1ap3f5f', 'g5u3hq', 'jszv4p', '1wckmj3', '151evjq', 'vgo8tl', 'jaclot', '1xtz0na', '1nhn67d', 'z5nfri', '16sdk4m', 'f6raob', '89cxkt', 'skktue', '1krmz66', '9e9v4v', 'cnav38', '1p9besi', 'w0sv13', 'jmbnb9', '1cmqh7y', 'g5qtse', 'h0tcn0', 'x3ky0k', '1uefewa', '1x3ewt1', '1t71ar', '1mndu7q', '15mnf1k', '194q0st', '6qafe6', '1ve9trp', '323zk', '27sat4', '11ev0j8', '4ee4fe', 'gpgnc0', '92qn6d', '1omxv0l', '1c5298j', 'px85ks', 'bhi3vm', 'tkunqb', '9nhtsm', 'lmj01r', '1fb00yu', '1cgtnz', '1hiso8z', '6ogxm', '1tz9ybg', '1bowb8i', 'k9sfnr', 'akdds5', 'xbp59o', '1arhwxd', '1qkuskh', '8g3blc', '1w2x7py', '16eg0rv', '9cg3cm', '16szgsc', 'n7rvfi', '1twjze7', '1dea69b', 'th6ti0', 'pncvul', '6rsevz', '17ezh18', '1g3vcls', 'ahpkkk', 't42hle', '19v3iae', '175fyiy', 'lup2bu', '13q8mlz', '1asnsvz', '7vnonw', '1yg4hg8', '1c0ahyf', '2addkz', '3bl9x5', '830adr', '1a4qr5p', '1lk0tzo', 's7nn8s', 'ppcm3d', '1cb4jj', 'o2bs1v', 'yk29us', '1i3zik2', 'qlgb8l', '1en3ljw', 'r409zc', '1t1zbp0', '16qg73n', 'xu4bp2', '1m1ydtd', '9r7jqs', 'zsth0g', 'f31ggw', 'nlveal', '1a82dhi', '163udjx', '6fjjnh', '1dwh7eu', '1h20qkm', '1zs9jp', 'a8dt9g', '3xozw2', 'vaxrvp', 'p7wpgx', 's3rkt9', 'uxnj3m', '18j4239', 'ttp4bq', '6cxyic', 'mjql72', '16f423h', '1wxoaub', '1cqi7im', 'e0odxe', '8zaq9o', 'mlvbmw', '119zkdv', '1qy0obn', '1iu8mpb', '13vtjf0', 'wkn88s', '1gnxzhg', '17yyevx', '14zv2m4', 'qari1i', '1g9c22r', '1ynbcyh', '1tl9wts', '1qo0sja', '1467x2z', '135djg0', '1l40mc1', 'il8vej', 'u7s18f', '147zui9', '4fn4g4', '1e569rz', 'bfah17', '1xc08id', '7u9n2s', '1s2k78y', '1w48e32', '1rind40', '1p6nov0', 'm8r4a', '1ayyaf8', '1hgmaua', '153lrtb', '1x0ox4a', 'qt7wse', 'rxzq9h', 'ejbo9v', '1ncffdt', '15ss2hs', 'h6dxou', '7h32s0', '1tdlejq', '11xg9ol', 'ccbrc', '17y1nkq', '10soufi', 'sg26wp', 'zudiwg', '647ev0', '1pbbmau', '1m2vnnx', '1r1s4jn', 'ein633', '13fnu2f', '4tel8', 'ujfdv5', '18nep1q', 'ydia38', '1je60v9', 'jbseif', '16d3cp4', '14lh8tn', '16hwqq6', '1a9x4d8', '1ap0ext', '1k4puvj', '1k9webg', '1sfujes', 'vbclhi', '1so7wnd', '6ore6p', 'yqirch', 'z9f14d', '14w5kk4', 'oa4sea', '17cb9a6', 'ir1b9j', '167txxt', '82m2o2', '1u7rhm1', '4mfwru', '1r3v01h', '1if5t7u', '1afyycc', '1x8eynj', 'wug38i', 'nxt72o', '10wrel4', '21bqu6', 'dd5bw9', '1n02di7', 's58az', '1iw4trx', '1k9f0wl', '1k2e6y5', 'za2g0f', '17hxvbp', '10g8hyw', '18ni4cv', 'ey4bh', 'bw2sfb', '1g64ciq', '1i3uy7u', '1mgwxva', '1ryh2t8', '1wf7mc9', '56zo2i', '1r6zpoe', 'g3iqzs', 't7we8s', '18iacwk', '1h74x2m', '7o5w1w', '1uxotor', 'sykqmm', '12hszry', '1ifed2', '2h97np', '1wp45qy', '530nho', '17u7x8r', '19yau1u', 'ht09np', '14z0w71', '114rund', '17kkbmk', 'i5b8vc', '1rayf05', '1bheaa7', '14gvdu1', '9w37j', '5omiry', '3ndlmh', '8v7swf', '3zxd6x', '1nkql2', 'zolgk0', '1a1utds', '1cf784r', '1htrk2j', '1m2rcwq', 'siq2sx', 'urftxm', '7kbwmh', '8i6t27', '8siuqa', '1xfpqnu', '1wvnyto', '1lr0z25', 'yubqz', '1k6j6om', 'x0udjs', '1ke7w1p', 'ahpbaa', '12rqlma', 'bghbhc', 'fdnxxw', '1tfocqf', '115mkk6', '1vkqek2', '16c3q3e', 'h6qmj5', '1mtt4ia', '1vlcjyi', '1veqj06', '1f5m5fo', 'habasd', '10m9pij', '1ajix2z', 'ftm3xi', 'k4jiax', '121g02f', 't80ndj', '1gbvf07', '1n1qss8', '1eu3k7a', '3c22wa', '1i59nyv', '10f8uoa', '1sw80dm', 'm4y9qe', '1o7rkwx', '1um1mqw', '1bjth44', '1kppe41', '1suq2jn', '15niw9m', '4kfnua', '1fnb3zx', '1ccw1pv', '14b2pv6', '1nhnm35', '1cg10x3', '1io6kad', 'g430b6', 'pwwwlq', 'k1achv', '7nqwmy', '1gityp8', 'jtl4kf', '7s3gjp', '143hqnl', 'kn2wlc', '1i6vdew', 'vqd975', '187y9ef', '1xek063', '19vcm8a', '5i3uab', 'tp875o', '19pjchc', 'jwis3', '67kvn3', 't56j20', 'e4fel0', '1ch70m7', '1vpgz0a', 'kzhzr2', '7zxbu8', 'ucmb14', 'o8xoc5', '18qf59i', '42zy6j', '1kd25t8', 'r92otp', 'u7vl6q', 'xq8ruj', 'eujrpo', '19ruul0', '4sy2rw', 'e6l998', '16syybq', '6svk1p', 'usdk2n', '1yjetfs', '136qnnu', '1oesusk', '1p8gkg5', '154rz0q', '13pkcw4', '1wodi41', '1p3trdw', 'clbhqv', '14cp66w', '2mkucl', '119z62a', 'tadzvp', 'dw9nyn', '1uflxv3', '1wmwdv3', '1e4q23c', '1hwmhwx', 'rlwjh0', '9w621w', 'bsy0yp', '1s9tftg', '10se3bl', 'kagbfe', '1hxyohi', '6hvsqb', 'ktl69t', 'vs03wg', 'ud0vbr', '305wns', '12n5i6y', 'tfkkyq', '1gl5jc6', '5xc5f', '1gzztr2', '5o56el', 'dq4k5r', 'tlds51', '1kxwzdd', '1uzzix5', '1ap0ynw', '1pjythe', 's2vrzq', '1gow5wr', 'hkenr4', 'chpzg8', 'v8zv6x', '1y56e23', '1auqvhe', 'cc2q42', '1og5ky0', '17ogagx', '190ux62', '1rpzuvx', '15cqw4f', '1h6ep2v', '12u7oeh', '15iet59', '1lo05om', '1vvo77k', 'zvqr1t', 'e1ivsw', 'bvinpl', '17mtode', '64pwx', '1pxxav', '1m8fmnn', 'y6o3d4', 'sdtua8', 'iie39z', '1w5hmjn', '1kewtlw', '1dlxzma', '1ae51l0', 'pg6qtn', 'ly1j16', 'e7mamu', 'vw5iye', 'jd45vg', '9wn13j', '1gy6kic', 'w38gwp', 'vtct3e', '1dqwq55', '13xpnra', '1mejy67', '1mi19nc', 'pv2bc9', 'pdr0n1', 'fjtyc', '6ny5pk', '135swbx', 'tzvbo7', '1qvd4vz', 'lw1eh', '19b43lr', '3iabwh', 'mvgaty', '1b7vhk5', 'm3a1fg', '1rvhhlj', '1wyxm20', 'x9jpn6', '1fz0w54', 'i3g248', '1i0rs5x', '1ha3yo', 'tyd3it', '1q6d5v0', 'fsemko', '1p72ozb', '1qujo27', '14smquq', '1m22og1', '1tz6kyx', 'd24f2v', 'zrsnwp', '16oqeam', '8qh6bh', 't2lwdq', '2lmlw2', '1au1ao3', '1g6xeqe', '4mp4ev', 't4kfsn', '3a74ja', 'yp35zv', '1uu3744', 'o1z89o', 'hncwdz', 'l1euip', '1g48a5u', 's0oet6', 'fqul1', '1avc15w', '1oqny3s', 'yrsv5v', 'qwct0x', '16t7v1d', '1l7yqlk', 'v7e39a', '148ezv8', '17ak5tw', 'sj3aht', '9dbgi3', '1ioyvqc', '1dufqe6', '6gk8k4', 'wqihxt', '1xhbpma', '444xkz', '16ni5xe', '1bex7qe', '1424tc7', '9hbmw0', '16hkif9', '1buio6f', '1fli0un', '8ohpyc', '18ubca1', 'z2hzlw', 'w7wghn', 'i4z2gk', '1ivr0b', 'srqb15', 'p67dk1', 'v7qwk4', 'h2nu35', '1qy7mn0', '26y9lp', '1g6qaoc', '6lmhsl', 'csdyug', 'q5c797', '1k9eqzu', '9cqfh1', '10mum8k', '1mjxbj7', '1kjpuea', 'ghpvz2', '1rrq27d', '1r7ia5g', '1a1g8tm', '1ny6vys', 'ot073p', '1g6gs2r', 'b049hm', '15tks7g', 'd4qb49', 't2eqlq', '40uhze', '1xiqhu7', 'a01szo', '15grfhp', 'rm16eg', '1dg5kox', '1vzfazb', '1niouai', '1s0b7bc', 'h51u55', '54szwt', 'g9nzfb', 'zue6k0', '9hrrj9', '1dcrqhf', 'glfk6g', '1qfff5r', '1cw8xvv', '1rl6x95', 'a3gzer', '1vwbs4v', '3whqhf', '8zlir1', 'kuoh7q', '192jthe', '9f0u1q', '11h7sqe', 'hsibe1', 'dnitij', '16p8e2g', 'p4qy8d', '1y47r14', 'u9n7ki', '4p25u0', '177jsbq', '10e07r4', '54yup', 'f62hx9', 'n2aa7c', 'fcrvfd', '6reeyi', '19tmbr9', '1qhrka5', '59wf0o', '129g5da', '56h6zo', '1mds092', '4w4esq', '187pumq', '11rb6p7', 'd42snh', '1jomkch', '9a2a09', 'vrh1hn', '1x6epbd', 'cgjcli', '1gvpnbz', 'gjc0p7', '1sh66rb', '9ri9b1', '45v7z4', 'e1uw5j', 'rhnq3x', 'kkjp41', 'kg5gk', '1j3p0b2', '18gcdvd', 'q6mr9x', '1nutnoo', 'gdbi0t', 'wvmz4n', '10ym5w9', 'uhac6t', 'ja9a91', 'kjynia', '16596oi', 'x6pryn', '1g21hzc', '1wt08k9', '8e32l2', 'l2cyu2', 'jrhsvq', '1i92vd0', 'w3wxih', '19jatn1', 'dgd58s', '1a7wvsg', 'qnm3rj', 'mtqxni', '18x5upn', '1y9iqi4', 'x0cz4g', '1jycjrw', '13erjw0', '11h00j5', '1lgfdyx', '87gbff', '3zb2ht', '1igo0j9', 'cl976b', '1o754hd', '1yiwz3j', 'zovk0o', '1duex2y', '1u5g22h', '6bqchn', '8fkng2', '153y18', 'jkveyw', 'wra8vq', '9ygpj7', '4kuj64', 'o0ntk1', '1f0ly8c', '1hnkefj', '1qrgsaw', '1qnemfl', 'on1ds7', 'b95nzu', 'vskwfo', 'v77jtd', '1fh3t6m', '1x1biwi', '1xyqgnj', 'p3pbbv', 'q31m3m', '1ucrljk', '69jevp', '1c6k4um', '1xkdts1', '7u6md4', 'dy8hsg', 'qu15r0', '1jnad0e', 'wjferh', '1hh09g9', '1yc7fyq', '1j6eqt6', '13q8y3r', 'aiaivp', 'psbd4k', '1qzi3xz', '12ivnji', '1mi29vp', '1b25uwu', 'x5sqc1', '1w16xpa', '1kd8s1i', '9tk33c', 'jdw2xn', 'u8iosq', '1d8j6di', '1ftuhp4', '6fw1jg', '7niins', 'ir8vd7', '1qq6t8x', '1ujxo43', '199dkem', 'd9l6rv', '12nyvfc', 'gittkl', '11hba5f', 'ofns00', '5xai1h', '9hijkl', '1t60583', '1bovl6u', '18myz00', '1nmvmng', 'll5f3a', '1kfvna1', '1ot8b2r', 'a8iisf', '17ndhbn', 'vztqjz', 'pjg2en', '140axx0', '13qjeoq', 'lm71xv', 'd4l3wj', '1tto5iq', '14utndn', '19mjvnw', '1ehmylt', 'in7ec7', 'm3pea5', '1r1m3nf', '1wwasq', '1b6je3v', '1rxgcz2', '6j15ty', '4zko5l', 'mt7sot', 'tlqmc1', '1niqdzc', 'n11ab1', '8p2i17', '1mkq27c', '1a4ho4', 'sgpe62', 'mi2kqi', '1qdju88', '1dcl9xv', 'rls8zz', 'yp216o', '1rrvdke', '1e05a8w', '1jbmwik', '18lpiz5', '1371dvi', 'nh9grm', 'pnm4zn', '137qtwk', '1lwusy9', 'nsu8uq', '1wdks0b', '1f1lemq', 'qp14f6', '15bfc5h', 'ex356c', '1xvhxq4', 'bl0djq', '1d8llvj', '17bq2h4', '1niwafb', '1uynqmk', '7as0t2', '1l2gcx3', '1ahfmxo', '2mva0d', '1gpomhn', '1bqm5ds', '28jkgv', '1bgcngq', '1ying27', '10ycs6u', '10wy6bv', 'j2il0n', 'kywwux', '8ho66q', '69t2uj', '1ft8juk', '1uk63', 'qjngvr', 'v6wsjv', 'j6ky4p', '13wk0cn', 'oayaiy', 'jfu1jf', '87jyd3', '1spq4tx', '18jufyj', 'tz9ewt', '6mnnzl', 'pjod01', '6be05y', '1jd2ioy', '1vzjh0y', 'c40wji', '6bbqdh', '1nq0q6g', '1kkp81w', '1ytzw12', '1q86wyd', '1sk2bde', '11r4nff', 'clfew8', '1xcq3v', 'htftqr', '5y0n47', '1nf6pyn', 'ayq73q', '1j2pw0', 'rml0b', 'zz2n7b', '1blzf6g', '1m6i77o', '1nqsttx', '1c3hxyu', '1g5tygz', '1d3wbjj', 'ash9jr', '28lzxv', 'xtagsl', '1x5cyby', '1vkxlg6', '1wunypr', 'upa1zs', '17em6qv', '1r72gzu', '1ucsftr', 'ie0pvv', '47hsv2', '10o93vo', '1wxph5u', 'zvthmj', 'ocjs80', '1b13y9o', '2w48jg', 'ug8fn8', '1bejzfq', 'r56gul', '1jwrlyh', '15wdcwv', '16rrtdv', 'i476vt', '11juvl7', '1ws2kzm', '1fnuacv', '16ccpsn', '74wirx', 'yotohm', 'hmkquy', '10o51yj', '1p6eo0a', '1q0fxqk', '1jtrfru', '1idsanp', '1dfz0zx', '1o6i7fz', '1dcwut9', 'oqt3b7', '1abkv5k', '11mfaxz', 'ymxfqc', 'zcrcda', 'ud8d60', '1v2k4ff', '16i6we4', '3ejrdz', 'pf62yy', '1in3cth', 'xsrgp1', '17v9mex', '14c92re', '1m61zn1', '13bcscd', '1fvz4n2', 'yybt2l', '1r9e53k', 'nmlj0r', 'c3dq00', '897ma1', '927h3l', '122pftw', 'xu86q8', '8kyb9k', '1m906az', '1ee16yj', '17hmg8u', 'hmqoly', '1vtn1yg', 'p60ngh', '8dczqx', 'yyfqtm', '1ydnk0b', 'rjrawp', '1buhdx0', 'tz28g1', 'qyne3c', 'h1p25j', '1l0occo', 'r9br3b', '1thylb', '1eh1k4u', 'w9opha', '23ciwb', 'fu0ga4', '9xyf3x', 'judava', '6x5moo', 'kba405', '11eegjz', '1fo61t5', '1cgajh7', 'cs7w8g', '1hj4dg5', '1dzxd2l', 'tvnkwi', '15n0ona', 'uu47wp', '13st0sv', 'gmkimd', 'e8ovez', '9au3zu', '179ajt4', '1lzhpaz', '1fb2v2w', '19zorpv', 'hhhncp', '19rp0uh', '25wwwh', '89wlfa', '86i181', 'kaw0k3', '1u6n9wc', '1pxvzdo', '9btrft', '1g23llp', '1fb8x5v', '11ldop6', '1nvvxyy', '312i42', 'gkqkys', '1k2hjzw', 'ih9n8t', '1s10l4b', '1r3y857', 'daigya', 'g70f6e', 'aovbcx', 'iu17gm', '1eax6a9', '14tto0r', '45gikp', '1itb230', '164vxun', 'ln0r0t', 'qptpkg', '1dldkwk', '1ufwc3t', '9og2rq', 'e4h8q4', 'kbhsge', 'zu4duh', '1nykbuu', '1mynnrz', '118agcb', '177zjo9', 'ogmad1', 'ds2l82', 'loj4x2', 'qqv0q4', 'is5vdw', 'ew95o3', 'ob7f0w', 'the781', '1anvq6', 'l3ojap', '1xp9dai', '1goce94', '1hz2k0d', '1phrot7', '160js2d', '1dj3no8', 'sln6xk', '1qcoujw', 'jij7h9', '1q1rc7t', '15sr5do', '1r455dc', '18qilt9', 'a5o8wz', 'vxtcva', '75up94', '1f77pu7', 'i5h9x2', '1c1o4pk', '174usxd', '1a19xun', '1y0t2qr', 'y10s58', 'xauvcf', '1vxc5gn', 'z5uo1', '19djaeu', 'rf0m0n', '6x0a23', '8wggta', '1pktihp', 'fg6f4', '30x4y2', 'ziodmo', '1q4v23k', 'izqfyu', '1dwy2os', '1qtt803', 'og7nka', 'hh33sq', 'm8rzcl', '1ceba2t', '182od65', '3o4hgs', '1cjowbu', '1hribee', '19vrftp', 'no1t4b', '1cxh2z5', '7h93r6', '8p7pva', 'x9prtu', 'z55jp3', '9jbltm', '1gyel6p', 'okrb3h', '6pzmx5', '4xm3ng', 'cxxpjz', 'sr87rp', '1pthgz8', '1uledaw', '1xqir5e', '23shny', 'uiskop', '1a137n8', 'l0vkx3', 'o3z6n9', '16lwyae', 'r3syt2', 'f6pxzt', '1wasbva', '1m4qcbo', '16e6v3m', 'a348op', 'cyrhg2', '1m65dkc', 'mn5163', 'x70spy', '11d2pz5', 'w1aese', '18149m6', '7dvvth', '10k4wn5', 'k14otu', 'ky06uv', '1xjuadr', '1gv4kam', 'xhcdla', 'z5jovi', 'o3uqu6', '18cceqc', 'dyudwn', '93vnh1', '8zyk08', 'ddb8jj', '64syog', '1p8x8b6', '1cieb1q', '13xcvil', 'npydd1', 'q0eyuu', '1auzrqv', 'naszcn', '1tm3ruc', '13mf52h', 'txiv23', '1ie4ibh', 'q8dxet', '1ajladi', '1xqv0g4', '8srgkc', '18bir87', '1hh8jbm', '156xdbv', '1hxgh67', '1a2hw8u', '1c58lg1', '10kfh2z', 'bro6ut', 'hwj483', 'arxlrc', 'jj6c2k', '1bsi35v', 'ceqs7x', '1gj3iwp', '13r9mfn', '1gf07tk', '1ajufh4', '11vaa8b', '1mgppl', '1am4vt3', '12w0717', 'mpr0gc', '11y44z2', '14hazx5', '1pq5ltx', '150iipf', '1h2wskw', 'ewzmuq', 'ozcug6', 'g4p9fy', '1fhjgxg', 'jrs8o', '1nfeuav', 'nzytvm', '1y187od', '1mo4bbm', '1dxsq8z', '1r709eh', 'geyqb9', '1rbvbku', '6nwgvr', '1d96mcm', '1f1uxck', 'p6niur', 'hof9gu', 'lmvajt', 'zams1b', 'pcuhpm', '16oknyu', '9ubzm3', '1rf0ipi', '1nwye79', '1d1bq3x', '1aj33u4', 'bew1n8', '1ty55yd', 'vhj497', 'ayiv5', 'k6x2rd', '1ya1sme', 'u0c587', '1qe0dpg', '1rfcccg', '1djm3lz', 'c37qxo', '1lrbhkq', 'pnghif', '19d6rv6', 'aoizh8', 'okiuki', 'arfzg1', 'mmyp9u', '1vpud3t', '17vchg9', '1qum642', 'uq87i5', '12a2c9d', 'vhvc7c', 'oerbox', '2ta5pf', '15xvptt', '1uf3acq', 'nqc5ay', 'vdwefe', '189zbe9', '19l7imi', '1rffea', 'ker1w9', '96a4nh', '16fr66o', '1audxrz', '18u53z6', 'b3m3bx', '115cqpn', '2moa52', '108562j', '1k4vx6', '1tfahwd', 'aiu4s6', '1nenda3', '1y78tqx', '1dxzzd8', '1afnvqi', 't213md', 'f52d1f', '1g41kxv', '1uccq1j', 'tg244k', 'gcux0o', '1ocq08k', 'qnqdnu', '1jp7url', '1mluwnk', '8vrvcy', '18am7l4', '1h9zocx', '1ouyy00', '16p35gt', '7g0g86', 'pvevvf', '1tkc2ow', '11u3xw0', 'igs85j', '3opf3q', 'pbdjt5', 'ukuwjn', 'qivo6s', '1m48ypf', '1c5tyo', '11ob22e', 'xgulkn', 'a9utzv', '1336ku2', 'lw3hea', '1cp8gpl', '8j2p7c', '196w6in', 'hdddq', '1omps9r', '26cdha', '3kcyhx', 'wh7g9q', '136mbub', '1cadu4d', 'z60hqs', '148jw6n', '6ykaay', '1igsz0l', '19pm7oc', '11vqusm', '1kbduid', '1cejm8p', '1hkhgv8', '10rznow', '66ozmp', 'd8lg9i', 'kjmjoj', '1x7aco2', 'mcw0sv', '17e7rs7', 'nrudc4', 'e57hg6', '1oc17dj', '1iceviq', 'bsgcv', 'q4egkm', 'ipfjrz', '1i7q94y', '1aayfkf', '13b01bp', '9e9xx4', '1n28ohl', 'ksgwc0', '1vwo83y', 'lo8kdd', '1fn7loc', '1waam9t', '1osa1ju', '1c9j97x', '1q7dv9r', '1sr2mqk', '51am7d', 'dho3qg', '1ujbivy', 'hzpd3b', 's5xgkp', '2nk442', 'k551jd', 'hnths0', '73ptev', '1a8nwgw', '1xhbjju', 'x0i9q2', '6h3792', '1y86983', '1fik9j9', '1s4tada', 'zjzkqg', '1xvd1iy', '1q5wvjv', 'ybt8cr', '5lowq4', '301npp', '1vsgo2i', '4g44mz', 'yor8ti', '1blmrgo', '884f8m', 'vgxfk4', '1447o2l', 'h05v6y', 'wjqn5x', '1vpha4s', '4fb7lh', 'mbctip', 'ufu4tq', '17dz2wx', 'vfopz', 'pxqp09', '1n1ze9w', '1fpbta2', '1l2nxa9', 'wmh7om', '1mybt50', '4zexz6', 'fjyaor', '1884vsf', '13d88ht', '1g5vs2c', '11g4v0e', '1bfyak3', 'c5fvak', 'au90o9', '1ryjzh4', 'moo9pa', '5smvqe', '1tkbc76', 'toi30a', '1rkh3w9', '1fi9g64', 'o9xcco', 'flvnqw', 'zon8sx', '1hyiua5', '1a30a4z', '539tde', '3vgg93', 'uu0mog', '1i8wcq5', '1djsge7', 'cceauw', 'i94y6d', '1w22zmw', '1ur3zg3', '1wdbyjw', '16cswnh', '1ujrjzs', 'xvpatc', 'fyp8oj', '9d44ue', '1uomrf2', '1sku9n5', '1d32f5i', 'id8kku', 'sexmra', '1d3da5x', '1787v2y', 'r84eee', '1kcg5f1', 'lqha69', '1e61qg8', 'svhvqb', 'q5dn9v', 'y2d7ya', '16ndun1', 'jpj61s', 'uiqtna', '16xjrot', '1baafp8', '88jwxd', '1aawdu3', 'e7n308', '16etify', '18w5yq0', '1wdv9w8', 'l4jshv', 'pzxk3', '1cvghs6', '1dcw4cp', 'csls7z', '1u7rv5p', '1h2def4', 'z1n5ti', '1g4k8mm', '1ixap7n', 'vqzwdz', 'ac6srp', 'dvfxxh', 'cr1vcu', 'zjik8k', 'b8l1aw', '1jyek1r', '4sdcq9', '10hmwrj', 'dsejvq', 'lm7uci', '17jyn4s', '1j0o5ar', 'znlcre', '1q8jy76', '1rx4x2d', 'inzmpm', '1buy0b5']); // фразы, которых нет в озвучке старой энциклопедии: лежат в vo/ этой версии
 let voEl = null, voAudio = null;
@@ -1370,7 +1381,9 @@ function drawBodyFigure(g, opts = {}) {
 let scene = 'cover', t0 = performance.now(), cur = null, game = null;
 const now = () => performance.now();
 const sceneT = () => (now() - t0) / 1000;
-function go(s) { if (s !== scene) hush(); scene = s; t0 = now(); ui(); }
+let fromModes = false;   // игра запущена из «Режимов» — после неё возвращаемся в меню режимов
+function go(s) { if (s !== scene) hush(); if (s === 'toc' || s === 'page' || s === 'body' || s === 'cover') fromModes = false; if (s === 'res' && fromModes && resMode !== 'quiz') $('rBack').textContent = ln('К режимам', "Back to modes"); scene = s; t0 = now(); if (s === 'res') $('rAgain').textContent = resMode === 'color' ? ln('К картинкам', "To pictures") : ln('Ещё раз', "Again"); ui(); side2d(); }
+function backToModes() { game = null; resMode = 'game'; go('toc'); openModes(); }
 function ui() {
   $('page').classList.toggle('hide', scene !== 'page');
   $('game').classList.toggle('hide', scene !== 'game' && scene !== 'res');
@@ -1690,10 +1703,11 @@ $('pBack').onclick = () => { audio(); swish(.4, .3); go('body'); };
 $('gStart').onclick = () => { if (!game || game.ready) return; audio(); hush(); game.ready = true; game.t = 0; $('gStart').classList.add('hide'); sfx.pop(); };
 $('pTest').onclick = () => { audio(); if (cur) startQuiz(organQuiz(cur)); };
 $('pPlay').onclick = () => { audio(); startGame(cur); };
-$('gX').onclick = () => { audio(); const h = game && (game.id === 'human' || game.daily); game = null; if (h) { go('toc'); return; } go('page'); openPage(cur); };
+$('gX').onclick = () => { audio(); if (game && game.id === 'color' && game.st === 'paint' && !game.over) { game.st = 'pick'; game.cv = null; sfx.pop(); return; } // 3.17.4: из картинки раскраски — к выбору картинок
+  if (fromModes) { backToModes(); return; } const h = game && (game.id === 'human' || game.daily); game = null; if (h) { go('toc'); return; } go('page'); openPage(cur); };
 $('bHuman').onclick = () => startHuman();
-$('rAgain').onclick = () => { audio(); if (resMode === 'human') { startHuman(); return; } if (resMode === 'doctor') { startDoctor(); return; } if (resMode === 'guess') { startGuess(); return; } if (resMode === 'boss') { startBoss(); return; } if (resMode === 'trip') { startTrip(); return; } if (resMode === 'color') { startColor(); return; } if (resMode === 'quiz') startQuiz(quiz.Q); else if (lastDaily && cur === dailyId()) startDaily(); else startGame(cur); };
-$('rBack').onclick = () => { audio(); if (resMode === 'doctor' || resMode === 'guess' || resMode === 'boss' || resMode === 'trip' || resMode === 'color') { game = null; resMode = 'game'; go('toc'); return; } if (resMode === 'human') { game = null; resMode = 'game'; go('toc'); return; } if (resMode === 'quiz') { quizLeave(); return; } const dl = game && game.daily; game = null; if (dl) { go('toc'); return; } openPage(cur); };
+$('rAgain').onclick = () => { audio(); if (resMode === 'human') { startHuman(); return; } if (resMode === 'doctor') { startDoctor(); return; } if (resMode === 'guess') { startGuess(); return; } if (resMode === 'boss') { startBoss(); return; } if (resMode === 'trip') { startTrip(); return; } if (resMode === 'color') { startColor(); $('gStart').click(); return; } if (resMode === 'quiz') startQuiz(quiz.Q); else if (lastDaily && cur === dailyId()) startDaily(); else startGame(cur); };
+$('rBack').onclick = () => { audio(); if (fromModes && resMode !== 'quiz') { backToModes(); return; } if (resMode === 'doctor' || resMode === 'guess' || resMode === 'boss' || resMode === 'trip' || resMode === 'color') { game = null; resMode = 'game'; go('toc'); return; } if (resMode === 'human') { game = null; resMode = 'game'; go('toc'); return; } if (resMode === 'quiz') { quizLeave(); return; } const dl = game && game.daily; game = null; if (dl) { go('toc'); return; } openPage(cur); };
 // ── тест: вопрос → выбор (диктор читает) → «Ответить» → верно/нет и объяснение ──
 let quiz = null, resMode = 'game';
 let quizBack = { to: 'toc' };
@@ -1727,7 +1741,7 @@ $('qGo').onclick = () => {
   if (!z.shown) { if (z.sel < 0) return; const q = z.qs[z.i], good = z.sel === q.a; z.shown = true; if (good) z.ok++;
     $('qOpts').querySelectorAll('.opt').forEach(x => { const i = +x.dataset.i; x.classList.toggle('good', i === q.a); x.classList.toggle('bad', i === z.sel && !good); });
     $('qWhy').innerHTML = `<b>${good ? ln('Верно!', "Correct!") : ln('Неверно.', "Wrong.")}</b> ${q.why}`; $('qWhy').classList.remove('hide'); if (good) { sfx.ok(); vib(20); } else { sfx.bad(); vib([40, 30, 40]); }
-    if (z.Q.organ) speak(q.why, $('qWhy')); else speak($('qWhy')); $('qGo').textContent = z.i + 1 < z.qs.length ? ln('Дальше', "Next") : ln('Итог', "Results"); return; }
+    if (z.Q.organ) speak(q.why, $('qWhy')); else speak($('qWhy')); $('qGo').textContent = z.i + 1 < z.qs.length ? ln('Дальше', "Next") : ln('Итог', "Results"); setTimeout(() => $('qGo').scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60); return; }
   if (z.i + 1 < z.qs.length) { z.i++; showQ(); return; }
   const n = z.qs.length, st = z.ok === n ? 3 : z.ok >= n - 1 ? 2 : z.ok >= n - 2 ? 1 : 0, best = save.quiz[z.Q.name] || 0;
   if (z.Q.organ) { const oid = z.Q.organ, fresh = st === 3 && !save.sup[oid], wasP = passed(oid), chO = CHAPTERS.find(c => c.pages.includes(oid)), wasC = chO ? chapDone(chO) : true; if (st === 3) { save.sup[oid] = true; store(); } hush(); resMode = 'quiz'; $('rQuiz').classList.add('hide'); $('rBack').textContent = quizBackLabel();
@@ -1749,14 +1763,12 @@ $('qGo').onclick = () => {
 $('qX').onclick = () => { audio(); quizLeave(); };
 
 // ═════════ Рисование кадра ═════════
-function drawDesk() {
-  const c = cached('desk', VW, VH, 0, 0, g => {
-    g.fillStyle = '#8a6a48'; g.fillRect(0, 0, VW, VH);
-    g.globalCompositeOperation = 'multiply'; g.fillStyle = GRAIN; g.fillRect(0, 0, VW, VH); g.globalCompositeOperation = 'source-over';
-    const v = g.createRadialGradient(VW / 2, VH * .45, 50, VW / 2, VH * .45, Math.max(VW, VH) * .75); v.addColorStop(0, 'rgba(255,220,160,.12)'); v.addColorStop(1, 'rgba(40,20,5,.45)'); g.fillStyle = v; g.fillRect(0, 0, VW, VH);
-  });
-  blit(c, 0, 0, VW, VH);
+function deskPaint(g, w, h) {
+  g.fillStyle = '#8a6a48'; g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'multiply'; g.fillStyle = GRAIN; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
+  const v = g.createRadialGradient(w / 2, h * .45, 50, w / 2, h * .45, Math.max(w, h) * .75); v.addColorStop(0, 'rgba(255,220,160,.12)'); v.addColorStop(1, 'rgba(40,20,5,.45)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
 }
+function drawDesk() { blit(cached('desk', VW, VH, 0, 0, g => deskPaint(g, VW, VH)), 0, 0, VW, VH); }
 const book = () => { const w = Math.min(VW - 16, 560), h = Math.min(VH - 24, 820); return { x: (VW - w) / 2, y: (VH - h) / 2, w, h }; };
 function drawSpread() {
   const B = book();
@@ -1897,7 +1909,7 @@ function drawPage(t) {
 // ═════════ Мини-игры ═════════
 const GAMES = {};
 function startGame(id) {
-  audio(); sfx.pop(); game = GAMES[id].init(); game.id = id; game.t = 0; game.ready = false; go('game');
+  audio(); sfx.pop(); side2d(true); game = GAMES[id].init(); game.id = id; game.t = 0; game.ready = false; go('game');
   $('gTitle').textContent = ORG[id].game; $('dTag').classList.add('hide'); setHint(game.hint || ''); setScore(''); $('gStart').classList.remove('hide');
   const g0 = game; setTimeout(() => { if (game === g0 && !g0.ready) speak($('gHint')); }, 350); // диктор читает правила
 }
@@ -1922,7 +1934,7 @@ function endGame(stars, msg) {
   if (fact) { const g0 = game; setTimeout(() => { if (scene === 'res' && resMode === 'game' && game === g0) speak($('rS').querySelector('.rFact')); }, 900); }
 }
 const hintBot = () => { let b = 0; for (const id of ['gHint', 'dTag']) { const h = $(id); if (h && !h.classList.contains('hide') && h.offsetHeight) b = Math.max(b, h.getBoundingClientRect().bottom); } return b; };
-const gArea = () => { const top = Math.max(120, hintBot() + 8), bot = VH - 30; return { top, bot, h: bot - top, cx: VW / 2 }; };
+const gArea = () => { const top = X0 ? 40 : Math.max(120, hintBot() + 8), bot = VH - 30; return { top, bot, h: bot - top, cx: VW / 2 }; };
 const floatTxt = [];
 function float(s, x, y, col = INK) { let d3 = false; try { d3 = use3D(); } catch (e) {} if (d3) { toast3(s); return; } floatTxt.push({ s, x, y, col, t: 0 }); }
 function drawFloats(dt) { for (const f of floatTxt) { f.t += dt; ctx.globalAlpha = Math.max(0, 1 - f.t / .9); text(ctx, f.s, f.x, f.y - f.t * 40, 20, f.col); } ctx.globalAlpha = 1; for (let i = floatTxt.length - 1; i >= 0; i--) if (floatTxt[i].t > .9) floatTxt.splice(i, 1); }
@@ -3606,7 +3618,7 @@ const DOC_P = [
 ];
 const DOC_N = 8;
 function startDoctor() {
-  audio(); sfx.pop(); game = GAMES.doctor.init(); game.id = 'doctor'; game.t = 0; game.ready = false; resMode = 'game'; go('game');
+  audio(); sfx.pop(); side2d(true); game = GAMES.doctor.init(); game.id = 'doctor'; game.t = 0; game.ready = false; resMode = 'game'; go('game');
   $('gTitle').textContent = ln('🩺 Доктор', "🩺 Doctor"); $('dTag').classList.add('hide'); setHint(game.hint); setScore(''); $('gStart').classList.remove('hide');
   const g0 = game; setTimeout(() => { if (game === g0 && !g0.ready) speak($('gHint')); }, 350);
 }
@@ -3615,6 +3627,10 @@ const ART_FIT = {};
 function artFit(id) { if (ART_FIT[id]) return ART_FIT[id]; const N = 360, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); g.translate(N / 2, N / 2); g.scale(1.4, 1.4); try { organArt(id, g); } catch (e) {}
   const d = g.getImageData(0, 0, N, N).data; let x0 = N, y0 = N, x1 = -1, y1 = -1; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (d[(y * N + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   const o = document.createElement('canvas'); if (x1 < 0) { o.width = o.height = 0; return ART_FIT[id] = o; } o.width = x1 - x0 + 3; o.height = y1 - y0 + 3; o.getContext('2d').drawImage(c, x0 - 1, y0 - 1, o.width, o.height, 0, 0, o.width, o.height); return ART_FIT[id] = o; }
+// 3.17.6: тот же рисунок крупно и в режиме контура — тонкие внутренние линии (доли лёгких) больше не рвутся
+function artLine(id) { const N = 1000, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); g.translate(N / 2, N / 2); g.scale(4, 4); LINEMODE = 5; try { organArt(id, g); } catch (e) {} LINEMODE = 0;
+  const d = g.getImageData(0, 0, N, N).data; let x0 = N, y0 = N, x1 = -1, y1 = -1; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (d[(y * N + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const o = document.createElement('canvas'); if (x1 < 0) { o.width = o.height = 0; return o; } o.width = x1 - x0 + 3; o.height = y1 - y0 + 3; o.getContext('2d').drawImage(c, x0 - 1, y0 - 1, o.width, o.height, 0, 0, o.width, o.height); return o; }
 function wrapLines(g, s, size, maxW, wt = 800) { g.font = `${wt} ${size}px Rubik, system-ui, sans-serif`; const out = []; let line = '';
   for (const w of s.split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; } if (line) out.push(line); return out; }
 function docRes(g) {
@@ -3685,7 +3701,7 @@ const MODES = [
 ];
 function openModes() { hush(); const L = $('modesL'); L.innerHTML = ''; $('modesH').querySelector('b').textContent = ln('🎮 Режимы', "🎮 Modes");
   for (const M of MODES) { const el = document.createElement('div'); el.className = 'mdI'; el.innerHTML = `<div class="e" style="background:${M.c}">${M.e}</div><div><div class="n"></div><div class="d"></div><div class="r"></div></div>`;
-    el.querySelector('.n').textContent = M.n(); el.querySelector('.d').textContent = M.d(); el.querySelector('.r').textContent = M.r() || ''; el.onclick = () => { $('modes').classList.add('hide'); M.run(); }; L.appendChild(el); }
+    el.querySelector('.n').textContent = M.n(); el.querySelector('.d').textContent = M.d(); el.querySelector('.r').textContent = M.r() || ''; el.onclick = () => { $('modes').classList.add('hide'); M.run(); fromModes = true; }; L.appendChild(el); }
   $('modes').classList.remove('hide'); }
 $('bDoc').onclick = () => { audio(); sfx.pop(); openModes(); };
 $('modesX').onclick = () => $('modes').classList.add('hide');
@@ -3727,7 +3743,7 @@ $('dyX').onclick = () => { hush(); $('diary').classList.add('hide'); };
 const BOSS_HP = 200, T_LOSE = 39.5, AB_N = 6;
 const degS = v => v.toFixed(1).replace('.', ln(',', '.')) + ln('°', ' °C');
 function startBoss() {
-  audio(); sfx.pop(); game = GAMES.boss.init(); game.id = 'boss'; game.t = 0; game.ready = false; resMode = 'game'; go('game');
+  audio(); sfx.pop(); side2d(true); game = GAMES.boss.init(); game.id = 'boss'; game.t = 0; game.ready = false; resMode = 'game'; go('game');
   $('gTitle').textContent = ln('🦠 Великая простуда', "🦠 The Great Cold"); $('dTag').classList.add('hide'); setHint(game.hint); setScore(''); $('gStart').classList.remove('hide');
   const g0 = game; setTimeout(() => { if (game === g0 && !g0.ready) speak($('gHint')); }, 350);
 }
@@ -3870,45 +3886,75 @@ MODES.push({ e: '❓', c: '#ffe08a', n: () => ln('Вопрос дня', "Questio
 const COLOR_PICS = ['heart', 'brain', 'lungs', 'stomach', 'eye', 'liver', 'kidneys', 'bones', 'giraffe', 'octopus', 'elephant', 'eagle'];
 const PALETTE = ['#e8343f', '#f4a6a0', '#f08a3a', '#f5c84a', '#9ed39a', '#4fa25a', '#8fc6e8', '#4f6fb8', '#b48fd8', '#8a5a34', '#f2c6a0', '#9a9a9a', '#ffffff'];
 const CN = 320, LINE_ART = {}, ALBUM_IMG = {};
-function lineArt(id) { if (LINE_ART[id]) return LINE_ART[id]; const c = document.createElement('canvas'); c.width = c.height = CN; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, CN, CN);
-  const im = artFit(id); if (im.width) { const k = CN * .9 / Math.max(im.width, im.height); g.drawImage(im, (CN - im.width * k) / 2, (CN - im.height * k) / 2, im.width * k, im.height * k); }
-  const d = g.getImageData(0, 0, CN, CN), p = d.data, ln_ = new Uint8Array(CN * CN);
-  for (let i = 0; i < CN * CN; i++) { const r = p[i * 4], gg = p[i * 4 + 1], b = p[i * 4 + 2], a = p[i * 4 + 3]; ln_[i] = a > 100 && (Math.hypot(r - 74, gg - 46, b - 28) < 70 || Math.max(r, gg, b) < 60) ? 1 : 0; }
-  const dl = ln_.slice(); for (let y = 1; y < CN - 1; y++) for (let x = 1; x < CN - 1; x++) { const i = y * CN + x; if (ln_[i]) { dl[i - 1] = dl[i + 1] = dl[i - CN] = dl[i + CN] = 1; } }
-  for (let i = 0; i < CN * CN; i++) { const L = dl[i]; p[i * 4] = L ? 74 : 255; p[i * 4 + 1] = L ? 46 : 255; p[i * 4 + 2] = L ? 28 : 255; p[i * 4 + 3] = 255; } g.putImageData(d, 0, 0); return LINE_ART[id] = c; }
+// 3.17.3: контур считаем на холсте вдвое крупнее и замыкаем щели до ~5 px — раньше тонкие линии рвались и заливка утекала на фон.
+// LINE_EXTRA: цвета, которые тоже считаются контуром (бронхи лёгких лежат поверх обводки и разрывали её)
+const LINE_EXTRA = { lungs: [182, 79, 69] };
+function lineArt(id) { if (LINE_ART[id]) return LINE_ART[id]; const M = CN * 2, h = document.createElement('canvas'); h.width = h.height = M; const hg = h.getContext('2d', { willReadFrequently: true }); hg.fillStyle = '#fff'; hg.fillRect(0, 0, M, M);
+  const im = artLine(id); if (im.width) { const k = M * .9 / Math.max(im.width, im.height); hg.imageSmoothingQuality = 'high'; hg.drawImage(im, (M - im.width * k) / 2, (M - im.height * k) / 2, im.width * k, im.height * k); }
+  const ex = LINE_EXTRA[id], hp = hg.getImageData(0, 0, M, M).data, big = new Uint8Array(M * M);
+  for (let i = 0; i < M * M; i++) { const r = hp[i * 4], gg = hp[i * 4 + 1], b = hp[i * 4 + 2]; big[i] = (Math.hypot(r - 74, gg - 46, b - 28) < 70 || Math.max(r, gg, b) < 60 || (ex && Math.hypot(r - ex[0], gg - ex[1], b - ex[2]) < 45)) ? 1 : 0; }
+  let m = new Uint8Array(CN * CN); for (let y = 0; y < CN; y++) for (let x = 0; x < CN; x++) { const j = y * 2 * M + x * 2; m[y * CN + x] = big[j] | big[j + 1] | big[j + M] | big[j + M + 1]; }
+  const grow = (a, r) => { const o = a.slice(); for (let y = 0; y < CN; y++) for (let x = 0; x < CN; x++) { if (!a[y * CN + x]) continue; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (dx * dx + dy * dy > r * r + r) continue; const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < CN && yy < CN) o[yy * CN + xx] = 1; } } return o; };
+  m = grow(grow(m, 3).map(v => 1 - v), 2).map(v => 1 - v);
+  { const seen = new Uint8Array(CN * CN); for (let s0 = 0; s0 < CN * CN; s0++) { if (!m[s0] || seen[s0]) continue; const part = [s0], st = [s0]; seen[s0] = 1;
+      while (st.length) { const i = st.pop(), x = i % CN; for (const j of [x > 0 ? i - 1 : -1, x < CN - 1 ? i + 1 : -1, i - CN, i + CN]) if (j >= 0 && j < CN * CN && m[j] && !seen[j]) { seen[j] = 1; st.push(j); part.push(j); } }
+      if (part.length < 40) for (const i of part) m[i] = 0; } }
+  const c = document.createElement('canvas'); c.width = c.height = CN; const g = c.getContext('2d', { willReadFrequently: true }), d = g.createImageData(CN, CN), p = d.data;
+  for (let i = 0; i < CN * CN; i++) { const L = m[i]; p[i * 4] = L ? 74 : 255; p[i * 4 + 1] = L ? 46 : 255; p[i * 4 + 2] = L ? 28 : 255; p[i * 4 + 3] = 255; } g.putImageData(d, 0, 0); return LINE_ART[id] = c; }
+// картинки, раскрашенные со старыми дырявыми контурами, начинаем заново один раз
+if ((save.colorV || 0) < 2) { save.colorV = 2; if (save.colored) for (const id of ['lungs', 'bones', 'elephant', 'kidneys']) delete save.colored[id]; store(); }
+if (save.colorV < 3) { save.colorV = 3; if (save.colored) delete save.colored.lungs; store(); } // 3.17.6: новый контур лёгких
 function albumImg(id) { const u = (save.colored || {})[id]; if (!u) return null; if (!ALBUM_IMG[id] || ALBUM_IMG[id].src !== u) { const im = new Image(); im.src = u; ALBUM_IMG[id] = im; } return ALBUM_IMG[id].complete && ALBUM_IMG[id].naturalWidth ? ALBUM_IMG[id] : null; }
+const LINE_PX = (255 << 24 | 28 << 16 | 46 << 8 | 74) >>> 0, hexPx = hex => { const n = parseInt(hex.slice(1), 16); return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; };
 function floodFill(cv, x, y, hex) { const g = cv.getContext('2d', { willReadFrequently: true }), d = g.getImageData(0, 0, CN, CN), px = new Uint32Array(d.data.buffer), i0 = y * CN + x, t = px[i0];
-  const n = parseInt(hex.slice(1), 16), f = (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0, line = (255 << 24 | 28 << 16 | 46 << 8 | 74) >>> 0; if (t === line || t === f) return false;
+  const f = hexPx(hex), line = LINE_PX; if (t === line || t === f) return false;
   const st = [i0]; px[i0] = f; while (st.length) { const i = st.pop(), xx = i % CN; for (const j of [xx > 0 ? i - 1 : -1, xx < CN - 1 ? i + 1 : -1, i - CN, i + CN]) if (j >= 0 && j < CN * CN && px[j] === t) { px[j] = f; st.push(j); } }
   g.putImageData(d, 0, 0); return true; }
+function toolIcon(g, tool, x, y, col) { g.save(); g.translate(x, y); g.lineJoin = g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = 1.6;
+  if (tool === 'brush') { g.rotate(-.7); g.fillStyle = '#c98a4b'; g.beginPath(); g.rect(-2, -12, 4, 13); g.fill(); g.stroke(); g.fillStyle = '#bdbdbd'; g.beginPath(); g.rect(-3, 1, 6, 4); g.fill(); g.stroke();
+    g.fillStyle = col; g.beginPath(); g.moveTo(-3, 5); g.quadraticCurveTo(-4, 11, 0, 14); g.quadraticCurveTo(4, 11, 3, 5); g.closePath(); g.fill(); g.stroke(); }
+  else { g.fillStyle = '#d9dde3'; g.beginPath(); g.moveTo(-9, -5); g.lineTo(7, -5); g.lineTo(5, 10); g.lineTo(-7, 10); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.ellipse(-1, -5, 8, 2.5, 0, 0, 7); g.fillStyle = col; g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(7, -4); g.quadraticCurveTo(12, 0, 10, 6); g.lineWidth = 3; g.strokeStyle = col; g.stroke(); g.lineWidth = 1.6; g.strokeStyle = INK; g.beginPath(); g.arc(10.5, 8, 2, 0, 7); g.fillStyle = col; g.fill(); g.stroke(); }
+  g.restore(); }
 function startColor() {
-  audio(); sfx.pop(); game = GAMES.color.init(); game.id = 'color'; game.t = 0; game.ready = false; resMode = 'game'; go('game');
+  audio(); sfx.pop(); side2d(true); game = GAMES.color.init(); game.id = 'color'; game.t = 0; game.ready = false; resMode = 'game'; go('game');
   $('gTitle').textContent = ln('🎨 Раскраски', "🎨 Coloring"); $('dTag').classList.add('hide'); setHint(game.hint); setScore(''); $('gStart').classList.remove('hide');
   const g0 = game; setTimeout(() => { if (game === g0 && !g0.ready) speak($('gHint')); }, 350);
 }
 function colorRes(g) {
   if (game !== g || g.over || !g.cv) return; save.colored = save.colored || {}; save.colored[g.id2] = g.cv.toDataURL('image/png'); store(); resMode = 'color'; g.over = true; const n = Object.keys(save.colored).length;
   $('rT').textContent = ln('Красота!', "Beautiful!"); $('rStars').innerHTML = '';
-  $('rS').innerHTML = `<img alt="" src="${save.colored[g.id2]}" style="width:min(62vw,260px);border-radius:14px;border:2px solid #4a2e1c;background:#fff;display:block;margin:0 auto 10px">` + ln(`Картинка в альбоме. Раскрашено: <b>${n}</b> из ${COLOR_PICS.length}.`, `Saved to your album. Colored: <b>${n}</b> of ${COLOR_PICS.length}.`) + '<div class="say rFact">' + ((FACTS[g.id2] || [])[0] || '') + '</div>';
+  $('rS').innerHTML = `<img alt="" src="${save.colored[g.id2]}" style="width:min(62vw,260px,34vh);border-radius:14px;border:2px solid #4a2e1c;background:#fff;display:block;margin:0 auto 10px">` + ln(`Картинка в альбоме. Раскрашено: <b>${n}</b> из ${COLOR_PICS.length}.`, `Saved to your album. Colored: <b>${n}</b> of ${COLOR_PICS.length}.`) + '<div class="say rFact">' + ((FACTS[g.id2] || [])[0] || '') + '</div>';
   $('rQuiz').classList.add('hide'); $('rBack').textContent = ln('К оглавлению', "Back to contents"); go('res'); sfx.win();
   setTimeout(() => { if (scene === 'res' && resMode === 'color' && game === g) speak($('rS').querySelector('.rFact')); }, 900);
 }
 GAMES.color = {
-  init() { return { st: 'pick', id2: null, cv: null, col: 0, undo: [], msg: null, hint: ln('Раскраски! Выбери картинку, потом цвет внизу и тапай по картинке: область зальётся краской. Готовые картинки попадут в твой альбом.', "Coloring! Pick a picture, then a color at the bottom, and tap the picture to fill an area with paint. Finished pictures go to your album.") }; },
+  init() { return { st: 'pick', id2: null, cv: null, col: 0, undo: [], msg: null, tool: 'fill', br: null, hint: ln('Раскраски! Выбери картинку, потом цвет внизу и тапай по картинке: область зальётся краской. Готовые картинки попадут в твой альбом.', "Coloring! Pick a picture, then a color at the bottom, and tap the picture to fill an area with paint. Finished pictures go to your album.") }; },
   grid() { const A = gArea(), c = Math.min((VW - 40) / 3, (A.h - 16) / 4); return { A, c, x0: (VW - c * 3) / 2, y0: A.top + 6 }; },
   lay() { const A = gArea(), S = Math.min(VW - 24, A.h - 190), x0 = (VW - S) / 2, y0 = A.top + 4, pr = Math.min(17, (VW - 40) / 14 - 3), py = y0 + S + 26, by = A.bot - 56; return { A, S, x0, y0, pr, py, by }; },
   sw(L, k) { const row = k < 7 ? 0 : 1, i = row ? k - 7 : k, n = row ? 6 : 7, w = (VW - 40) / 7; return [20 + w * (i + .5) + (row ? w / 2 : 0), L.py + row * (L.pr * 2 + 10), L.pr]; },
-  btns(L) { const w = (VW - 48) / 4; return [['📋', 'pick'], ['↩', 'undo'], ['🧽', 'clear'], [ln('✅ Готово', "✅ Done"), 'done']].map(([s, k], i) => ({ s, k, x: 12 + i * (w + 8), y: L.by, w, h: 48 })); },
-  open(g, id) { g.st = 'paint'; g.id2 = id; g.undo = []; const c = document.createElement('canvas'); c.width = c.height = CN; const cg = c.getContext('2d', { willReadFrequently: true }); const im = albumImg(id); cg.drawImage(im || lineArt(id), 0, 0, CN, CN); g.cv = c; sfx.pop(); speak(ORG[id].name); },
+  btns(L) { const w = (VW - 52) / 5; return [['📋', 'pick'], ['', 'tool'], ['↩', 'undo'], ['🧽', 'clear'], [ln('✅ Готово', "✅ Done"), 'done']].map(([s, k], i) => ({ s, k, x: 12 + i * (w + 7), y: L.by, w: k === 'done' ? w : w, h: 48 })); },
+  // 3.17.6 кисть: красит кружком вдоль пальца, контур не закрашивает
+  paint(g, x, y) { const L = this.lay(), B = g.br, px = (x - L.x0) / L.S * CN, py = (y - L.y0) / L.S * CN, [lx, ly] = B.last || [px, py]; B.last = [px, py];
+    const r = 9, n = Math.max(1, Math.ceil(Math.hypot(px - lx, py - ly) / 2)), P = B.px;
+    for (let s = 0; s <= n; s++) { const cx = lx + (px - lx) * s / n, cy = ly + (py - ly) * s / n;
+      for (let yy = Math.max(0, Math.floor(cy - r)); yy <= Math.min(CN - 1, Math.ceil(cy + r)); yy++) for (let xx = Math.max(0, Math.floor(cx - r)); xx <= Math.min(CN - 1, Math.ceil(cx + r)); xx++) { if ((xx - cx) ** 2 + (yy - cy) ** 2 > r * r) continue; const i = yy * CN + xx; if (P[i] !== LINE_PX) P[i] = B.f; } }
+    g.cv.getContext('2d').putImageData(B.d, 0, 0); },
+  move(g, x, y) { if (g.br && g.cv && !g.over) this.paint(g, x, y); },
+  up(g) { g.br = null; },
+  open(g, id) { g.st = 'paint'; g.id2 = id; g.undo = []; g.br = null; const c = document.createElement('canvas'); c.width = c.height = CN; const cg = c.getContext('2d', { willReadFrequently: true }); const im = albumImg(id); cg.drawImage(im || lineArt(id), 0, 0, CN, CN); g.cv = c; sfx.pop(); speak(ORG[id].name); },
   step(g, dt) { if (g.msg) { g.msg.k -= dt; if (g.msg.k <= 0) g.msg = null; } setScore(g.st === 'pick' ? `${Object.keys(save.colored || {}).length}/${COLOR_PICS.length}` : ''); },
   tapAt(g, x, y) { if (!g.ready || g.over) return;
     if (g.st === 'pick') { const G = this.grid(), i = Math.floor((x - G.x0) / G.c), j = Math.floor((y - G.y0) / G.c); if (i < 0 || i > 2 || j < 0 || j > 3) return; const id = COLOR_PICS[j * 3 + i]; if (id) this.open(g, id); return; }
     const L = this.lay();
+    if (g.tool === 'brush' && x > L.x0 && x < L.x0 + L.S && y > L.y0 && y < L.y0 + L.S) { const cg = g.cv.getContext('2d', { willReadFrequently: true }), d = cg.getImageData(0, 0, CN, CN);
+      g.undo.push(cg.getImageData(0, 0, CN, CN)); if (g.undo.length > 12) g.undo.shift(); g.br = { d, px: new Uint32Array(d.data.buffer), f: hexPx(PALETTE[g.col]), last: null }; this.paint(g, x, y); tone(520 + g.col * 40, .05); vib(6); return; }
     if (x > L.x0 && x < L.x0 + L.S && y > L.y0 && y < L.y0 + L.S) { const px = Math.floor((x - L.x0) / L.S * CN), py = Math.floor((y - L.y0) / L.S * CN), cg = g.cv.getContext('2d', { willReadFrequently: true }), snap = cg.getImageData(0, 0, CN, CN);
       if (floodFill(g.cv, px, py, PALETTE[g.col])) { g.undo.push(snap); if (g.undo.length > 12) g.undo.shift(); tone(520 + g.col * 40, .06); vib(8); } return; }
     for (let k = 0; k < PALETTE.length; k++) { const [sx, sy, r] = this.sw(L, k); if (Math.hypot(x - sx, y - sy) < r + 6) { g.col = k; sfx.pop(); return; } }
     for (const B of this.btns(L)) if (x > B.x && x < B.x + B.w && y > B.y && y < B.y + B.h) {
-      if (B.k === 'pick') { g.st = 'pick'; g.cv = null; sfx.pop(); }
+      if (B.k === 'pick') { g.st = 'pick'; g.cv = null; g.br = null; sfx.pop(); }
+      else if (B.k === 'tool') { g.tool = g.tool === 'fill' ? 'brush' : 'fill'; sfx.pop(); float(g.tool === 'brush' ? ln('Кисть: веди пальцем', "Brush: drag your finger") : ln("Заливка: тапни по области", "Fill: tap an area"), VW / 2, L.y0 + 26, INK); }
       else if (B.k === 'undo') { const u = g.undo.pop(); if (u) { g.cv.getContext('2d').putImageData(u, 0, 0); sfx.pop(); } }
       else if (B.k === 'clear') { const cg = g.cv.getContext('2d'); g.undo.push(cg.getImageData(0, 0, CN, CN)); cg.drawImage(lineArt(g.id2), 0, 0); sfx.pop(); }
       else if (B.k === 'done') colorRes(g); return; } },
@@ -3918,7 +3964,9 @@ GAMES.color = {
       if (!g.ready) return; return; }
     const L = this.lay(); piece(ctx, gg => rr(gg, L.x0 - 4, L.y0 - 4, L.S + 8, L.S + 8, 14), '#ffffff', { lw: 1.4 }); ctx.imageSmoothingEnabled = true; ctx.drawImage(g.cv, L.x0, L.y0, L.S, L.S);
     PALETTE.forEach((c, k) => { const [x, y, r] = this.sw(L, k); if (k === g.col) { ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r + 5, 0, 7); ctx.stroke(); } piece(ctx, gg => gg.arc(x, y, r, 0, 7), c, { lw: 1.3, shadow: false }); if (c === '#ffffff') text(ctx, '🧼', x, y + 1, r, INK, 'center', 400); });
-    for (const B of this.btns(L)) { piece(ctx, gg => tornRect(gg, B.x, B.y, B.w, B.h, 7 + B.x | 0, 1.3), B.k === 'done' ? '#cfe8c4' : '#fff8ea', { lw: 1.3 }); text(ctx, B.s, B.x + B.w / 2, B.y + B.h / 2, B.k === 'done' ? 15 : 20, INK, 'center', 900, B.w - 8); } },
+    for (const B of this.btns(L)) { piece(ctx, gg => tornRect(gg, B.x, B.y, B.w, B.h, 7 + B.x | 0, 1.3), B.k === 'done' ? '#cfe8c4' : B.k === 'tool' ? '#ffe9a8' : '#fff8ea', { lw: 1.3 });
+      if (B.k === 'tool') { toolIcon(ctx, g.tool, B.x + B.w / 2, B.y + 18, PALETTE[g.col]); text(ctx, g.tool === 'brush' ? ln('Кисть', "Brush") : ln('Заливка', "Fill"), B.x + B.w / 2, B.y + 38, 11, INK, 'center', 800, B.w - 6); }
+      else text(ctx, B.s, B.x + B.w / 2, B.y + B.h / 2, B.k === 'done' ? 15 : 20, INK, 'center', 900, B.w - 8); } },
   bot() { return null; },
 };
 // ═════════ Путешествие капли крови: сердце → лёгкие → сердце → развилка → клетки → домой ═════════
@@ -3934,7 +3982,7 @@ const TRIP_FORK = [[ln('Ты бежишь наперегонки — ногам 
 const TRIP_WAYS = [['brain', ln('Мозг', "Brain")], ['muscles', ln('Мышцы', "Muscles")], ['stomach', ln('Желудок', "Stomach")]];
 const TRIP_FACT = ln('Кровь пробегает по всему телу примерно за минуту. Сердце толкает её в лёгкие за кислородом, а потом ко всем органам.', "Blood travels around your whole body in about a minute. The heart pushes it to the lungs for oxygen, and then to every organ.");
 function startTrip() {
-  audio(); sfx.pop(); game = GAMES.trip.init(); game.id = 'trip'; game.t = 0; game.ready = false; resMode = 'game'; go('game');
+  audio(); sfx.pop(); side2d(true); game = GAMES.trip.init(); game.id = 'trip'; game.t = 0; game.ready = false; resMode = 'game'; go('game');
   $('gTitle').textContent = ln('🩸 Путешествие капли крови', "🩸 A Blood Drop’s Journey"); $('dTag').classList.add('hide'); setHint(game.hint); setScore(''); $('gStart').classList.remove('hide');
   const g0 = game; setTimeout(() => { if (game === g0 && !g0.ready) speak($('gHint')); }, 350);
 }
@@ -4020,7 +4068,7 @@ GAMES.trip = {
 // ═════════ Угадай орган: картинка открывается плитками, 4 названия ═════════
 const GUESS_N = 8, GT = 6;
 function startGuess() {
-  audio(); sfx.pop(); game = GAMES.guess.init(); game.id = 'guess'; game.t = 0; game.ready = false; resMode = 'game'; go('game');
+  audio(); sfx.pop(); side2d(true); game = GAMES.guess.init(); game.id = 'guess'; game.t = 0; game.ready = false; resMode = 'game'; go('game');
   $('gTitle').textContent = ln('🔍 Угадай орган', "🔍 Guess the Organ"); $('dTag').classList.add('hide'); setHint(game.hint); setScore(''); $('gStart').classList.remove('hide');
   const g0 = game; setTimeout(() => { if (game === g0 && !g0.ready) speak($('gHint')); }, 350);
 }
@@ -4064,7 +4112,7 @@ GAMES.guess = {
   bot(g) { if (!g.opts || g.ans !== -1 || g.wait > 0 || g.rev < 8) return null; const L = this.lay(), k = g.opts.indexOf(g.q[g.i]), B = this.btn(L, k); return [B.x + B.w / 2, B.y + B.h / 2]; },
 };
 function startHuman() {
-  audio(); sfx.pop(); save.placed = save.placed || {}; game = GAMES.human.init(); game.id = 'human'; game.t = 0; game.ready = game.mode === 'none'; resMode = 'game'; go('game');
+  audio(); sfx.pop(); side2d(true); save.placed = save.placed || {}; game = GAMES.human.init(); game.id = 'human'; game.t = 0; game.ready = game.mode === 'none'; resMode = 'game'; go('game');
   $('gTitle').textContent = ln('Собери человечка', "Build a Body"); setHint(game.hint); setScore(''); $('gStart').classList.toggle('hide', game.ready);
   const g0 = game; setTimeout(() => { if (game === g0) speak($('gHint')); }, 350);
 }
@@ -5098,7 +5146,7 @@ GAMES.sleep = {
 // 2.27.6: на iPhone при показе/скрытии панели Safari холст (100dvh) успевает растянуться раньше, чем придёт resize,
 // и касание мимо нарисованной кнопки (друг: «Угадай эмоцию» — нажимал верное, засчитывало соседнее). Считаем по реальному размеру холста
 function toWorld(e) { const r = cv.getBoundingClientRect(); if (Math.abs(r.height - H) > 2 || Math.abs(r.width - W) > 2) resize();
-  return [(e.clientX - r.left) * (W / (r.width || W)) / K, (e.clientY - r.top) * (H / (r.height || H)) / K]; }
+  return [((e.clientX - r.left) * (W / (r.width || W)) - XG) / K, (e.clientY - r.top) * (H / (r.height || H)) / K]; }
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); audio(); const [x, y] = toWorld(e);
   if (scene === 'cover') { swish(.6, .35, 1400); go('open'); return; }
@@ -5118,17 +5166,24 @@ function hitOrgan(x, y) {
   return best;
 }
 // ═════════ Цикл ═════════
-let last = now();
+let last = now(), stillKey = '', resDrawn = 0;
 function frame() {
   requestAnimationFrame(frame);
-  const tn = now(), dt = Math.min(.05, (tn - last) / 1000); last = tn;
+  const tn = now(); if (scene === 'game' && game && (!game.ready || game.over) && tn - last < 30) return;   // до «Старта» и после конца игры хватает 30 кадров: телефон меньше греется
+  const dt = Math.min(.05, (tn - last) / 1000); last = tn;
   let d3 = false; try { d3 = use3D(); } catch (e) {}
   if (cv3.classList.contains('hide') === d3) cv3.classList.toggle('hide', !d3); cv.style.visibility = d3 ? 'hidden' : '';
   const h3 = d3 && scene === 'cover'; if ($('hint3').classList.contains('hide') === h3) $('hint3').classList.toggle('hide', !h3);
   if (d3) { try { R3.frame(dt); } catch (e) { console.warn(ln('3D сломалось', "3D is broken"), e); R3 = null; } return; }
-  ctx.setTransform(DPR * K, 0, 0, DPR * K, 0, 0);
-  drawDesk();
   const t = sceneT();
+  // 3.17.2: телефон грелся — неподвижный фон теста не перерисовываем каждый кадр, а итог игры рисуем 30 раз в секунду
+  const still = (scene === 'quiz' || (scene === 'res' && resMode === 'quiz')) && t > .6 && !floatTxt.length, sk = scene + W + 'x' + H + DPR;
+  if (still && stillKey === sk) return; stillKey = still ? sk : '';
+  if (scene === 'res' && !still && !floatTxt.length) { if (tn - resDrawn < 32) return; resDrawn = tn; }
+  side2d();
+  if (X0) { ctx.setTransform(DPR * K, 0, 0, DPR * K, 0, 0); const ww = W / K; blit(cached('deskW', ww, VH, 0, 0, g => deskPaint(g, ww, VH)), 0, 0, ww, VH); }
+  ctx.setTransform(DPR * K, 0, 0, DPR * K, DPR * XG, 0);
+  if (!X0) drawDesk();
   if (scene === 'cover') drawCover(t);
   else if (scene === 'open') { drawSpread(); if (t < .7) drawCover(t, t / .7); else go('toc'); }
   else if (scene === 'toc') drawToc(t);
@@ -5166,7 +5221,7 @@ const use3D = () => !!R3 && SC3.includes(scene);
 let toastTimer = 0;
 function toast3(s) { const el = document.getElementById('toast3'); el.textContent = s; el.classList.remove('hide'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hide'), 1800); }
 </script>
-<script type="importmap">{ "imports": { "three": "../telo-pc/lib/three.module.js", "papercraft/": "../telo-pc/papercraft/" } }</script>
-<script type="module" src="./pc-world.js?v=3.16.1"></script>
+<script type="importmap">{ "imports": { "three": "../telo-pc/lib/three.module.js", "papercraft/": "../telo-pc/papercraft/", "papercraft/lib/paperkit-2d.js": "./lib2/paperkit-2d.js?v=3.18.0-test", "papercraft/lib/paperkit-3d.js": "./lib2/paperkit-3d.js?v=3.18.0-test" } }</script>
+<script type="module" src="./pc-world.js?v=3.18.0-test"></script>
 </body>
 </html>

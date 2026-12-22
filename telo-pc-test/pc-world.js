@@ -431,12 +431,34 @@ H.onStep(() => {
 // ---------- органы и штуки к фактам (раскладушки — только на странице органа) ----------
 const organs = {}, ORG_H = 12, ORG_Z = ORG_TOP - PD / 2;
 const ORG_K = { lungs: 1.35, heart: 1.3, stomach: 1.3, brain: 1.15, gut: 1.3, appendix: 1.25, liver: 1.3, pancreas: 1.25, kidneys: 1.3, bladder: 1.3, bones: 1.2, muscles: 1.35, joints: 1.2, teeth: 1.15, eye: 0.9, nose: 1.15, tongue: 1.12, voice: 1.15, skin: 1.15, hair: 1.1, nails: 1.15, blood: 1.1, germs: 1.15, lymph: 1.0, tonsils: 1.05, sneeze: 1.0, temp: 0.95, nerves: 1.25, spine: 1.15, hormones: 1.15, balance: 1.2, sleep: 0.95, cells: 1.08, dna: 1.0, navel: 1.15, growth: 1.05, ages: 1.0, water: 1.05, vitamins: 1.12, plate: 1.05, energy: 1.05, pulse: 1.05, sweat: 1.05, warmup: 1.0, agility: 1.12, emotions: 1.05, fear: 1.05, anger: 1.0, laugh: 1.2, sun: 1.05, cold: 1.0, air: 1.0, noise: 1.05, bacteria: 1.0, virus: 1.0, mites: 1.2, microscope: 1.1, newborn: 1.05, renew: 1.05, aging: 1.05, longlife: 1.35, bigsmall: 1.15, fastest: 1.1, strongest: 1.1, counts: 1.15, tell: 1.15, cut: 1.1, burn: 1.1, nosebleed: 1.15, giraffe: 1.0, octopus: 1.05, elephant: 1.05, eagle: 1.1 };   // кому стать крупнее (лёгкие казались маленькими рядом с трахеей)
+// Готовые органы: вырезаны и напечатаны заранее на ПК (cut/ru/<орган>.bin: контуры + картинки WebP).
+// Телефону остаётся распаковать картинки. Нет файла, другой язык или медленная сеть — орган режется на месте, как раньше.
+const PRE = { ids: MOBILE && !EN && !Q.has('nocut') ? new Set(["heart","gut","kidneys","joints","nose","hair","lymph","nerves","sleep","growth","plate","warmup","anger","air","mites","aging","strongest","burn","elephant","lungs","appendix","bladder","teeth","tongue","nails","tonsils","spine","cells","ages","energy","agility","laugh","noise","microscope","longlife","counts","nosebleed","eagle","stomach","liver","bones","eye","voice","blood","sneeze","hormones","dna","water","pulse","emotions","sun","bacteria","newborn","bigsmall","tell","giraffe","brain","pancreas","muscles","ear","skin","germs","temp","balance","navel","vitamins","sweat","fear","cold","virus","renew","fastest","cut","octopus"]) : new Set(), packs: new Map(), on: {}, stat: { ms: [], bytes: 0, late: 0, fail: 0, flip: null },
+  has(id) { return PRE.ids.has(id); },
+  net(id) { let p = PRE.packs.get(id); if (p) { PRE.packs.delete(id); PRE.packs.set(id, p); return p; }
+    p = fetch('./cut/ru/' + id + '.bin?v=1').then((r) => { if (!r.ok) throw new Error('cut ' + r.status); return r.arrayBuffer(); }).then((b) => { PRE.stat.bytes += b.byteLength; return b; });
+    p.catch(() => PRE.packs.delete(id)); PRE.packs.set(id, p); if (PRE.packs.size > 14) PRE.packs.delete(PRE.packs.keys().next().value); return p; },
+  // умеет ли браузер сразу перевернуть картинку (старый Safari — нет, там переворачиваем через холст)
+  flip: null, canFlip() { return PRE.flip || (PRE.flip = (async () => { try { const c = document.createElement('canvas'); c.width = 1; c.height = 2; const g = c.getContext('2d'); g.fillStyle = '#f00'; g.fillRect(0, 0, 1, 1); g.fillStyle = '#00f'; g.fillRect(0, 1, 1, 1);
+    const b = await createImageBitmap(await new Promise((r) => c.toBlob(r)), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), d = document.createElement('canvas'); d.width = 1; d.height = 2; const q = d.getContext('2d'); q.drawImage(b, 0, 0); return (PRE.stat.flip = q.getImageData(0, 0, 1, 1).data[2] > 128); } catch (e) { return (PRE.stat.flip = false); } })()); },
+  async pic(blob, flip) { if (flip) return createImageBitmap(blob, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    const im = new Image(), u = URL.createObjectURL(blob); try { im.src = u; await im.decode(); const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); return c; } finally { URL.revokeObjectURL(u); } },
+  job: {}, load(id) { return PRE.job[id] || (PRE.job[id] = PRE.load0(id).finally(() => delete PRE.job[id])); },
+  async load0(id) { if (PRE.on[id] || organs[id]) return; const t = performance.now(), [buf, flip] = await Promise.all([PRE.net(id), PRE.canFlip()]), n = new DataView(buf).getUint32(0, true), m = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); let o = 4 + n;
+    const bl = m.len.map((l) => { const b = new Blob([new Uint8Array(buf, o, l)], { type: 'image/webp' }); o += l; return b; }), bm = await Promise.all(bl.map((b) => PRE.pic(b, flip)));
+    if (organs[id] || orgPend[id]) { bm.forEach((b) => b.close && b.close()); PRE.stat.late++; return; }   // пока качали, орган уже вырезали на месте
+    for (const [k, r] of Object.entries(m.rec)) P2.CUT.play[k] = r.pts ? r : { ...r, canvas: bm[r.c], glow: r.g == null ? null : bm[r.g] };
+    PRE.on[id] = { keys: Object.keys(m.rec), bm }; PRE.stat.ms.push([id, Math.round(performance.now() - t)]); for (const x of Object.keys(PRE.on).slice(0, -3)) PRE.drop(x); },
+  used(id) { const x = PRE.on[id]; if (!x) return; delete PRE.on[id]; for (const k of x.keys) delete P2.CUT.play[k]; },   // картинки теперь принадлежат органу, их закроет dropHinge
+  drop(id) { const x = PRE.on[id]; if (!x || orgPend[id]) return; PRE.used(id); x.bm.forEach((b) => b.close ? b.close() : (b.width = b.height = 0)); },
+  ready(id, ms) { return Promise.race([PRE.load(id).catch((e) => { PRE.stat.fail++; console.info('cut', id, e.message); }), new Promise((r) => setTimeout(r, ms))]); },
+  need(id) { return PRE.has(id) && !organs[id] && !orgPend[id] && !PRE.on[id]; } };
 const orgPend = {};   // органы, которые вырезаются заранее по слою: { layers, h, s, hs }
-function orgStart(id) { const { layers, h } = buildOrgan(id); return (orgPend[id] = { layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
-function orgLayer(st) { const i = st.hs.length, l = st.layers[i], s = st.s;
+function orgStart(id) { P2.cutCtx("s:" + id); const { layers, h } = buildOrgan(id); P2.cutCtx(""); return (orgPend[id] = { id, layers, h, s: ORG_H * (ORG_K[id] || 1) / h, hs: [] }); }
+function orgLayer(st) { P2.cutCtx("l:" + st.id + ":" + st.hs.length); const i = st.hs.length, l = st.layers[i], s = st.s;
   const hh = H.popup(l.pts, l.paint, { x: l.dx * s, z: ORG_Z + l.dz * s, yaw: l.yaw || 0, scale: s, order: 1 + i * 0.01, level: true, res: Math.min(0.8, 0.8 * (s / 0.85) ** 2) });   // плотность текстуры = 40·res/s² пикс на единицу мира: мелкий масштаб (большой рисунок, как у сердца) давал в 2–3 раза больше пикселей
-  hh.group.visible = false; st.hs.push(hh); }
-function dropPend(id) { const st = orgPend[id]; if (!st) return; delete orgPend[id]; for (const h of st.hs) dropHinge(h); }
+  P2.cutCtx(""); hh.group.visible = false; st.hs.push(hh); if (st.hs.length === st.layers.length) PRE.used(st.id); }
+function dropPend(id) { const st = orgPend[id]; if (!st) return; delete orgPend[id]; for (const h of st.hs) dropHinge(h); PRE.drop(id); }
 function buildOn(id) {
   if (MOBILE) touchOrgan(id);
   if (organs[id]) return organs[id];
@@ -454,7 +476,7 @@ function dropHinge(h) {
   if (h.group.parent) h.group.parent.remove(h.group); const i = H.hinges.indexOf(h); if (i >= 0) H.hinges.splice(i, 1);
   h.group.traverse((o) => { if (o.geometry) o.geometry.dispose();
     for (const m of [].concat(o.material || [])) { for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'alphaMap', 'bumpMap']) { const t = m[k];
-      if (t && !SHARED_TX.has(t)) { t.dispose(); if (t.image && t.image.getContext) t.image.width = t.image.height = 0; } } m.dispose(); } });
+      if (t && !SHARED_TX.has(t)) { t.dispose(); if (t.image && t.image.getContext) t.image.width = t.image.height = 0; else if (t && t.image && t.image.close) t.image.close(); } } m.dispose(); } });
 }
 function trimOrgans() {
   for (let j = 0; usedOrg.length > KEEP && j < usedOrg.length;) { const id = usedOrg[j], pk = propKeys(id);
@@ -486,11 +508,22 @@ function coverShot() {   // закрытая книга на весь экран
 }
 // разворот целиком: на телефоне по ширине страницы, на широком экране — чтобы влезли страница и закладки по высоте
 // на телефоне — правая страница целиком и край левой; на широком экране — весь разворот
-const pageShot = () => { const a = H.frame?.aspect || H.camera.aspect; return a < 0.8 ? { tgt: [PW * 0.45, 0, 1.5], dist: 112, pitch: 62, azim: 0, lift: 0.04 } : { tgt: [0, 0, 0.5], dist: a < 1.2 ? 150 : 118, pitch: 60, azim: 0, lift: 0.02 }; };
+// невысокий альбомный экран: книга встаёт между колонками кнопок оглавления слева и справа
+function sideGaps() { let L = 0, R = 0; const vis = (id) => { const e = document.getElementById(id); return e && e.getClientRects().length ? e.getBoundingClientRect() : null; };
+  for (const id of ['bNew', 'bDaily', 'bDoc', 'bMus', 'bToc']) { const r = vis(id); if (r && r.bottom > innerHeight * 0.35) L = Math.max(L, r.right); }
+  for (const id of ['bAw', 'bHuman', 'bClose', 'bVoice']) { const r = vis(id); if (r && r.bottom > innerHeight * 0.35) R = Math.max(R, innerWidth - r.left); }
+  return [L, R]; }
+const pageShot = () => { const a = H.frame?.aspect || H.camera.aspect;
+  if (a >= 1.2 && innerHeight < 560) { const t = Math.tan(THREE.MathUtils.degToRad(H.camera.fov / 2)), [L, R] = sideGaps(), f = Math.max(0.5, (innerWidth - L - R - 12) / innerWidth), d = Math.max(118, (PW + 3) / (t * a * f));
+    return { tgt: [(R - L) / innerWidth * d * t * a, 0, 0.5], dist: d, pitch: 60, azim: 0, lift: 0.02 }; }
+  return a < 0.8 ? { tgt: [PW * 0.45, 0, 1.5], dist: 112, pitch: 62, azim: 0, lift: 0.04 } : { tgt: [0, 0, 0.5], dist: a < 1.2 ? 150 : 118, pitch: 60, azim: 0, lift: 0.02 }; };
 const SHOTS = { get toc() { return pageShot(); }, get chap() { return pageShot(); } };
 // разворот органа целиком (на телефоне мелко — тап по факту подвозит к нему камеру)
 const spreadShot = () => { const a = H.frame?.aspect || H.camera.aspect, t = Math.tan(THREE.MathUtils.degToRad(H.camera.fov / 2));
+  if (a >= 0.8 && sideW()) { const R = sideW(), f = (innerWidth - R) / innerWidth, d = Math.max(118, (PW + 3) / (t * a * f)); return { tgt: [R / innerWidth * d * t * a, 0, 1.5], dist: d, pitch: 60, azim: 0, lift: 0.1 }; }
   return a < 0.8 ? { tgt: [0, 0, 1], dist: (PW + 2.6) / (t * a), pitch: 62, azim: 0, lift: 0.1 } : { tgt: [0, 0, 1.5], dist: Math.max(a < 1.2 ? 150 : 118, (PW + 3) / (t * a)), pitch: 60, azim: 0, lift: 0.1 }; };
+// невысокий альбомный экран (телефон боком): кнопки страницы стоят колонкой справа, кадр сдвигаем влево
+const sideW = () => (innerWidth > innerHeight * 1.2 && innerHeight < 560) ? Math.round(Math.min(230, innerWidth * 0.26)) : 0;
 const factWorld = (c) => ({ x: (c.side === 'L' ? c.x0 - PW : c.x0) + c.w / 2, z: c.y0 + c.h / 2 - PD / 2 });
 function factShot(c) { const a = H.frame?.aspect || H.camera.aspect, t = Math.tan(THREE.MathUtils.degToRad(H.camera.fov / 2)), p = factWorld(c);
   const o = buildOn(cur), pr = c.kind === 'fact' ? propOn(cur, c.i) : null, cx0 = c.side === 'L' ? c.x0 - PW : c.x0;
@@ -498,8 +531,8 @@ function factShot(c) { const a = H.frame?.aspect || H.camera.aspect, t = Math.ta
   if (pr) { x0 = Math.min(x0, pr.x - pr.half); x1 = Math.max(x1, pr.x + pr.half); }
   const zTop = o.z - 1, zBot = c.y0 + c.h - PD / 2 + 0.6, P = 62, sp = Math.sin(THREE.MathUtils.degToRad(P)), cp = Math.cos(THREE.MathUtils.degToRad(P));
   const hv = (zBot - zTop) * sp + o.top * cp + 2;     // высота кадра: от верха органа до низа карточки
-  const d = Math.max((x1 - x0 + 5) / 2 / (t * a), hv / 2 / t / 0.7);
-  return { tgt: [(x0 + x1) / 2, o.top * 0.25, (zTop + zBot) / 2], dist: d, pitch: P, azim: 0, lift: a < 0.8 ? 0.12 : 0.08 }; }
+  const R = sideW(), f = (innerWidth - R) / innerWidth, d = Math.max((x1 - x0 + 5) / 2 / (t * a * f), hv / 2 / t / 0.7);
+  return { tgt: [(x0 + x1) / 2 + R / innerWidth * d * t * a, o.top * 0.25, (zTop + zBot) / 2], dist: d, pitch: P, azim: 0, lift: a < 0.8 ? 0.12 : 0.08 }; }
 // крупный план раскладушки по тапу: камера подъезжает и держится, пока не тапнешь мимо или по ней снова
 const ORG_ZOOM = { kind: 'organ' };
 const organClose = (id) => { const o = buildOn(id); return { tgt: [o.x, o.top * 0.52, o.z], dist: H.frame.aspect < 0.8 ? Math.max(28, o.half * 5) : Math.max(24, o.top * 2.2), pitch: 14, azim: -0.1, lift: 0.3 }; };
@@ -1664,7 +1697,10 @@ const LIVE = {
   },
   dt: 0,
 };
-const liveOn = () => scene === 'page' && curOrgan && LIVE[curOrgan] && organs[curOrgan] && organs[curOrgan].hs.every((h) => h.open);
+// 3.17.2: живой орган двигается 25 с после последнего касания, дальше страница замирает (телефон остывает); тап — оживает снова
+let lastIn = performance.now(); addEventListener('pointerdown', () => { lastIn = performance.now(); }, true);
+const LIVE_IDLE = 25000;
+const liveOn = () => scene === 'page' && curOrgan && LIVE[curOrgan] && organs[curOrgan] && organs[curOrgan].hs.every((h) => h.open) && performance.now() - lastIn < LIVE_IDLE;
 H.onStep((t, dt) => { if (!liveOn()) return; LIVE.dt = dt; try { LIVE[curOrgan](organs[curOrgan], t); } catch (e) { console.warn('live', e); } });
 // нажатие на факт на странице поднимает его штуку
 document.addEventListener('click', (e) => {
@@ -1709,6 +1745,8 @@ function sync() {
   wake(3.5); transT0 = performance.now();
   const prev = last.scene; last = { scene: s, chap: chap.id, cur }; keepSharp = s !== 'page';
   if (!want) return;          // игра, тест, итог — их рисует основной скрипт; мир ждёт на паузе
+  // боковые кнопки появляются уже после выбора кадра — на невысоком альбомном экране перекадрируем, когда они встанут
+  if (sideW() && (s === 'open' || s === 'toc' || s === 'body')) setTimeout(() => { if (scene === s) shot(s === 'body' ? 'chap' : 'toc', s === 'open' ? 1.9 : 0.7); }, 100);
   if (s === 'cover') { const close = () => { finishFlip(); setOrgan(null); book3.target = 0; showSpread('toc'); placeRibbons(-1); shot(coverShot(), prev ? 1.4 : 0.01); };
     if (prev && showing.floor && showing.floor !== 'toc') turnTo('toc', close); else close(); }
   else if (s === 'open') { setOrgan(null); showSpread('toc'); placeRibbons(-1); book3.target = WALL_A; openT = clock; shot('toc', 2.0); }
@@ -1736,9 +1774,11 @@ function warmChapter(ch) {
   for (const id of Object.keys(orgPend)) if (!orgW.includes(id)) dropPend(id);
   warmQ = rd.slice(0, 3).flatMap((id) => [['floor', 'p:' + id], ['wall', 'p:' + id]]).concat(orgW.map((id) => ['org', id]));
   clearTimeout(warmT); warmT = setTimeout(warmStep, 900);
+  if (PRE.ids.size) { PRE.canFlip(); let j = 0; const go1 = () => { const id = rd[j++]; if (!id || chap !== ch) return; (PRE.has(id) && !organs[id] ? PRE.net(id).catch(() => {}) : Promise.resolve()).then(go1); }; setTimeout(go1, 250); }   // органы главы заранее в память: ~100 КБ каждый
 }
 function warmStep() { if (!warmQ.length) return; if (flip || (cam.t0 + cam.dur > clock && !H.paused) || unfolding()) { warmT = setTimeout(warmStep, 250); return; }
   const [kind, k] = warmQ.shift();
+  if (kind === 'org' && !organs[k] && !orgPend[k] && PRE.has(k) && !PRE.on[k]) { const q0 = warmQ; PRE.ready(k, 4000).then(() => { if (warmQ !== q0) return; if (PRE.need(k)) PRE.ids.delete(k); warmQ.unshift(['org', k]); clearTimeout(warmT); warmT = setTimeout(warmStep, 30); }); return; }
   if (kind === 'org') { if (!organs[k]) { const st = orgPend[k] || orgStart(k); if (st.hs.length < st.layers.length) { orgLayer(st); warmQ.unshift(['org', k]); } else buildOn(k); } }
   else pageCanvas(kind, k);
   warmT = setTimeout(warmStep, 90); }
@@ -1849,4 +1889,8 @@ await prebuild((n, N) => { lb.querySelector('i').style.width = (n / N * 100).toF
 window.__loadMs = Math.round(performance.now() - t0);
 wake(3); R3 = { frame() {} };            // теперь основной скрипт отдаёт сцены книжки этому миру
 lb.classList.add('gone'); setTimeout(() => lb.remove(), 700);
-window.__pc = { H, organs, props, setFact, shot, turnTo, sheets, sheet, THREE, wallPivot, book3, floor, get flip() { return flip; }, get showing() { return showing; }, get curOrgan() { return curOrgan; }, spreads, pageNo, factLayout, get pageView() { return pageView; }, floorTex, wallTex, pageCache };
+window.__pc = { H, organs, props, setFact, shot, pageShot, sideGaps, get cam() { return cam; }, turnTo, sheets, sheet, THREE, wallPivot, book3, floor, get flip() { return flip; }, get showing() { return showing; }, get curOrgan() { return curOrgan; }, spreads, pageNo, factLayout, get pageView() { return pageView; }, floorTex, wallTex, pageCache };
+
+// открытие страницы ждёт готовый орган не дольше секунды с небольшим; пока ждём, новый тап важнее старого
+{ const o0 = window.openPage; let want = 0; window.openPage = (id) => { const n = ++want; if (!use3D() && scene !== 'game' && scene !== 'res' || !PRE.need(id)) return o0(id); PRE.ready(id, 1300).then(() => n === want && o0(id)); }; }
+window.__pre = { PRE, P2, organs, orgPend, orgStart, orgLayer, buildOn, dropHinge, FACTS };
