@@ -1,7 +1,9 @@
-import { HEAD, EFFECTS } from './effects.js?v=2';
+import { HEAD, EFFECTS } from './effects.js?v=3';
+import { JOKES, play } from './jokes.js?v=3';
 const $ = id => document.getElementById(id), vid = $('vid'), cv = $('cv');
 const gl = cv.getContext('webgl', { alpha: false, antialias: false });
-let cur = EFFECTS[0], src = null, mirror = true, facing = 'user', stream = null, running = false, lastT = -1, blob = null, finger = { x: .5, y: .42 }, dirty = true;
+const ov = $('ov'), og = ov.getContext('2d'), fxOf = e => e.draw ? EFFECTS.find(f => f.id === e.fx) : e, TABS = { jokes: JOKES, fx: EFFECTS.filter(e => !e.base) };
+let tab = 'jokes', joke = Math.floor(Math.random() * 60), jokeT = 0, cur = JOKES[0], src = null, mirror = true, facing = 'user', stream = null, running = false, lastT = -1, blob = null, finger = { x: .5, y: .42 }, dirty = true;
 const say = t => { $('msg').hidden = !t; $('msg').firstElementChild.textContent = t || ''; };
 
 // ---- видеокарта ----
@@ -35,15 +37,20 @@ function draw(e, W, H, asp, sw, sh2, k, m) {
 // ---- кадр ----
 let n = 0, t0 = performance.now(), tick = 0, ti = 0;
 const size = () => { const live = src === vid; return [live ? vid.videoWidth : src.width, live ? vid.videoHeight : src.height, live]; };
-function paint() {
+// где на картинке свободно от кнопок (в координатах холста)
+function safe(W, H, live) { const s = live ? innerWidth / W : Math.min(innerWidth / W, innerHeight / H), oy = (innerHeight - H * s) / 2, f = y => Math.min(H, Math.max(0, (y - oy) / s)); return { top: f($('flip').getBoundingClientRect().bottom), bot: f($('list').getBoundingClientRect().top - 6) }; }
+function scene(g, W, H, s) { g.save(); play(cur, g, W, H, s, joke, (performance.now() - jokeT) / 1000, cv); g.restore(); }
+function paint(shot) {
   const [sw, sh2, live] = size(); if (!sw) return; const asp = live ? innerWidth / innerHeight : sw / sh2;
   const W = Math.round(Math.min(live ? 720 : 1080, Math.min(sw, sh2 * asp) * (live ? 1.5 : 1))), H = Math.round(W / asp);
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } cv.style.objectFit = live ? 'cover' : 'contain';
-  if (cur.text || EFFECTS[ti].text) text(performance.now());
+  const L = TABS[tab]; ti %= L.length; if (cur.text || L[ti].text) text(performance.now());
   if (++tick % 3 === 0 && !document.hidden) { // живые миниатюры: по одной раз в три кадра
-    const e = EFFECTS[ti], b = e.thumb; draw(e, 96, 96, 1, sw, sh2, 2.6, { x: .5, y: .5 }); b.getContext('2d').drawImage(cv, 0, H - 96, 96, 96, 0, 0, 96, 96); ti = (ti + 1) % EFFECTS.length;
+    const e = L[ti], b = e.thumb, q = b.getContext('2d'); draw(fxOf(e), 96, 96, 1, sw, sh2, 2.6, { x: .5, y: .5 }); q.drawImage(cv, 0, H - 96, 96, 96, 0, 0, 96, 96); if (e.icon) { q.font = '54px sans-serif'; q.textAlign = 'right'; q.textBaseline = 'bottom'; q.shadowColor = '#000'; q.shadowBlur = 8; q.fillText(e.icon, 95, 97); q.shadowBlur = 0; } ti = (ti + 1) % L.length;
   }
-  draw(cur, W, H, asp, sw, sh2, 1, finger);
+  draw(fxOf(cur), W, H, asp, sw, sh2, 1, finger);
+  if (ov.width !== W || ov.height !== H) { ov.width = W; ov.height = H; } ov.style.objectFit = cv.style.objectFit; ov.hidden = !cur.draw;
+  if (cur.draw && !shot) { og.clearRect(0, 0, W, H); scene(og, W, H, safe(W, H, live)); }
 }
 function frame() {
   if (!running) return; requestAnimationFrame(frame); if (!src || gl.isContextLost()) return;
@@ -68,7 +75,7 @@ async function camera() {
     $('info').textContent = e.name === 'NotAllowedError' ? 'Камера запрещена. Разреши её в меню слева в адресной строке, пункт «Настройки веб-сайта», и обнови страницу.' : `Камера не включилась (${e.name}). Попробуй открыть ссылку в Safari.`;
     return;
   } finally { $('go').disabled = false; $('go').textContent = 'Включить камеру'; }
-  mirror = facing === 'user'; src = vid; lastT = -1; show(); run();
+  mirror = facing === 'user'; src = vid; lastT = -1; jokeT = performance.now(); show(); run();
 }
 async function photo(file) {
   if (!file) return;
@@ -88,24 +95,31 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ---- палец меняет эффект ----
-const move = e => { if (e.buttons || e.pointerType === 'touch') { const r = cv.getBoundingClientRect(); finger = { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) }; $('hint').hidden = true; } };
+cv.addEventListener('click', () => { if (cur.draw) { joke++; jokeT = performance.now(); $('hint').hidden = true; } });
+const move = e => { if (cur.draw) return; if (e.buttons || e.pointerType === 'touch') { const r = cv.getBoundingClientRect(); finger = { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) }; $('hint').hidden = true; } };
 cv.addEventListener('pointerdown', move); cv.addEventListener('pointermove', move);
 
 // ---- снимок ----
-$('shot').onclick = () => { if (!src) return; paint(); cv.toBlob(b => {
+$('shot').onclick = () => { if (!src) return; paint(true); const W = cv.width, H = cv.height, out = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = out.getContext('2d');
+  g.drawImage(cv, 0, 0); if (cur.draw) { jokeT = Math.min(jokeT, performance.now() - (cur.id === 'fight' ? 0 : 6000)); scene(g, W, H, { top: W * .02, bot: H - W * .03 }); } // на снимке кнопок нет, сценка занимает всю картинку
+  out.toBlob(b => {
   if (!b) return; blob = b; const i = $('prev').querySelector('img'); if (i.src) URL.revokeObjectURL(i.src);
   i.src = URL.createObjectURL(b); $('prev').hidden = false; running = false;
 }, 'image/jpeg', .93); };
-$('again').onclick = () => { $('prev').hidden = true; run(); };
+$('again').onclick = () => { jokeT = performance.now(); joke++; $('prev').hidden = true; run(); };
 $('save').onclick = async () => {
   const f = new File([blob], 'filtr.jpg', { type: 'image/jpeg' });
   if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = $('prev').querySelector('img').src; a.download = f.name; a.click();
 };
 
-for (const e of EFFECTS) {
-  const b = document.createElement('button'), c = e.thumb = Object.assign(document.createElement('canvas'), { width: 96, height: 96 }); b.append(c, e.name); b.dataset.id = e.id; if (e === cur) b.className = 'on';
-  b.onclick = () => { cur = e; finger = { x: .5, y: .42 }; document.querySelectorAll('#list button').forEach(x => x.classList.toggle('on', x === b)); b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); };
-  $('list').append(b);
+const HINT = { jokes: 'Нажми на экран: будет другая шутка', fx: 'Веди пальцем по экрану: эффект меняется' };
+function choose(e) { cur = e; jokeT = performance.now(); finger = { x: .5, y: .42 }; document.querySelectorAll('#list button').forEach(x => x.classList.toggle('on', x === e.btn)); e.btn.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }
+function openTab(id) { tab = id; ti = 0; for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.tab === id); $('list').replaceChildren(...TABS[id].map(e => e.btn)); $('hint').textContent = HINT[id]; $('hint').hidden = false; choose(TABS[id][0]); }
+for (const e of [...TABS.jokes, ...TABS.fx]) {
+  const b = document.createElement('button'), c = e.thumb = Object.assign(document.createElement('canvas'), { width: 96, height: 96 }); b.append(c, e.name); b.dataset.id = e.id; e.btn = b;
+  b.onclick = () => choose(e);
 }
+for (const b of $('tabs').children) b.onclick = () => openTab(b.dataset.tab);
+openTab('jokes');
 if (gl) setup(); else $('info').textContent = 'Этот браузер не умеет такие фильтры. Попробуй Safari или Chrome.';

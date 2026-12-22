@@ -52,5 +52,11 @@ export const EFFECTS = [
     vec2 d = v - .5; l *= smoothstep(.85, .35, length(d)); gl_FragColor = vec4(mix(vec3(.01, .03, .09), vec3(.78, .93, 1.), clamp(l, 0., 1.)), 1.); }` },
   { id: 'kaleid', name: 'Калейдоскоп', src: `void main(){ vec2 d = (v - .5) * A() / A().x; float r = length(d), n = 6.28318 / 8., a = atan(d.y, d.x) + T * .15; a = abs(mod(a, n) - n * .5); vec2 p = vec2(cos(a + .9), sin(a + .9)) * r * (.7 + m.x * .8);
     gl_FragColor = vec4(C(vec2(.36, .3) + p * vec2(1., A().x) + vec2(.0, .05 * sin(T * .5))) * 1.05, 1.); }` },
+  // подложки для сценок, в ленте их нет
+  { id: 'robo', base: 1, src: `void main(){ float l = L(C(v)); l = smoothstep(.02, .95, l); vec3 c = mix(vec3(.12, 0., .01), vec3(1., .16, .1), l) + pow(l, 4.) * .35; c *= .88 + .12 * sin(v.y * z.y / k * 1.3); gl_FragColor = vec4(c, 1.); }` },
+  { id: 'cctv', base: 1, src: `void main(){ vec2 i = floor(v * z / (3. * k)) * 3. * k / z; float l = L(C(i)); l = l * .85 + .06 + (H(v * 257. + T) - .5) * .12; l *= .92 + .08 * sin(v.y * z.y / k * 1.1); vec2 d = v - .5; gl_FragColor = vec4(vec3(.86, 1., .9) * l * smoothstep(.95, .35, length(d)), 1.); }` },
+  { id: 'sepia', base: 1, src: `void main(){ float l = L(C(v)); l = smoothstep(.04, .92, l); l += (H(v * 199.) - .5) * .1; gl_FragColor = vec4(mix(vec3(.2, .11, .05), vec3(.95, .84, .62), l), 1.); }` },
+  { id: 'oil', base: 1, src: `void main(){ vec2 g = v * z / (z.x / 90. * k), i = floor(g), b = vec2(0.); float a = 9.; for (int y = -1; y <= 1; y++) for (int j = -1; j <= 1; j++) { vec2 o = vec2(float(j), float(y)), h = i + o + H2(i + o), d = g - h; d = mat2(.8, .6, -.6, .8) * d; float e = length(d * vec2(1., .45)); if (e < a) { a = e; b = h; } }
+    vec3 c = mix(C(b * (z.x / 90. * k) / z), C(v), .45); c = pow(c, vec3(1.1)) * vec3(1.08, .98, .78) + (H(b) - .5) * .06; vec2 w = abs(fract(v * z / (4. * k)) - .5); c *= .94 + .12 * max(w.x, w.y); gl_FragColor = vec4(c, 1.); }` },
   { id: 'none', name: 'Без фильтра', src: `void main(){ gl_FragColor = vec4(C(v), 1.); }` },
 ];
