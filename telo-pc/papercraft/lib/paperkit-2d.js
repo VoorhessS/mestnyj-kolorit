@@ -529,7 +529,7 @@ function applyTooth(g, W, H, a) {
 let _onPrint = null;
 export function onPrint(fn) { _onPrint = fn; }
 
-export function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed = 1, paint = null, maxPx = 2048, bleed = null, tooth = 0.45, effects = 1, holes = null } = {}) {
+function printCard0(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed = 1, paint = null, maxPx = 2048, bleed = null, tooth = 0.45, effects = 1, holes = null } = {}) {
   const t0 = performance.now();
   // effects: 0 = layers print flat (no lip / shadow / shade / cut edge): for pieces the lens blurs anyway (far, near)
   // holes: outlines cut out of the card (a door you walk through, windows, the gaps between rungs or spokes), in shape
@@ -934,7 +934,7 @@ export function scallopTiles(P, region, { color, rows = 5 } = {}) {
  * res = trace pixels per unit; simplify = tolerance in trace pixels. Example:
  *   const fox = shape.fromDrawing((g) => { ell(g, 0, 0.5, 0.6, 0.35); circle(g, 0.55, 0.95, 0.22); ... }, { w: 1.6, h: 1.4 });
  */
-export function fromDrawing(draw, { w = 2, h = 2, res = 80, simplify = 0.8, name = '' } = {}) {
+function fromDrawing0(draw, { w = 2, h = 2, res = 80, simplify = 0.8, name = '' } = {}) {
   const pad = 2, W = Math.ceil(w * res) + pad * 2, H = Math.ceil(h * res) + pad * 2;
   const c = makeCanvas(W, H), g = c.getContext('2d', { willReadFrequently: true });
   g.setTransform(res, 0, 0, -res, pad + (w / 2) * res, H - pad);
@@ -1139,3 +1139,10 @@ export function deckShadow2D(g, proj, { x0, x1, z0, z1, heightAt = () => 0, rise
   for (let i = strips; i >= 0; i--) { const u = x0 + (x1 - x0) * i / strips, h = hAt(u), [px, py] = proj(u + h * sx, 0, z1 + h * sz + full(u) * shift); g.lineTo(px, py); }
   g.closePath(); g.fill(); g.restore();
 }
+
+// ── проба: готовые вырезки. CUT.key — какой орган и слой режем, CUT.n — номер обращения внутри него
+export const CUT={key:'',n:0,rec:null,play:{}};
+export const cutCtx=k=>{CUT.key=k;CUT.n=0};
+const cutKey=()=>CUT.key?CUT.key+'#'+(CUT.n++):'';
+export function fromDrawing(d,o){const k=cutKey(),p=k&&CUT.play[k];if(p)return p.pts;const r=fromDrawing0(d,o);if(k&&CUT.rec)CUT.rec[k]={pts:r};return r}
+export function printCard(pts,o){const k=cutKey(),p=k&&CUT.play[k];if(p)return p;const r=printCard0(pts,o);if(k&&CUT.rec)CUT.rec[k]=r;return r}

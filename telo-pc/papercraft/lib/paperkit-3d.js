@@ -7,8 +7,8 @@
 // Pairs with paperkit-2d.js for every texture. Tested with three r187 (import map or bundler providing 'three').
 // Units are yours; the defaults assume 1 unit = 1 cm (a 3.6 cm hero, 0.08 cm card).
 import * as THREE from 'three';
-import { paperSheet, normalMap as sheetNormal, printCard, rng, mix, shade, toRGB, toHex, shape as P2shape, validateOutline } from './paperkit-2d.js';
-import { Spring, FlapSpring, windSway, WalkField } from './paper-motion.js';
+import { paperSheet, normalMap as sheetNormal, printCard, rng, mix, shade, toRGB, toHex, shape as P2shape, validateOutline } from 'papercraft/lib/paperkit-2d.js';
+import { Spring, FlapSpring, windSway, WalkField } from 'papercraft/lib/paper-motion.js';
 export { Spring, FlapSpring, windSway, WalkField };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -184,7 +184,7 @@ export function makeCard(pts, { paint = null, paper, thickness = 0.08, edgeWidth
   const k = 1 + (r() * 2 - 1) * tone; // per-sheet tone: "the same colour" from slightly different sheets
   const tint = new THREE.Color().setRGB(k * (1 + (k - 1) * 0.35), k, k * (1 - (k - 1) * 0.5));
   const faceMat = (print, flip) => {
-    const tex = new THREE.CanvasTexture(print.canvas);
+    const tex = new THREE.CanvasTexture(print.canvas); if (print.canvas.close) tex.flipY = false;
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = paper.map.anisotropy;
     const { x0, y0, w, h } = front.box;
@@ -1331,9 +1331,9 @@ export class PaperPost {
     renderer.setRenderTarget(this.rtScene);
     renderer.render(scene, camera);
     if (this.view === 1) { this.quad.material = this.debug; renderer.setRenderTarget(null); renderer.render(this.quad, this.quadCam); return; }
-    this.quad.material = this.dof;
-    renderer.setRenderTarget(this.rtDof);
-    renderer.render(this.quad, this.quadCam);
+    const noBlur = o.maxBlur === 0;   // размытия нет: этот проход только копировал бы кадр
+    if (!noBlur) { this.quad.material = this.dof; renderer.setRenderTarget(this.rtDof); renderer.render(this.quad, this.quadCam); }
+    g.tColor.value = noBlur ? this.rtScene.texture : this.rtDof.texture;
     this.quad.material = this.grade;
     renderer.setRenderTarget(null);
     renderer.render(this.quad, this.quadCam);
