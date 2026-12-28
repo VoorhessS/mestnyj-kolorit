@@ -1,8 +1,8 @@
-import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=7';
-import { UI } from './i18n.js?v=7';
-import { sfx, snd, unlock, apply, mood } from './audio.js?v=7';
-import { BETS, wallet, save, play as getRound, START } from './source.js?v=7';
-import { STATS } from './stats.js?v=7';
+import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=8';
+import { UI } from './i18n.js?v=8';
+import { sfx, snd, unlock, apply, mood } from './audio.js?v=8';
+import { BETS, wallet, save, play as getRound, START } from './source.js?v=8';
+import { STATS } from './stats.js?v=8';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), cv = $('cv'), main = cv.getContext('2d'); let g = main;
 // the page names its looks (<html data-looks="a,b">); the version of this file is passed on to everything it loads
@@ -43,6 +43,7 @@ addEventListener('resize', layout);
 const cellXY = (c, r) => [60 + c * CELL + CELL / 2, 110 + r * CELL + CELL / 2];   // inside the cabinet
 
 // ---------- state ----------
+const SPENT = 0.42;   // a jar that has already been used stays on the grid, only dimmer (a hidden one looked like an empty cell)
 let grid = [], parts = [], pops = [], flyers = [], jarsFly = [], coins = [], banner = null, bub = null, time = 0, shake = 0, night = 0, nightTo = 0, heroPose = 0, heroUntil = 0, heroHop = 0;
 let busy = false, fast = false, turbo = false, auto = 0, dry = 0, free = null, multShow = null, shown = 0, capText = '', skipWait = null, tease = 0, teaseAt = 0, playing = false, lastDrop = 0, scCount = 0;
 const sp = () => (fast ? 0.42 : turbo ? 0.6 : 1);
@@ -186,7 +187,7 @@ async function tumble(ev) {
 }
 async function jars(ev, bet, before) {
   const list = []; let i = 0; if (ev.jars.length && !ev.shelf.length) say('jar', 1600, 1); grid.forEach((c, ci) => c.forEach((k) => { if (k.sym === JAR) list.push([ci, k]); }));
-  for (const [ci, k] of list) { const [x, y] = cellXY(ci, k.ty); k.hit = 1; await wait(150); sfx.jar(i++); shake = 12; burst(x, y, C.jars[theme.jarTier(k.jar)], 16, 620); flyers.push({ x, y, tx: 540, ty: 470, s: '×' + k.jar, t: time, d: 0.42 * sp() }); k.a = 0.28; k.hit = 0; await wait(190); }
+  for (const [ci, k] of list) { const [x, y] = cellXY(ci, k.ty); k.hit = 1; await wait(150); sfx.jar(i++); shake = 12; burst(x, y, C.jars[theme.jarTier(k.jar)], 16, 620); flyers.push({ x, y, tx: 540, ty: 470, s: '×' + k.jar, t: time, d: 0.42 * sp() }); k.a = SPENT; k.hit = 0; await wait(190); }
   if (ev.shelf.length) {   // the whole shelf goes off at once
     say('boom', 1700, 1); for (let n = 1; n <= ev.shelf.length; n++) { free.blow = n; sfx.clink(n); await wait(70); } await wait(260); const [px0, py0, pk] = panelAt(), [tx, ty] = toStage(540, 470), n = ev.shelf.length;
     ev.shelf.forEach((v, i) => { const [a, b] = shelfPos(i, n); jarsFly.push({ x: px0 + a * pk, y: py0 + b * pk, tx, ty, v, t: time + i * 0.035 * sp(), d: 0.42 * sp(), up: 60, rot: (i % 2 ? 1 : -1) * 5, size: 96 * pk, size2: 170 }); }); free.shelf = []; free.blow = 0; free.cracks = 0; await wait(400 + n * 35); sfx.boom(); shake = 24; for (const c of C.boom) burst(540, 470, c, 22, 1000);
@@ -195,7 +196,7 @@ async function jars(ev, bet, before) {
 }
 async function stash(ev) {   // no win: the jars go to the shelf, the shelf cracks
   const [px0, py0, pk] = panelAt(), old = free.shelf.slice(), n = ev.shelf.length; let i = 0;
-  for (let c = 0; c < COLS; c++) for (const k of grid[c]) if (k.sym === JAR) { const [a, b] = toStage(...cellXY(c, k.ty)), [u, w] = shelfPos(old.length + i, n); jarsFly.push({ x: a, y: b, tx: px0 + u * pk, ty: py0 + w * pk, v: k.jar, t: time + i * 0.12 * sp(), d: 0.5 * sp(), up: 120, rot: 0, size: 150 * P.sc, size2: 96 * pk }); k.a = 0; i++; }
+  for (let c = 0; c < COLS; c++) for (const k of grid[c]) if (k.sym === JAR) { const [a, b] = toStage(...cellXY(c, k.ty)), [u, w] = shelfPos(old.length + i, n); jarsFly.push({ x: a, y: b, tx: px0 + u * pk, ty: py0 + w * pk, v: k.jar, t: time + i * 0.12 * sp(), d: 0.5 * sp(), up: 120, rot: 0, size: 150 * P.sc, size2: 96 * pk }); k.a = SPENT; i++; }
   if (i) { await wait(480 + i * 120); free.shelf = ev.shelf.slice(); sfx.clink(i); } free.cracks = ev.cracks; sfx.crack(ev.cracks); shake = 3 + ev.cracks * 2; if (ev.cracks >= CRACKS_MAX - 2 && !ev.crash && ev.jars.length) say('crack', 1500, 1); await wait(280);
   if (ev.crash) await crash();
 }
