@@ -1,9 +1,9 @@
-import theme from '../themes/babka/theme.js?v=4';
-import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=4';
-import { UI } from './i18n.js?v=4';
-import { sfx, snd, unlock, apply, mood } from './audio.js?v=4';
-import { BETS, wallet, save, play as getRound, START } from './source.js?v=4';
-import { STATS } from './stats.js?v=4';
+import theme from '../themes/babka/theme.js?v=5';
+import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=5';
+import { UI } from './i18n.js?v=5';
+import { sfx, snd, unlock, apply, mood } from './audio.js?v=5';
+import { BETS, wallet, save, play as getRound, START } from './source.js?v=5';
+import { STATS } from './stats.js?v=5';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), cv = $('cv'), main = cv.getContext('2d'); let g = main;
 const BASE = `themes/${theme.id}/`, INK = '#1d2440', CELL = 160;
@@ -16,7 +16,7 @@ const num = (x) => (Math.round(x * 100) / 100).toLocaleString(lang === 'ru' ? 'r
 
 // ---------- pictures ----------
 const IM = {};
-await Promise.all(theme.images.map((n) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = `${BASE}${n}.webp?v=4`; IM[n] = i; })));
+await Promise.all(theme.images.map((n) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = `${BASE}${n}.webp?v=5`; IM[n] = i; })));
 await Promise.all([document.fonts.load('80px Ruslan', 'БАБКА'), document.fonts.load('80px Ruslan', 'ABC'), document.fonts.load('900 60px Rubik', 'Банка'), document.fonts.load('900 60px Rubik', 'ABC ×2')]);
 
 // ---------- layout: a stage in its own units, fitted to the window ----------
@@ -42,7 +42,7 @@ const cellXY = (c, r) => [60 + c * CELL + CELL / 2, 110 + r * CELL + CELL / 2]; 
 
 // ---------- state ----------
 let grid = [], parts = [], pops = [], flyers = [], jarsFly = [], coins = [], banner = null, bub = null, time = 0, shake = 0, night = 0, nightTo = 0, heroPose = 0, heroUntil = 0, heroHop = 0;
-let busy = false, fast = false, turbo = false, auto = 0, dry = 0, free = null, multShow = null, shown = 0, capText = '', skipWait = null, tease = 0, lastDrop = 0, scCount = 0;
+let busy = false, fast = false, turbo = false, auto = 0, dry = 0, free = null, multShow = null, shown = 0, capText = '', skipWait = null, tease = 0, teaseAt = 0, lastDrop = 0, scCount = 0;
 const sp = () => (fast ? 0.42 : turbo ? 0.6 : 1);
 const wait = (ms) => new Promise((ok) => { let id = 0; const done = () => { clearTimeout(id); skipWait = null; ok(); }; id = setTimeout(done, ms * sp()); skipWait = ms > 700 ? done : null; });
 const hero = (p, ms = 1500) => { heroPose = p; heroUntil = time + ms / 1000; heroHop = 1; };
@@ -94,6 +94,11 @@ function drawBanner() {
   g.save(); g.rotate(time * 0.25); g.globalAlpha = 0.3; for (let i = 0; i < 14; i++) { g.rotate(Math.PI / 7); g.beginPath(); g.moveTo(0, 0); g.lineTo(-90, -900); g.lineTo(90, -900); g.closePath(); g.fillStyle = i % 2 ? '#ffd23a' : '#ff7a3a'; g.fill(); } g.restore();
   ls.forEach((l, i) => text(l, 0, (i - (n - 1) / 2) * 130 - (v ? 150 : 40), fit(l, 124), i % 2 ? '#fff' : '#ffd23a', { st: 26 })); if (v) text(v, 0, 60, fit(v, 190), '#fff', { st: 32 }); if (banner.sub) text(banner.sub, 0, n * 65 + (v ? 130 : 110), fit(banner.sub, 46), '#ffe9a0', { w: 700, st: 10 }); g.restore();
 }
+function fire(x, y, w, h, k) {   // the column where the next granny may land is on fire
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.globalAlpha = k; const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, 'rgba(255,90,20,.25)'); gr.addColorStop(0.5, 'rgba(255,110,20,.55)'); gr.addColorStop(1, 'rgba(255,190,40,.95)'); g.fillStyle = gr; g.fillRect(x, y, w, h);
+  for (const [col, size, sp0, n] of [['#e8401a', 1, 5, 4], ['#ff8a1e', 0.74, 7, 4], ['#ffd94a', 0.46, 9, 3]]) { g.fillStyle = col; g.beginPath(); g.moveTo(x - 10, y + h + 10); for (let i = 0; i < n; i++) { const a = x + w * i / n, b = x + w * (i + 1) / n, top = y + h - k * h * size * (0.5 + 0.22 * Math.sin(time * sp0 + i * 2.1 + size * 9) + 0.1 * Math.sin(time * sp0 * 2.3 + i)); g.lineTo(a, y + h - 60 * size); g.quadraticCurveTo(a, (top + y + h) / 2, (a + b) / 2 + Math.sin(time * sp0 + i) * 16, top); g.quadraticCurveTo(b, (top + y + h) / 2, b, y + h - 60 * size); } g.lineTo(x + w + 10, y + h + 10); g.closePath(); g.fill(); }
+  g.fillStyle = '#fff0a0'; for (let i = 0; i < 12; i++) { const q = (time * (0.7 + (i % 4) * 0.2) + i * 0.37) % 1; g.globalAlpha = k * (1 - q); g.beginPath(); g.arc(x + w * ((i * 0.31 + 0.08 * Math.sin(time * 4 + i)) % 1), y + h - q * h, 6 * (1 - q) + 2, 0, 7); g.fill(); } g.restore();
+}
 function draw() {
   g.setTransform(S.dpr, 0, 0, S.dpr, 0, 0); const W = innerWidth, H = innerHeight, m = Math.max(W, H), wall = (n) => layer(n, W, H, S.dpr, () => g.drawImage(IM[n], (W - m) / 2, (H - m) / 2, m, m)); if (night < 0.99) g.drawImage(wall('bg'), 0, 0, W, H); if (night > 0.01) { g.globalAlpha = night < 0.99 ? night : 1; g.drawImage(wall('bgBonus'), 0, 0, W, H); g.globalAlpha = 1; }
   g.translate(S.x + Math.sin(time * 91) * shake * S.k, S.y + Math.cos(time * 77) * shake * S.k); g.scale(S.k, S.k);
@@ -102,9 +107,10 @@ function draw() {
   const hk = P.hero[2], br = Math.sin(time * 2.2) * 0.008; g.save(); g.translate(P.hero[0], P.hero[1] - Math.sin(heroHop * Math.PI) * 26); g.scale(hk * (1 - br), hk * (1 + br)); const hi = theme.hero[time < heroUntil ? heroPose : 0]; g.drawImage(layer(hi, 620, 700, hk * px(), () => g.drawImage(IM[hi], 0, 0, 620, 700)), -310, -640, 620, 700); g.restore(); if (S.land && free) panel(...panelAt());
   // the cabinet and the symbols
   g.save(); g.translate(P.fx, P.fy); g.scale(P.sc, P.sc); g.drawImage(layer('back', 960, 800, P.sc * px(), () => g.drawImage(IM.back, 0, 0, 960, 800)), 60, 110, 960, 800); if (night > 0.01) { g.globalAlpha = night * 0.35; g.fillStyle = '#7a1f6a'; g.fillRect(60, 110, 960, 800); g.globalAlpha = 1; }
-  if (tease) { g.fillStyle = `rgba(255,210,60,${0.35 + 0.25 * Math.sin(time * 14)})`; g.fillRect(60 + (tease - 1) * CELL, 110, CELL, 800); }
+  if (tease) fire(60 + (tease - 1) * CELL, 110, CELL, 800, clamp((time - teaseAt) * 5));
   const each = (f) => grid.forEach((c, ci) => c.forEach((k) => f(k, 60 + ci * CELL + CELL / 2, 110 + k.y * CELL + CELL / 2)));
   g.save(); g.beginPath(); g.rect(56, 106, 968, 808); g.clip(); each((k, x, y) => { if (!k.hit && k.y > -1.2 && k.y < ROWS + 0.4) sprite(k, x, y, 150); }); g.restore();
+  if (tease) { const x = 60 + (tease - 1) * CELL, k = clamp((time - teaseAt) * 5); g.save(); g.globalAlpha = k * (0.75 + 0.25 * Math.sin(time * 18)); g.beginPath(); g.roundRect(x + 4, 114, CELL - 8, 792, 12); g.lineWidth = 16; g.strokeStyle = '#ff6a1e'; g.stroke(); g.lineWidth = 7; g.strokeStyle = '#ffe27a'; g.stroke(); g.restore(); }
   g.drawImage(layer('frame', 1080, 970, P.sc * px(), () => g.drawImage(IM.frame, 0, 0, 1080, 970)), 0, 0, 1080, 970); each((k, x, y) => { if (k.hit) sprite(k, x, y, 150 * (1 + 0.1 * Math.min(1, k.hit))); });
   if (free) scale(); const cap = free ? '' : `${L.upTo} ×${num(MAX_WIN / 10)}`; if (cap !== capText) { capText = cap; cache.delete('cap'); } g.drawImage(layer('cap', 700, 60, P.sc * px(), () => text(cap, 350, 30, 36, '#ffe27a', { st: 7 })), 190, 32, 700, 60);
   for (const p of parts) { g.save(); g.globalAlpha = Math.min(1, p.l * 2.4); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); if (p.sq) g.roundRect(-p.r, -p.r * 0.6, p.r * 2, p.r * 1.2, 4); else g.arc(0, 0, p.r, 0, 7); g.fill(); g.stroke(); g.restore(); }
@@ -118,7 +124,7 @@ function draw() {
 let last = performance.now();
 function tick(now) {
   const dt = Math.min(0.05, (now - last) / 1000), G = 46 / (sp() * sp()); last = now; time += dt;
-  for (let c = 0; c < COLS; c++) for (const k of grid[c]) { if (k.delay > 0) { k.delay -= dt; continue; } if (k.y !== k.ty) { k.v += G * dt; k.y += k.v * dt; if (k.y >= k.ty) { k.y = k.ty; k.v = 0; k.land = 1; if (!k.out) landed(c, k); } } if (k.land > 0) k.land = Math.max(0, k.land - dt * 4.5); }
+  for (let c = 0; c < COLS; c++) for (const k of grid[c]) { if (k.delay > 0) { k.delay -= dt; continue; } if (k.y !== k.ty) { k.v += (k.slow ? G * 0.13 : G) * dt; k.y += k.v * dt; if (k.y >= k.ty) { k.y = k.ty; k.v = 0; k.land = 1; if (!k.out) landed(c, k); } } if (k.land > 0) k.land = Math.max(0, k.land - dt * 4.5); }
   for (const p of parts) { p.l -= dt; p.v += 1500 * dt; p.x += p.u * dt; p.y += p.v * dt; p.a += p.w * dt; } parts = parts.filter((p) => p.l > 0); pops = pops.filter((p) => time - p.t < p.d); flyers = flyers.filter((f) => time - f.t < f.d); jarsFly = jarsFly.filter((f) => time - f.t < f.d);
   for (const c of coins) { c.v += 1300 * dt; c.x += c.u * dt; c.y += c.v * dt; c.a += c.w * dt; } coins = coins.filter((c) => c.y < S.h + 200 + S.y / S.k);
   shake = Math.max(0, shake - dt * 60); heroHop = Math.max(0, heroHop - dt * 3.5); night += (nightTo - night) * Math.min(1, dt * 3); draw(); requestAnimationFrame(tick);
@@ -137,9 +143,12 @@ let countId = 0, tag = '';
 async function countTo(v, ms) { const me = ++countId, a = shown, t = performance.now(), d = ms * sp(); for (let n = 0; me === countId; n++) { const k = Math.min(1, (performance.now() - t) / d); setWin(k === 1 ? v : Math.round((a + (v - a) * k) * 10) / 10); if (n % 4 === 0) sfx.count(); if (k === 1) return; await frame(); } }
 async function reveal(ev) {
   scCount = 0; for (let c = 0; c < COLS; c++) for (const k of grid[c]) { k.ty = ROWS + 6; k.delay = c * 0.035 * sp(); k.out = 1; k.v = 4; } await wait(330);
-  const ng = [], marks = []; let sc = 0, extra = 0;
-  for (let c = 0; c < COLS; c++) { if (sc >= 2) { extra += 0.62; marks.push([c, c * 0.07 + extra]); } ng.push(ev.grid[c].map((s, r) => newCell(s, ev.jars[c][r], r, r - ROWS - 0.6, (c * 0.07 + (ROWS - 1 - r) * 0.028 + extra) * sp()))); sc += ev.grid[c].filter((s) => s === SCATTER).length; }
-  grid = ng; if (marks.length) { say('tease', 1500, 1); let p = 0.42; for (const [c, t] of marks) { await wait((t - p) * 1000); tease = c + 1; sfx.tease(); p = t; } } await settled(); tease = 0; await wait(110);
+  const ng = [], marks = [], from = free ? RETRIGGER_FROM - 1 : 3; let sc = 0, next = 0;   // one granny short of the bonus (or of extra spins): the next columns burn and fall slowly
+  for (let c = 0; c < COLS; c++) {
+    let at = c * 0.07; const slow = sc >= from; if (slow) { at = next || (c - 1) * 0.07 + 0.72; next = at + 1.32; marks.push([c, at]); }
+    ng.push(ev.grid[c].map((s, r) => { const k = newCell(s, ev.jars[c][r], r, r - ROWS - 0.6, (at + (ROWS - 1 - r) * 0.028) * sp()); k.slow = slow; return k; })); sc += ev.grid[c].filter((s) => s === SCATTER).length;
+  }
+  grid = ng; if (marks.length) { say('tease', 2200, 1); let p = 0; for (const [c, t] of marks) { await wait((t - p) * 1000); tease = c + 1; teaseAt = time; sfx.tease(c); p = t; } } await settled(); tease = 0; await wait(110);
 }
 async function winStep(ev, bet, n) {
   const syms = new Set(ev.wins.map((w) => w.sym)), t0 = time; if (syms.has(0)) syms.add(GOLD); for (const c of grid) for (const k of c) if (syms.has(k.sym)) k.hit = 0.01; sfx.win(n); if (n >= 2) say('chain'); else if (ev.sum >= 15) say('win');
@@ -234,4 +243,4 @@ click('bAuto', () => { sfx.click(); if (auto) { auto = 0; buttons(); return; } m
 cv.onpointerdown = () => { unlock(); if (busy) { fast = true; if (skipWait) skipWait(); } }; $('modal').onclick = (e) => { if (e.target.id === 'modal') shut(); };
 addEventListener('keydown', (e) => { if (e.code === 'Escape') shut(); if (e.code === 'Space' && $('modal').hidden) { e.preventDefault(); if (!e.repeat) { unlock(); run('base'); } } }); addEventListener('keyup', (e) => { if (e.code === 'Space' && $('modal').hidden) e.preventDefault(); });
 layout(); words(); if (wallet.bal < BETS[0]) empty(); requestAnimationFrame(tick); setTimeout(() => say('hello', 2600, 1), 500);
-window.__slot = { run, wallet, get busy() { return busy; }, get shown() { return shown; }, get free() { return free; }, get tag() { return tag; } };
+window.__slot = { run, wallet, get busy() { return busy; }, get shown() { return shown; }, get free() { return free; }, get tag() { return tag; }, get tease() { return tease; } };
