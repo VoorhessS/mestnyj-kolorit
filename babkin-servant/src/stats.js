@@ -1,2 +1,2 @@
-// measured by tools/sim.mjs: base 100M spins 96.26% (+-0.19), bought bonus 8M rounds 96.55% (+-0.08)
-export const STATS = { rtp: 96.3, rtpBuy: 96.5, hit: 3.8, bonus: 298 };
+// measured by tools/sim.mjs: base 120M spins 96.28% (+-0.24), bought bonus 14M rounds 96.17% (+-0.11)
+export const STATS = { rtp: 96.3, rtpBuy: 96.2, hit: 3.7, bonus: 325 };

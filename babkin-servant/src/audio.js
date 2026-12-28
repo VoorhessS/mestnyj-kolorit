@@ -10,6 +10,9 @@ export const sfx = {
   scatter: (n) => { bell(72 + n * 3, 0, 0.9, 0.24); bell(79 + n * 3, 0.07, 0.8, 0.16); }, tease: () => { for (let i = 0; i < 9; i++) tone(260 + i * 34, i * 0.09, 0.1, 0.1, 'triangle'); },
   win: (k) => { const b = 67 + Math.min(k, 8) * 2; [0, 4, 7].forEach((x, i) => bell(b + x, i * 0.06, 0.45, 0.17)); }, pop: (i) => tone(480 + (i % 5) * 70, 0, 0.09, 0.12, 'sine', 900), count: () => tone(1180, 0, 0.035, 0.05, 'triangle'),
   jar: (i) => { tone(170, 0, 0.3, 0.42, 'sine', 48); bell(76 + i * 2, 0.02, 0.7, 0.2); bell(83 + i * 2, 0.06, 0.6, 0.12); }, mult: () => [60, 64, 67, 72, 76].forEach((n, i) => bell(n, i * 0.05, 0.6, 0.16)),
+  gold: (n) => [79, 83, 86, 91].forEach((x, i) => bell(x + n, i * 0.07, 0.9, 0.2)), gone: () => [67, 72, 76, 79, 84, 88].forEach((x, i) => bell(x, i * 0.08, 0.9, 0.19)),
+  clink: (i) => { bell(88 + i * 2, 0, 0.3, 0.12); tone(300, 0, 0.08, 0.14, 'triangle', 180); }, crack: (n) => { tone(420 - n * 30, 0, 0.09, 0.26, 'triangle', 120); tone(300 - n * 20, 0.1, 0.1, 0.22, 'triangle', 90); }, throw: () => tone(260, 0, 0.42, 0.2, 'triangle', 980), slap: () => { tone(210, 0, 0.16, 0.5, 'sine', 60); tone(720, 0, 0.06, 0.2, 'triangle', 300); },
+  crash: () => { for (let i = 0; i < 9; i++) bell(92 - i * 3, i * 0.055, 0.35, 0.13); tone(130, 0.05, 0.55, 0.45, 'sine', 40); [60, 59, 56, 51].forEach((n, i) => tone(f(n), 0.5 + i * 0.2, 0.28, 0.16, 'triangle')); }, boom: () => { tone(110, 0, 0.7, 0.6, 'sine', 34); [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => bell(n, 0.05 + i * 0.045, 0.9, 0.17)); },
   bonus: () => [60, 64, 67, 72, 67, 72, 76, 79, 84].forEach((n, i) => { bell(n, i * 0.12, 0.7, 0.2); tone(f(n - 24), i * 0.12, 0.2, 0.14, 'triangle'); }), big: () => [67, 71, 74, 79, 74, 79, 83, 86, 91].forEach((n, i) => bell(n, i * 0.1, 0.8, 0.2)), end: () => [79, 76, 72, 67, 72].forEach((n, i) => bell(n, i * 0.14, 0.8, 0.18)),
 };
 // background: the folk tune "Korobeiniki", plucked, with a soft bass

@@ -1,9 +1,9 @@
-import theme from '../themes/babka/theme.js';
-import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN } from './math.js';
-import { UI } from './i18n.js';
-import { sfx, snd, unlock, apply, mood } from './audio.js';
-import { BETS, wallet, save, play as getRound, START } from './source.js';
-import { STATS } from './stats.js';
+import theme from '../themes/babka/theme.js?v=2';
+import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=2';
+import { UI } from './i18n.js?v=2';
+import { sfx, snd, unlock, apply, mood } from './audio.js?v=2';
+import { BETS, wallet, save, play as getRound, START } from './source.js?v=2';
+import { STATS } from './stats.js?v=2';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), cv = $('cv'), main = cv.getContext('2d'); let g = main;
 const BASE = `themes/${theme.id}/`, INK = '#1d2440', CELL = 160;
@@ -16,7 +16,7 @@ const num = (x) => (Math.round(x * 100) / 100).toLocaleString(lang === 'ru' ? 'r
 
 // ---------- pictures ----------
 const IM = {};
-await Promise.all(theme.images.map((n) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = `${BASE}${n}.webp`; IM[n] = i; })));
+await Promise.all(theme.images.map((n) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = `${BASE}${n}.webp?v=2`; IM[n] = i; })));
 await Promise.all([document.fonts.load('80px Ruslan', 'БАБКА'), document.fonts.load('80px Ruslan', 'ABC'), document.fonts.load('900 60px Rubik', 'Банка'), document.fonts.load('900 60px Rubik', 'ABC ×2')]);
 
 // ---------- layout: a stage in its own units, fitted to the window ----------
@@ -41,7 +41,7 @@ addEventListener('resize', layout);
 const cellXY = (c, r) => [60 + c * CELL + CELL / 2, 110 + r * CELL + CELL / 2];   // inside the cabinet
 
 // ---------- state ----------
-let grid = [], parts = [], pops = [], flyers = [], coins = [], banner = null, bub = null, time = 0, shake = 0, night = 0, nightTo = 0, heroPose = 0, heroUntil = 0, heroHop = 0;
+let grid = [], parts = [], pops = [], flyers = [], jarsFly = [], coins = [], banner = null, bub = null, time = 0, shake = 0, night = 0, nightTo = 0, heroPose = 0, heroUntil = 0, heroHop = 0;
 let busy = false, fast = false, turbo = false, auto = 0, dry = 0, free = null, multShow = null, shown = 0, capText = '', skipWait = null, tease = 0, lastDrop = 0, scCount = 0;
 const sp = () => (fast ? 0.42 : turbo ? 0.6 : 1);
 const wait = (ms) => new Promise((ok) => { let id = 0; const done = () => { clearTimeout(id); skipWait = null; ok(); }; id = setTimeout(done, ms * sp()); skipWait = ms > 700 ? done : null; });
@@ -69,7 +69,24 @@ function drawBub(x, y) {
   if (!bub || time > bub.till) return; const k = Math.min(1, (time - bub.t) / 0.18, (bub.till - time) / 0.14); g.save(); g.translate(x, y); g.scale(back(k), back(k)); g.font = '800 38px Rubik'; const w = g.measureText(bub.text).width + 60, o = S.land ? 0 : -w / 2 + 60;
   g.beginPath(); g.roundRect(-w / 2, -46, w, 84, 30); g.moveTo(o - 14, 34); g.lineTo(o - (S.land ? 6 : 44), 78); g.lineTo(o + 22, 34); g.closePath(); g.lineWidth = 12; g.lineJoin = 'round'; g.strokeStyle = INK; g.stroke(); g.fillStyle = '#fff'; g.fill(); text(bub.text, 0, -2, 38, INK, { st: 0, w: 800 }); g.restore();
 }
-function panel(x, y, k) { g.save(); g.translate(x, y); g.scale(k, k); rrect(-280, -100, 560, 200, 36, INK, 8, '#ffd23a'); text(`${L.free}: ${free.left}`, 0, -52, 52, '#fff', { st: 0 }); text(`×${Math.max(1, free.mult)}`, 0, 34, 100, '#ffd23a', { st: 0 }); g.restore(); }
+const SHELF_Y = 128, shelfPos = (i, n) => [(i - (n - 1) / 2) * Math.min(74, 500 / Math.max(1, n - 1)), SHELF_Y - 34];   // jar i of n, in panel units
+function panel(x, y, k) {
+  g.save(); g.translate(x, y); g.scale(k, k); rrect(-290, -132, 580, 100, 32, INK, 8, '#ffd23a'); const a = `${L.free}: ${free.left}`, b = `×${Math.max(1, free.mult)}`; text(a, -88, -80, fit(a, 44, 340), '#fff', { st: 0 }); text(b, 190, -79, fit(b, 74, 170), '#ffd23a', { st: 0 });
+  const q = free.shelf, fall = free.fall ? time - free.fall : 0, wob = free.cracks > 2 ? Math.sin(time * 22) * (free.cracks - 2) * 0.006 : 0;
+  g.save(); g.rotate(wob); const half = (d) => { g.save(); g.beginPath(); g.rect(d < 0 ? -340 : 0, SHELF_Y - 40, 340, 160); g.clip(); g.drawImage(IM[theme.shelf], -320, SHELF_Y, 640, 90); g.restore(); };
+  if (fall) for (const d of [-1, 1]) { g.save(); g.globalAlpha = clamp(1.4 - fall); g.translate(d * 60 * fall, 900 * fall * fall); g.rotate(-d * fall * 1.3); half(d); g.restore(); } else { half(-1); half(1); }
+  if (!fall) for (let i = 0; i < free.cracks; i++) { const cx = [0, -130, 140, -220, 230][i % 5]; g.beginPath(); g.moveTo(cx, SHELF_Y + 14); g.lineTo(cx + 12, SHELF_Y + 26); g.lineTo(cx - 8, SHELF_Y + 36); g.lineTo(cx + 7, SHELF_Y + 52); g.lineWidth = 13; g.strokeStyle = INK; g.lineJoin = 'round'; g.stroke(); g.lineWidth = 5; g.strokeStyle = '#fff0d0'; g.stroke(); }
+  if (!q.length && !fall) text(TX.shelfName, 0, SHELF_Y - 28, 40, 'rgba(255,226,122,.75)', { st: 6 });
+  q.forEach((v, i) => { const [px0, py0] = shelfPos(i, q.length); g.save(); g.translate(px0 + (fall ? (i - 3) * 90 * fall : 0), py0 + (fall ? 1500 * fall * fall - 260 * fall : 0)); if (fall) { g.rotate(fall * (i % 2 ? 5 : -5)); g.globalAlpha = clamp(1.6 - fall * 1.4); } sprite({ sym: JAR, jar: v, sc: 1, hit: free.blow > i ? 1 : 0, land: 0, a: 1 }, 0, 0, 96); g.restore(); }); g.restore(); g.restore();
+}
+const steps = () => GOLD_STEPS[Math.min(free.level, GOLD_LEVELS - 1)], pipX = (i) => { const n = steps(); return n > 5 ? 390 : 390 + (i - (n - 1) / 2) * Math.min(40, 128 / n); };   // up to 5 dots, then a number
+function scale() {   // golden scale on the cornice: 3 golden symbols remove the next cheap one
+  const y = 58, full = free.level >= GOLD_LEVELS; rrect(540 - 330, y - 46, 660, 92, 30, INK, 7, '#ffd23a'); g.drawImage(IM.s11, 540 - 322, y - 41, 82, 82);
+  const n = steps(), num0 = full ? '★' : `${free.gold}/${n}`; if (n > 5) text(num0, 390, y + 2, 50 * (free.pip > time ? 1 + (free.pip - time) : 1), '#ffd23a', { st: 0 }); else for (let i = 0; i < n; i++) { const on = full || i < free.gold, p = on && free.pip > time && i === free.gold - 1 ? 1 + (free.pip - time) : 1; g.beginPath(); g.arc(pipX(i), y, (n > 3 ? 11 : 15) * p, 0, 7); g.fillStyle = on ? '#ffd23a' : '#3a4468'; g.fill(); g.lineWidth = 5; g.strokeStyle = on ? '#fff3b0' : '#6a749a'; g.stroke(); }
+  g.beginPath(); g.moveTo(462, y - 13); g.lineTo(480, y); g.lineTo(462, y + 13); g.lineWidth = 8; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#ffd23a'; g.stroke();
+  for (let i = 0; i < GOLD_LEVELS; i++) { const x = 542 + i * 86, out = i < free.level, k = i === free.level ? 78 + 5 * Math.sin(time * 5) : 68; g.save(); g.globalAlpha = out ? 0.38 : 1; g.drawImage(IM['s' + (8 - i)], x - k / 2, y - k / 2, k, k); g.restore(); if (out) { g.beginPath(); g.moveTo(x - 24, y - 24); g.lineTo(x + 24, y + 24); g.moveTo(x + 24, y - 24); g.lineTo(x - 24, y + 24); g.lineWidth = 14; g.strokeStyle = INK; g.stroke(); g.lineWidth = 7; g.strokeStyle = '#ff5a4a'; g.stroke(); } }
+}
+const toStage = (x, y) => [P.fx + x * P.sc, P.fy + y * P.sc], panelAt = () => (S.land ? [P.hero[0], 890, P.hero[2] * 0.86] : [P.logo[0] - 6, P.logo[1] - 24, 0.98 * Math.min(1, P.logo[2] + 0.06)]);
 function drawBanner() {
   const k = back((time - banner.t) * 3.4), z = k * (S.land ? 0.8 : 1), ls = banner.title.split('\n'), n = ls.length, v = banner.val == null ? null : num(banner.val);
   g.save(); g.fillStyle = `rgba(16,10,36,${0.66 * clamp((time - banner.t) * 4)})`; g.fillRect(-S.x / S.k - 60, -S.y / S.k - 60, innerWidth / S.k + 120, innerHeight / S.k + 120); g.translate(S.w / 2, S.h * 0.44); g.scale(z, z);
@@ -79,28 +96,29 @@ function drawBanner() {
 function draw() {
   g.setTransform(S.dpr, 0, 0, S.dpr, 0, 0); const W = innerWidth, H = innerHeight, m = Math.max(W, H), wall = (n) => layer(n, W, H, S.dpr, () => g.drawImage(IM[n], (W - m) / 2, (H - m) / 2, m, m)); if (night < 0.99) g.drawImage(wall('bg'), 0, 0, W, H); if (night > 0.01) { g.globalAlpha = night < 0.99 ? night : 1; g.drawImage(wall('bgBonus'), 0, 0, W, H); g.globalAlpha = 1; }
   g.translate(S.x + Math.sin(time * 91) * shake * S.k, S.y + Math.cos(time * 77) * shake * S.k); g.scale(S.k, S.k);
-  if (free && !S.land) panel(P.logo[0], P.logo[1], P.logo[2]); else { const z = P.logo[2], f = lang === 'ru' ? 124 : 108; g.drawImage(layer('logo', 800, 300, z * px(), () => { text(TX.title[0], 400, 92, f, '#e84a3e', { f: 'Ruslan', w: 400, st: 26 }); text(TX.title[1], 400, 208, f, '#ffffff', { f: 'Ruslan', w: 400, st: 26 }); }), P.logo[0] - 400 * z, P.logo[1] - 150 * z, 800 * z, 300 * z); }
+  if (free && !S.land) panel(...panelAt()); else { const z = P.logo[2], f = lang === 'ru' ? 124 : 108; g.drawImage(layer('logo', 800, 300, z * px(), () => { text(TX.title[0], 400, 92, f, '#e84a3e', { f: 'Ruslan', w: 400, st: 26 }); text(TX.title[1], 400, 208, f, '#ffffff', { f: 'Ruslan', w: 400, st: 26 }); }), P.logo[0] - 400 * z, P.logo[1] - 150 * z, 800 * z, 300 * z); }
   // the hero stands behind the cabinet
-  const hk = P.hero[2], br = Math.sin(time * 2.2) * 0.008; g.save(); g.translate(P.hero[0], P.hero[1] - Math.sin(heroHop * Math.PI) * 26); g.scale(hk * (1 - br), hk * (1 + br)); const hi = theme.hero[time < heroUntil ? heroPose : 0]; g.drawImage(layer(hi, 620, 700, hk * px(), () => g.drawImage(IM[hi], 0, 0, 620, 700)), -310, -640, 620, 700); g.restore(); if (S.land && free) panel(P.hero[0], 940, hk * 0.9);
+  const hk = P.hero[2], br = Math.sin(time * 2.2) * 0.008; g.save(); g.translate(P.hero[0], P.hero[1] - Math.sin(heroHop * Math.PI) * 26); g.scale(hk * (1 - br), hk * (1 + br)); const hi = theme.hero[time < heroUntil ? heroPose : 0]; g.drawImage(layer(hi, 620, 700, hk * px(), () => g.drawImage(IM[hi], 0, 0, 620, 700)), -310, -640, 620, 700); g.restore(); if (S.land && free) panel(...panelAt());
   // the cabinet and the symbols
   g.save(); g.translate(P.fx, P.fy); g.scale(P.sc, P.sc); g.drawImage(layer('back', 960, 800, P.sc * px(), () => g.drawImage(IM.back, 0, 0, 960, 800)), 60, 110, 960, 800); if (night > 0.01) { g.globalAlpha = night * 0.35; g.fillStyle = '#7a1f6a'; g.fillRect(60, 110, 960, 800); g.globalAlpha = 1; }
   if (tease) { g.fillStyle = `rgba(255,210,60,${0.35 + 0.25 * Math.sin(time * 14)})`; g.fillRect(60 + (tease - 1) * CELL, 110, CELL, 800); }
   const each = (f) => grid.forEach((c, ci) => c.forEach((k) => f(k, 60 + ci * CELL + CELL / 2, 110 + k.y * CELL + CELL / 2)));
   g.save(); g.beginPath(); g.rect(56, 106, 968, 808); g.clip(); each((k, x, y) => { if (!k.hit && k.y > -1.2 && k.y < ROWS + 0.4) sprite(k, x, y, 150); }); g.restore();
   g.drawImage(layer('frame', 1080, 970, P.sc * px(), () => g.drawImage(IM.frame, 0, 0, 1080, 970)), 0, 0, 1080, 970); each((k, x, y) => { if (k.hit) sprite(k, x, y, 150 * (1 + 0.1 * Math.min(1, k.hit))); });
-  const cap = free ? `${L.mult} ×${Math.max(1, free.mult)}` : `${L.upTo} ×${num(MAX_WIN / 10)}`; if (cap !== capText) { capText = cap; cache.delete('cap'); } g.drawImage(layer('cap', 700, 60, P.sc * px(), () => text(cap, 350, 30, 36, '#ffe27a', { st: 7 })), 190, 32, 700, 60);
+  if (free) scale(); const cap = free ? '' : `${L.upTo} ×${num(MAX_WIN / 10)}`; if (cap !== capText) { capText = cap; cache.delete('cap'); } g.drawImage(layer('cap', 700, 60, P.sc * px(), () => text(cap, 350, 30, 36, '#ffe27a', { st: 7 })), 190, 32, 700, 60);
   for (const p of parts) { g.save(); g.globalAlpha = Math.min(1, p.l * 2.4); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); if (p.sq) g.roundRect(-p.r, -p.r * 0.6, p.r * 2, p.r * 1.2, 4); else g.arc(0, 0, p.r, 0, 7); g.fill(); g.stroke(); g.restore(); }
-  for (const p of pops) { const k = (time - p.t) / p.d; if (k < 0 || k > 1) continue; g.save(); g.globalAlpha = k > 0.75 ? (1 - k) * 4 : 1; g.translate(p.x, p.y - k * 60); const z = back(k * 5); g.scale(z, z); text(p.s, 0, 0, p.size, '#fff'); g.restore(); }
+  for (const p of pops) { const k = (time - p.t) / p.d; if (k < 0 || k > 1) continue; g.save(); g.globalAlpha = k > 0.75 ? (1 - k) * 4 : 1; g.translate(p.x, p.y - k * 60); const z = back(k * 5); g.scale(z, z); if (p.im) { g.drawImage(p.im, -p.size / 2, -p.size / 2, p.size, p.size); const r = p.size * 0.42 * clamp((k - 0.15) * 6); g.beginPath(); g.moveTo(-r, -r); g.lineTo(r, r); g.moveTo(r, -r); g.lineTo(-r, r); g.lineCap = 'round'; g.lineWidth = 40; g.strokeStyle = INK; g.stroke(); g.lineWidth = 22; g.strokeStyle = '#ff5a4a'; g.stroke(); } else text(p.s, 0, 0, p.size, '#fff'); g.restore(); }
   for (const f of flyers) { const k = ease((time - f.t) / f.d); text(f.s, lerp(f.x, f.tx, k), lerp(f.y, f.ty, k) - Math.sin(k * Math.PI) * 130, lerp(74, 60, k), '#ffd23a'); }
   if (multShow) { const z = back((time - multShow.t) * 5) * (1 + 0.05 * Math.sin(time * 10)); g.save(); g.translate(540, 470); g.scale(z, z); text(`×${multShow.v}`, 0, 0, 210, '#ffd23a', { st: 34 }); g.restore(); }
   g.restore(); drawBub(P.bub[0] + (S.land ? 0 : 60), P.bub[1]);
+  for (const f of jarsFly) { const k = ease((time - f.t) / f.d); if (time < f.t || k >= 1) continue; g.save(); g.translate(lerp(f.x, f.tx, k), lerp(f.y, f.ty, k) - Math.sin(k * Math.PI) * f.up); g.rotate(f.rot * k); if (f.im) g.drawImage(f.im, -f.size / 2, -f.size / 2, f.size, f.size); else sprite({ sym: JAR, jar: f.v, sc: 1, hit: 0, land: 0, a: 1 }, 0, 0, lerp(f.size, f.size2, k)); g.restore(); }
   if (banner) drawBanner(); for (const c of coins) { g.save(); g.translate(c.x, c.y); g.scale(Math.cos(c.a) || 0.05, 1); g.drawImage(c.im, -c.r, -c.r, c.r * 2, c.r * 2); g.restore(); }
 }
 let last = performance.now();
 function tick(now) {
   const dt = Math.min(0.05, (now - last) / 1000), G = 46 / (sp() * sp()); last = now; time += dt;
   for (let c = 0; c < COLS; c++) for (const k of grid[c]) { if (k.delay > 0) { k.delay -= dt; continue; } if (k.y !== k.ty) { k.v += G * dt; k.y += k.v * dt; if (k.y >= k.ty) { k.y = k.ty; k.v = 0; k.land = 1; if (!k.out) landed(c, k); } } if (k.land > 0) k.land = Math.max(0, k.land - dt * 4.5); }
-  for (const p of parts) { p.l -= dt; p.v += 1500 * dt; p.x += p.u * dt; p.y += p.v * dt; p.a += p.w * dt; } parts = parts.filter((p) => p.l > 0); pops = pops.filter((p) => time - p.t < p.d); flyers = flyers.filter((f) => time - f.t < f.d);
+  for (const p of parts) { p.l -= dt; p.v += 1500 * dt; p.x += p.u * dt; p.y += p.v * dt; p.a += p.w * dt; } parts = parts.filter((p) => p.l > 0); pops = pops.filter((p) => time - p.t < p.d); flyers = flyers.filter((f) => time - f.t < f.d); jarsFly = jarsFly.filter((f) => time - f.t < f.d);
   for (const c of coins) { c.v += 1300 * dt; c.x += c.u * dt; c.y += c.v * dt; c.a += c.w * dt; } coins = coins.filter((c) => c.y < S.h + 200 + S.y / S.k);
   shake = Math.max(0, shake - dt * 60); heroHop = Math.max(0, heroHop - dt * 3.5); night += (nightTo - night) * Math.min(1, dt * 3); draw(); requestAnimationFrame(tick);
 }
@@ -114,7 +132,7 @@ const settled = async () => { const t = performance.now(); while (grid.some((c) 
 
 // ---------- playing a round back ----------
 const setWin = (v) => { shown = v; $('win').textContent = num(v); $('winbox').classList.toggle('hot', v > 0); };
-let countId = 0;
+let countId = 0, tag = '';
 async function countTo(v, ms) { const me = ++countId, a = shown, t = performance.now(), d = ms * sp(); for (let n = 0; me === countId; n++) { const k = Math.min(1, (performance.now() - t) / d); setWin(k === 1 ? v : Math.round((a + (v - a) * k) * 10) / 10); if (n % 4 === 0) sfx.count(); if (k === 1) return; await frame(); } }
 async function reveal(ev) {
   scCount = 0; for (let c = 0; c < COLS; c++) for (const k of grid[c]) { k.ty = ROWS + 6; k.delay = c * 0.035 * sp(); k.out = 1; k.v = 4; } await wait(330);
@@ -123,19 +141,39 @@ async function reveal(ev) {
   grid = ng; if (marks.length) { say('tease', 1500, 1); let p = 0.42; for (const [c, t] of marks) { await wait((t - p) * 1000); tease = c + 1; sfx.tease(); p = t; } } await settled(); tease = 0; await wait(110);
 }
 async function winStep(ev, bet, n) {
-  const syms = new Set(ev.wins.map((w) => w.sym)), t0 = time; for (const c of grid) for (const k of c) if (syms.has(k.sym)) k.hit = 0.01; sfx.win(n); if (n >= 2) say('chain'); else if (ev.sum >= 15) say('win');
+  const syms = new Set(ev.wins.map((w) => w.sym)), t0 = time; if (syms.has(0)) syms.add(GOLD); for (const c of grid) for (const k of c) if (syms.has(k.sym)) k.hit = 0.01; sfx.win(n); if (n >= 2) say('chain'); else if (ev.sum >= 15) say('win');
   const up = setInterval(() => { for (const c of grid) for (const k of c) if (k.hit) k.hit = clamp((time - t0) * 5, 0.01, 1); }, 30);
-  for (const w of ev.wins) { let x = 0, y = 0, m = 0; grid.forEach((c, ci) => c.forEach((k) => { if (k.sym === w.sym) { const [a, b] = cellXY(ci, k.ty); x += a; y += b; m++; } })); pops.push({ x: clamp(x / m, 220, 860), y: y / m, s: '+' + num(w.pay * bet / 10), t: time + 0.05, d: 1.15 * sp(), size: 78 }); }
-  countTo(shown + ev.sum * bet / 10, 420); await wait(720); clearInterval(up); let i = 0; grid.forEach((c, ci) => c.forEach((k) => { if (k.hit) { const [x, y] = cellXY(ci, k.ty); burst(x, y, theme.burst[k.sym], 7, 460); if (i++ % 3 === 0) sfx.pop(i); } })); shake = Math.min(10, 3 + n * 2); grid = grid.map((c) => c.filter((k) => !k.hit)); await wait(130);
+  for (const w of ev.wins) { let x = 0, y = 0, m = 0; grid.forEach((c, ci) => c.forEach((k) => { if (k.sym === w.sym || (k.sym === GOLD && w.sym === 0)) { const [a, b] = cellXY(ci, k.ty); x += a; y += b; m++; } })); pops.push({ x: clamp(x / m, 220, 860), y: y / m, s: '+' + num(w.pay * bet / 10), t: time + 0.05, d: 1.15 * sp(), size: 78 }); }
+  countTo(shown + ev.sum * bet / 10, 420); await wait(720); clearInterval(up); let i = 0; grid.forEach((c, ci) => c.forEach((k) => { if (k.hit) { const [x, y] = cellXY(ci, k.ty); burst(x, y, theme.burst[k.sym % GOLD], 7, 460); if (i++ % 3 === 0) sfx.pop(i); } })); shake = Math.min(10, 3 + n * 2); grid = grid.map((c) => c.filter((k) => !k.hit)); await wait(130);
 }
 async function tumble(ev) {
   for (let c = 0; c < COLS; c++) { const add = ev.fill[c]; grid[c].forEach((k, i) => { k.ty = add.length + i; k.delay = c * 0.02 * sp(); }); grid[c] = add.map((s, r) => newCell(s, ev.jars[c][r], r, r - add.length - 0.5, (c * 0.02 + 0.05 + (add.length - 1 - r) * 0.03) * sp())).concat(grid[c]); }
   await settled(); await wait(90);
 }
 async function jars(ev, bet, before) {
-  say('jar', 1600, 1); const list = []; let i = 0; grid.forEach((c, ci) => c.forEach((k) => { if (k.sym === JAR) list.push([ci, k]); }));
+  const list = []; let i = 0; if (ev.jars.length && !ev.shelf.length) say('jar', 1600, 1); grid.forEach((c, ci) => c.forEach((k) => { if (k.sym === JAR) list.push([ci, k]); }));
   for (const [ci, k] of list) { const [x, y] = cellXY(ci, k.ty); k.hit = 1; await wait(150); sfx.jar(i++); shake = 12; burst(x, y, ['#c8f09a', '#ffd23a', '#ff6a4a'][theme.jarTier(k.jar)], 16, 620); flyers.push({ x, y, tx: 540, ty: 470, s: '×' + k.jar, t: time, d: 0.42 * sp() }); k.a = 0.28; k.hit = 0; await wait(190); }
-  await wait(330); multShow = { v: ev.mult, t: time }; if (free) free.mult = ev.mult; sfx.mult(); await wait(430); await countTo(before + ev.total * bet / 10, 700); await wait(350); multShow = null;
+  if (ev.shelf.length) {   // the whole shelf goes off at once
+    say('boom', 1700, 1); for (let n = 1; n <= ev.shelf.length; n++) { free.blow = n; sfx.clink(n); await wait(70); } await wait(260); const [px0, py0, pk] = panelAt(), [tx, ty] = toStage(540, 470), n = ev.shelf.length;
+    ev.shelf.forEach((v, i) => { const [a, b] = shelfPos(i, n); jarsFly.push({ x: px0 + a * pk, y: py0 + b * pk, tx, ty, v, t: time + i * 0.035 * sp(), d: 0.42 * sp(), up: 60, rot: (i % 2 ? 1 : -1) * 5, size: 96 * pk, size2: 170 }); }); free.shelf = []; free.blow = 0; free.cracks = 0; await wait(400 + n * 35); sfx.boom(); shake = 24; for (const c of ['#c8f09a', '#ffd23a', '#ff6a4a', '#7ed957']) burst(540, 470, c, 22, 1000);
+  } else if (free) free.cracks = 0;
+  if (list.length) await wait(330); multShow = { v: ev.mult, t: time }; if (free) free.mult = ev.mult; sfx.mult(); await wait(430); await countTo(before + ev.total * bet / 10, 700); await wait(350); multShow = null;
+}
+async function stash(ev) {   // no win: the jars go to the shelf, the shelf cracks
+  const [px0, py0, pk] = panelAt(), old = free.shelf.slice(), n = ev.shelf.length; let i = 0;
+  for (let c = 0; c < COLS; c++) for (const k of grid[c]) if (k.sym === JAR) { const [a, b] = toStage(...cellXY(c, k.ty)), [u, w] = shelfPos(old.length + i, n); jarsFly.push({ x: a, y: b, tx: px0 + u * pk, ty: py0 + w * pk, v: k.jar, t: time + i * 0.12 * sp(), d: 0.5 * sp(), up: 120, rot: 0, size: 150 * P.sc, size2: 96 * pk }); k.a = 0; i++; }
+  if (i) { await wait(480 + i * 120); free.shelf = ev.shelf.slice(); sfx.clink(i); } free.cracks = ev.cracks; sfx.crack(ev.cracks); shake = 3 + ev.cracks * 2; if (ev.cracks >= CRACKS_MAX - 2 && !ev.crash) say('crack', 1500, 1); await wait(280);
+  if (ev.crash) { say('crash', 2200, 1); heroPose = 3; await wait(320); free.fall = time; sfx.crash(); shake = 22; const [x, y] = toStage(540, 300); burst((px0 - P.fx) / P.sc, (py0 + SHELF_Y * pk - P.fy) / P.sc, '#c98248', 26, 700); pops.push({ x: (x - P.fx) / P.sc, y: (y - P.fy) / P.sc, s: L.lost, t: time, d: 1.5 * sp(), size: 150 }); await wait(1250); free.fall = 0; free.shelf = []; free.cracks = 0; }
+}
+async function gold(ev) {   // golden symbols fly to the scale, a full scale removes the cheapest symbol
+  const fresh = []; grid.forEach((c, ci) => c.forEach((k) => { if (k.sym === GOLD && !k.done) fresh.push([ci, k]); })); say('gold', 1500, 1); let lv = free.level;
+  for (const [ci, k] of fresh) { k.done = 1; const [x, y] = cellXY(ci, k.ty), [a, b] = toStage(x, y), [u, w] = toStage(pipX(free.gold), 58); burst(x, y, '#ffd23a', 14, 520); jarsFly.push({ x: a, y: b, tx: u, ty: w, im: IM.s11, t: time, d: 0.6 * sp(), up: 90, rot: 6.28, size: 120 * P.sc }); await wait(600); free.gold++; free.pip = time + 0.35; sfx.gold(free.gold * 2); await wait(260);
+    if (lv < GOLD_LEVELS && free.gold >= GOLD_STEPS[lv]) { free.gold = 0; lv++; free.level = lv; sfx.gone(); shake = 12; say('gone', 1900, 1); const s = 9 - lv; pops.push({ x: 540, y: 430, im: IM['s' + s], t: time, d: 1.6 * sp(), size: 250 }, { x: 540, y: 620, s: L.gone, t: time, d: 1.6 * sp(), size: 72 }); burst(540, 430, theme.burst[s], 24, 800); await wait(1350); if (lv >= GOLD_LEVELS) break; } }
+  free.gold = ev.have; free.level = ev.level;
+}
+async function slipper(ev) {   // granny sweeps the grid with a slipper
+  say('slipper', 1700, 1); await wait(420); sfx.throw(); const [tx, ty] = toStage(560, 500), keep = new Set(ev.keep); jarsFly.push({ x: P.hero[0], y: P.hero[1] - 420 * P.hero[2], tx, ty, im: IM[theme.thrown], t: time, d: 0.46 * sp(), up: 180, rot: 12.6, size: 330 * P.sc }); await wait(450); sfx.slap(); shake = 20;
+  grid.forEach((c, ci) => c.forEach((k) => { if (k.sym < 9 && !keep.has(k.sym)) { const [x, y] = cellXY(ci, k.ty); burst(x, y, theme.burst[k.sym], 5, 700); k.hit = 1; } })); await wait(90); grid = grid.map((c) => c.filter((k) => !k.hit)); await wait(260);
 }
 async function show(title, sub, val, ms) {
   const me = { title, sub, val: val == null ? null : 0, t: time }; banner = me;
@@ -149,11 +187,16 @@ async function run(mode) {
   busy = true; fast = false; const round = await getRound(mode), paid = round.payout * bet / 10; wallet.bal = Math.round((wallet.bal - cost + paid) * 100) / 100; save(); bal(wallet.bal - paid); countId++; setWin(0); $('winlab').textContent = L.good; buttons(); sfx.spin(); heroHop = 1;
   let n = 0, start = 0;
   for (const ev of round.events) {
+    tag = ev.type;
     if (ev.type === 'reveal') { n = 0; start = shown; await reveal(ev); }
     if (ev.type === 'win') { $('winlab').textContent = L.win; await winStep(ev, bet, n++); }
     if (ev.type === 'tumble') await tumble(ev);
     if (ev.type === 'mult') { countId++; await jars(ev, bet, start); }
-    if (ev.type === 'bonus') { grid.forEach((c) => c.forEach((k) => { if (k.sym === SCATTER) k.hit = 1; })); sfx.bonus(); say('bonus', 2600, 1); $('winlab').textContent = L.win; countTo(ev.total * bet / 10, 500); await wait(1300); grid.forEach((c) => c.forEach((k) => { k.hit = 0; })); nightTo = 1; mood.bonus = true; free = { left: ev.spins, mult: 0 }; fast = false; rain(24, true); await show(L.fsTitle(ev.spins), L.fsSub, null, 2600); }
+    if (ev.type === 'bonus') { grid.forEach((c) => c.forEach((k) => { if (k.sym === SCATTER) k.hit = 1; })); sfx.bonus(); say('bonus', 2600, 1); $('winlab').textContent = L.win; countTo(ev.total * bet / 10, 500); await wait(1300); grid.forEach((c) => c.forEach((k) => { k.hit = 0; })); nightTo = 1; mood.bonus = true; free = { left: ev.spins, mult: 0, shelf: [], cracks: 0, blow: 0, fall: 0, gold: 0, level: 0, pip: 0 }; fast = false; rain(24, true); await show(L.fsTitle(ev.spins), L.fsSub, null, 2600); }
+    if (ev.type === 'stash') await stash(ev);
+    if (ev.type === 'gold') await gold(ev);
+    if (ev.type === 'slipper') await slipper(ev);
+    if (ev.type === 'tare') { say('tare', 1800, 1); pops.push({ x: 540, y: 420, s: `${L.saved}: +${num(ev.pay * bet / 10)}`, t: time, d: 1.7 * sp(), size: 76 }); for (let i = 0; i < ev.jars.length; i++) { free.shelf = ev.jars.slice(i + 1); sfx.clink(i); await wait(110); } countTo(shown + ev.pay * bet / 10, 500); await wait(1100); }
     if (ev.type === 'free') { free.left = ev.left; fast = false; await wait(260); }
     if (ev.type === 'retrigger') { sfx.bonus(); free.left = ev.left; rain(14, true); await show(L.more(ev.add), '', null, 1100); }
     if (ev.type === 'bonusEnd') { await wait(500); fast = false; sfx.end(); rain(ev.win > 500 ? 110 : 45, false); hero(2, 4000); await show(L.end, L.ended, ev.win * bet / 10, 1800); free = null; nightTo = 0; mood.bonus = false; }
@@ -175,7 +218,7 @@ function lower() { wallet.bet = [...BETS].reverse().find((b) => b <= wallet.bal)
 function rules() {
   const b = wallet.bet, pay = (p) => `<b>${num(p * b / 10)}</b>`, tr = (a, v) => `<tr><td>${a}</td><td>${v}</td></tr>`;
   modal(`<h2>${TX.name}</h2><p>${L.r1}</p><h3>${L.paysT}: ${num(b)}</h3><div class="pay">${PAYS.map((p, i) => `<div><img src="${BASE}s${i}.webp" alt="">${TX.names[i]}<br>12+ ${pay(p[2])}<br>10-11 ${pay(p[1])}<br>8-9 ${pay(p[0])}</div>`).join('')}</div>
-  <h3>${L.jarT}</h3><div class="pay">${theme.jars.map((j) => `<div><img src="${BASE}${j}.webp" alt=""></div>`).join('')}</div><p>${L.jar(TX)}</p><h3>${L.scT}</h3><p>${L.sc(TX, FREE, RETRIGGER, RETRIGGER_FROM)}</p><table>${Object.entries(SCATTER_PAY).map(([n, p]) => tr(`${n} × ${TX.scatterName}`, num(p * b / 10))).join('')}</table>
+  <h3>${L.jarT}</h3><div class="pay">${theme.jars.map((j) => `<div><img src="${BASE}${j}.webp" alt=""></div>`).join('')}</div><p>${L.jar(TX)}</p><h3>${L.scT}</h3><p>${L.sc(TX, FREE, RETRIGGER, RETRIGGER_FROM)}</p><h3>${L.shT}</h3><p>${L.sh(SHELF_MAX, CRACKS_MAX)}</p><h3>${L.goT}</h3><p><img src="${BASE}s11.webp" alt="" style="width:64px;float:left;margin:0 10px 4px 0">${L.go(TX, GOLD_STEPS)}</p><h3 style="clear:both">${L.slT}</h3><p>${L.sl}</p><table>${Object.entries(SCATTER_PAY).map(([n, p]) => tr(`${n} × ${TX.scatterName}`, num(p * b / 10))).join('')}</table>
   <h3>${L.info}</h3><table>${tr(L.rtp, num(STATS.rtp) + '%')}${tr(L.rtpBuy, num(STATS.rtpBuy) + '%')}${tr(L.max, '×' + num(MAX_WIN / 10))}${tr(L.hit, L.one(num(STATS.hit)))}${tr(L.bon, L.one(num(STATS.bonus)))}</table><p>${L.keys}</p><p><small>${L.disc}</small></p>${row(['music', `${L.music}: ${snd.music ? '✓' : '✕'}`], ['lang', L.lang], ['x', L.close, 'go'])}`,
   { x: shut, music: () => { snd.music = !snd.music; apply(); prefs(); rules(); $('card').scrollTop = 1e6; }, lang: () => { lang = lang === 'ru' ? 'en' : 'ru'; store.set('slot-lang', lang); words(); rules(); } });
 }
@@ -187,4 +230,4 @@ click('bAuto', () => { sfx.click(); if (auto) { auto = 0; buttons(); return; } m
 cv.onpointerdown = () => { unlock(); if (busy) { fast = true; if (skipWait) skipWait(); } }; $('modal').onclick = (e) => { if (e.target.id === 'modal') shut(); };
 addEventListener('keydown', (e) => { if (e.code === 'Escape') shut(); if (e.code === 'Space' && $('modal').hidden) { e.preventDefault(); if (!e.repeat) { unlock(); run('base'); } } }); addEventListener('keyup', (e) => { if (e.code === 'Space' && $('modal').hidden) e.preventDefault(); });
 layout(); words(); if (wallet.bal < BETS[0]) empty(); requestAnimationFrame(tick); setTimeout(() => say('hello', 2600, 1), 500);
-window.__slot = { run, wallet, get busy() { return busy; }, get shown() { return shown; }, get free() { return free; } };
+window.__slot = { run, wallet, get busy() { return busy; }, get shown() { return shown; }, get free() { return free; }, get tag() { return tag; } };
