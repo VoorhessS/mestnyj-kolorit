@@ -1,9 +1,9 @@
-import theme from '../themes/babka/theme.js?v=2';
-import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=2';
-import { UI } from './i18n.js?v=2';
-import { sfx, snd, unlock, apply, mood } from './audio.js?v=2';
-import { BETS, wallet, save, play as getRound, START } from './source.js?v=2';
-import { STATS } from './stats.js?v=2';
+import theme from '../themes/babka/theme.js?v=3';
+import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=3';
+import { UI } from './i18n.js?v=3';
+import { sfx, snd, unlock, apply, mood } from './audio.js?v=3';
+import { BETS, wallet, save, play as getRound, START } from './source.js?v=3';
+import { STATS } from './stats.js?v=3';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), cv = $('cv'), main = cv.getContext('2d'); let g = main;
 const BASE = `themes/${theme.id}/`, INK = '#1d2440', CELL = 160;
@@ -16,7 +16,7 @@ const num = (x) => (Math.round(x * 100) / 100).toLocaleString(lang === 'ru' ? 'r
 
 // ---------- pictures ----------
 const IM = {};
-await Promise.all(theme.images.map((n) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = `${BASE}${n}.webp?v=2`; IM[n] = i; })));
+await Promise.all(theme.images.map((n) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = `${BASE}${n}.webp?v=3`; IM[n] = i; })));
 await Promise.all([document.fonts.load('80px Ruslan', 'БАБКА'), document.fonts.load('80px Ruslan', 'ABC'), document.fonts.load('900 60px Rubik', 'Банка'), document.fonts.load('900 60px Rubik', 'ABC ×2')]);
 
 // ---------- layout: a stage in its own units, fitted to the window ----------
@@ -163,7 +163,10 @@ async function stash(ev) {   // no win: the jars go to the shelf, the shelf crac
   const [px0, py0, pk] = panelAt(), old = free.shelf.slice(), n = ev.shelf.length; let i = 0;
   for (let c = 0; c < COLS; c++) for (const k of grid[c]) if (k.sym === JAR) { const [a, b] = toStage(...cellXY(c, k.ty)), [u, w] = shelfPos(old.length + i, n); jarsFly.push({ x: a, y: b, tx: px0 + u * pk, ty: py0 + w * pk, v: k.jar, t: time + i * 0.12 * sp(), d: 0.5 * sp(), up: 120, rot: 0, size: 150 * P.sc, size2: 96 * pk }); k.a = 0; i++; }
   if (i) { await wait(480 + i * 120); free.shelf = ev.shelf.slice(); sfx.clink(i); } free.cracks = ev.cracks; sfx.crack(ev.cracks); shake = 3 + ev.cracks * 2; if (ev.cracks >= CRACKS_MAX - 2 && !ev.crash) say('crack', 1500, 1); await wait(280);
-  if (ev.crash) { say('crash', 2200, 1); heroPose = 3; await wait(320); free.fall = time; sfx.crash(); shake = 22; const [x, y] = toStage(540, 300); burst((px0 - P.fx) / P.sc, (py0 + SHELF_Y * pk - P.fy) / P.sc, '#c98248', 26, 700); pops.push({ x: (x - P.fx) / P.sc, y: (y - P.fy) / P.sc, s: L.lost, t: time, d: 1.5 * sp(), size: 150 }); await wait(1250); free.fall = 0; free.shelf = []; free.cracks = 0; }
+  if (ev.crash) await crash();
+}
+async function crash() {   // the shelf falls, everything on it is lost
+  const [px0, py0, pk] = panelAt(); say('crash', 2200, 1); heroPose = 3; await wait(320); free.fall = time; sfx.crash(); shake = 22; const [x, y] = toStage(540, 300); burst((px0 - P.fx) / P.sc, (py0 + SHELF_Y * pk - P.fy) / P.sc, '#c98248', 26, 700); pops.push({ x: (x - P.fx) / P.sc, y: (y - P.fy) / P.sc, s: L.lost, t: time, d: 1.5 * sp(), size: 150 }); await wait(1250); free.fall = 0; free.shelf = []; free.cracks = 0;
 }
 async function gold(ev) {   // golden symbols fly to the scale, a full scale removes the cheapest symbol
   const fresh = []; grid.forEach((c, ci) => c.forEach((k) => { if (k.sym === GOLD && !k.done) fresh.push([ci, k]); })); say('gold', 1500, 1); let lv = free.level;
@@ -196,7 +199,7 @@ async function run(mode) {
     if (ev.type === 'stash') await stash(ev);
     if (ev.type === 'gold') await gold(ev);
     if (ev.type === 'slipper') await slipper(ev);
-    if (ev.type === 'tare') { say('tare', 1800, 1); pops.push({ x: 540, y: 420, s: `${L.saved}: +${num(ev.pay * bet / 10)}`, t: time, d: 1.7 * sp(), size: 76 }); for (let i = 0; i < ev.jars.length; i++) { free.shelf = ev.jars.slice(i + 1); sfx.clink(i); await wait(110); } countTo(shown + ev.pay * bet / 10, 500); await wait(1100); }
+    if (ev.type === 'burn') { await wait(350); await crash(); }
     if (ev.type === 'free') { free.left = ev.left; fast = false; await wait(260); }
     if (ev.type === 'retrigger') { sfx.bonus(); free.left = ev.left; rain(14, true); await show(L.more(ev.add), '', null, 1100); }
     if (ev.type === 'bonusEnd') { await wait(500); fast = false; sfx.end(); rain(ev.win > 500 ? 110 : 45, false); hero(2, 4000); await show(L.end, L.ended, ev.win * bet / 10, 1800); free = null; nightTo = 0; mood.bonus = false; }

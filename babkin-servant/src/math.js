@@ -14,7 +14,7 @@ export const CFG = {
   weightsLevel: [   // after 1, 2, 3 and 4 removals: flatter, or the tumbles would never stop
     [70, 88, 112, 134, 146, 156, 166, 172], [96, 114, 142, 160, 170, 178, 184], [130, 150, 170, 185, 192, 198], [170, 195, 210, 220, 225]],
   scatter: { base: 0.0238, free: 0.0175 },
-  jar: { base: 0.016, free: 0.0261 },
+  jar: { base: 0.016, free: 0.0263 },
   gold: { base: 0, free: 0.014 },
   slipper: { base: 0.005, free: 0.05 },   // chance that granny throws a slipper on a spin that lands without a win
   jarValues: [[2, 300], [3, 240], [4, 150], [5, 120], [6, 70], [8, 50], [10, 34], [12, 16], [15, 10], [20, 6], [25, 4], [50, 1.6], [100, 0.7], [250, 0.12], [500, 0.04]],
@@ -84,7 +84,7 @@ export function makeEngine(cfg = CFG) {
         const f = spin(rnd, 'free', ev, free); total += f.win; bonus += f.win;
         if (f.scatters >= RETRIGGER_FROM) { left += RETRIGGER; if (ev) ev.push({ type: 'retrigger', add: RETRIGGER, left }); }
       }
-      if (free.shelf.length && total < MAX_WIN) { const tare = free.shelf.reduce((a, b) => a + b, 0); total += tare; bonus += tare; if (ev) ev.push({ type: 'tare', jars: free.shelf, pay: tare }); }   // jars left on the shelf: 0.1 of the bet for each x1
+      if (free.shelf.length && ev) ev.push({ type: 'burn', jars: free.shelf });   // jars still on the shelf are lost
       if (ev) ev.push({ type: 'bonusEnd', win: Math.min(bonus + pay, MAX_WIN), spins: done, mult: free.mult });
       bonus += pay;
     }
