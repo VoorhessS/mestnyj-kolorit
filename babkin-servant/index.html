@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2a1a3a">
+<title>Бабкин сервант</title>
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="stage">
+  <div id="top"><button id="bMenu" class="ic" aria-label="menu"></button><button id="bSound" class="ic" aria-label="sound"></button><span id="demo"></span></div>
+  <div id="winbox"><span id="winlab"></span><b id="win">0</b></div>
+  <div id="ctl">
+    <button id="bBuy"><i></i><b></b></button>
+    <div id="bet"><button id="bMinus" class="ic">−</button><div><span id="betlab"></span><b id="betv"></b></div><button id="bPlus" class="ic">+</button></div>
+    <button id="bAuto" class="ic"></button><button id="bSpin" aria-label="spin"></button><button id="bTurbo" class="ic"></button>
+    <div id="bal"><span id="ballab"></span><b id="balv"></b></div>
+  </div>
+</div>
+<div id="modal" hidden><div id="card"></div></div>
+<script type="module" src="src/game.js"></script>
+</body>
+</html>

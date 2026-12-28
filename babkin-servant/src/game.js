@@ -1,0 +1,190 @@
+import theme from '../themes/babka/theme.js';
+import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN } from './math.js';
+import { UI } from './i18n.js';
+import { sfx, snd, unlock, apply, mood } from './audio.js';
+import { BETS, wallet, save, play as getRound, START } from './source.js';
+import { STATS } from './stats.js';
+
+const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), cv = $('cv'), main = cv.getContext('2d'); let g = main;
+const BASE = `themes/${theme.id}/`, INK = '#1d2440', CELL = 160;
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
+let lang = q.get('lang') || store.get('slot-lang') || (/^(ru|be|uk|kk)/.test(navigator.language) ? 'ru' : 'en'); if (!UI[lang]) lang = 'en';
+let L = UI[lang], TX = theme.text[lang];
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, back = (x) => { x = clamp(x) - 1; return 1 + 2.7 * x * x * x + 1.7 * x * x; };
+const lerp = (a, b, k) => a + (b - a) * k, pick = (a) => a[Math.floor(Math.random() * a.length)], frame = () => new Promise((ok) => setTimeout(ok, 16));
+const num = (x) => (Math.round(x * 100) / 100).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', { maximumFractionDigits: 2 });
+
+// ---------- pictures ----------
+const IM = {};
+await Promise.all(theme.images.map((n) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = `${BASE}${n}.webp`; IM[n] = i; })));
+await Promise.all([document.fonts.load('80px Ruslan', 'БАБКА'), document.fonts.load('80px Ruslan', 'ABC'), document.fonts.load('900 60px Rubik', 'Банка'), document.fonts.load('900 60px Rubik', 'ABC ×2')]);
+
+// ---------- layout: a stage in its own units, fitted to the window ----------
+const S = { w: 1080, h: 1920, k: 1, x: 0, y: 0, land: false, dpr: 1 }; let P = {};
+function place(id, x, y, w) { const e = $(id); e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.width = w ? w + 'px' : ''; }
+function layout() {
+  const W = innerWidth, H = innerHeight; S.dpr = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(W * S.dpr); cv.height = Math.round(H * S.dpr); S.land = W / H > 1.02; $('bet').style.transformOrigin = '0 0';
+  if (!S.land) {
+    S.w = 1080; S.h = clamp(1080 * H / W, 1800, 2340); const e = S.h - 1800, fy = 424 + e * 0.44;
+    P = { fx: 0, fy, sc: 1, hero: [250, fy + 96, 0.86 + e * 0.0003], logo: [716, fy - 118 - e * 0.1, Math.min(1.1, 0.84 + e * 0.0007)], bub: [600, 158 + e * 0.1] };
+    const by = fy + 984 + e * 0.05; place('winbox', 60, by, 960); place('ctl', 0, by + 124 + e * 0.14); $('top').style.left = 'auto'; $('top').style.right = '30px'; $('top').style.top = '24px';
+    place('bSpin', 425, -4); place('bBuy', 44, 0); place('bAuto', 322, 146); place('bTurbo', 700, 146); place('bet', 700, 6); $('bet').style.transform = 'scale(.86)'; place('bal', 44, 154, 262);
+  } else {
+    S.h = 1080; S.w = clamp(1080 * W / H, 1440, 2340); const side = (S.w - 1004) / 2, m = side, z = Math.min(1, m / 560);
+    P = { fx: m, fy: 40, sc: 0.93, hero: [m * 0.5, 1030, z], logo: [m * 0.5, 225, z * 0.8], bub: [m * 0.5, 970 - 640 * z] };
+    const c = S.w - m / 2 + 4, bz = Math.min(0.78, (m - 20) / 440); place('winbox', m + 30, 958, 944); place('ctl', 0, 0); $('top').style.left = '24px'; $('top').style.right = 'auto'; $('top').style.top = '20px';
+    place('bSpin', c - 115, 400); place('bBuy', c - 135, 210); place('bAuto', c - 116, 680); place('bTurbo', c + 12, 680); place('bet', c - 215 * bz, 816); $('bet').style.transform = `scale(${bz})`; place('bal', c - 120, 950, 240);
+  }
+  S.k = Math.min(W / S.w, H / S.h); S.x = (W - S.w * S.k) / 2; S.y = (H - S.h * S.k) / 2; $('stage').style.transform = `translate(${S.x}px,${S.y}px) scale(${S.k})`; $('stage').style.width = S.w + 'px'; $('stage').style.height = S.h + 'px'; draws();
+}
+addEventListener('resize', layout);
+const cellXY = (c, r) => [60 + c * CELL + CELL / 2, 110 + r * CELL + CELL / 2];   // inside the cabinet
+
+// ---------- state ----------
+let grid = [], parts = [], pops = [], flyers = [], coins = [], banner = null, bub = null, time = 0, shake = 0, night = 0, nightTo = 0, heroPose = 0, heroUntil = 0, heroHop = 0;
+let busy = false, fast = false, turbo = false, auto = 0, dry = 0, free = null, multShow = null, shown = 0, capText = '', skipWait = null, tease = 0, lastDrop = 0, scCount = 0;
+const sp = () => (fast ? 0.42 : turbo ? 0.6 : 1);
+const wait = (ms) => new Promise((ok) => { let id = 0; const done = () => { clearTimeout(id); skipWait = null; ok(); }; id = setTimeout(done, ms * sp()); skipWait = ms > 700 ? done : null; });
+const hero = (p, ms = 1500) => { heroPose = p; heroUntil = time + ms / 1000; heroHop = 1; };
+function say(key, ms = 1700, force) { if (!force && Math.random() < 0.45) return; bub = { text: pick(TX.say[key]), t: time, till: time + ms / 1000 }; hero(key === 'dry' ? 3 : key === 'big' || key === 'bonus' ? 2 : 1, ms); }
+const newCell = (sym, jar, r, fromY, delay) => ({ sym, jar, y: fromY, ty: r, v: 0, delay, sc: 1, hit: 0, land: 0, a: 1 });
+for (let c = 0; c < COLS; c++) { grid.push([]); for (let r = 0; r < ROWS; r++) grid[c].push(newCell([0, 5, 2, 7, 4, 1, 8, 3, 6][(c * 4 + r * 7 + (c >> 1)) % 9], 0, r, r, 0)); }
+
+// ---------- drawing ----------
+// anything that does not change every frame is drawn once at the real pixel size and then only copied
+const cache = new Map(); const draws = () => cache.clear();
+function layer(key, w, h, scale, fn) { let c = cache.get(key); if (!c) { c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * scale)); c.height = Math.max(1, Math.ceil(h * scale)); const keep = g; g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.scale(c.width / w, c.height / h); fn(); g = keep; cache.set(key, c); } return c; }
+const px = () => S.k * S.dpr;
+function text(str, x, y, size, col, o = {}) { g.font = `${o.w || 900} ${size}px ${o.f || 'Rubik'}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; if (o.st !== 0) { g.lineWidth = o.st || size * 0.2; g.strokeStyle = INK; g.strokeText(str, x, y); } g.fillStyle = col; g.fillText(str, x, y); }
+function rrect(x, y, w, h, r, fill, lw, st) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); g.lineWidth = lw; g.strokeStyle = st; g.stroke(); }
+const fit = (s, z, w = 940) => { g.font = `900 ${z}px Rubik`; return Math.min(z, z * w / Math.max(1, g.measureText(s).width)); };
+function sprite(cell, x, y, size) {
+  const jar = cell.sym === JAR, sc = cell.sym === SCATTER, im = IM[jar ? theme.jars[theme.jarTier(cell.jar)] : 's' + cell.sym], sq = cell.land > 0 ? Math.sin((1 - cell.land) * Math.PI) * 0.13 * cell.land : 0;
+  const k = size * cell.sc * (sc ? 1.02 + 0.04 * Math.sin(time * 5) : 1); g.save(); g.translate(x, y); g.globalAlpha *= cell.a; if (cell.hit) g.rotate(Math.sin(time * 16) * 0.06); g.scale(1 + sq, 1 - sq);
+  if (cell.hit) { g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(layer('glow', 220, 220, 0.5, () => { const gr = g.createRadialGradient(110, 110, 8, 110, 110, 108); gr.addColorStop(0, 'rgba(255,220,110,.75)'); gr.addColorStop(1, 'rgba(255,180,40,0)'); g.fillStyle = gr; g.fillRect(0, 0, 220, 220); }), -k * 0.7, -k * 0.7, k * 1.4, k * 1.4); g.restore(); }
+  g.drawImage(layer(`s${cell.sym}:${cell.jar}`, 160, 160, P.sc * px(), () => {
+    g.drawImage(im, 0, 0, 160, 160); if (jar) { const s = '×' + cell.jar; text(s, 80, 103, s.length > 3 ? 38 : s.length > 2 ? 46 : 54, cell.jar >= 50 ? '#b01e1e' : INK, { st: 0 }); } if (sc) text(TX.scatter, 80, 132, 25, '#fff', { st: 3 }); }), -k / 2, -k / 2, k, k); g.restore();
+}
+function drawBub(x, y) {
+  if (!bub || time > bub.till) return; const k = Math.min(1, (time - bub.t) / 0.18, (bub.till - time) / 0.14); g.save(); g.translate(x, y); g.scale(back(k), back(k)); g.font = '800 38px Rubik'; const w = g.measureText(bub.text).width + 60, o = S.land ? 0 : -w / 2 + 60;
+  g.beginPath(); g.roundRect(-w / 2, -46, w, 84, 30); g.moveTo(o - 14, 34); g.lineTo(o - (S.land ? 6 : 44), 78); g.lineTo(o + 22, 34); g.closePath(); g.lineWidth = 12; g.lineJoin = 'round'; g.strokeStyle = INK; g.stroke(); g.fillStyle = '#fff'; g.fill(); text(bub.text, 0, -2, 38, INK, { st: 0, w: 800 }); g.restore();
+}
+function panel(x, y, k) { g.save(); g.translate(x, y); g.scale(k, k); rrect(-280, -100, 560, 200, 36, INK, 8, '#ffd23a'); text(`${L.free}: ${free.left}`, 0, -52, 52, '#fff', { st: 0 }); text(`×${Math.max(1, free.mult)}`, 0, 34, 100, '#ffd23a', { st: 0 }); g.restore(); }
+function drawBanner() {
+  const k = back((time - banner.t) * 3.4), z = k * (S.land ? 0.8 : 1), ls = banner.title.split('\n'), n = ls.length, v = banner.val == null ? null : num(banner.val);
+  g.save(); g.fillStyle = `rgba(16,10,36,${0.66 * clamp((time - banner.t) * 4)})`; g.fillRect(-S.x / S.k - 60, -S.y / S.k - 60, innerWidth / S.k + 120, innerHeight / S.k + 120); g.translate(S.w / 2, S.h * 0.44); g.scale(z, z);
+  g.save(); g.rotate(time * 0.25); g.globalAlpha = 0.3; for (let i = 0; i < 14; i++) { g.rotate(Math.PI / 7); g.beginPath(); g.moveTo(0, 0); g.lineTo(-90, -900); g.lineTo(90, -900); g.closePath(); g.fillStyle = i % 2 ? '#ffd23a' : '#ff7a3a'; g.fill(); } g.restore();
+  ls.forEach((l, i) => text(l, 0, (i - (n - 1) / 2) * 130 - (v ? 150 : 40), fit(l, 124), i % 2 ? '#fff' : '#ffd23a', { st: 26 })); if (v) text(v, 0, 60, fit(v, 190), '#fff', { st: 32 }); if (banner.sub) text(banner.sub, 0, n * 65 + (v ? 130 : 110), fit(banner.sub, 46), '#ffe9a0', { w: 700, st: 10 }); g.restore();
+}
+function draw() {
+  g.setTransform(S.dpr, 0, 0, S.dpr, 0, 0); const W = innerWidth, H = innerHeight, m = Math.max(W, H), wall = (n) => layer(n, W, H, S.dpr, () => g.drawImage(IM[n], (W - m) / 2, (H - m) / 2, m, m)); if (night < 0.99) g.drawImage(wall('bg'), 0, 0, W, H); if (night > 0.01) { g.globalAlpha = night < 0.99 ? night : 1; g.drawImage(wall('bgBonus'), 0, 0, W, H); g.globalAlpha = 1; }
+  g.translate(S.x + Math.sin(time * 91) * shake * S.k, S.y + Math.cos(time * 77) * shake * S.k); g.scale(S.k, S.k);
+  if (free && !S.land) panel(P.logo[0], P.logo[1], P.logo[2]); else { const z = P.logo[2], f = lang === 'ru' ? 124 : 108; g.drawImage(layer('logo', 800, 300, z * px(), () => { text(TX.title[0], 400, 92, f, '#e84a3e', { f: 'Ruslan', w: 400, st: 26 }); text(TX.title[1], 400, 208, f, '#ffffff', { f: 'Ruslan', w: 400, st: 26 }); }), P.logo[0] - 400 * z, P.logo[1] - 150 * z, 800 * z, 300 * z); }
+  // the hero stands behind the cabinet
+  const hk = P.hero[2], br = Math.sin(time * 2.2) * 0.008; g.save(); g.translate(P.hero[0], P.hero[1] - Math.sin(heroHop * Math.PI) * 26); g.scale(hk * (1 - br), hk * (1 + br)); const hi = theme.hero[time < heroUntil ? heroPose : 0]; g.drawImage(layer(hi, 620, 700, hk * px(), () => g.drawImage(IM[hi], 0, 0, 620, 700)), -310, -640, 620, 700); g.restore(); if (S.land && free) panel(P.hero[0], 940, hk * 0.9);
+  // the cabinet and the symbols
+  g.save(); g.translate(P.fx, P.fy); g.scale(P.sc, P.sc); g.drawImage(layer('back', 960, 800, P.sc * px(), () => g.drawImage(IM.back, 0, 0, 960, 800)), 60, 110, 960, 800); if (night > 0.01) { g.globalAlpha = night * 0.35; g.fillStyle = '#7a1f6a'; g.fillRect(60, 110, 960, 800); g.globalAlpha = 1; }
+  if (tease) { g.fillStyle = `rgba(255,210,60,${0.35 + 0.25 * Math.sin(time * 14)})`; g.fillRect(60 + (tease - 1) * CELL, 110, CELL, 800); }
+  const each = (f) => grid.forEach((c, ci) => c.forEach((k) => f(k, 60 + ci * CELL + CELL / 2, 110 + k.y * CELL + CELL / 2)));
+  g.save(); g.beginPath(); g.rect(56, 106, 968, 808); g.clip(); each((k, x, y) => { if (!k.hit && k.y > -1.2 && k.y < ROWS + 0.4) sprite(k, x, y, 150); }); g.restore();
+  g.drawImage(layer('frame', 1080, 970, P.sc * px(), () => g.drawImage(IM.frame, 0, 0, 1080, 970)), 0, 0, 1080, 970); each((k, x, y) => { if (k.hit) sprite(k, x, y, 150 * (1 + 0.1 * Math.min(1, k.hit))); });
+  const cap = free ? `${L.mult} ×${Math.max(1, free.mult)}` : `${L.upTo} ×${num(MAX_WIN / 10)}`; if (cap !== capText) { capText = cap; cache.delete('cap'); } g.drawImage(layer('cap', 700, 60, P.sc * px(), () => text(cap, 350, 30, 36, '#ffe27a', { st: 7 })), 190, 32, 700, 60);
+  for (const p of parts) { g.save(); g.globalAlpha = Math.min(1, p.l * 2.4); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); if (p.sq) g.roundRect(-p.r, -p.r * 0.6, p.r * 2, p.r * 1.2, 4); else g.arc(0, 0, p.r, 0, 7); g.fill(); g.stroke(); g.restore(); }
+  for (const p of pops) { const k = (time - p.t) / p.d; if (k < 0 || k > 1) continue; g.save(); g.globalAlpha = k > 0.75 ? (1 - k) * 4 : 1; g.translate(p.x, p.y - k * 60); const z = back(k * 5); g.scale(z, z); text(p.s, 0, 0, p.size, '#fff'); g.restore(); }
+  for (const f of flyers) { const k = ease((time - f.t) / f.d); text(f.s, lerp(f.x, f.tx, k), lerp(f.y, f.ty, k) - Math.sin(k * Math.PI) * 130, lerp(74, 60, k), '#ffd23a'); }
+  if (multShow) { const z = back((time - multShow.t) * 5) * (1 + 0.05 * Math.sin(time * 10)); g.save(); g.translate(540, 470); g.scale(z, z); text(`×${multShow.v}`, 0, 0, 210, '#ffd23a', { st: 34 }); g.restore(); }
+  g.restore(); drawBub(P.bub[0] + (S.land ? 0 : 60), P.bub[1]);
+  if (banner) drawBanner(); for (const c of coins) { g.save(); g.translate(c.x, c.y); g.scale(Math.cos(c.a) || 0.05, 1); g.drawImage(c.im, -c.r, -c.r, c.r * 2, c.r * 2); g.restore(); }
+}
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, (now - last) / 1000), G = 46 / (sp() * sp()); last = now; time += dt;
+  for (let c = 0; c < COLS; c++) for (const k of grid[c]) { if (k.delay > 0) { k.delay -= dt; continue; } if (k.y !== k.ty) { k.v += G * dt; k.y += k.v * dt; if (k.y >= k.ty) { k.y = k.ty; k.v = 0; k.land = 1; if (!k.out) landed(c, k); } } if (k.land > 0) k.land = Math.max(0, k.land - dt * 4.5); }
+  for (const p of parts) { p.l -= dt; p.v += 1500 * dt; p.x += p.u * dt; p.y += p.v * dt; p.a += p.w * dt; } parts = parts.filter((p) => p.l > 0); pops = pops.filter((p) => time - p.t < p.d); flyers = flyers.filter((f) => time - f.t < f.d);
+  for (const c of coins) { c.v += 1300 * dt; c.x += c.u * dt; c.y += c.v * dt; c.a += c.w * dt; } coins = coins.filter((c) => c.y < S.h + 200 + S.y / S.k);
+  shake = Math.max(0, shake - dt * 60); heroHop = Math.max(0, heroHop - dt * 3.5); night += (nightTo - night) * Math.min(1, dt * 3); draw(); requestAnimationFrame(tick);
+}
+function landed(c, k) {
+  if (k.sym === SCATTER) { scCount++; sfx.scatter(Math.min(scCount, 6)); shake = 7; const [x, y] = cellXY(c, k.ty); burst(x, y, '#ffd23a', 10, 380); } else if (time - lastDrop > 0.045) { lastDrop = time; sfx.drop(c); }
+  if (k.sym === JAR && k.jar >= 10) { const [x, y] = cellXY(c, k.ty); burst(x, y, '#ff8a4a', 10, 380); }
+}
+function burst(x, y, col, n, v) { if (parts.length > 260) return; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = v * (0.4 + Math.random() * 0.8); parts.push({ x, y, u: Math.cos(a) * s, v: Math.sin(a) * s - 180, a, w: (Math.random() - 0.5) * 14, r: 7 + Math.random() * 9, l: 0.45 + Math.random() * 0.35, c: col, sq: Math.random() < 0.4 }); } }
+function rain(n, items) { for (let i = 0; i < n; i++) coins.push({ x: Math.random() * S.w, y: -100 - Math.random() * 1400, u: (Math.random() - 0.5) * 120, v: 200 + Math.random() * 300, a: Math.random() * 6, w: 3 + Math.random() * 6, r: 38 + Math.random() * 24, im: items ? IM['s' + Math.floor(Math.random() * 9)] : IM.coin }); }
+const settled = async () => { const t = performance.now(); while (grid.some((c) => c.some((k) => k.y !== k.ty)) && performance.now() - t < 6000) await frame(); };
+
+// ---------- playing a round back ----------
+const setWin = (v) => { shown = v; $('win').textContent = num(v); $('winbox').classList.toggle('hot', v > 0); };
+let countId = 0;
+async function countTo(v, ms) { const me = ++countId, a = shown, t = performance.now(), d = ms * sp(); for (let n = 0; me === countId; n++) { const k = Math.min(1, (performance.now() - t) / d); setWin(k === 1 ? v : Math.round((a + (v - a) * k) * 10) / 10); if (n % 4 === 0) sfx.count(); if (k === 1) return; await frame(); } }
+async function reveal(ev) {
+  scCount = 0; for (let c = 0; c < COLS; c++) for (const k of grid[c]) { k.ty = ROWS + 6; k.delay = c * 0.035 * sp(); k.out = 1; k.v = 4; } await wait(330);
+  const ng = [], marks = []; let sc = 0, extra = 0;
+  for (let c = 0; c < COLS; c++) { if (sc >= 2) { extra += 0.62; marks.push([c, c * 0.07 + extra]); } ng.push(ev.grid[c].map((s, r) => newCell(s, ev.jars[c][r], r, r - ROWS - 0.6, (c * 0.07 + (ROWS - 1 - r) * 0.028 + extra) * sp()))); sc += ev.grid[c].filter((s) => s === SCATTER).length; }
+  grid = ng; if (marks.length) { say('tease', 1500, 1); let p = 0.42; for (const [c, t] of marks) { await wait((t - p) * 1000); tease = c + 1; sfx.tease(); p = t; } } await settled(); tease = 0; await wait(110);
+}
+async function winStep(ev, bet, n) {
+  const syms = new Set(ev.wins.map((w) => w.sym)), t0 = time; for (const c of grid) for (const k of c) if (syms.has(k.sym)) k.hit = 0.01; sfx.win(n); if (n >= 2) say('chain'); else if (ev.sum >= 15) say('win');
+  const up = setInterval(() => { for (const c of grid) for (const k of c) if (k.hit) k.hit = clamp((time - t0) * 5, 0.01, 1); }, 30);
+  for (const w of ev.wins) { let x = 0, y = 0, m = 0; grid.forEach((c, ci) => c.forEach((k) => { if (k.sym === w.sym) { const [a, b] = cellXY(ci, k.ty); x += a; y += b; m++; } })); pops.push({ x: clamp(x / m, 220, 860), y: y / m, s: '+' + num(w.pay * bet / 10), t: time + 0.05, d: 1.15 * sp(), size: 78 }); }
+  countTo(shown + ev.sum * bet / 10, 420); await wait(720); clearInterval(up); let i = 0; grid.forEach((c, ci) => c.forEach((k) => { if (k.hit) { const [x, y] = cellXY(ci, k.ty); burst(x, y, theme.burst[k.sym], 7, 460); if (i++ % 3 === 0) sfx.pop(i); } })); shake = Math.min(10, 3 + n * 2); grid = grid.map((c) => c.filter((k) => !k.hit)); await wait(130);
+}
+async function tumble(ev) {
+  for (let c = 0; c < COLS; c++) { const add = ev.fill[c]; grid[c].forEach((k, i) => { k.ty = add.length + i; k.delay = c * 0.02 * sp(); }); grid[c] = add.map((s, r) => newCell(s, ev.jars[c][r], r, r - add.length - 0.5, (c * 0.02 + 0.05 + (add.length - 1 - r) * 0.03) * sp())).concat(grid[c]); }
+  await settled(); await wait(90);
+}
+async function jars(ev, bet, before) {
+  say('jar', 1600, 1); const list = []; let i = 0; grid.forEach((c, ci) => c.forEach((k) => { if (k.sym === JAR) list.push([ci, k]); }));
+  for (const [ci, k] of list) { const [x, y] = cellXY(ci, k.ty); k.hit = 1; await wait(150); sfx.jar(i++); shake = 12; burst(x, y, ['#c8f09a', '#ffd23a', '#ff6a4a'][theme.jarTier(k.jar)], 16, 620); flyers.push({ x, y, tx: 540, ty: 470, s: '×' + k.jar, t: time, d: 0.42 * sp() }); k.a = 0.28; k.hit = 0; await wait(190); }
+  await wait(330); multShow = { v: ev.mult, t: time }; if (free) free.mult = ev.mult; sfx.mult(); await wait(430); await countTo(before + ev.total * bet / 10, 700); await wait(350); multShow = null;
+}
+async function show(title, sub, val, ms) {
+  const me = { title, sub, val: val == null ? null : 0, t: time }; banner = me;
+  if (val != null) { const t = performance.now(), d = Math.min(2600, 900 + val * 2) * sp(); for (let n = 0; performance.now() - t < d; n++) { me.val = Math.round(val * ease((performance.now() - t) / d)); if (n % 3 === 0) sfx.count(); await frame(); } me.val = val; }
+  await wait(ms); banner = null;
+}
+async function bigWin(x, val) { const lv = x >= 200 ? 2 : x >= 50 ? 1 : 0; sfx.big(); say('big', 3000, 1); rain(40 + lv * 45, lv > 0); shake = 14; await show(TX.big[lv], '', val, 1500); }
+async function run(mode) {
+  if (busy) { fast = true; if (skipWait) skipWait(); return; }
+  const bet = wallet.bet, cost = bet * (mode === 'buy' ? BUY_COST : 1); if (wallet.bal < cost) { auto = 0; buttons(); if (mode === 'buy' || wallet.bal < BETS[0]) empty(); else lower(); return; }
+  busy = true; fast = false; const round = await getRound(mode), paid = round.payout * bet / 10; wallet.bal = Math.round((wallet.bal - cost + paid) * 100) / 100; save(); bal(wallet.bal - paid); countId++; setWin(0); $('winlab').textContent = L.good; buttons(); sfx.spin(); heroHop = 1;
+  let n = 0, start = 0;
+  for (const ev of round.events) {
+    if (ev.type === 'reveal') { n = 0; start = shown; await reveal(ev); }
+    if (ev.type === 'win') { $('winlab').textContent = L.win; await winStep(ev, bet, n++); }
+    if (ev.type === 'tumble') await tumble(ev);
+    if (ev.type === 'mult') { countId++; await jars(ev, bet, start); }
+    if (ev.type === 'bonus') { grid.forEach((c) => c.forEach((k) => { if (k.sym === SCATTER) k.hit = 1; })); sfx.bonus(); say('bonus', 2600, 1); $('winlab').textContent = L.win; countTo(ev.total * bet / 10, 500); await wait(1300); grid.forEach((c) => c.forEach((k) => { k.hit = 0; })); nightTo = 1; mood.bonus = true; free = { left: ev.spins, mult: 0 }; fast = false; rain(24, true); await show(L.fsTitle(ev.spins), L.fsSub, null, 2600); }
+    if (ev.type === 'free') { free.left = ev.left; fast = false; await wait(260); }
+    if (ev.type === 'retrigger') { sfx.bonus(); free.left = ev.left; rain(14, true); await show(L.more(ev.add), '', null, 1100); }
+    if (ev.type === 'bonusEnd') { await wait(500); fast = false; sfx.end(); rain(ev.win > 500 ? 110 : 45, false); hero(2, 4000); await show(L.end, L.ended, ev.win * bet / 10, 1800); free = null; nightTo = 0; mood.bonus = false; }
+    if (ev.type === 'final') { countId++; setWin(paid); if (ev.capped) await show(L.cap, '', paid, 2500); else if (!round.triggered && ev.total >= 200) await bigWin(ev.total / 10, paid); if (!ev.total) $('winlab').textContent = L.lose; if (ev.total) dry = 0; else if (++dry % 5 === 0) say('dry', 1700, 1); }
+  }
+  bal(wallet.bal); busy = false; fast = false; if (auto > 0) auto--; buttons(); if (auto > 0) { await wait(round.payout ? 500 : 180); if (auto > 0 && !busy) run('base'); }
+}
+
+// ---------- controls ----------
+const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`, F = 'fill="currentColor"';
+const I = { menu: svg('<path d="M4 6h16M4 12h16M4 18h16"/>'), on: svg(`<path d="M4 9v6h4l5 4V5L8 9z" ${F}/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/>`), off: svg(`<path d="M4 9v6h4l5 4V5L8 9z" ${F}/><path d="M17 9l5 6M22 9l-5 6"/>`), turbo: svg(`<path d="M13 2L5 13h6l-1 9 8-12h-6z" ${F}/>`), auto: svg(`<path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5"/><path d="M10 9l5 3-5 3z" ${F}/>`), spin: svg('<path d="M20 12a8 8 0 0 1-14.2 5M4 12a8 8 0 0 1 14.2-5"/><path d="M18.6 2.6V7.2H14M5.4 21.4V16.8H10"/>'), skip: svg(`<path d="M4 5l8 7-8 7zM12 5l8 7-8 7z" ${F}/>`) };
+const bal = (v) => { $('balv').textContent = num(v); };
+function buttons() { $('bSound').innerHTML = snd.on ? I.on : I.off; $('bTurbo').classList.toggle('on', turbo); $('bAuto').classList.toggle('on', auto > 0); $('bAuto').innerHTML = auto > 0 ? `<b style="font-size:44px">${auto}</b>` : I.auto; $('bSpin').innerHTML = busy ? I.skip : I.spin; for (const b of ['bMinus', 'bPlus', 'bBuy']) $(b).disabled = busy || auto > 0; $('betv').textContent = num(wallet.bet); $('bBuy').innerHTML = `<i>${L.buy}</i><b>${num(wallet.bet * BUY_COST)}</b>`; }
+function words() { L = UI[lang]; TX = theme.text[lang]; draws(); document.documentElement.lang = lang; document.title = TX.name; $('demo').textContent = L.demo; $('betlab').textContent = L.bet; $('ballab').textContent = L.bal; if (!busy) $('winlab').textContent = L.good; $('bMenu').innerHTML = I.menu; $('bTurbo').innerHTML = I.turbo; if (!busy) bal(wallet.bal); buttons(); }
+function modal(html, on) { $('card').innerHTML = html; $('card').scrollTop = 0; $('modal').hidden = false; for (const [k, f] of Object.entries(on)) $('card').querySelectorAll(`[data-a="${k}"]`).forEach((b) => { b.onclick = () => { unlock(); sfx.click(); f(b); }; }); }
+const shut = () => { $('modal').hidden = true; }, row = (...b) => `<div class="row">${b.map(([a, t, c, v]) => `<button data-a="${a}" class="${c || ''}" data-v="${v || ''}">${t}</button>`).join('')}</div>`;
+function empty() { modal(`<h2>${L.empty}</h2><p>${L.emptyText}</p>${row(['go', L.refill, 'go'])}`, { go: () => { wallet.bal += START; save(); bal(wallet.bal); shut(); } }); }
+function lower() { wallet.bet = [...BETS].reverse().find((b) => b <= wallet.bal); save(); buttons(); }
+function rules() {
+  const b = wallet.bet, pay = (p) => `<b>${num(p * b / 10)}</b>`, tr = (a, v) => `<tr><td>${a}</td><td>${v}</td></tr>`;
+  modal(`<h2>${TX.name}</h2><p>${L.r1}</p><h3>${L.paysT}: ${num(b)}</h3><div class="pay">${PAYS.map((p, i) => `<div><img src="${BASE}s${i}.webp" alt="">${TX.names[i]}<br>12+ ${pay(p[2])}<br>10-11 ${pay(p[1])}<br>8-9 ${pay(p[0])}</div>`).join('')}</div>
+  <h3>${L.jarT}</h3><div class="pay">${theme.jars.map((j) => `<div><img src="${BASE}${j}.webp" alt=""></div>`).join('')}</div><p>${L.jar(TX)}</p><h3>${L.scT}</h3><p>${L.sc(TX, FREE, RETRIGGER, RETRIGGER_FROM)}</p><table>${Object.entries(SCATTER_PAY).map(([n, p]) => tr(`${n} × ${TX.scatterName}`, num(p * b / 10))).join('')}</table>
+  <h3>${L.info}</h3><table>${tr(L.rtp, num(STATS.rtp) + '%')}${tr(L.rtpBuy, num(STATS.rtpBuy) + '%')}${tr(L.max, '×' + num(MAX_WIN / 10))}${tr(L.hit, L.one(num(STATS.hit)))}${tr(L.bon, L.one(num(STATS.bonus)))}</table><p>${L.keys}</p><p><small>${L.disc}</small></p>${row(['music', `${L.music}: ${snd.music ? '✓' : '✕'}`], ['lang', L.lang], ['x', L.close, 'go'])}`,
+  { x: shut, music: () => { snd.music = !snd.music; apply(); prefs(); rules(); $('card').scrollTop = 1e6; }, lang: () => { lang = lang === 'ru' ? 'en' : 'ru'; store.set('slot-lang', lang); words(); rules(); } });
+}
+const prefs = () => store.set('slot-snd', JSON.stringify(snd)); try { Object.assign(snd, JSON.parse(store.get('slot-snd')) || {}); } catch { /* first visit */ }
+const click = (id, f) => { $(id).onclick = () => { unlock(); f(); }; }, step = (d) => { if (busy) return; wallet.bet = BETS[clamp(BETS.indexOf(wallet.bet) + d, 0, BETS.length - 1)]; save(); sfx.click(); buttons(); };
+click('bSpin', () => run('base')); click('bMenu', () => { sfx.click(); rules(); }); click('bSound', () => { snd.on = !snd.on; apply(); prefs(); buttons(); }); click('bTurbo', () => { turbo = !turbo; sfx.click(); buttons(); }); click('bMinus', () => step(-1)); click('bPlus', () => step(1));
+click('bBuy', () => { if (busy) return; sfx.click(); modal(`<h2>${L.buyAsk(num(wallet.bet * BUY_COST))}</h2><p>${L.buyText(FREE)}</p>${row(['x', L.cancel], ['go', L.yes, 'go'])}`, { x: shut, go: () => { shut(); run('buy'); } }); });
+click('bAuto', () => { sfx.click(); if (auto) { auto = 0; buttons(); return; } modal(`<h2>${L.autoAsk}</h2><p>${L.autoText}</p>${row(['n', '10', '', 10], ['n', '25', '', 25], ['n', '50', '', 50], ['n', '100', '', 100])}${row(['x', L.cancel])}`, { x: shut, n: (b) => { const n = +b.dataset.v; modal(`<h2>${L.autoGo(n)}</h2>${row(['x', L.cancel], ['go', L.start, 'go'])}`, { x: shut, go: () => { shut(); auto = n; buttons(); if (!busy) run('base'); } }); } }); });
+cv.onpointerdown = () => { unlock(); if (busy) { fast = true; if (skipWait) skipWait(); } }; $('modal').onclick = (e) => { if (e.target.id === 'modal') shut(); };
+addEventListener('keydown', (e) => { if (e.code === 'Escape') shut(); if (e.code === 'Space' && $('modal').hidden) { e.preventDefault(); if (!e.repeat) { unlock(); run('base'); } } }); addEventListener('keyup', (e) => { if (e.code === 'Space' && $('modal').hidden) e.preventDefault(); });
+layout(); words(); if (wallet.bal < BETS[0]) empty(); requestAnimationFrame(tick); setTimeout(() => say('hello', 2600, 1), 500);
+window.__slot = { run, wallet, get busy() { return busy; }, get shown() { return shown; }, get free() { return free; } };

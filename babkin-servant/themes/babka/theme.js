@@ -1,0 +1,16 @@
+// Everything that belongs to the look: change this folder and the slot becomes a different game. The maths and the code stay the same.
+export default {
+  id: 'babka', symbols: 9, scatter: 's9', jars: ['jar0', 'jar1', 'jar2'], jarTier: (v) => (v >= 50 ? 2 : v >= 10 ? 1 : 0), hero: ['hero0', 'hero1', 'hero2', 'hero3'],
+  images: ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 'jar0', 'jar1', 'jar2', 'hero0', 'hero1', 'hero2', 'hero3', 'frame', 'back', 'bg', 'bgBonus', 'coin'],
+  burst: ['#ffc06a', '#ff9ecb', '#ffd23a', '#e0584a', '#cfe0f4', '#fff0cc', '#7ed957', '#ffa030', '#e8604a'],
+  text: {
+    ru: { title: ['БАБКИН', 'СЕРВАНТ'], name: 'Бабкин сервант', scatter: 'БОНУС', scatterName: 'бабушка', jarOn: 'На каждой банке с закаткой',
+      names: ['Батя', 'Мама', 'Самовар', 'Ковёр', 'Чай', 'Пельмень', 'Огурец', 'Мандарин', 'Тапок'],
+      big: ['ВКУСНЯТИНА!', 'ОБЪЕДЕНИЕ!', 'ПОЛНЫЙ СЕРВАНТ!'],
+      say: { hello: ['Заходи, не разувайся!', 'Ну, крути давай!'], win: ['Ишь ты!', 'Ай да молодец!', 'Кушай, кушай!', 'Ложи в карман!'], chain: ['И ещё, и ещё!', 'Посыпалось!', 'Держи сервант!'], jar: ['Банка рванула!', 'Закатки пошли!', 'Крышку держи!'], dry: ['Щас, щас...', 'Дай-ка протру...', 'Не спеши, милок!'], tease: ['Ой, что будет!'], bonus: ['Все бабки в сборе!'], big: ['Мать честная!', 'Вот это да!'] } },
+    en: { title: ["GRANNY'S", 'CABINET'], name: "Granny's Cabinet", scatter: 'BONUS', scatterName: 'granny', jarOn: 'Each pickle jar',
+      names: ['Dad', 'Mom', 'Samovar', 'Rug', 'Tea', 'Dumpling', 'Pickle', 'Mandarin', 'Slipper'],
+      big: ['TASTY!', 'DELICIOUS!', 'FULL CABINET!'],
+      say: { hello: ['Come in, dear!', 'Go on, spin!'], win: ['Well, well!', 'Good job!', 'Eat, eat!', 'Take it all!'], chain: ['More, more!', 'Down they go!', 'Hold the shelves!'], jar: ['Jar goes boom!', 'Pickles away!'], dry: ['Wait, wait...', 'Let me dust it...'], tease: ['Ooh, what now?'], bonus: ['All grannies in!'], big: ['Oh my goodness!', 'Look at that!'] } },
+  },
+};
