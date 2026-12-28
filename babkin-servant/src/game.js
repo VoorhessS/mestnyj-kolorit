@@ -1,9 +1,9 @@
-import theme from '../themes/babka/theme.js?v=3';
-import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=3';
-import { UI } from './i18n.js?v=3';
-import { sfx, snd, unlock, apply, mood } from './audio.js?v=3';
-import { BETS, wallet, save, play as getRound, START } from './source.js?v=3';
-import { STATS } from './stats.js?v=3';
+import theme from '../themes/babka/theme.js?v=4';
+import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=4';
+import { UI } from './i18n.js?v=4';
+import { sfx, snd, unlock, apply, mood } from './audio.js?v=4';
+import { BETS, wallet, save, play as getRound, START } from './source.js?v=4';
+import { STATS } from './stats.js?v=4';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), cv = $('cv'), main = cv.getContext('2d'); let g = main;
 const BASE = `themes/${theme.id}/`, INK = '#1d2440', CELL = 160;
@@ -16,7 +16,7 @@ const num = (x) => (Math.round(x * 100) / 100).toLocaleString(lang === 'ru' ? 'r
 
 // ---------- pictures ----------
 const IM = {};
-await Promise.all(theme.images.map((n) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = `${BASE}${n}.webp?v=3`; IM[n] = i; })));
+await Promise.all(theme.images.map((n) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = `${BASE}${n}.webp?v=4`; IM[n] = i; })));
 await Promise.all([document.fonts.load('80px Ruslan', 'БАБКА'), document.fonts.load('80px Ruslan', 'ABC'), document.fonts.load('900 60px Rubik', 'Банка'), document.fonts.load('900 60px Rubik', 'ABC ×2')]);
 
 // ---------- layout: a stage in its own units, fitted to the window ----------
@@ -76,6 +76,7 @@ function panel(x, y, k) {
   g.save(); g.rotate(wob); const half = (d) => { g.save(); g.beginPath(); g.rect(d < 0 ? -340 : 0, SHELF_Y - 40, 340, 160); g.clip(); g.drawImage(IM[theme.shelf], -320, SHELF_Y, 640, 90); g.restore(); };
   if (fall) for (const d of [-1, 1]) { g.save(); g.globalAlpha = clamp(1.4 - fall); g.translate(d * 60 * fall, 900 * fall * fall); g.rotate(-d * fall * 1.3); half(d); g.restore(); } else { half(-1); half(1); }
   if (!fall) for (let i = 0; i < free.cracks; i++) { const cx = [0, -130, 140, -220, 230][i % 5]; g.beginPath(); g.moveTo(cx, SHELF_Y + 14); g.lineTo(cx + 12, SHELF_Y + 26); g.lineTo(cx - 8, SHELF_Y + 36); g.lineTo(cx + 7, SHELF_Y + 52); g.lineWidth = 13; g.strokeStyle = INK; g.lineJoin = 'round'; g.stroke(); g.lineWidth = 5; g.strokeStyle = '#fff0d0'; g.stroke(); }
+  if (!fall) text(`${q.length}/${SHELF_MAX}`, 272, SHELF_Y + 34, 34, q.length >= SHELF_MAX - 1 ? '#ff7a5a' : '#ffe27a', { st: 8 });   // how full the shelf is
   if (!q.length && !fall) text(TX.shelfName, 0, SHELF_Y - 28, 40, 'rgba(255,226,122,.75)', { st: 6 });
   q.forEach((v, i) => { const [px0, py0] = shelfPos(i, q.length); g.save(); g.translate(px0 + (fall ? (i - 3) * 90 * fall : 0), py0 + (fall ? 1500 * fall * fall - 260 * fall : 0)); if (fall) { g.rotate(fall * (i % 2 ? 5 : -5)); g.globalAlpha = clamp(1.6 - fall * 1.4); } sprite({ sym: JAR, jar: v, sc: 1, hit: free.blow > i ? 1 : 0, land: 0, a: 1 }, 0, 0, 96); g.restore(); }); g.restore(); g.restore();
 }
@@ -162,7 +163,7 @@ async function jars(ev, bet, before) {
 async function stash(ev) {   // no win: the jars go to the shelf, the shelf cracks
   const [px0, py0, pk] = panelAt(), old = free.shelf.slice(), n = ev.shelf.length; let i = 0;
   for (let c = 0; c < COLS; c++) for (const k of grid[c]) if (k.sym === JAR) { const [a, b] = toStage(...cellXY(c, k.ty)), [u, w] = shelfPos(old.length + i, n); jarsFly.push({ x: a, y: b, tx: px0 + u * pk, ty: py0 + w * pk, v: k.jar, t: time + i * 0.12 * sp(), d: 0.5 * sp(), up: 120, rot: 0, size: 150 * P.sc, size2: 96 * pk }); k.a = 0; i++; }
-  if (i) { await wait(480 + i * 120); free.shelf = ev.shelf.slice(); sfx.clink(i); } free.cracks = ev.cracks; sfx.crack(ev.cracks); shake = 3 + ev.cracks * 2; if (ev.cracks >= CRACKS_MAX - 2 && !ev.crash) say('crack', 1500, 1); await wait(280);
+  if (i) { await wait(480 + i * 120); free.shelf = ev.shelf.slice(); sfx.clink(i); } free.cracks = ev.cracks; sfx.crack(ev.cracks); shake = 3 + ev.cracks * 2; if (ev.cracks >= CRACKS_MAX - 2 && !ev.crash && ev.jars.length) say('crack', 1500, 1); await wait(280);
   if (ev.crash) await crash();
 }
 async function crash() {   // the shelf falls, everything on it is lost
@@ -196,7 +197,7 @@ async function run(mode) {
     if (ev.type === 'tumble') await tumble(ev);
     if (ev.type === 'mult') { countId++; await jars(ev, bet, start); }
     if (ev.type === 'bonus') { grid.forEach((c) => c.forEach((k) => { if (k.sym === SCATTER) k.hit = 1; })); sfx.bonus(); say('bonus', 2600, 1); $('winlab').textContent = L.win; countTo(ev.total * bet / 10, 500); await wait(1300); grid.forEach((c) => c.forEach((k) => { k.hit = 0; })); nightTo = 1; mood.bonus = true; free = { left: ev.spins, mult: 0, shelf: [], cracks: 0, blow: 0, fall: 0, gold: 0, level: 0, pip: 0 }; fast = false; rain(24, true); await show(L.fsTitle(ev.spins), L.fsSub, null, 2600); }
-    if (ev.type === 'stash') await stash(ev);
+    if (ev.type === 'stash') { if (n && !ev.crash) say('nojar', 1700, 1); await stash(ev); }
     if (ev.type === 'gold') await gold(ev);
     if (ev.type === 'slipper') await slipper(ev);
     if (ev.type === 'burn') { await wait(350); await crash(); }

@@ -7,14 +7,14 @@ export const PAYS = [   // 8-9, 10-11, 12+ symbols
   [10, 15, 100], [8, 12, 80], [5, 10, 50], [4, 9, 40], [2, 6, 20]];
 export const SCATTER_PAY = { 4: 30, 5: 50, 6: 1000 };
 export const FREE = 10, RETRIGGER = 5, RETRIGGER_FROM = 3, BUY_COST = 100;
-export const SHELF_MAX = 7, CRACKS_MAX = 5;   // the shelf breaks at the 8th jar or at the 5th spin in a row without a win
+export const SHELF_MAX = 7, CRACKS_MAX = 5;   // the shelf breaks at the 8th jar or at the 5th spin in a row in which it did not go off
 export const GOLD_STEPS = [3, 5, 7, 9], GOLD_LEVELS = 4;   // golden top symbols needed for each next removal of the cheapest symbol that still falls
 export const CFG = {
   weights: [60, 74, 84, 94, 112, 130, 150, 168, 186], weightsFree: [46, 74, 84, 94, 112, 130, 152, 170, 188],
   weightsLevel: [   // after 1, 2, 3 and 4 removals: flatter, or the tumbles would never stop
     [70, 88, 112, 134, 146, 156, 166, 172], [96, 114, 142, 160, 170, 178, 184], [130, 150, 170, 185, 192, 198], [170, 195, 210, 220, 225]],
   scatter: { base: 0.0238, free: 0.0175 },
-  jar: { base: 0.016, free: 0.0263 },
+  jar: { base: 0.016, free: 0.0387 },
   gold: { base: 0, free: 0.014 },
   slipper: { base: 0.005, free: 0.05 },   // chance that granny throws a slipper on a spin that lands without a win
   jarValues: [[2, 300], [3, 240], [4, 150], [5, 120], [6, 70], [8, 50], [10, 34], [12, 16], [15, 10], [20, 6], [25, 4], [50, 1.6], [100, 0.7], [250, 0.12], [500, 0.04]],
@@ -33,7 +33,7 @@ export function makeEngine(cfg = CFG) {
   }
   function fresh(rnd, mode, level) { const g = [], v = []; for (let c = 0; c < COLS; c++) { const a = [], b = []; for (let r = 0; r < ROWS; r++) { const [s, m] = cell(rnd, mode, a, level); a.push(s); b.push(m); } g.push(a); v.push(b); } return [g, v]; }
   // one spin with all its tumbles. Inside free spins free = { mult, shelf }: jars from spins without a win wait on the shelf
-  // and go off together at the next win; the collected multiplier applies to every win until the bonus ends
+  // and go off together at the next win that has a jar on the grid; the collected multiplier also applies only to such wins
   function spin(rnd, mode, ev, free, force) {
     const level = () => (free ? free.level : 0); let [g, v] = fresh(rnd, mode, level());
     const collect = (cells) => { const n = cells.filter((s) => s === GOLD).length; if (!n || !free || free.level >= GOLD_LEVELS) return; free.gold += n; while (free.level < GOLD_LEVELS && free.gold >= GOLD_STEPS[free.level]) { free.gold -= GOLD_STEPS[free.level]; free.level++; } if (free.level >= GOLD_LEVELS) free.gold = 0; if (ev) ev.push({ type: 'gold', n, have: free.gold, level: free.level }); };
@@ -65,8 +65,8 @@ export function makeEngine(cfg = CFG) {
     }
     const jars = v.flat().filter(Boolean), sumOf = (l) => l.reduce((a, b) => a + b, 0);
     if (free) {
-      if (win) { const shelf = free.shelf, add = sumOf(jars) + sumOf(shelf); free.mult += add; free.shelf = []; free.cracks = 0; if (free.mult > 1) { win *= free.mult; if (ev) ev.push({ type: 'mult', jars, shelf, add, mult: free.mult, total: win }); } }
-      else if (jars.length || free.shelf.length) {
+      if (win && jars.length) { const shelf = free.shelf, add = sumOf(jars) + sumOf(shelf); free.mult += add; free.shelf = []; free.cracks = 0; win *= free.mult; if (ev) ev.push({ type: 'mult', jars, shelf, add, mult: free.mult, total: win }); }
+      else if (jars.length || free.shelf.length) {   // the shelf did not go off: new jars join it and it cracks
         free.shelf = free.shelf.concat(jars); free.cracks++; const crash = free.shelf.length > SHELF_MAX || free.cracks >= CRACKS_MAX;
         if (ev) ev.push({ type: 'stash', jars, shelf: free.shelf.slice(), cracks: free.cracks, crash }); if (crash) { free.shelf = []; free.cracks = 0; }
       }
