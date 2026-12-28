@@ -1,5 +1,6 @@
 // Everything that belongs to the look: change this folder and the slot becomes a different game. The maths and the code stay the same.
 export default {
+  c: { ink: '#1d2440', acc: '#ffd23a', acc2: '#ff7a3a', spark: '#ffd23a', pale: '#ffe9a0', panel: '#1d2440', line: '#ffd23a', shade: '16,10,36', night: '#7a1f6a', pip: '#3a4468', pipS: '#6a749a', hot: '255,220,110', tease: '255,210,60', crack: '#fff0d0', debris: '#c98248', boom: ['#c8f09a', '#ffd23a', '#ff6a4a', '#7ed957'], jars: ['#c8f09a', '#ffd23a', '#ff6a4a'], sky: '#2a1a3a' },
   id: 'babka', symbols: 9, scatter: 's9', jars: ['jar0', 'jar1', 'jar2'], jarTier: (v) => (v >= 50 ? 2 : v >= 10 ? 1 : 0), hero: ['hero0', 'hero1', 'hero2', 'hero3'],
   images: ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's11', 'jar0', 'jar1', 'jar2', 'hero0', 'hero1', 'hero2', 'hero3', 'frame', 'back', 'bg', 'bgBonus', 'coin', 'shelf'],
   shelf: 'shelf', thrown: 's8',

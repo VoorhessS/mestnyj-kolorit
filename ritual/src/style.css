@@ -1,0 +1,37 @@
+@font-face { font-family: Rubik; font-weight: 300 900; src: url(../fonts/rubik-cyr.woff2) format('woff2'); unicode-range: U+0400-045F; }
+@font-face { font-family: Rubik; font-weight: 300 900; src: url(../fonts/rubik-lat.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: Ruslan; src: url(../fonts/ruslan-cyr.woff2) format('woff2'); unicode-range: U+0400-045F; }
+@font-face { font-family: Ruslan; src: url(../fonts/ruslan-lat.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1a3a; font-family: Rubik, sans-serif; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#stage { position: fixed; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; color: #fff; }
+#stage > div { position: absolute; } button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; pointer-events: auto; }
+button:focus-visible { outline: 6px solid #fff; }
+.ic { width: 104px; height: 104px; border-radius: 50%; background: #fff4de; border: 7px solid #1d2440; color: #1d2440; font-size: 64px; font-weight: 900; line-height: 80px; flex: none; box-shadow: 0 8px 0 rgba(29,36,64,.5); display: grid; place-items: center; }
+.ic:active, #bSpin:active, #bBuy:active { transform: translateY(6px); } .ic svg { width: 58px; height: 58px; } .ic.on { background: #ffd23a; } button:disabled { opacity: .45; }
+#top { left: 30px; top: 26px; display: flex; gap: 18px; align-items: center; } #top .ic { width: 88px; height: 88px; border-width: 6px; } #top svg { width: 46px; height: 46px; }
+#demo { font-weight: 700; font-size: 28px; background: rgba(29,36,64,.78); border-radius: 26px; padding: 10px 22px; white-space: nowrap; }
+#winbox { text-align: center; background: #1d2440; border: 7px solid #ffd23a; border-radius: 34px; padding: 10px 30px; display: flex; align-items: center; justify-content: center; gap: 24px; white-space: nowrap; }
+#winlab { font-size: 38px; font-weight: 700; color: #ffe9a0; } #win { font-size: 66px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; line-height: 1; } #winbox.hot #win { color: #ffd23a; }
+#ctl > * { position: absolute; }
+#bSpin { width: 230px; height: 230px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #ff8a6a, #d8443a 60%, #a82a2a); border: 10px solid #1d2440; box-shadow: 0 0 0 9px #ffd23a, 0 14px 0 9px rgba(29,36,64,.55); display: grid; place-items: center; } #bSpin svg { width: 128px; height: 128px; }
+#bBuy { width: 270px; height: 132px; border-radius: 30px; background: #2f9a58; border: 8px solid #1d2440; box-shadow: 0 9px 0 rgba(29,36,64,.5); font-weight: 900; line-height: 1.08; } #bBuy i { font-style: normal; font-size: 33px; display: block; } #bBuy b { font-size: 44px; color: #ffe27a; }
+#bet { display: flex; align-items: center; gap: 16px; } #bet div, #bal { text-align: center; background: rgba(29,36,64,.86); border-radius: 26px; padding: 10px 20px; min-width: 190px; } #bet span, #bal span { display: block; font-size: 28px; font-weight: 600; color: #ffe9a0; } #bet b, #bal b { font-size: 46px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.05; }
+#modal { position: fixed; inset: 0; background: rgba(16,12,32,.72); display: grid; place-items: center; padding: 14px; } #modal[hidden] { display: none; }
+#card { background: #fff8e8; color: #1d2440; border: 5px solid #1d2440; border-radius: 22px; width: min(480px, 100%); max-height: 100%; overflow: auto; padding: 18px; font-size: 15px; line-height: 1.4; box-shadow: 0 0 0 4px #ffd23a; }
+#card h2 { margin: 0 0 10px; font-size: 23px; line-height: 1.15; } #card h3 { margin: 16px 0 6px; font-size: 17px; } #card p { margin: 6px 0; } #card small { color: #5a5f78; }
+#card .row { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; } #card .row button { flex: 1 1 90px; min-height: 50px; padding: 6px 10px; border-radius: 14px; border: 3px solid #1d2440; background: #fff; font-weight: 800; font-size: 17px; } #card .row .go { background: #d8443a; color: #fff; }
+#card .pay { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } #card .pay div { background: #1f3a5c; color: #fff; border-radius: 12px; padding: 6px; text-align: center; font-size: 13px; line-height: 1.35; } #card .pay img { width: 62px; height: 62px; display: block; margin: 0 auto 2px; } #card .pay b { color: #ffd23a; }
+#card table { width: 100%; border-collapse: collapse; } #card td { padding: 5px 4px; border-bottom: 1px solid #e0d3b4; } #card td:last-child { text-align: right; font-weight: 800; }
+@media (max-height: 420px) { #card { padding: 10px; font-size: 13px; } #card h2 { font-size: 18px; } }
+
+/* ---------- the dark looks ---------- */
+#bLook { font-size: 28px; font-weight: 600; border-radius: 26px; padding: 10px 24px; white-space: nowrap; min-height: 64px; } #bLook[hidden] { display: none; } #bLook b { font-weight: 900; }
+.dark { --bg: rgba(10,6,9,.88); --ln: #8d1626; --tx: #d8c4bc; --hi: #ffcf6a; --go: radial-gradient(circle at 40% 30%, #a81424, #3a030a 75%); background: #0a0507; } .karton { --bg: #1c1611; --ln: #9a693e; --tx: #e6d6b8; --hi: #f0c878; --go: #8f1318; background: #120d0a; }
+.dark #stage { color: var(--tx); } .dark .ic { background: var(--bg); border: 5px solid var(--ln); color: var(--tx); box-shadow: 0 6px 14px rgba(0,0,0,.7); } .dark .ic.on { background: var(--ln); color: #fff; } .dark #demo { background: var(--bg); color: var(--tx); font-weight: 500; }
+.dark #bLook { background: var(--bg); border: 4px solid var(--ln); color: var(--tx); } .dark #bLook b { color: var(--hi); }
+.dark #winbox { background: var(--bg); border: 4px solid var(--ln); border-radius: 20px; } .dark #winlab, .dark #bet span, .dark #bal span { color: var(--tx); } .dark #win { color: #fff; } .dark #winbox.hot #win { color: var(--hi); } .dark #bet div, .dark #bal { background: var(--bg); border-radius: 18px; } .dark #bet b, .dark #bal b { color: #fff; }
+.dark #bSpin { background: var(--go); border: 7px solid var(--ln); box-shadow: 0 0 44px rgba(255,16,48,.4), 0 12px 18px rgba(0,0,0,.7); color: #ffeae4; } .karton #bSpin { border: 12px solid var(--ln); box-shadow: 0 0 0 9px #17110d, 0 16px 16px rgba(0,0,0,.75); }
+.dark #bBuy { background: linear-gradient(#4a0a14, #1c0508); border: 5px solid var(--ln); border-radius: 20px; box-shadow: 0 6px 14px rgba(0,0,0,.7); } .karton #bBuy { background: #6d1013; } .dark #bBuy b { color: var(--hi); }
+.dark #modal { background: rgba(0,0,0,.8); } .dark #card { background: #140c10; color: #e8dad2; border: 2px solid var(--ln); box-shadow: 0 0 40px rgba(0,0,0,.9); } .karton #card { background: #1f1813; } .dark #card small { color: #a8958e; } .dark #card .row button { background: #241418; color: #f0e2da; border: 2px solid var(--ln); } .dark #card .row .go { background: #9a1424; color: #fff; } .dark #card .pay div { background: #08060a; } .dark #card .pay b { color: var(--hi); } .dark #card td { border-color: #3a2428; }
