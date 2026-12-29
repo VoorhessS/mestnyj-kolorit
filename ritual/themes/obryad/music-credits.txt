@@ -1,0 +1,3 @@
+"Ritual" music (base.mp3, bonus.mp3): own composition, played with recorded instruments.
+Drums: MuldjordKit 1.0 by Lars Muldjord, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), DrumGizmo project, sfz/flac port by kinwie. Changes: hits mixed, equalised and sequenced into new music.
+Public domain (CC0): guitars - Power Chords Std by Carbonthief, Black And Green Guitars by Karoryfer Samples; bass - Black And Blue Basses by Karoryfer Samples; organ and bells - VCSL by Versilian Studios; strings - VSCO 2 Community Edition by Versilian Studios; voice - 272 Merry Orks by Karoryfer Samples.

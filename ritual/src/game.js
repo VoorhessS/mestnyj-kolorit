@@ -1,8 +1,8 @@
-import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=8';
-import { UI } from './i18n.js?v=8';
-import { sfx, snd, unlock, apply, mood } from './audio.js?v=8';
-import { BETS, wallet, save, play as getRound, START } from './source.js?v=8';
-import { STATS } from './stats.js?v=8';
+import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=9';
+import { UI } from './i18n.js?v=9';
+import { sfx, snd, unlock, apply, mood } from './audio.js?v=9';
+import { BETS, wallet, save, play as getRound, START } from './source.js?v=9';
+import { STATS } from './stats.js?v=9';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), cv = $('cv'), main = cv.getContext('2d'); let g = main;
 // the page names its looks (<html data-looks="a,b">); the version of this file is passed on to everything it loads
@@ -17,7 +17,7 @@ const lerp = (a, b, k) => a + (b - a) * k, pick = (a) => a[Math.floor(Math.rando
 const num = (x) => (Math.round(x * 100) / 100).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', { maximumFractionDigits: 2 });
 
 // ---------- pictures ----------
-async function dress(id) { const { t, im } = await load(id); theme = t; IM = im; C = t.c; INK = C.ink; BASE = `themes/${id}/`; mood.dark = !!t.dark; document.body.className = (t.dark ? 'dark ' : '') + id; document.querySelector('meta[name=theme-color]').content = C.sky; L = { ...UI[lang], ...(t.ui || {})[lang] }; TX = t.text[lang]; }
+async function dress(id) { const { t, im } = await load(id); theme = t; IM = im; C = t.c; INK = C.ink; BASE = `themes/${id}/`; mood.dark = !!t.dark; mood.song = t.song ? { base: [BASE + t.song.base[0] + VER, t.song.base[1]], bonus: [BASE + t.song.bonus[0] + VER, t.song.bonus[1]] } : null; document.body.className = (t.dark ? 'dark ' : '') + id; document.querySelector('meta[name=theme-color]').content = C.sky; L = { ...UI[lang], ...(t.ui || {})[lang] }; TX = t.text[lang]; }
 const want = q.get('look') || store.get('slot-look'); await dress(LOOKS.includes(want) ? want : LOOKS[0]);
 await Promise.all([document.fonts.load('80px Ruslan', 'БАБКА'), document.fonts.load('80px Ruslan', 'ABC'), document.fonts.load('900 60px Rubik', 'Банка'), document.fonts.load('900 60px Rubik', 'ABC ×2')]);
 
@@ -267,7 +267,7 @@ function rules() {
   const b = wallet.bet, pay = (p) => `<b>${num(p * b / 10)}</b>`, tr = (a, v) => `<tr><td>${a}</td><td>${v}</td></tr>`;
   modal(`<h2>${TX.name}</h2><p>${L.r1}</p><h3>${L.paysT}: ${num(b)}</h3><div class="pay">${PAYS.map((p, i) => `<div><img src="${BASE}s${i}.webp${VER}" alt="">${TX.names[i]}<br>12+ ${pay(p[2])}<br>10-11 ${pay(p[1])}<br>8-9 ${pay(p[0])}</div>`).join('')}</div>
   <h3>${L.jarT}</h3><div class="pay">${theme.jars.map((j) => `<div><img src="${BASE}${j}.webp${VER}" alt=""></div>`).join('')}</div><p>${L.jar(TX)}</p><h3>${L.scT}</h3><p>${L.sc(TX, FREE, RETRIGGER, RETRIGGER_FROM)}</p><h3>${L.shT}</h3><p>${L.sh(SHELF_MAX, CRACKS_MAX)}</p><h3>${L.goT}</h3><p><img src="${BASE}s11.webp${VER}" alt="" style="width:64px;float:left;margin:0 10px 4px 0">${L.go(TX, GOLD_STEPS)}</p><h3 style="clear:both">${L.slT}</h3><p>${L.sl}</p><table>${Object.entries(SCATTER_PAY).map(([n, p]) => tr(`${n} × ${TX.scatterName}`, num(p * b / 10))).join('')}</table>
-  <h3>${L.info}</h3><table>${tr(L.rtp, num(STATS.rtp) + '%')}${tr(L.rtpBuy, num(STATS.rtpBuy) + '%')}${tr(L.max, '×' + num(MAX_WIN / 10))}${tr(L.hit, L.one(num(STATS.hit)))}${tr(L.bon, L.one(num(STATS.bonus)))}</table><p>${L.keys}</p><p><small>${L.disc}</small></p>${row(['music', `${L.music}: ${snd.music ? '✓' : '✕'}`], ['lang', L.lang], ['x', L.close, 'go'])}`,
+  <h3>${L.info}</h3><table>${tr(L.rtp, num(STATS.rtp) + '%')}${tr(L.rtpBuy, num(STATS.rtpBuy) + '%')}${tr(L.max, '×' + num(MAX_WIN / 10))}${tr(L.hit, L.one(num(STATS.hit)))}${tr(L.bon, L.one(num(STATS.bonus)))}</table><p>${L.keys}</p><p><small>${L.disc}${theme.credit ? '<br>' + theme.credit[lang] : ''}</small></p>${row(['music', `${L.music}: ${snd.music ? '✓' : '✕'}`], ['lang', L.lang], ['x', L.close, 'go'])}`,
   { x: shut, music: () => { snd.music = !snd.music; apply(); prefs(); rules(); $('card').scrollTop = 1e6; }, lang: () => { lang = lang === 'ru' ? 'en' : 'ru'; store.set('slot-lang', lang); words(); rules(); } });
 }
 const prefs = () => store.set('slot-snd', JSON.stringify(snd)); try { Object.assign(snd, JSON.parse(store.get('slot-snd')) || {}); } catch { /* first visit */ }
