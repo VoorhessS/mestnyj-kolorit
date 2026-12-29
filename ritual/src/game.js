@@ -1,8 +1,8 @@
-import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=13';
-import { UI } from './i18n.js?v=13';
-import { sfx, snd, VOL, unlock, apply, mood } from './audio.js?v=13';
-import { BETS, wallet, save, play as getRound, START } from './source.js?v=13';
-import { STATS } from './stats.js?v=13';
+import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=14';
+import { UI } from './i18n.js?v=14';
+import { sfx, snd, VOL, unlock, apply, mood } from './audio.js?v=14';
+import { BETS, wallet, save, play as getRound, START } from './source.js?v=14';
+import { STATS } from './stats.js?v=14';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), cv = $('cv'), main = cv.getContext('2d'); let g = main;
 // the page names its looks (<html data-looks="a,b">); the version of this file is passed on to everything it loads
@@ -17,7 +17,7 @@ const lerp = (a, b, k) => a + (b - a) * k, pick = (a) => a[Math.floor(Math.rando
 const num = (x) => (Math.round(x * 100) / 100).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', { maximumFractionDigits: 2 });
 
 // ---------- pictures ----------
-async function dress(id) { const { t, im } = await load(id); theme = t; IM = im; C = t.c; INK = C.ink; BASE = `themes/${id}/`; mood.dark = !!t.dark; mood.song = t.song ? { base: [BASE + t.song.base[0] + VER, t.song.base[1]], bonus: [BASE + t.song.bonus[0] + VER, t.song.bonus[1]] } : null; mood.fx = t.fx ? { url: BASE + 'fx.mp3' + VER, map: t.fx } : null; document.body.className = (t.dark ? 'dark ' : '') + id; document.querySelector('meta[name=theme-color]').content = C.sky; L = { ...UI[lang], ...(t.ui || {})[lang] }; TX = t.text[lang]; }
+async function dress(id) { const { t, im } = await load(id); theme = t; IM = im; C = t.c; INK = C.ink; BASE = `themes/${id}/`; mood.dark = !!t.dark; mood.song = t.song ? { base: [BASE + t.song.base[0] + VER, t.song.base[1]], bonus: [BASE + t.song.bonus[0] + VER, t.song.bonus[1]] } : null; mood.fx = t.fx ? { url: BASE + 'fx.mp3' + VER, map: t.fx } : null; document.body.className = (t.dark ? 'dark ' : '') + (t.mrak ? 'mrak ' : '') + id; document.querySelector('meta[name=theme-color]').content = C.sky; L = { ...UI[lang], ...(t.ui || {})[lang] }; TX = t.text[lang]; }
 const want = q.get('look') || store.get('slot-look'); await dress(LOOKS.includes(want) ? want : LOOKS[0]);
 await Promise.all([document.fonts.load('80px Ruslan', 'БАБКА'), document.fonts.load('80px Ruslan', 'ABC'), document.fonts.load('900 60px Rubik', 'Банка'), document.fonts.load('900 60px Rubik', 'ABC ×2')]);
 
@@ -45,6 +45,7 @@ const cellXY = (c, r) => [60 + c * CELL + CELL / 2, 110 + r * CELL + CELL / 2]; 
 // ---------- state ----------
 const SPENT = 0.42;   // a jar that has already been used stays on the grid, only dimmer (a hidden one looked like an empty cell)
 let grid = [], parts = [], pops = [], flyers = [], jarsFly = [], coins = [], banner = null, bub = null, time = 0, shake = 0, night = 0, nightTo = 0, heroPose = 0, heroUntil = 0, heroHop = 0;
+let light = clamp(+(store.get('slot-light') ?? 50), 0, 100), glim = 0;   // brightness set by the player; a short glimpse when symbols land
 let busy = false, fast = false, turbo = false, auto = 0, dry = 0, free = null, multShow = null, shown = 0, capText = '', skipWait = null, tease = 0, teaseAt = 0, playing = false, lastDrop = 0, scCount = 0;
 const sp = () => (fast ? 0.42 : turbo ? 0.6 : 1);
 const wait = (ms) => new Promise((ok) => { let id = 0; const done = () => { clearTimeout(id); skipWait = null; ok(); }; id = setTimeout(done, ms * sp()); skipWait = ms > 700 ? done : null; });
@@ -64,11 +65,13 @@ const fit = (s, z, w = 940) => { g.font = `900 ${z}px Rubik`; return Math.min(z,
 function sprite(cell, x, y, size) {
   const jar = cell.sym === JAR, sc = cell.sym === SCATTER, im = IM[jar ? theme.jars[theme.jarTier(cell.jar)] : 's' + cell.sym], sq = cell.land > 0 ? Math.sin((1 - cell.land) * Math.PI) * 0.13 * cell.land : 0;
   const k = size * cell.sc * (sc ? 1.02 + 0.04 * Math.sin(time * 5) : 1); g.save(); g.translate(x, y); g.globalAlpha *= cell.a; if (cell.hit) g.rotate(Math.sin(time * 16) * 0.06); g.scale(1 + sq, 1 - sq);
-  if (cell.hit) { g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(layer('glow', 220, 220, 0.5, () => { const gr = g.createRadialGradient(110, 110, 8, 110, 110, 108); gr.addColorStop(0, `rgba(${C.hot},.75)`); gr.addColorStop(1, `rgba(${C.hot},0)`); g.fillStyle = gr; g.fillRect(0, 0, 220, 220); }), -k * 0.7, -k * 0.7, k * 1.4, k * 1.4); g.restore(); }
-  const dim = theme.dim && cell.sym < 9 && !cell.hit; if (dim && playing) g.globalAlpha *= 0.55;
+  if (cell.hit && !theme.mrak) { g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(layer('glow', 220, 220, 0.5, () => { const gr = g.createRadialGradient(110, 110, 8, 110, 110, 108); gr.addColorStop(0, `rgba(${C.hot},.75)`); gr.addColorStop(1, `rgba(${C.hot},0)`); g.fillStyle = gr; g.fillRect(0, 0, 220, 220); }), -k * 0.7, -k * 0.7, k * 1.4, k * 1.4); g.restore(); }
+  const M = theme.mrak, em = M && im ? (cell.hit ? clamp(cell.hit * 1.2) * (0.85 + 0.15 * Math.sin(time * 17 + x)) : sc ? 0.5 + 0.16 * Math.sin(time * 4 + x) : cell.sym === GOLD ? 0.6 : 0) : 0;
+  if (em) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha *= em; g.drawImage(layer('e' + (jar ? 'j' + theme.jarTier(cell.jar) : cell.sym), 240, 240, P.sc * px(), () => { const z = g.getTransform().a; g.shadowColor = '#ff4a0c'; for (const b of [30, 16, 6]) { g.shadowBlur = b * z; g.drawImage(im, 40, 40, 160, 160); } g.shadowBlur = 0; g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(48, 48, 144, 144); }), -k * 0.75, -k * 0.75, k * 1.5, k * 1.5); g.restore(); }
+  const dim = !M && theme.dim && cell.sym < 9 && !cell.hit; if (dim && playing) g.globalAlpha *= 0.55;
   g.drawImage(layer(`s${cell.sym}:${cell.jar}${dim ? 'd' : ''}`, 160, 160, P.sc * px(), () => {
     g.drawImage(im, 0, 0, 160, 160); if (jar) { const s = '×' + cell.jar; text(s, 80, theme.dark ? 98 : 103, s.length > 3 ? 38 : s.length > 2 ? 46 : 54, C.jar || (cell.jar >= 50 ? '#b01e1e' : INK), { st: theme.dark ? 11 : 0 }); } if (sc && TX.scatter) text(TX.scatter, 80, 132, 25, '#fff', { st: 3 }); if (dim) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(0,0,0,${1 - theme.dim})`; g.fillRect(0, 0, 160, 160); } }), -k / 2, -k / 2, k, k);
-  if (theme.dark && cell.hit && im) { g.globalCompositeOperation = 'lighter'; const n = cell.sym > 3 && cell.sym < 9 ? 2 : 1; g.globalAlpha *= clamp(cell.hit * 1.2) * (0.75 + 0.25 * Math.sin(time * 14)); const l = layer(`s${cell.sym}:${cell.jar}`, 160, 160, P.sc * px(), () => g.drawImage(im, 0, 0, 160, 160)); for (let i = 0; i < n; i++) g.drawImage(l, -k / 2, -k / 2, k, k); }
+  if (theme.dark && !M && cell.hit && im) { g.globalCompositeOperation = 'lighter'; const n = cell.sym > 3 && cell.sym < 9 ? 2 : 1; g.globalAlpha *= clamp(cell.hit * 1.2) * (0.75 + 0.25 * Math.sin(time * 14)); const l = layer(`s${cell.sym}:${cell.jar}`, 160, 160, P.sc * px(), () => g.drawImage(im, 0, 0, 160, 160)); for (let i = 0; i < n; i++) g.drawImage(l, -k / 2, -k / 2, k, k); }
   g.restore();
 }
 function drawBub(x, y) {
@@ -78,11 +81,12 @@ function drawBub(x, y) {
 }
 const SHELF_Y = 128, shelfPos = (i, n) => [(i - (n - 1) / 2) * Math.min(74, 500 / Math.max(1, n - 1)), SHELF_Y - 34];   // jar i of n, in panel units
 function panel(x, y, k) {
-  g.save(); g.translate(x, y); g.scale(k, k); rrect(-290, -132, 580, 100, theme.dark ? 18 : 32, C.panel, theme.dark ? 5 : 8, C.line); const a = `${L.free}: ${free.left}`, b = `×${Math.max(1, free.mult)}`; text(a, -88, -80, fit(a, 44, 340), '#fff', { st: 0 }); text(b, 190, -79, fit(b, 74, 170), C.acc, { st: 0 });
+  g.save(); g.translate(x, y); g.scale(k, k); rrect(-290, -132, 580, 100, theme.dark ? 18 : 32, C.panel, theme.dark ? 5 : 8, C.line); const a = `${L.free}: ${free.left}`, b = `×${Math.max(1, free.mult)}`; text(a, -88, -80, fit(a, 44, 340), theme.mrak ? '#cbb8a4' : '#fff', { st: 0 }); text(b, 190, -79, fit(b, 74, 170), C.acc, { st: 0 });
   const q = free.shelf, fall = free.fall ? time - free.fall : 0, wob = free.cracks > 2 ? Math.sin(time * 22) * (free.cracks - 2) * 0.006 : 0;
-  g.save(); g.rotate(wob); const half = (d) => { g.save(); g.beginPath(); g.rect(d < 0 ? -340 : 0, SHELF_Y - 40, 340, 160); g.clip(); g.drawImage(IM[theme.shelf], -320, SHELF_Y, 640, 90); g.restore(); };
+  g.save(); g.rotate(wob); const half = (d) => { g.save(); g.beginPath(); g.rect(d < 0 ? -390 : 0, SHELF_Y - 140, 390, 280); g.clip(); const [ax, ay, aw, ah] = theme.shelfBox || [-320, SHELF_Y, 640, 90]; g.drawImage(IM[theme.shelf], ax, ay, aw, ah); g.restore(); };
   if (fall) for (const d of [-1, 1]) { g.save(); g.globalAlpha = clamp(1.4 - fall); g.translate(d * 60 * fall, 900 * fall * fall); g.rotate(-d * fall * 1.3); half(d); g.restore(); } else { half(-1); half(1); }
-  if (!fall) for (let i = 0; i < free.cracks; i++) { const cx = [0, -130, 140, -220, 230][i % 5]; g.beginPath(); g.moveTo(cx, SHELF_Y + 14); g.lineTo(cx + 12, SHELF_Y + 26); g.lineTo(cx - 8, SHELF_Y + 36); g.lineTo(cx + 7, SHELF_Y + 52); g.lineWidth = 13; g.strokeStyle = INK; g.lineJoin = 'round'; g.stroke(); g.lineWidth = 5; g.strokeStyle = C.crack; g.stroke(); }
+  if (!fall && theme.wicks) { g.save(); g.globalCompositeOperation = 'lighter'; theme.wicks.forEach(([wx, wy], i) => { const z = 74 + 12 * Math.sin(time * 9 + i * 2.1) + 8 * Math.sin(time * 21 + i * 5); g.globalAlpha = 0.6 + 0.2 * Math.sin(time * 12 + i * 3); g.drawImage(ball('flame', [0, 'rgba(255,190,90,.6)'], [0.35, 'rgba(255,120,40,.22)'], [1, 'rgba(255,80,20,0)']), wx - z / 2, SHELF_Y + wy - z / 2, z, z); }); g.restore(); }   // candles on the altar
+  if (!fall) for (let i = 0; i < free.cracks; i++) { const cx = (theme.crackX || [0, -130, 140, -220, 230])[i % 5]; g.beginPath(); g.moveTo(cx, SHELF_Y + 14); g.lineTo(cx + 12, SHELF_Y + 26); g.lineTo(cx - 8, SHELF_Y + 36); g.lineTo(cx + 7, SHELF_Y + 52); g.lineWidth = 13; g.strokeStyle = INK; g.lineJoin = 'round'; g.stroke(); g.lineWidth = 5; g.strokeStyle = C.crack; g.stroke(); }
   if (!fall) text(`${q.length}/${SHELF_MAX}`, 272, SHELF_Y + 34, 34, q.length >= SHELF_MAX - 1 ? '#ff7a5a' : C.acc, { st: 8 });   // how full the shelf is
   if (!q.length && !fall) text(TX.shelfName, 0, SHELF_Y - 28, 40, C.acc, { st: 6 });
   q.forEach((v, i) => { const [px0, py0] = shelfPos(i, q.length); g.save(); g.translate(px0 + (fall ? (i - 3) * 90 * fall : 0), py0 + (fall ? 1500 * fall * fall - 260 * fall : 0)); if (fall) { g.rotate(fall * (i % 2 ? 5 : -5)); g.globalAlpha = clamp(1.6 - fall * 1.4); } sprite({ sym: JAR, jar: v, sc: 1, hit: free.blow > i ? 1 : 0, land: 0, a: 1 }, 0, 0, 96); g.restore(); }); g.restore(); g.restore();
@@ -95,12 +99,13 @@ function scale() {   // golden scale on the cornice: 3 golden symbols remove the
   for (let i = 0; i < GOLD_LEVELS; i++) { const x = 542 + i * 86, out = i < free.level, k = i === free.level ? 78 + 5 * Math.sin(time * 5) : 68; g.save(); g.globalAlpha = out ? 0.38 : 1; g.drawImage(IM['s' + (8 - i)], x - k / 2, y - k / 2, k, k); g.restore(); if (out) { g.beginPath(); g.moveTo(x - 24, y - 24); g.lineTo(x + 24, y + 24); g.moveTo(x + 24, y - 24); g.lineTo(x - 24, y + 24); g.lineWidth = 14; g.strokeStyle = INK; g.stroke(); g.lineWidth = 7; g.strokeStyle = '#ff5a4a'; g.stroke(); } }
 }
 const toStage = (x, y) => [P.fx + x * P.sc, P.fy + y * P.sc], panelAt = () => (S.land ? [P.hero[0], 890, P.hero[2] * 0.86] : P.panel || [P.logo[0] - 6, P.logo[1] - 24, 0.98 * Math.min(1, P.logo[2] + 0.06)]);
+const hot = (y, z, lv = 1) => { const gr = g.createLinearGradient(0, y - z * 0.5, 0, y + z * 0.5), c = [['#e9dcc0', '#b08a5a', '#4a2a18'], ['#ffe0a8', '#e07a24', '#6a1806'], ['#fff0c0', '#ff8a24', '#8a1c06'], ['#fff4d0', '#ff6a1a', '#9a1204'], ['#fff6e0', '#ff4a14', '#8a0608'], ['#fffbe8', '#ff2a10', '#6a0008'], ['#ffffff', '#ffcf5a', '#c03008']][clamp(lv, 0, 6)]; c.forEach((q, i) => gr.addColorStop(i / 2, q)); return gr; };   // glowing metal
 function drawBanner() {
   const k = back((time - banner.t) * 3.4), z = k * (S.land ? 0.8 : 1), ls = banner.title.split('\n'), n = ls.length, v = banner.val == null ? null : num(banner.val), lv = banner.lv || 0, hit = banner.hit ? clamp(1 - (time - banner.hit) * 3) : 0, veil = (c) => { g.fillStyle = c; g.fillRect(-S.x / S.k - 60, -S.y / S.k - 60, innerWidth / S.k + 120, innerHeight / S.k + 120); };
-  g.save(); veil(`rgba(${C.shade},${(theme.dark ? 0.82 : 0.66) * clamp((time - banner.t) * 4)})`); if (hit) veil(`rgba(255,240,220,${hit * 0.3})`); g.translate(S.w / 2, S.h * 0.44); g.scale(z, z);
+  g.save(); veil(`rgba(${C.shade},${(theme.dark ? 0.82 : 0.66) * clamp((time - banner.t) * 4)})`); if (hit) veil(theme.mrak ? `rgba(150,34,6,${hit * hit * 0.3})` : `rgba(255,240,220,${hit * 0.3})`); g.translate(S.w / 2, S.h * 0.44); g.scale(z, z);
   g.save(); g.rotate(time * (0.25 + lv * 0.12)); if (theme.dark) sigil(430 + 14 * Math.sin(time * 3) + hit * 60); else { g.globalAlpha = 0.3; for (let i = 0; i < 14; i++) { g.rotate(Math.PI / 7); g.beginPath(); g.moveTo(0, 0); g.lineTo(-90, -900); g.lineTo(90, -900); g.closePath(); g.fillStyle = i % 2 ? C.acc : C.acc2; g.fill(); } } g.restore();
-  g.save(); if (banner.win) { const q = 1 + 0.9 * hit * hit + 0.015 * Math.sin(time * 8) * lv; g.translate(0, -170); g.scale(q, q); g.translate(0, 170); } ls.forEach((l, i) => text(l, 0, (i - (n - 1) / 2) * 130 - (v ? 170 : 40), fit(l, banner.win && lv ? 158 : 124), banner.win ? STEPC[lv] : i % 2 ? '#fff' : C.acc, { st: 26 })); g.restore();
-  if (v) { text(v, 0, 40, fit(v, 190), '#fff', { st: 32 }); if (banner.win) text(`×${num(Math.floor(banner.x * 10) / 10)}`, 0, 190, 84, C.acc, { st: 18 }); } if (banner.sub) { g.globalAlpha = banner.tap ? 0.78 + 0.22 * Math.sin(time * 5) : 1; text(banner.sub, 0, n * 65 + (v ? 130 : 110), fit(banner.sub, banner.tap ? 58 : 46), C.pale, { w: 700, st: 10 }); } g.restore();
+  g.save(); if (banner.win) { const q = 1 + 0.9 * hit * hit + 0.015 * Math.sin(time * 8) * lv; g.translate(0, -170); g.scale(q, q); g.translate(0, 170); } ls.forEach((l, i) => text(l, 0, (i - (n - 1) / 2) * 130 - (v ? 170 : 40), fit(l, banner.win && lv ? 158 : 124), theme.mrak ? hot((i - (n - 1) / 2) * 130 - (v ? 170 : 40), 150, lv) : banner.win ? STEPC[lv] : i % 2 ? '#fff' : C.acc, { st: 26 })); if (banner.top && lv) text(banner.top, 0, -300, fit(banner.top, 50), C.pale, { w: 700, st: 10 }); g.restore();
+  if (v) { text(v, 0, 40, fit(v, 190), theme.mrak ? hot(40, 190, Math.max(1, lv)) : '#fff', { st: 32 }); if (banner.win) text(xs(banner.x), 0, 190, 84, C.acc, { st: 18 }); } if (banner.sub) { g.globalAlpha = banner.tap ? 0.78 + 0.22 * Math.sin(time * 5) : 1; if (banner.win) text(banner.sub, 0, 310, fit(banner.sub, 82), C.pale, { f: 'Ruslan', w: 400, st: 14 }); else text(banner.sub, 0, n * 65 + (v ? 130 : 110), fit(banner.sub, banner.tap ? 58 : 46), C.pale, { w: 700, st: 10 }); } g.restore();
 }
 // ---------- the dark looks: candle light, embers, blood ----------
 const EMB = Array.from({ length: 34 }, (_, i) => [Math.random(), Math.random(), 0.03 + Math.random() * 0.06, 1 + Math.random() * 2.4, i * 1.7]);
@@ -108,9 +113,22 @@ const ball = (n, ...st) => layer(n, 200, 200, 0.6, () => { const gr = g.createRa
 function shadeWall(W, H) { const gr = g.createLinearGradient(0, 0, 0, H); for (const [k, a] of W > H ? [[0, 0.1], [1, 0.6]] : [[0, 0.3], [0.2, 0.05], [0.36, 0.65], [0.7, 0.75], [0.9, 0.35], [1, 0.45]]) gr.addColorStop(k, `rgba(0,0,0,${a})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
 function alive(W, H, m) {
   const oy = W > H ? -m * 0.02 : (H - m) / 2, gl = ball('flame', [0, 'rgba(255,190,90,.6)'], [0.35, 'rgba(255,120,40,.22)'], [1, 'rgba(255,80,20,0)']);
-  g.save(); g.globalCompositeOperation = 'lighter'; for (const [u, v, i] of [[-0.155, 0.817, 1], [0.155, 0.817, 4]]) { const z = m * (0.24 + 0.03 * Math.sin(time * 9 + i * 2) + 0.02 * Math.sin(time * 23 + i * 5)); g.globalAlpha = 0.45 + 0.25 * Math.sin(time * 13 + i * 3) * Math.sin(time * 5 + i); g.drawImage(gl, W / 2 + u * m - z / 2, oy + v * m - z / 2, z, z); }
-  if (night > 0.02) { const z = m * (0.62 + 0.04 * Math.sin(time * 2)); g.globalAlpha = night * (0.3 + 0.15 * Math.sin(time * 2)); g.drawImage(ball('red', [0, 'rgba(255,20,30,.5)'], [1, 'rgba(160,0,10,0)']), W / 2 - z / 2, oy + m * 0.16 - z / 2, z, z); }
+  g.save(); g.globalCompositeOperation = 'lighter'; for (const [u, v, i, w] of theme.mrak ? FL.map(([a, b, r], j) => [a, b, j * 2 + 1, r]) : [[-0.155, 0.817, 1, 0.24], [0.155, 0.817, 4, 0.24]]) { const z = m * (w + 0.03 * Math.sin(time * 9 + i * 2) + 0.02 * Math.sin(time * 23 + i * 5)); g.globalAlpha = 0.45 + 0.25 * Math.sin(time * 13 + i * 3) * Math.sin(time * 5 + i); g.drawImage(gl, W / 2 + u * m - z / 2, oy + v * m - z / 2, z, z); }
+  if (night > 0.02) { const z = m * (0.62 + 0.04 * Math.sin(time * 2)); g.globalAlpha = night * (0.3 + 0.15 * Math.sin(time * 2)) * (theme.mrak && W > H ? 0.35 : 1); g.drawImage(ball('red', [0, 'rgba(255,20,30,.5)'], [1, 'rgba(160,0,10,0)']), W / 2 - z / 2, oy + m * 0.16 - z / 2, z, z); }
   const n = night > 0.5 ? EMB.length : 12; for (let i = 0; i < n; i++) { const [x, y0, v, r, f] = EMB[i], k = (y0 + time * v) % 1; g.globalAlpha = Math.sin(k * Math.PI) * (0.5 + 0.5 * Math.sin(time * 7 + f)); g.fillStyle = i % 3 ? '#ff7a2a' : '#ffc060'; g.beginPath(); g.arc((x + 0.03 * Math.sin(time * 0.9 + f)) * W, H * (1.02 - k * 1.05), r * (0.7 + m / 1600), 0, 7); g.fill(); } g.restore();
+}
+// the darkness: one soft black sheet with weak holes where the candles are; it sways, so the light seems to move. lux = how much of the picture shows through
+const FL = [[-0.352, 0.862, 0.2], [0.352, 0.862, 0.2], [-0.222, 0.782, 0.13], [0.222, 0.782, 0.13]], EYES = [[[0.09, 0.115], [0.91, 0.135], [0.07, 0.285], [0.94, 0.28], [0.5, 0.945], [0.14, 0.955], [0.86, 0.95]], [[0.747, 0.22], [0.75, 0.6], [0.965, 0.33], [0.97, 0.63], [0.018, 0.42], [0.262, 0.93], [0.735, 0.95]]];
+function dusk(W, H, m) {
+  const oy = W > H ? -m * 0.02 : (H - m) / 2, lux = clamp(0.03 + (light / 100) ** 1.5 * 0.42 + glim, 0, 0.9), fl = 0.5 + 0.28 * Math.sin(time * 7.3) * Math.sin(time * 2.9) + 0.22 * Math.sin(time * 1.3);
+  g.save(); g.setTransform(S.dpr, 0, 0, S.dpr, 0, 0); g.globalAlpha = 1 - lux * (0.86 + 0.14 * fl);
+  g.drawImage(layer('dusk' + (free ? 1 : 0), W * 1.2, H * 1.2, 0.3, () => {
+    g.fillStyle = '#020103'; g.fillRect(0, 0, W * 1.2, H * 1.2); g.globalCompositeOperation = 'destination-out'; g.translate(W * 0.1, H * 0.1);
+    const hole = (x, y, rx, ry, a) => { g.save(); g.translate(x, y); g.scale(rx, ry); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(0.45, `rgba(0,0,0,${a * 0.5})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(-1, -1, 2, 2); g.restore(); }, at = (x, y) => [S.x + x * S.k, S.y + y * S.k];
+    for (const [u, v, r] of FL) hole(W / 2 + u * m, oy + v * m, r * m, r * m, 0.62); const [bx, by] = at(P.fx + 540 * P.sc, P.fy + 500 * P.sc); hole(bx, by, 560 * S.k, 520 * S.k, 0.07);
+    if (!free || S.land) { const [lx, ly] = at(...P.logo); hole(lx, ly, 470 * S.k * P.logo[2], 210 * S.k * P.logo[2], 0.6); } if (S.land) { const [hx, hy] = at(P.hero[0], P.hero[1] - 300 * P.hero[2]); hole(hx, hy, 330 * S.k, 340 * S.k, 0.34); } }), -W * 0.1 + Math.sin(time * 0.9) * W * 0.022 + Math.sin(time * 5.1) * 2, -H * 0.1 + Math.sin(time * 1.7) * H * 0.008, W * 1.2, H * 1.2);
+  g.globalAlpha = 1; const eyes = EYES[+S.land]; for (let i = 0; i < eyes.length; i++) { const t = (time * 0.11 + i * 0.391) % 1, a = clamp(Math.min(t / 0.03, (0.16 - t) / 0.03)), blink = Math.abs(t - 0.09) < 0.004 ? 0.1 : 1; if (a <= 0) continue; const [u, v] = eyes[i], r = m * 0.003, x = u * W, y = v * H; g.globalAlpha = a * 0.8; g.fillStyle = night > 0.5 ? '#ff2a14' : '#ff9a3a'; for (const d of [-1, 1]) { g.beginPath(); g.ellipse(x + d * r * 3.4, y, r * 1.5, r * 0.8 * blink, d * 0.32, 0, 7); g.fill(); } }   // someone looks out of the dark
+  alive(W, H, m); g.restore();
 }
 function drips() {   // blood runs down between the columns while the ritual lasts
   const paper = theme.logo === 'paper'; g.save(); for (let i = 0; i <= COLS * 2; i++) { const x = 60 + i * 80, side = i === 0 || i === COLS * 2, w = side ? 11 : i % 2 ? 6 : 7, len = night * (side ? 420 : i % 2 ? 26 : 150) * (0.45 + 0.55 * Math.abs(Math.sin(i * 2.7 + 1))) * (0.94 + 0.06 * Math.sin(time * 0.8 + i)); g.fillStyle = paper ? '#b01418' : '#5a0609'; g.beginPath(); g.moveTo(x - w * 2.4, 104); g.quadraticCurveTo(x - w, 108, x - w, 104 + 26 * night); g.lineTo(x - w * 0.8, 104 + len); g.arc(x, 104 + len, w * 1.15, Math.PI, 0, true); g.lineTo(x + w, 104 + 26 * night); g.quadraticCurveTo(x + w, 108, x + w * 2.4, 104); g.closePath(); g.fill(); if (!paper) { g.globalAlpha = 0.5; g.fillStyle = '#b8423c'; g.beginPath(); g.ellipse(x - w * 0.35, 104 + len, w * 0.25, w * 0.5, 0, 0, 7); g.fill(); g.globalAlpha = 1; } } g.restore();
@@ -122,28 +140,30 @@ function logo(s) {
   text(s, 400, 154, z, '#200006', { ...o, st: 30 }); for (const [b, c] of [[70, '#e00020'], [34, '#ff1030'], [12, '#ff5064']]) { g.save(); g.shadowColor = c; g.shadowBlur = b * sc; text(s, 400, 150, z, '#ffe9e6', o); g.restore(); }
 }
 function sigil(R) {   // turns slowly behind the big titles
-  g.strokeStyle = C.acc2; g.lineJoin = 'round'; for (const [w, a] of [[46, 0.10], [24, 0.22], [9, 0.9]]) { g.lineWidth = w; g.globalAlpha = a; g.beginPath(); g.arc(0, 0, R, 0, 7); g.moveTo(R * 0.86, 0); g.arc(0, 0, R * 0.86, 0, 7); for (let i = 0; i < 4; i++) { const t = i * 2.0944 - Math.PI / 2; g[i ? 'lineTo' : 'moveTo'](Math.cos(t) * R * 0.86, Math.sin(t) * R * 0.86); } for (let i = 0; i < 24; i++) { const t = i * Math.PI / 12; g.moveTo(Math.cos(t) * R * 0.9, Math.sin(t) * R * 0.9); g.lineTo(Math.cos(t + 0.05) * R * 0.96, Math.sin(t + 0.05) * R * 0.96); } g.stroke(); }
+  g.strokeStyle = theme.mrak ? '#8a1a08' : C.acc2; g.lineJoin = 'round'; for (const [w, a] of theme.mrak ? [[40, 0.10], [14, 0.28], [4, 0.9]] : [[46, 0.10], [24, 0.22], [9, 0.9]]) { g.lineWidth = w; g.globalAlpha = a; g.beginPath(); g.arc(0, 0, R, 0, 7); g.moveTo(R * 0.86, 0); g.arc(0, 0, R * 0.86, 0, 7); for (let i = 0; i < 4; i++) { const t = i * 2.0944 - Math.PI / 2; g[i ? 'lineTo' : 'moveTo'](Math.cos(t) * R * 0.86, Math.sin(t) * R * 0.86); } for (let i = 0; i < 24; i++) { const t = i * Math.PI / 12; g.moveTo(Math.cos(t) * R * 0.9, Math.sin(t) * R * 0.9); g.lineTo(Math.cos(t + 0.05) * R * 0.96, Math.sin(t + 0.05) * R * 0.96); } g.stroke(); }
 }
 function draw() {
   g.setTransform(S.dpr, 0, 0, S.dpr, 0, 0); const W = innerWidth, H = innerHeight, m = Math.max(W, H), wall = (n) => layer(n, W, H, S.dpr, () => { g.drawImage(IM[n], (W - m) / 2, theme.dark && W > H ? -m * 0.02 : (H - m) / 2, m, m); if (theme.dark) shadeWall(W, H); }); if (night < 0.99) g.drawImage(wall('bg'), 0, 0, W, H); if (night > 0.01) { g.globalAlpha = night < 0.99 ? night : 1; g.drawImage(wall('bgBonus'), 0, 0, W, H); g.globalAlpha = 1; }
-  if (theme.dark) alive(W, H, m);
+  const M = theme.mrak, lit = (k) => k.hit || (M && k.sym >= 9); if (theme.dark && !M) alive(W, H, m);
   g.translate(S.x + Math.sin(time * 91) * shake * S.k, S.y + Math.cos(time * 77) * shake * S.k); g.scale(S.k, S.k);
-  if (free && !S.land) panel(...panelAt()); else { const z = P.logo[2], f = lang === 'ru' ? 124 : 108; g.drawImage(layer('logo', 800, 300, z * px(), () => { if (theme.dark) return logo(TX.title[0]); text(TX.title[0], 400, 92, f, '#e84a3e', { f: 'Ruslan', w: 400, st: 26 }); text(TX.title[1], 400, 208, f, '#ffffff', { f: 'Ruslan', w: 400, st: 26 }); }), P.logo[0] - 400 * z, P.logo[1] - 150 * z, 800 * z, 300 * z); }
+  if (free && !S.land) { if (!M) panel(...panelAt()); } else { const z = P.logo[2], f = lang === 'ru' ? 124 : 108; g.drawImage(layer('logo', 800, 300, z * px(), () => { if (theme.dark) return logo(TX.title[0]); text(TX.title[0], 400, 92, f, '#e84a3e', { f: 'Ruslan', w: 400, st: 26 }); text(TX.title[1], 400, 208, f, '#ffffff', { f: 'Ruslan', w: 400, st: 26 }); }), P.logo[0] - 400 * z, P.logo[1] - 150 * z, 800 * z, 300 * z); }
   // the hero stands behind the cabinet
-  if (!theme.heroOnlyLand || S.land) { const hk = P.hero[2], br = Math.sin(time * 2.2) * 0.008; g.save(); g.translate(P.hero[0], P.hero[1] - Math.sin(heroHop * Math.PI) * 26); g.scale(hk * (1 - br), hk * (1 + br)); const hi = theme.hero[time < heroUntil ? heroPose : 0]; g.drawImage(layer(hi, 620, 700, hk * px(), () => g.drawImage(IM[hi], 0, 0, 620, 700)), theme.dark ? -300 : -310, theme.dark ? -590 : -640, theme.dark ? 600 : 620, theme.dark ? 600 : 700); g.restore(); } if (S.land && free) panel(...panelAt());
+  if (!theme.heroOnlyLand || S.land) { const hk = P.hero[2], br = Math.sin(time * 2.2) * 0.008; g.save(); g.translate(P.hero[0], P.hero[1] - Math.sin(heroHop * Math.PI) * 26); g.scale(hk * (1 - br), hk * (1 + br)); const hi = theme.hero[time < heroUntil ? heroPose : 0]; g.drawImage(layer(hi, 620, 700, hk * px(), () => g.drawImage(IM[hi], 0, 0, 620, 700)), theme.dark ? -300 : -310, theme.dark ? -590 : -640, theme.dark ? 600 : 620, theme.dark ? 600 : 700); g.restore(); } if (S.land && free && !M) panel(...panelAt());
   // the cabinet and the symbols
   g.save(); g.translate(P.fx, P.fy); g.scale(P.sc, P.sc); g.drawImage(layer('back', 960, 800, P.sc * px(), () => g.drawImage(IM.back, 0, 0, 960, 800)), 60, 110, 960, 800); if (night > 0.01) { g.globalAlpha = night * (theme.dark ? 0.15 : 0.35); g.fillStyle = C.night; g.fillRect(60, 110, 960, 800); g.globalAlpha = 1; }
   if (tease) { g.fillStyle = `rgba(${C.tease},${clamp((time - teaseAt) * 5) * (0.35 + 0.25 * Math.sin(time * 14))})`; g.fillRect(60 + (tease - 1) * CELL, 110, CELL, 800); }
   playing = grid.some((c) => c.some((k) => k.hit)); const each = (f) => grid.forEach((c, ci) => c.forEach((k) => f(k, 60 + ci * CELL + CELL / 2, 110 + k.y * CELL + CELL / 2)));
-  g.save(); g.beginPath(); g.rect(56, 106, 968, 808); g.clip(); each((k, x, y) => { if (!k.hit && k.y > -1.2 && k.y < ROWS + 0.4) sprite(k, x, y, 150); }); g.restore();
-  g.drawImage(layer('frame', 1080, 970, P.sc * px(), () => g.drawImage(IM.frame, 0, 0, 1080, 970)), 0, 0, 1080, 970); each((k, x, y) => { if (k.hit) sprite(k, x, y, 150 * (1 + 0.1 * Math.min(1, k.hit))); });
-  if (free) scale(); const cap = free ? '' : `${L.upTo} ×${num(MAX_WIN / 10)}`; if (cap !== capText) { capText = cap; cache.delete('cap'); } g.drawImage(layer('cap', 700, 60, P.sc * px(), () => text(cap, 350, 30, 36, C.acc, { st: 7 })), 190, theme.capY || 32, 700, 60);
+  g.save(); g.beginPath(); g.rect(56, 106, 968, 808); g.clip(); each((k, x, y) => { if (!lit(k) && k.y > -1.2 && k.y < ROWS + 0.4) sprite(k, x, y, 150); }); g.restore();
+  g.drawImage(layer('frame', 1080, 970, P.sc * px(), () => g.drawImage(IM.frame, 0, 0, 1080, 970)), 0, 0, 1080, 970);
+  if (M) { dusk(W, H, m); g.save(); g.beginPath(); g.rect(56, 106, 968, 808); g.clip(); each((k, x, y) => { if (!k.hit && lit(k) && k.y > -1.2 && k.y < ROWS + 0.4) sprite(k, x, y, 150); }); g.restore(); }
+  each((k, x, y) => { if (k.hit) sprite(k, x, y, 150 * (1 + 0.1 * Math.min(1, k.hit))); });
+  if (free) scale(); const cap = free ? '' : `${L.upTo} ×${num(MAX_WIN / 10)}`; if (cap !== capText) { capText = cap; cache.delete('cap'); } g.drawImage(layer('cap', 700, 60, P.sc * px(), () => text(cap, 350, 30, theme.mrak ? 32 : 36, theme.mrak ? '#6e4c30' : C.acc, { st: 7 })), 190, theme.capY || 32, 700, 60);
   if (theme.dark && night > 0.02) drips();
   for (const p of parts) { g.save(); g.globalAlpha = Math.min(1, p.l * 2.4); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); if (p.sq) g.roundRect(-p.r, -p.r * 0.6, p.r * 2, p.r * 1.2, 4); else g.arc(0, 0, p.r, 0, 7); g.fill(); g.stroke(); g.restore(); }
   for (const p of pops) { const k = (time - p.t) / p.d; if (k < 0 || k > 1) continue; g.save(); g.globalAlpha = k > 0.75 ? (1 - k) * 4 : 1; g.translate(p.x, p.y - k * 60); const z = back(k * 5); g.scale(z, z); if (p.im) { g.drawImage(p.im, -p.size / 2, -p.size / 2, p.size, p.size); const r = p.size * 0.42 * clamp((k - 0.15) * 6); g.beginPath(); g.moveTo(-r, -r); g.lineTo(r, r); g.moveTo(r, -r); g.lineTo(-r, r); g.lineCap = 'round'; g.lineWidth = 40; g.strokeStyle = INK; g.stroke(); g.lineWidth = 22; g.strokeStyle = '#ff5a4a'; g.stroke(); } else text(p.s, 0, 0, p.size, '#fff'); g.restore(); }
   for (const f of flyers) { const k = ease((time - f.t) / f.d); text(f.s, lerp(f.x, f.tx, k), lerp(f.y, f.ty, k) - Math.sin(k * Math.PI) * 130, lerp(74, 60, k), C.acc); }
-  if (multShow) { const z = back((time - multShow.t) * 5) * (1 + 0.05 * Math.sin(time * 10)); g.save(); g.translate(540, 470); g.scale(z, z); text(`×${multShow.v}`, 0, 0, 210, C.acc, { st: 34 }); g.restore(); }
-  g.restore(); drawBub(P.bub[0] + (S.land ? 0 : 60), P.bub[1]);
+  if (multShow) { const z = back((time - multShow.t) * 5) * (1 + 0.05 * Math.sin(time * 10)); g.save(); g.translate(540, 470); g.scale(z, z); text(`×${multShow.v}`, 0, 0, 210, theme.mrak ? hot(0, 210, 2) : C.acc, { st: 34 }); g.restore(); }
+  g.restore(); if (M && free) panel(...panelAt()); drawBub(P.bub[0] + (S.land ? 0 : 60), P.bub[1]);
   for (const f of jarsFly) { const k = ease((time - f.t) / f.d); if (time < f.t || k >= 1) continue; g.save(); g.translate(lerp(f.x, f.tx, k), lerp(f.y, f.ty, k) - Math.sin(k * Math.PI) * f.up); g.rotate(f.rot * k); if (f.im) g.drawImage(f.im, -f.size / 2, -f.size / 2, f.size, f.size); else sprite({ sym: JAR, jar: f.v, sc: 1, hit: 0, land: 0, a: 1 }, 0, 0, lerp(f.size, f.size2, k)); g.restore(); }
   if (banner) drawBanner(); for (const c of coins) { g.save(); g.translate(c.x, c.y); g.scale(Math.cos(c.a) || 0.05, 1); g.drawImage(c.im, -c.r, -c.r, c.r * 2, c.r * 2); g.restore(); }
 }
@@ -153,9 +173,10 @@ function tick(now) {
   for (let c = 0; c < COLS; c++) for (const k of grid[c]) { if (k.delay > 0) { k.delay -= dt; continue; } if (k.y !== k.ty) { k.v += (k.slow ? G * 0.13 : G) * dt; k.y += k.v * dt; if (k.y >= k.ty) { k.y = k.ty; k.v = 0; k.land = 1; if (!k.out) landed(c, k); } } if (k.land > 0) k.land = Math.max(0, k.land - dt * 4.5); }
   for (const p of parts) { p.l -= dt; p.v += 1500 * dt; p.x += p.u * dt; p.y += p.v * dt; p.a += p.w * dt; } parts = parts.filter((p) => p.l > 0); pops = pops.filter((p) => time - p.t < p.d); flyers = flyers.filter((f) => time - f.t < f.d); jarsFly = jarsFly.filter((f) => time - f.t < f.d);
   for (const c of coins) { c.v += 1300 * dt; c.x += c.u * dt; c.y += c.v * dt; c.a += c.w * dt; } coins = coins.filter((c) => c.y < S.h + 200 + S.y / S.k);
-  shake = Math.max(0, shake - dt * 60); heroHop = Math.max(0, heroHop - dt * 3.5); night += (nightTo - night) * Math.min(1, dt * 3); draw(); requestAnimationFrame(tick);
+  glim = Math.max(0, glim - dt * 0.34); shake = Math.max(0, shake - dt * 60); heroHop = Math.max(0, heroHop - dt * 3.5); night += (nightTo - night) * Math.min(1, dt * 3); draw(); requestAnimationFrame(tick);
 }
 function landed(c, k) {
+  glim = Math.min(0.2, glim + 0.012);
   if (k.sym === SCATTER) { scCount++; sfx.scatter(Math.min(scCount, 6)); shake = 7; const [x, y] = cellXY(c, k.ty); burst(x, y, C.spark, 10, 380); } else if (time - lastDrop > 0.045) { lastDrop = time; sfx.drop(c); }
   if (k.sym === JAR && k.jar >= 10) { const [x, y] = cellXY(c, k.ty); burst(x, y, C.jars[1], 10, 380); }
 }
@@ -164,7 +185,9 @@ function rain(n, items) { for (let i = 0; i < n; i++) coins.push({ x: Math.rando
 const settled = async () => { const t = performance.now(); while (grid.some((c) => c.some((k) => k.y !== k.ty)) && performance.now() - t < 6000) await frame(); };
 
 // ---------- playing a round back ----------
-const setWin = (v) => { shown = v; $('win').textContent = num(v); $('winbox').classList.toggle('hot', v > 0); };
+const winX = document.createElement('span'); winX.id = 'winx'; $('winbox').append(winX); let xBet = 0;   // the win counted in bets
+const xs = (x) => '×' + num(x >= 100 ? Math.floor(x) : Math.floor(x * 10) / 10);
+const setWin = (v) => { shown = v; $('win').textContent = num(v); winX.textContent = v > 0 && xBet ? xs(v / xBet) : ''; $('winbox').classList.toggle('hot', v > 0); };
 let countId = 0, tag = '';
 async function countTo(v, ms) { const me = ++countId, a = shown, t = performance.now(), d = ms * sp(); for (let n = 0; me === countId; n++) { const k = Math.min(1, (performance.now() - t) / d); setWin(k === 1 ? v : Math.round((a + (v - a) * k) * 10) / 10); if (n % 4 === 0) sfx.count(); if (k === 1) return; await frame(); } }
 async function reveal(ev) {
@@ -221,22 +244,23 @@ async function show(title, sub, val, ms) {
 }
 // the sum runs up; every time it passes a step (in bets) a new, bigger title slams in; a tap jumps to the end
 const STEPS = [[20, 'BIG WIN'], [50, 'MEGA WIN'], [100, 'SUPER WIN'], [250, 'EPIC WIN'], [1000, 'INSANE WIN'], [MAX_WIN / 10, 'MAX WIN']], STEPC = ['#ffffff', '#ffe27a', '#ffb02e', '#ff7a2e', '#ff4a5a', '#ff3ad0', '#fff27a'];
-function step1(me, i, st) { me.lv = i + 1; me.title = st[i][1]; me.hit = time; shake = 12 + i * 5; sfx.step(i); rain(26 + i * 16, i > 1); }
-async function winShow(x, val, label) {
-  const st = STEPS.filter((s) => x >= s[0]), me = { title: label.toUpperCase(), sub: '', val: 0, x: 0, t: time, win: 1, lv: 0, hit: 0 }; let skip = false, a = 0; fast = false; banner = me; say('big', 3000, 1);
+function step1(me, i, st) { me.lv = i + 1; me.sub = (TX.tiers || [])[i] || ''; me.title = st[i][1]; me.hit = time; shake = 12 + i * 5; sfx.step(i); rain(26 + i * 16, i > 1); }
+async function winShow(x, val, label, short) {
+  const st = STEPS.filter((s) => x >= s[0]), me = { title: label.toUpperCase(), top: label.toUpperCase(), sub: '', val: 0, x: 0, t: time, win: 1, lv: 0, hit: 0 }; let skip = false, a = 0; fast = false; banner = me; say('big', 3000, 1);
   const marks = st.map((s) => s[0]); if (!marks.length || marks[marks.length - 1] < x) marks.push(x);
-  for (let i = 0; i < marks.length && !skip; i++) { const b = marks[i], t = performance.now(), d = (i ? 1500 + i * 120 : 1100) * (turbo ? 0.6 : 1); for (let n = 0; ; n++) { const k = (performance.now() - t) / d; if (k >= 1 || skip) break; skipWait = () => { skip = true; }; me.x = a + (b - a) * k; me.val = Math.round(val * me.x / x); if (n % 3 === 0) sfx.count(); await frame(); } if (skip) break; a = b; me.x = b; me.val = val * b / x; if (i < st.length) step1(me, i, st); }
-  if (skip && me.lv < st.length) step1(me, st.length - 1, st); me.x = x; me.val = val; skipWait = null; fast = false; await wait(st.length > 3 ? 3200 : 2200); banner = null;
+  for (let i = 0; i < marks.length && !skip; i++) { const b = marks[i], t = performance.now(), d = (i ? 1500 + i * 120 : 1100) * (turbo ? 0.6 : 1) * (short ? 0.7 : 1); for (let n = 0; ; n++) { const k = (performance.now() - t) / d; if (k >= 1 || skip) break; skipWait = () => { skip = true; }; me.x = a + (b - a) * k; me.val = Math.round(val * me.x / x); if (n % 3 === 0) sfx.count(); await frame(); } if (skip) break; a = b; me.x = b; me.val = val * b / x; if (i < st.length) step1(me, i, st); }
+  if (skip && me.lv < st.length) step1(me, st.length - 1, st); me.x = x; me.val = val; skipWait = null; fast = false; await wait(short ? 1300 : st.length > 3 ? 3200 : 2200); banner = null;
 }
 const tapped = () => new Promise((ok) => { setTimeout(() => { skipWait = () => { skipWait = null; ok(); }; }, 700); });
 async function run(mode) {
   if (busy) { fast = true; if (skipWait) skipWait(); return; }
   const bet = wallet.bet, cost = bet * (mode === 'buy' ? BUY_COST : 1); if (wallet.bal < cost) { auto = 0; buttons(); if (mode === 'buy' || wallet.bal < BETS[0]) empty(); else lower(); return; }
-  busy = true; fast = false; const round = await getRound(mode), paid = round.payout * bet / 10; wallet.bal = Math.round((wallet.bal - cost + paid) * 100) / 100; save(); bal(wallet.bal - paid); countId++; setWin(0); $('winlab').textContent = L.good; buttons(); sfx.spin(); heroHop = 1;
-  let n = 0, start = 0;
+  busy = true; fast = false; xBet = bet; const round = await getRound(mode), paid = round.payout * bet / 10; wallet.bal = Math.round((wallet.bal - cost + paid) * 100) / 100; save(); bal(wallet.bal - paid); countId++; setWin(0); $('winlab').textContent = L.good; buttons(); sfx.spin(); heroHop = 1;
+  let n = 0, start = 0, live = false;
+  const praise = async () => { if (!live) return; live = false; const x = (shown - start) / bet; if (x >= STEPS[0][0]) { fast = false; await winShow(x, shown - start, L.spinWin, true); fast = false; } };   // every spin of the bonus is judged on its own
   for (const ev of round.events) {
-    tag = ev.type;
-    if (ev.type === 'reveal') { n = 0; start = shown; await reveal(ev); }
+    tag = ev.type; if (['free', 'retrigger', 'bonusEnd', 'burn'].includes(ev.type)) await praise();
+    if (ev.type === 'reveal') { n = 0; start = shown; live = !!free; await reveal(ev); }
     if (ev.type === 'win') { $('winlab').textContent = L.win; await winStep(ev, bet, n++); }
     if (ev.type === 'tumble') await tumble(ev);
     if (ev.type === 'mult') { countId++; await jars(ev, bet, start); }
@@ -256,7 +280,7 @@ async function run(mode) {
 
 // ---------- controls ----------
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`, F = 'fill="currentColor"';
-const I = { menu: svg('<path d="M4 6h16M4 12h16M4 18h16"/>'), on: svg(`<path d="M4 9v6h4l5 4V5L8 9z" ${F}/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/>`), off: svg(`<path d="M4 9v6h4l5 4V5L8 9z" ${F}/><path d="M17 9l5 6M22 9l-5 6"/>`), note: svg(`<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.6" ${F}/><circle cx="17.5" cy="16" r="2.6" ${F}/>`), noteOff: svg(`<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.6" ${F}/><circle cx="17.5" cy="16" r="2.6" ${F}/><path d="M3 3l18 18"/>`), turbo: svg(`<path d="M13 2L5 13h6l-1 9 8-12h-6z" ${F}/>`), auto: svg(`<path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5"/><path d="M10 9l5 3-5 3z" ${F}/>`), spin: svg('<path d="M20 12a8 8 0 0 1-14.2 5M4 12a8 8 0 0 1 14.2-5"/><path d="M18.6 2.6V7.2H14M5.4 21.4V16.8H10"/>'), skip: svg(`<path d="M4 5l8 7-8 7zM12 5l8 7-8 7z" ${F}/>`) };
+const I = { lamp: svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.5 1.5M16.9 16.9l1.5 1.5M5.6 18.4l1.5-1.5M16.9 7.1l1.5-1.5"/>'), menu: svg('<path d="M4 6h16M4 12h16M4 18h16"/>'), on: svg(`<path d="M4 9v6h4l5 4V5L8 9z" ${F}/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/>`), off: svg(`<path d="M4 9v6h4l5 4V5L8 9z" ${F}/><path d="M17 9l5 6M22 9l-5 6"/>`), note: svg(`<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.6" ${F}/><circle cx="17.5" cy="16" r="2.6" ${F}/>`), noteOff: svg(`<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.6" ${F}/><circle cx="17.5" cy="16" r="2.6" ${F}/><path d="M3 3l18 18"/>`), turbo: svg(`<path d="M13 2L5 13h6l-1 9 8-12h-6z" ${F}/>`), auto: svg(`<path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5"/><path d="M10 9l5 3-5 3z" ${F}/>`), spin: svg('<path d="M20 12a8 8 0 0 1-14.2 5M4 12a8 8 0 0 1 14.2-5"/><path d="M18.6 2.6V7.2H14M5.4 21.4V16.8H10"/>'), skip: svg(`<path d="M4 5l8 7-8 7zM12 5l8 7-8 7z" ${F}/>`) };
 const bal = (v) => { $('balv').textContent = num(v); };
 function buttons() { { const e = snd.on && snd.fx > 0, m = snd.music && snd.mus > 0; $('bSound').innerHTML = e ? I.on : I.off; $('bMusic').innerHTML = m ? I.note : I.noteOff; $('bSound').classList.toggle('mute', !e); $('bMusic').classList.toggle('mute', !m); } $('bTurbo').classList.toggle('on', turbo); $('bAuto').classList.toggle('on', auto > 0); $('bAuto').innerHTML = auto > 0 ? `<b style="font-size:44px">${auto}</b>` : I.auto; $('bSpin').innerHTML = busy ? I.skip : I.spin; for (const b of ['bMinus', 'bPlus', 'bBuy']) $(b).disabled = busy || auto > 0; $('betv').textContent = num(wallet.bet); $('bBuy').innerHTML = `<i>${L.buy}</i><b>${num(wallet.bet * BUY_COST)}</b>`; }
 function words() { L = { ...UI[lang], ...(theme.ui || {})[lang] }; TX = theme.text[lang]; draws(); $('bLook').hidden = LOOKS.length < 2; $('bLook').innerHTML = theme.look ? `${L.look}: <b>${theme.look[lang]}</b>` : ''; document.documentElement.lang = lang; document.title = TX.name; $('demo').textContent = L.demo; $('betlab').textContent = L.bet; $('ballab').textContent = L.bal; if (!busy) $('winlab').textContent = L.good; $('bMenu').innerHTML = I.menu; $('bTurbo').innerHTML = I.turbo; if (!busy) bal(wallet.bal); buttons(); }
@@ -275,10 +299,10 @@ function rules() {
 const SW = { fx: 'on', mus: 'music' }; let volAt = '';
 function volume(from) {
   const v = $('vol'); if (!v.hidden && volAt === from) { v.hidden = true; return; } volAt = from; sfx.click();
-  v.innerHTML = [['mus', L.music], ['fx', L.effects]].map(([k, t]) => `<div class="${k === from ? 'cur' : ''}"><button data-k="${k}" aria-label="${t}"></button><label><span>${t}</span><input type="range" min="0" max="100" step="5" data-k="${k}"></label><b></b></div>`).join('');
-  const draw = () => { v.querySelectorAll('div').forEach((d) => { const b = d.querySelector('button'), r = d.querySelector('input'), k = r.dataset.k, on = snd[SW[k]] && snd[k] > 0; b.innerHTML = k === 'fx' ? (on ? I.on : I.off) : on ? I.note : I.noteOff; r.value = on ? snd[k] : 0; r.style.setProperty('--v', r.value + '%'); d.querySelector('b').textContent = r.value; }); apply(); prefs(); buttons(); };
-  v.querySelectorAll('input').forEach((r) => { const k = r.dataset.k; r.oninput = () => { unlock(); snd[k] = +r.value; snd[SW[k]] = snd[k] > 0; draw(); }; r.onchange = () => { r.blur(); if (k === 'fx') sfx.win(1); }; });
-  v.querySelectorAll('button').forEach((b) => { const k = b.dataset.k; b.onclick = () => { unlock(); const on = snd[SW[k]] && snd[k] > 0; snd[SW[k]] = !on; if (!on && !snd[k]) snd[k] = VOL[k]; draw(); sfx.click(); }; });
+  v.innerHTML = [['mus', L.music], ['fx', L.effects], ...(theme.mrak ? [['light', L.light]] : [])].map(([k, t]) => `<div class="${k === from ? 'cur' : ''}"><button data-k="${k}" aria-label="${t}"></button><label><span>${t}</span><input type="range" min="0" max="100" step="5" data-k="${k}"></label><b></b></div>`).join('');
+  const draw = () => { v.querySelectorAll('div').forEach((d) => { const b = d.querySelector('button'), r = d.querySelector('input'), k = r.dataset.k; if (k === 'light') { b.innerHTML = I.lamp; r.value = light; r.style.setProperty('--v', light + '%'); d.querySelector('b').textContent = light; return; } const on = snd[SW[k]] && snd[k] > 0; b.innerHTML = k === 'fx' ? (on ? I.on : I.off) : on ? I.note : I.noteOff; r.value = on ? snd[k] : 0; r.style.setProperty('--v', r.value + '%'); d.querySelector('b').textContent = r.value; }); apply(); prefs(); buttons(); };
+  v.querySelectorAll('input').forEach((r) => { const k = r.dataset.k; if (k === 'light') { r.oninput = () => { light = +r.value; store.set('slot-light', light); draw(); }; r.onchange = () => r.blur(); return; } r.oninput = () => { unlock(); snd[k] = +r.value; snd[SW[k]] = snd[k] > 0; draw(); }; r.onchange = () => { r.blur(); if (k === 'fx') sfx.win(1); }; });
+  v.querySelectorAll('button').forEach((b) => { const k = b.dataset.k; if (k === 'light') { b.onclick = () => { light = 50; store.set('slot-light', 50); draw(); sfx.click(); }; return; } b.onclick = () => { unlock(); const on = snd[SW[k]] && snd[k] > 0; snd[SW[k]] = !on; if (!on && !snd[k]) snd[k] = VOL[k]; draw(); sfx.click(); }; });
   v.hidden = false; const a = $(from === 'fx' ? 'bSound' : 'bMusic').getBoundingClientRect(), w = v.offsetWidth; v.style.left = clamp(a.left + a.width / 2 - w / 2, 8, innerWidth - w - 8) + 'px'; v.style.top = a.bottom + 10 + 'px'; draw();
 }
 addEventListener('pointerdown', (e) => { if (!$('vol').hidden && !e.target.closest('#vol, #bSound, #bMusic')) $('vol').hidden = true; }, true); addEventListener('resize', () => { $('vol').hidden = true; });
