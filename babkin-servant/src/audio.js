@@ -1,8 +1,8 @@
-// Effects are synthesised from tones; a look may bring recorded music (mood.song), otherwise the tune below plays
-let ac, master, music, band, timer = 0; export const snd = { on: true, music: true };
-export const mood = { bonus: false, dark: false, song: null };
+// Effects are synthesised from tones; a look may bring recorded music (mood.song) and recorded effects (mood.fx), otherwise the tones and the tune below play
+let ac, master, music, band, duck, timer = 0; export const snd = { on: true, music: true };
+export const mood = { bonus: false, dark: false, song: null, fx: null };
 const f = (n) => 440 * 2 ** ((n - 69) / 12), low = (n) => (mood.dark ? n - 12 - ([4, 9, 11].includes(n % 12) ? 1 : 0) : n);
-export function unlock() { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); master = ac.createGain(); const c = ac.createDynamicsCompressor(); master.connect(c).connect(ac.destination); music = ac.createGain(); music.gain.value = 0.32; music.connect(master); band = ac.createGain(); band.gain.value = 0; band.connect(ac.destination); apply(); tune(); } if (ac.state === 'suspended') ac.resume(); }
+export function unlock() { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); master = ac.createGain(); const c = ac.createDynamicsCompressor(); master.connect(c).connect(ac.destination); music = ac.createGain(); music.gain.value = 0.32; music.connect(master); band = ac.createGain(); band.gain.value = 0; duck = ac.createGain(); band.connect(duck).connect(ac.destination); apply(); tune(); } if (ac.state === 'suspended') ac.resume(); }
 export function apply() { if (!ac) return; master.gain.setTargetAtTime(snd.on ? 0.55 : 0, ac.currentTime, 0.02); music.gain.setTargetAtTime(snd.music ? 0.32 : 0, ac.currentTime, 0.05); band.gain.setTargetAtTime(snd.on && snd.music ? 0.5 : 0, ac.currentTime, 0.05); }
 function tone(fr, t, d, v, type = 'sine', to, out) { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + t; o.type = type; o.frequency.setValueAtTime(fr, s); if (to) o.frequency.exponentialRampToValueAtTime(to, s + d); g.gain.setValueAtTime(0.0001, s); g.gain.linearRampToValueAtTime(v, s + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, s + d); o.connect(g).connect(out || master); o.start(s); o.stop(s + d + 0.02); }
 const bell = (n, t, d = 0.6, v = 0.2) => { n = low(n); if (mood.dark) d *= 1.5; tone(f(n), t, d, v); tone(f(n) * 2.01, t, d * 0.5, v * 0.35); };
@@ -17,6 +17,13 @@ export const sfx = {
   crash: () => { for (let i = 0; i < 9; i++) bell(92 - i * 3, i * 0.055, 0.35, 0.13); tone(130, 0.05, 0.55, 0.45, 'sine', 40); [60, 59, 56, 51].forEach((n, i) => tone(f(n), 0.5 + i * 0.2, 0.28, 0.16, 'triangle')); }, boom: () => { tone(110, 0, 0.7, 0.6, 'sine', 34); [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => bell(n, 0.05 + i * 0.045, 0.9, 0.17)); },
   bonus: () => [60, 64, 67, 72, 67, 72, 76, 79, 84].forEach((n, i) => { bell(n, i * 0.12, 0.7, 0.2); tone(f(n - 24), i * 0.12, 0.2, 0.14, 'triangle'); }), big: () => [67, 71, 74, 79, 74, 79, 83, 86, 91].forEach((n, i) => bell(n, i * 0.1, 0.8, 0.2)), end: () => [79, 76, 72, 67, 72].forEach((n, i) => bell(n, i * 0.14, 0.8, 0.18)),
 };
+// recorded effects: one file, every sound knows its place in it; until it is loaded the tones above play
+function shot(k, i = 0) {
+  const s = mood.fx, m = s?.map[k]; if (!ac || !m) return false; const t = tape(s.url); if (!t.buf) return false; if (!snd.on) return true; const n = m.a.length, [at, len] = m.a[k === 'step' ? i % n : Math.floor(Math.random() * n)], semi = m.s[Math.max(0, Math.min(m.s.length - 1, i | 0))] + (Math.random() - 0.5) * m.r, r = 2 ** (semi / 12), c = ac.currentTime;
+  const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = t.buf; src.playbackRate.value = r; g.gain.value = m.v; src.connect(g).connect(master); src.start(c, at, len); heard[k] = (heard[k] || 0) + 1;
+  if (m.v > 0.65) { duck.gain.cancelScheduledValues(c); duck.gain.setTargetAtTime(0.45, c, 0.03); duck.gain.setTargetAtTime(1, c + len * 0.55, 0.35); } return true;
+}
+export const heard = {}; for (const k of Object.keys(sfx)) { const tones = sfx[k]; sfx[k] = (i) => { if (!shot(k, i)) tones(i); }; }
 // background: the folk tune "Korobeiniki", plucked, with a soft bass
 const M = [[76, 2], [71, 1], [72, 1], [74, 2], [72, 1], [71, 1], [69, 2], [69, 1], [72, 1], [76, 2], [74, 1], [72, 1], [71, 3], [72, 1], [74, 2], [76, 2], [72, 2], [69, 2], [69, 4],
   [0, 1], [74, 2], [77, 1], [81, 2], [79, 1], [77, 1], [76, 3], [72, 1], [76, 2], [74, 1], [72, 1], [71, 2], [71, 1], [72, 1], [74, 2], [76, 2], [72, 2], [69, 2], [69, 4]], BASS = [40, 45, 44, 45, 38, 36, 40, 45]; 
@@ -29,7 +36,7 @@ const PAD = 0.5, tapes = {}; let now = null;
 function tape(url) { return tapes[url] ||= fetch(url).then((r) => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then((b) => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then((buf) => (tapes[url].buf = buf), () => { tapes[url].bad = true; }); }
 function fadeOut() { if (!now) return; const { src, g } = now, t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.25); src.stop(t + 1.6); now = null; }
 function song() {   // true while recorded music is in charge
-  const s = mood.song; if (!s) { fadeOut(); return false; } if (!snd.on || !snd.music) { fadeOut(); return true; } const [url, len] = mood.bonus ? s.bonus : s.base, t = tape(url); if (now?.url === url) { if (now.url === s.base[0]) tape(s.bonus[0]); return true; }
+  const s = mood.song; if (mood.fx) tape(mood.fx.url); if (!s) { fadeOut(); return false; } if (!snd.on || !snd.music) { fadeOut(); return true; } const [url, len] = mood.bonus ? s.bonus : s.base, t = tape(url); if (now?.url === url) { if (now.url === s.base[0]) tape(s.bonus[0]); return true; }
   if (t.bad) { fadeOut(); return false; } if (!t.buf) return true; fadeOut(); const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = t.buf; src.loop = true; src.loopStart = PAD; src.loopEnd = PAD + len; g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(1, ac.currentTime + 0.08); src.connect(g).connect(band); src.start(0, PAD); now = { url, src, g }; return true;
 }
 export const playing = () => now && { url: now.url, state: ac.state };
