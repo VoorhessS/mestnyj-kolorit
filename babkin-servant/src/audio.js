@@ -1,9 +1,9 @@
 // Effects are synthesised from tones; a look may bring recorded music (mood.song) and recorded effects (mood.fx), otherwise the tones and the tune below play
-let ac, master, music, band, duck, timer = 0; export const snd = { on: true, music: true };
+let ac, master, music, band, duck, timer = 0; export const VOL = { fx: 70, mus: 50 }, snd = { on: true, music: true, ...VOL };   // levels 0..100
 export const mood = { bonus: false, dark: false, song: null, fx: null };
 const f = (n) => 440 * 2 ** ((n - 69) / 12), low = (n) => (mood.dark ? n - 12 - ([4, 9, 11].includes(n % 12) ? 1 : 0) : n);
 export function unlock() { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); master = ac.createGain(); const c = ac.createDynamicsCompressor(); master.connect(c).connect(ac.destination); music = ac.createGain(); music.gain.value = 0; music.connect(c); band = ac.createGain(); band.gain.value = 0; duck = ac.createGain(); band.connect(duck).connect(ac.destination); apply(); tune(); } if (ac.state === 'suspended') ac.resume(); }
-export function apply() { if (!ac) return; master.gain.setTargetAtTime(snd.on ? 0.55 : 0, ac.currentTime, 0.02); music.gain.setTargetAtTime(snd.music ? 0.176 : 0, ac.currentTime, 0.05); band.gain.setTargetAtTime(snd.music ? 0.5 : 0, ac.currentTime, 0.05); }
+export function apply() { if (!ac) return; const e = snd.on ? (snd.fx / 100) ** 2 : 0, m = snd.music ? (snd.mus / 100) ** 2 : 0; master.gain.setTargetAtTime(e * 1.12, ac.currentTime, 0.02); music.gain.setTargetAtTime(m * 0.45, ac.currentTime, 0.05); band.gain.setTargetAtTime(m, ac.currentTime, 0.05); }
 function tone(fr, t, d, v, type = 'sine', to, out) { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + t; o.type = type; o.frequency.setValueAtTime(fr, s); if (to) o.frequency.exponentialRampToValueAtTime(to, s + d); g.gain.setValueAtTime(0.0001, s); g.gain.linearRampToValueAtTime(v, s + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, s + d); o.connect(g).connect(out || master); o.start(s); o.stop(s + d + 0.02); }
 const bell = (n, t, d = 0.6, v = 0.2) => { n = low(n); if (mood.dark) d *= 1.5; tone(f(n), t, d, v); tone(f(n) * 2.01, t, d * 0.5, v * 0.35); };
 export const sfx = {

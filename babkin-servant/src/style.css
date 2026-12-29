@@ -27,6 +27,13 @@ button:focus-visible { outline: 6px solid #fff; }
 #card table { width: 100%; border-collapse: collapse; } #card td { padding: 5px 4px; border-bottom: 1px solid #e0d3b4; } #card td:last-child { text-align: right; font-weight: 800; }
 @media (max-height: 420px) { #card { padding: 10px; font-size: 13px; } #card h2 { font-size: 18px; } }
 
+/* volume panel */
+#vol { position: fixed; z-index: 5; width: min(330px, calc(100vw - 16px)); background: #fff8e8; color: #1d2440; border: 3px solid #1d2440; border-radius: 18px; padding: 8px 12px; box-shadow: 0 8px 24px rgba(0,0,0,.45); --f: #d8443a; --e: #d9cdb0; } #vol[hidden] { display: none; }
+#vol div { display: flex; align-items: center; gap: 10px; padding: 4px 0; } #vol button { width: 44px; height: 44px; flex: none; display: grid; place-items: center; } #vol svg { width: 28px; height: 28px; } #vol label { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; } #vol label span { display: block; } #vol b { width: 32px; text-align: right; font-size: 15px; font-variant-numeric: tabular-nums; }
+#vol input { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; margin: 0; background: none; touch-action: none; cursor: pointer; } #vol input::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--f) var(--v), var(--e) var(--v)); } #vol input::-moz-range-track { height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--f) var(--v), var(--e) var(--v)); }
+#vol input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 50%; background: #fff; border: 4px solid var(--f); box-sizing: border-box; } #vol input::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 4px solid var(--f); }
+.dark #vol { background: #140c10; color: #e8dad2; border: 2px solid var(--ln); --f: var(--ln); --e: #3a2a30; } .dark #vol b { color: var(--hi); } .karton #vol { background: #1f1813; --e: #3c3026; }
+
 /* ---------- the dark looks ---------- */
 #bLook { font-size: 28px; font-weight: 600; border-radius: 26px; padding: 10px 24px; white-space: nowrap; min-height: 64px; } #bLook[hidden] { display: none; } #bLook b { font-weight: 900; }
 .dark { --bg: rgba(10,6,9,.88); --ln: #8d1626; --tx: #d8c4bc; --hi: #ffcf6a; --go: radial-gradient(circle at 40% 30%, #a81424, #3a030a 75%); background: #0a0507; } .karton { --bg: #1c1611; --ln: #9a693e; --tx: #e6d6b8; --hi: #f0c878; --go: #8f1318; background: #120d0a; }
