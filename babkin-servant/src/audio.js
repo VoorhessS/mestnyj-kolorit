@@ -9,7 +9,7 @@ const bell = (n, t, d = 0.6, v = 0.2) => { n = low(n); if (mood.dark) d *= 1.5; 
 export const sfx = {
   click: () => tone(620, 0, 0.07, 0.16, 'triangle', 420), spin: () => tone(220, 0, 0.22, 0.16, 'triangle', 620), drop: (c) => tone(150 + c * 12, 0, 0.11, 0.3, 'sine', 80),
   scatter: (n) => { bell(72 + n * 3, 0, 0.9, 0.24); bell(79 + n * 3, 0.07, 0.8, 0.16); }, tease: (c = 0) => { const b = 200 + c * 40; for (let i = 0; i < 13; i++) tone(b + i * 30, i * 0.095, 0.11, 0.09 + i * 0.006, 'triangle'); tone(b / 2, 0, 1.25, 0.16, 'triangle', b * 1.6); },
-  win: (k) => { const b = 67 + Math.min(k, 8) * 2; [0, 4, 7].forEach((x, i) => bell(b + x, i * 0.06, 0.45, 0.17)); }, pop: (i) => tone(480 + (i % 5) * 70, 0, 0.09, 0.12, 'sine', 900), count: () => tone(1180, 0, 0.035, 0.05, 'triangle'),
+  win: (k) => { const b = 67 + Math.min(k, 8) * 2; [0, 4, 7].forEach((x, i) => bell(b + x, i * 0.06, 0.45, 0.17)); }, pop: (i) => tone(480 + (i % 5) * 70, 0, 0.09, 0.12, 'sine', 900), burn: () => {}, count: () => tone(1180, 0, 0.035, 0.05, 'triangle'),
   step: (i) => { tone(90, 0, 0.9, 0.6, 'sine', 32); [60, 64, 67, 72, 76].forEach((n, k) => bell(n + i * 2, 0.03 + k * 0.05, 1, 0.19)); },
   jar: (i) => { tone(170, 0, 0.3, 0.42, 'sine', 48); bell(76 + i * 2, 0.02, 0.7, 0.2); bell(83 + i * 2, 0.06, 0.6, 0.12); }, mult: () => [60, 64, 67, 72, 76].forEach((n, i) => bell(n, i * 0.05, 0.6, 0.16)),
   gold: (n) => [79, 83, 86, 91].forEach((x, i) => bell(x + n, i * 0.07, 0.9, 0.2)), gone: () => [67, 72, 76, 79, 84, 88].forEach((x, i) => bell(x, i * 0.08, 0.9, 0.19)),
