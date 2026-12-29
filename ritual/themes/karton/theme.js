@@ -1,3 +1,3 @@
 // "Ритуал", look 2: everything cut out of black and kraft cardboard
-import { common } from '../obryad/text.js?v=10';
+import { common } from '../obryad/text.js?v=11';
 export default { ...common, id: 'karton', look: { ru: 'картон', en: 'paper' }, logo: 'paper', dim: 0.68, c: { ink: '#15100d', acc: '#f0c878', acc2: '#c81a1e', spark: '#ff3046', pale: '#efe2c6', panel: '#1f1813', line: '#b07a48', shade: '14,8,5', night: '#5a0a0c', pip: '#3a2c22', pipS: '#7a5a40', hot: '255,170,80', tease: '240,190,110', crack: '#efe2c6', jar: '#ffffff', debris: '#b07a48', boom: ['#7ed030', '#c81a1e', '#f0c878', '#efe2c6'], jars: ['#7ed030', '#e02a2a', '#f0c030'], sky: '#120d0a', bub: '#efe2c6' } };

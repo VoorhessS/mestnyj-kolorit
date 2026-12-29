@@ -1,4 +1,4 @@
 // "Ритуал", look 1: volume figures, neon, acid. dim = how bright a symbol is while it does not play
-import { common } from './text.js?v=10';
-import fx from './fx.js?v=10';
+import { common } from './text.js?v=11';
+import fx from './fx.js?v=11';
 export default { ...common, id: 'obryad', look: { ru: 'живой', en: 'live' }, logo: 'neon', fx, song: { base: ['base.mp3', 60], bonus: ['bonus.mp3', 2215256 / 44100] }, credit: { ru: 'Барабаны: MuldjordKit, Lars Muldjord, CC BY 4.0, с изменениями', en: 'Drums: MuldjordKit by Lars Muldjord, CC BY 4.0, modified' }, dim: 0.66, c: { ink: '#0a0407', acc: '#ffcf6a', acc2: '#ff3046', spark: '#ff3046', pale: '#ffd9c8', panel: 'rgba(12,6,10,.9)', line: '#8d1626', shade: '8,2,5', night: '#7a0616', pip: '#3a1a20', pipS: '#7a3a40', hot: '255,60,50', tease: '255,40,60', crack: '#ff5a4a', jar: '#ffffff', debris: '#6a5a58', boom: ['#7dff5a', '#ff3046', '#ffcf6a', '#d8ffc8'], jars: ['#7dff5a', '#ff3046', '#ffcf6a'], sky: '#0a0507', bub: '#ffe3d8' } };
