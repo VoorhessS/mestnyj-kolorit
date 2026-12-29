@@ -1,8 +1,8 @@
-import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=12';
-import { UI } from './i18n.js?v=12';
-import { sfx, snd, VOL, unlock, apply, mood } from './audio.js?v=12';
-import { BETS, wallet, save, play as getRound, START } from './source.js?v=12';
-import { STATS } from './stats.js?v=12';
+import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=13';
+import { UI } from './i18n.js?v=13';
+import { sfx, snd, VOL, unlock, apply, mood } from './audio.js?v=13';
+import { BETS, wallet, save, play as getRound, START } from './source.js?v=13';
+import { STATS } from './stats.js?v=13';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), cv = $('cv'), main = cv.getContext('2d'); let g = main;
 // the page names its looks (<html data-looks="a,b">); the version of this file is passed on to everything it loads
@@ -113,10 +113,11 @@ function alive(W, H, m) {
   const n = night > 0.5 ? EMB.length : 12; for (let i = 0; i < n; i++) { const [x, y0, v, r, f] = EMB[i], k = (y0 + time * v) % 1; g.globalAlpha = Math.sin(k * Math.PI) * (0.5 + 0.5 * Math.sin(time * 7 + f)); g.fillStyle = i % 3 ? '#ff7a2a' : '#ffc060'; g.beginPath(); g.arc((x + 0.03 * Math.sin(time * 0.9 + f)) * W, H * (1.02 - k * 1.05), r * (0.7 + m / 1600), 0, 7); g.fill(); } g.restore();
 }
 function drips() {   // blood runs down between the columns while the ritual lasts
-  const paper = theme.logo === 'paper'; g.save(); for (let i = 0; i <= COLS * 2; i++) { const x = 60 + i * 80, side = i === 0 || i === COLS * 2, w = side ? 11 : i % 2 ? 6 : 7, len = night * (side ? 420 : i % 2 ? 26 : 150) * (0.45 + 0.55 * Math.abs(Math.sin(i * 2.7 + 1))) * (0.94 + 0.06 * Math.sin(time * 0.8 + i)); g.fillStyle = paper ? '#b01418' : '#8e0410'; g.beginPath(); g.moveTo(x - w * 2.4, 104); g.quadraticCurveTo(x - w, 108, x - w, 104 + 26 * night); g.lineTo(x - w * 0.8, 104 + len); g.arc(x, 104 + len, w * 1.15, Math.PI, 0, true); g.lineTo(x + w, 104 + 26 * night); g.quadraticCurveTo(x + w, 108, x + w * 2.4, 104); g.closePath(); g.fill(); if (!paper) { g.globalAlpha = 0.5; g.fillStyle = '#ff5a5a'; g.beginPath(); g.ellipse(x - w * 0.35, 104 + len, w * 0.25, w * 0.5, 0, 0, 7); g.fill(); g.globalAlpha = 1; } } g.restore();
+  const paper = theme.logo === 'paper'; g.save(); for (let i = 0; i <= COLS * 2; i++) { const x = 60 + i * 80, side = i === 0 || i === COLS * 2, w = side ? 11 : i % 2 ? 6 : 7, len = night * (side ? 420 : i % 2 ? 26 : 150) * (0.45 + 0.55 * Math.abs(Math.sin(i * 2.7 + 1))) * (0.94 + 0.06 * Math.sin(time * 0.8 + i)); g.fillStyle = paper ? '#b01418' : '#5a0609'; g.beginPath(); g.moveTo(x - w * 2.4, 104); g.quadraticCurveTo(x - w, 108, x - w, 104 + 26 * night); g.lineTo(x - w * 0.8, 104 + len); g.arc(x, 104 + len, w * 1.15, Math.PI, 0, true); g.lineTo(x + w, 104 + 26 * night); g.quadraticCurveTo(x + w, 108, x + w * 2.4, 104); g.closePath(); g.fill(); if (!paper) { g.globalAlpha = 0.5; g.fillStyle = '#b8423c'; g.beginPath(); g.ellipse(x - w * 0.35, 104 + len, w * 0.25, w * 0.5, 0, 0, 7); g.fill(); g.globalAlpha = 1; } } g.restore();
 }
 function logo(s) {
   g.font = '400 178px Ruslan'; const z = Math.min(178, 178 * 740 / g.measureText(s).width), sc = g.getTransform().a, o = { f: 'Ruslan', w: 400, st: 0 };
+  if (theme.logo === 'art') { const im = IM['logo' + (lang === 'ru' ? 'ru' : 'en')], w = 780, h = w * im.height / im.width; g.shadowColor = '#000'; g.shadowBlur = 34 * sc; g.shadowOffsetY = 10 * sc; g.drawImage(im, 400 - w / 2, 150 - h / 2, w, h); g.shadowBlur = 0; g.shadowOffsetY = 0; return; }
   if (theme.logo === 'paper') { for (let i = 9; i > 0; i--) { g.save(); if (i === 9) { g.shadowColor = '#000'; g.shadowBlur = 26 * sc; g.shadowOffsetY = 12 * sc; } text(s, 400, 150 + i * 1.8, z, i > 5 ? '#4a2c18' : '#a8713e', o); g.restore(); } text(s, 400, 150, z, '#f1e4ca', o); return; }
   text(s, 400, 154, z, '#200006', { ...o, st: 30 }); for (const [b, c] of [[70, '#e00020'], [34, '#ff1030'], [12, '#ff5064']]) { g.save(); g.shadowColor = c; g.shadowBlur = b * sc; text(s, 400, 150, z, '#ffe9e6', o); g.restore(); }
 }
@@ -136,7 +137,7 @@ function draw() {
   playing = grid.some((c) => c.some((k) => k.hit)); const each = (f) => grid.forEach((c, ci) => c.forEach((k) => f(k, 60 + ci * CELL + CELL / 2, 110 + k.y * CELL + CELL / 2)));
   g.save(); g.beginPath(); g.rect(56, 106, 968, 808); g.clip(); each((k, x, y) => { if (!k.hit && k.y > -1.2 && k.y < ROWS + 0.4) sprite(k, x, y, 150); }); g.restore();
   g.drawImage(layer('frame', 1080, 970, P.sc * px(), () => g.drawImage(IM.frame, 0, 0, 1080, 970)), 0, 0, 1080, 970); each((k, x, y) => { if (k.hit) sprite(k, x, y, 150 * (1 + 0.1 * Math.min(1, k.hit))); });
-  if (free) scale(); const cap = free ? '' : `${L.upTo} ×${num(MAX_WIN / 10)}`; if (cap !== capText) { capText = cap; cache.delete('cap'); } g.drawImage(layer('cap', 700, 60, P.sc * px(), () => text(cap, 350, 30, 36, C.acc, { st: 7 })), 190, 32, 700, 60);
+  if (free) scale(); const cap = free ? '' : `${L.upTo} ×${num(MAX_WIN / 10)}`; if (cap !== capText) { capText = cap; cache.delete('cap'); } g.drawImage(layer('cap', 700, 60, P.sc * px(), () => text(cap, 350, 30, 36, C.acc, { st: 7 })), 190, theme.capY || 32, 700, 60);
   if (theme.dark && night > 0.02) drips();
   for (const p of parts) { g.save(); g.globalAlpha = Math.min(1, p.l * 2.4); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); if (p.sq) g.roundRect(-p.r, -p.r * 0.6, p.r * 2, p.r * 1.2, 4); else g.arc(0, 0, p.r, 0, 7); g.fill(); g.stroke(); g.restore(); }
   for (const p of pops) { const k = (time - p.t) / p.d; if (k < 0 || k > 1) continue; g.save(); g.globalAlpha = k > 0.75 ? (1 - k) * 4 : 1; g.translate(p.x, p.y - k * 60); const z = back(k * 5); g.scale(z, z); if (p.im) { g.drawImage(p.im, -p.size / 2, -p.size / 2, p.size, p.size); const r = p.size * 0.42 * clamp((k - 0.15) * 6); g.beginPath(); g.moveTo(-r, -r); g.lineTo(r, r); g.moveTo(r, -r); g.lineTo(-r, r); g.lineCap = 'round'; g.lineWidth = 40; g.strokeStyle = INK; g.stroke(); g.lineWidth = 22; g.strokeStyle = '#ff5a4a'; g.stroke(); } else text(p.s, 0, 0, p.size, '#fff'); g.restore(); }
