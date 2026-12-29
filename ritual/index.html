@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0a0507">
 <title>Ритуал</title>
-<link rel="stylesheet" href="src/style.css?v=15">
+<link rel="stylesheet" href="src/style.css?v=16">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -15,13 +15,15 @@
   <div id="winbox"><span id="winlab"></span><b id="win">0</b></div>
   <div id="ctl">
     <button id="bBuy"><i></i><b></b></button>
-    <div id="bet"><button id="bMinus" class="ic">−</button><div><span id="betlab"></span><b id="betv"></b></div><button id="bPlus" class="ic">+</button></div>
+    <button id="bMinus" class="ic">−</button><button id="bPlus" class="ic">+</button>
     <button id="bAuto" class="ic"></button><button id="bSpin" aria-label="spin"></button><button id="bTurbo" class="ic"></button>
+    <div id="fsbox" class="fsb"><span id="fslab"></span><b id="fsv"></b></div><div id="multbox" class="fsb"><span id="mlab"></span><b id="mv"></b></div>
     <div id="bal"><span id="ballab"></span><b id="balv"></b></div>
+    <div id="bet"><span id="betlab"></span><b id="betv"></b></div>
   </div>
 </div>
 <div id="vol" hidden></div>
 <div id="modal" hidden><div id="card"></div></div>
-<script type="module" src="src/game.js?v=15"></script>
+<script type="module" src="src/game.js?v=16"></script>
 </body>
 </html>
