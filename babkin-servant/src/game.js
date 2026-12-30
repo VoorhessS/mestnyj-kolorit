@@ -1,8 +1,8 @@
-import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=18';
-import { UI } from './i18n.js?v=18';
-import { sfx, snd, VOL, unlock, apply, mood } from './audio.js?v=18';
-import { BETS, wallet, save, play as getRound, START } from './source.js?v=18';
-import { STATS } from './stats.js?v=18';
+import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=19';
+import { UI } from './i18n.js?v=19';
+import { sfx, snd, VOL, unlock, apply, mood } from './audio.js?v=19';
+import { BETS, wallet, save, play as getRound, START } from './source.js?v=19';
+import { STATS } from './stats.js?v=19';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), cv = $('cv'), main = cv.getContext('2d'); let g = main;
 // the page names its looks (<html data-looks="a,b">); the version of this file is passed on to everything it loads
@@ -345,7 +345,7 @@ addEventListener('pointerdown', (e) => { if (!$('vol').hidden && !e.target.close
 const prefs = () => store.set('slot-snd', JSON.stringify({ ...snd, v: 2 })); try { const { v, ...s } = JSON.parse(store.get('slot-snd')) || {}; Object.assign(snd, s); if (!v && !snd.on) snd.music = false; /* the speaker used to mute everything */ } catch { /* first visit */ }
 const click = (id, f) => { $(id).onclick = () => { unlock(); f(); }; }, step = (d) => { if (busy) return; wallet.bet = BETS[clamp(BETS.indexOf(wallet.bet) + d, 0, BETS.length - 1)]; save(); sfx.click(); buttons(); };
 click('bSpin', () => { if (held) held = false; else run('base'); }); { const b = $('bSpin'); b.onpointerdown = (e) => { if (e.button) return; unlock(); try { b.setPointerCapture(e.pointerId); } catch { /* a synthetic event */ } press(); }; b.onpointerup = letGo; b.onpointercancel = () => { letGo(); held = false; }; b.oncontextmenu = (e) => e.preventDefault(); addEventListener('blur', letGo); document.addEventListener('visibilitychange', letGo); } click('bMenu', () => { sfx.click(); rules(); }); click('bSound', volume); click('bTurbo', () => { turbo = !turbo; sfx.click(); buttons(); }); click('bLook', () => { sfx.click(); look(); }); click('bMinus', () => step(-1)); click('bPlus', () => step(1));
-click('bBuy', () => { if (busy) return; sfx.click(); modal(`<h2>${L.buyAsk(num(wallet.bet * BUY_COST))}</h2><p>${L.buyText(FREE)}</p>${row(['x', L.cancel], ['go', L.yes, 'go'])}`, { x: shut, go: () => { shut(); run('buy'); } }); });
+click('bBuy', () => { if (busy) return; sfx.click(); modal(`<h2>${L.buyAsk(num(wallet.bet * BUY_COST))}</h2><p>${L.buyText(FREE[4])}</p>${row(['x', L.cancel], ['go', L.yes, 'go'])}`, { x: shut, go: () => { shut(); run('buy'); } }); });
 click('bAuto', () => { sfx.click(); if (auto) { auto = 0; buttons(); return; } modal(`<h2>${L.autoAsk}</h2><p>${L.autoText}</p>${row(['n', '10', '', 10], ['n', '25', '', 25], ['n', '50', '', 50], ['n', '100', '', 100])}${row(['x', L.cancel])}`, { x: shut, n: (b) => { const n = +b.dataset.v; modal(`<h2>${L.autoGo(n)}</h2>${row(['x', L.cancel], ['go', L.start, 'go'])}`, { x: shut, go: () => { shut(); auto = n; buttons(); if (!busy) run('base'); } }); } }); });
 cv.onpointerdown = () => { unlock(); if (busy) { fast = true; if (skipWait) skipWait(); } }; $('modal').onclick = (e) => { if (e.target.id === 'modal') shut(); };
 addEventListener('keydown', (e) => { if (e.code === 'Escape') shut(); if (e.code === 'Space' && $('modal').hidden) { e.preventDefault(); if (!e.repeat) { unlock(); run('base'); press(); } } }); addEventListener('keyup', (e) => { if (e.code === 'Space') { letGo(); held = false; } if (e.code === 'Space' && $('modal').hidden) e.preventDefault(); });

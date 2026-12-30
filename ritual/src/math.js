@@ -6,14 +6,14 @@ export const PAYS = [   // 8-9, 10-11, 12+ symbols
   [100, 250, 500], [25, 100, 250], [20, 50, 150], [15, 20, 120],
   [10, 15, 100], [8, 12, 80], [5, 10, 50], [4, 9, 40], [2, 6, 20]];
 export const SCATTER_PAY = { 4: 30, 5: 50, 6: 1000 };
-export const FREE = 10, RETRIGGER = 5, RETRIGGER_FROM = 3, BUY_COST = 100;
+export const FREE = { 4: 10, 5: 12, 6: 15 }, RETRIGGER = 5, RETRIGGER_FROM = 3, BUY_COST = 100;
 export const SHELF_MAX = 7, CRACKS_MAX = 5;   // the shelf breaks at the 8th jar or at the 5th spin in a row in which it did not go off
 export const GOLD_STEPS = [3, 5, 7, 9], GOLD_LEVELS = 4;   // golden top symbols needed for each next removal of the cheapest symbol that still falls
 export const CFG = {
   weights: [60, 74, 84, 94, 112, 130, 150, 168, 186], weightsFree: [46, 74, 84, 94, 112, 130, 152, 170, 188],
   weightsLevel: [   // after 1, 2, 3 and 4 removals: flatter, or the tumbles would never stop
     [70, 88, 112, 134, 146, 156, 166, 172], [96, 114, 142, 160, 170, 178, 184], [130, 150, 170, 185, 192, 198], [170, 195, 210, 220, 225]],
-  scatter: { base: 0.0238, free: 0.0175 },
+  scatter: { base: 0.0236, free: 0.0175 },
   jar: { base: 0.016, free: 0.0387 },
   gold: { base: 0, free: 0.014 },
   slipper: { base: 0.005, free: 0.05 },   // chance that granny throws a slipper on a spin that lands without a win
@@ -37,7 +37,7 @@ export function makeEngine(cfg = CFG) {
   function spin(rnd, mode, ev, free, force) {
     const level = () => (free ? free.level : 0); let [g, v] = fresh(rnd, mode, level());
     const collect = (cells) => { const n = cells.filter((s) => s === GOLD).length; if (!n || !free || free.level >= GOLD_LEVELS) return; free.gold += n; while (free.level < GOLD_LEVELS && free.gold >= GOLD_STEPS[free.level]) { free.gold -= GOLD_STEPS[free.level]; free.level++; } if (free.level >= GOLD_LEVELS) free.gold = 0; if (ev) ev.push({ type: 'gold', n, have: free.gold, level: free.level }); };
-    if (force) { // bought bonus: exactly four scatters
+    if (force) { // bought bonus: exactly four scatters, none fall later either
       do [g, v] = fresh(rnd, mode, 0); while (g.flat().filter((s) => s === SCATTER).length > 4);
       let n = g.flat().filter((s) => s === SCATTER).length; const cols = [0, 1, 2, 3, 4, 5].filter((c) => !g[c].includes(SCATTER));
       while (n < 4) { const c = cols.splice(Math.floor(rnd() * cols.length), 1)[0], r = Math.floor(rnd() * ROWS); g[c][r] = SCATTER; v[c][r] = 0; n++; }
@@ -57,7 +57,7 @@ export function makeEngine(cfg = CFG) {
       const fill = [], fillJars = [];
       for (let c = 0; c < COLS; c++) {
         const keep = [], kv = []; for (let r = 0; r < ROWS; r++) if (!hit.has(g[c][r])) { keep.push(g[c][r]); kv.push(v[c][r]); }
-        const add = [], av = []; while (add.length + keep.length < ROWS) { const [s, m] = cell(rnd, mode, keep.concat(add), level()); add.push(s); av.push(m); }
+        const add = [], av = []; while (add.length + keep.length < ROWS) { const [s, m] = cell(rnd, mode, force ? [SCATTER] : keep.concat(add), level()); add.push(s); av.push(m); }
         g[c] = add.concat(keep); v[c] = av.concat(kv); fill.push(add); fillJars.push(av);
       }
       if (ev) { if (sum) ev.push({ type: 'win', wins, sum, total: win }); ev.push({ type: 'tumble', fill, jars: fillJars }); }
@@ -77,8 +77,8 @@ export function makeEngine(cfg = CFG) {
   function playRound(rnd, mode = 'base', record = true) {
     const ev = record ? [] : null, first = spin(rnd, 'base', ev, null, mode === 'buy'); let total = first.win, bonus = 0;
     if (first.scatters >= 4) {
-      const n = Math.min(6, first.scatters), pay = SCATTER_PAY[n]; total += pay; let left = FREE, done = 0; const free = { mult: 0, shelf: [], cracks: 0, gold: 0, level: 0 };
-      if (ev) ev.push({ type: 'bonus', count: n, pay, spins: FREE, total });
+      const n = Math.min(6, first.scatters), pay = SCATTER_PAY[n]; total += pay; let left = FREE[n], done = 0; const free = { mult: 0, shelf: [], cracks: 0, gold: 0, level: 0 };
+      if (ev) ev.push({ type: 'bonus', count: n, pay, spins: FREE[n], total });
       while (left > 0 && total < MAX_WIN) {
         left--; done++; if (ev) ev.push({ type: 'free', n: done, left, mult: free.mult, total });
         const f = spin(rnd, 'free', ev, free); total += f.win; bonus += f.win;
