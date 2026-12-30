@@ -6,13 +6,13 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#2a1a3a">
 <title>Бабкин сервант</title>
-<link rel="stylesheet" href="src/style.css?v=21">
+<link rel="stylesheet" href="src/style.css?v=22">
 </head>
 <body>
 <canvas id="cv"></canvas>
 <div id="stage">
   <div id="top"><button id="bMenu" class="ic" aria-label="menu"></button><button id="bSound" class="ic" aria-label="sound"></button><button id="bLook" hidden></button><span id="demo"></span></div>
-  <div id="winbox"><span id="winlab"></span><b id="win">0</b></div>
+  <div id="winbox"><div id="spinbox"><span id="spinlab"></span><b id="spinv">0</b></div><div id="totbox"><span id="winlab"></span><b id="win">0</b><b id="winmul"></b></div></div>
   <div id="ctl">
     <button id="bBuy"><i></i><b></b></button>
     <button id="bMinus" class="ic">−</button><button id="bPlus" class="ic">+</button>
@@ -24,6 +24,6 @@
 </div>
 <div id="vol" hidden></div>
 <div id="modal" hidden><div id="card"></div></div>
-<script type="module" src="src/game.js?v=21"></script>
+<script type="module" src="src/game.js?v=22"></script>
 </body>
 </html>
