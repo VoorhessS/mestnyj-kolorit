@@ -1,9 +1,9 @@
-import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, FULL_TIMES, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=28';
-import { UI } from './i18n.js?v=28';
-import { sfx, snd, VOL, unlock, apply, mood } from './audio.js?v=28';
-import { BETS, wallet, save, play as getRound, START, again, wins, remember, link, linked } from './source.js?v=28';
-import { STATS } from './stats.js?v=28';
-import { makeFlame, WIDE, BACK, FRONT } from './flame.js?v=28';
+import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, FULL_TIMES, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=29';
+import { UI } from './i18n.js?v=29';
+import { sfx, snd, VOL, unlock, apply, mood } from './audio.js?v=29';
+import { BETS, wallet, save, play as getRound, START, again, wins, remember, link, linked } from './source.js?v=29';
+import { STATS } from './stats.js?v=29';
+import { makeFlame, WIDE, BACK, FRONT } from './flame.js?v=29';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), cv = $('cv'), main = cv.getContext('2d'); let g = main;
 // the page names its looks (<html data-looks="a,b">); the version of this file is passed on to everything it loads
@@ -373,7 +373,7 @@ let rep = null, quit = 0;   // a replay: nothing is paid or taken, the grid come
 async function run(mode, w) {
   if (busy) { fast = true; if (skipWait) skipWait(); return; }
   const bet = w ? w.b : wallet.bet, cost = w ? 0 : bet * (mode === 'buy' ? BUY_COST : 1); if (wallet.bal < cost) { auto = 0; letGo(); buttons(); if (mode === 'buy' || wallet.bal < BETS[0]) empty(); else lower(); return; }
-  busy = true; fast = false; const was = w && grid.map((c) => c.map((k) => ({ ...k }))), round = w ? again(w) : await getRound(mode), paid = round.payout * bet / 10; if (w) { rep = w; quit = 0; auto = 0; letGo(); document.body.classList.add('rep'); } else { wallet.bal = Math.round((wallet.bal - cost + paid) * 100) / 100; save(); } bal(wallet.bal - (w ? 0 : paid)); countId++; spinAt = 0; setWin(0); $('winlab').textContent = L.good; buttons(); if (w) $('betv').textContent = num(bet); sfx.spin(); heroHop = 1;
+  busy = true; fast = false; const was = w && grid.map((c) => c.map((k) => ({ ...k }))), round = w ? again(w) : await getRound(mode), paid = round.payout * bet / 10; if (w) { rep = w; quit = 0; auto = 0; letGo(); document.body.classList.add('rep'); document.body.dataset.rep = `${w.t ? L.repOf(stamp(w.t)) : L.repAlien} · ${L.bet} ${num(bet)}`; } else { wallet.bal = Math.round((wallet.bal - cost + paid) * 100) / 100; save(); } bal(wallet.bal - (w ? 0 : paid)); countId++; spinAt = 0; setWin(0); $('winlab').textContent = L.good; buttons(); if (w) $('betv').textContent = num(bet); sfx.spin(); heroHop = 1;
   let n = 0, start = 0, live = false;
   const praise = async () => { if (!live) return; live = false; const x = (shown - start) / bet; if (x >= STEPS[0][0]) { fast = false; await winShow(x, shown - start, L.spinBig, true); fast = false; } };   // every spin of the bonus is judged on its own
   for (const [at, ev] of round.events.entries()) {
@@ -396,7 +396,7 @@ async function run(mode, w) {
     if (ev.type === 'final') { countId++; setWin(paid); if (!w && round.payout) remember({ s: round.seed, m: mode, b: bet, p: round.payout, f: round.triggered ? 1 : 0 }); if (!round.triggered && ev.total >= 200) await winShow(ev.total / 10, paid, L.win); if (!ev.total) $('winlab').textContent = L.lose; if (ev.total) dry = 0; else if (++dry % 5 === 0) say('dry', 1700, 1); }
   }
   if (w) {   // back to where the player was
-    if (!quit) await wait(900); clearInterval(quit); countId++; rep = null; quit = 0; free = null; nightTo = 0; mood.bonus = false; banner = multShow = lord = null; pops = []; flyers = []; jarsFly = []; grid = was; spinAt = 0; setWin(0); $('winlab').textContent = L.good; document.body.classList.remove('rep'); letGo(); held = false; bal(wallet.bal); busy = false; fast = false; buttons(); return;
+    let next = ''; const left = quit; if (!quit) { await wait(600); if (!quit) next = await repEnd(w, paid); } clearInterval(quit); countId++; rep = null; quit = 0; free = null; nightTo = 0; mood.bonus = false; banner = multShow = lord = null; pops = []; flyers = []; jarsFly = []; coins = []; parts = []; grid = was; spinAt = 0; setWin(0); $('winlab').textContent = L.good; document.body.classList.remove('rep'); letGo(); held = false; bal(wallet.bal); busy = false; fast = false; buttons(); if (next === 'again') run(mode, w); else if (next === 'list') history(tab); else if (left || quit) pops.push({ x: 540, y: 500, s: L.inGame, t: time, d: 1.5, size: 74 }); return;
   }
   bal(wallet.bal); busy = false; fast = false; if (auto > 0 && auto < 1e6) auto--; if (auto > 0 && ap.win && round.payout / 10 >= ap.win) autoStop(L.whyWin(num(round.payout / 10))); else if (auto > 0 && ap.loss && apFrom - wallet.bal >= ap.loss * bet) autoStop(L.whyLoss(num(apFrom - wallet.bal))); buttons(); if (auto > 0) { await wait(round.payout ? 500 : 180); if (auto > 0 && !busy) run('base'); }
   else if (hold) { await wait(round.payout ? 420 : 120); if (hold && !busy) run('base'); }
@@ -411,8 +411,9 @@ const I = { lamp: svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3
 const bal = (v) => { $('balv').textContent = num(v); };
 function buttons() { { const e = snd.on && snd.fx > 0, m = snd.music && snd.mus > 0; $('bSound').innerHTML = e || m ? I.on : I.off; $('bSound').classList.toggle('mute', !e && !m); } $('bTurbo').classList.toggle('on', turbo > 0); $('bTurbo').innerHTML = turbo === 2 ? I.super : I.turbo; $('bAuto').classList.toggle('on', auto > 0); $('bAuto').innerHTML = auto > 0 ? `<b style="font-size:${auto > 999 ? 34 : 44}px">${auto > 1e6 ? '∞' : auto}</b>` : I.auto; $('bSpin').innerHTML = busy ? I.skip : I.spin; $('bLog').disabled = busy || auto > 0; for (const b of ['bMinus', 'bPlus', 'bBuy']) $(b).disabled = busy || auto > 0; $('betv').textContent = num(wallet.bet); $('bBuy').innerHTML = `<i>${L.buy}</i><b>${num(wallet.bet * BUY_COST)}</b>`; }
 function words() { L = { ...UI[lang], ...(theme.ui || {})[lang] }; TX = theme.text[lang]; draws(); $('bLook').hidden = LOOKS.length < 2; $('bLook').innerHTML = theme.look ? `${L.look}: <b>${theme.look[lang]}</b>` : ''; document.documentElement.lang = lang; document.title = TX.name; $('demo').textContent = L.demo; $('betlab').textContent = L.bet; $('fslab').textContent = L.left; $('spinlab').textContent = L.spinWin; $('mlab').textContent = L.mult; $('ballab').textContent = L.bal; if (!busy) $('winlab').textContent = L.good; $('bMenu').innerHTML = I.menu; $('bLog').innerHTML = I.log; $('bRep').innerHTML = `${L.replay} <b>✕</b>`; if (!busy) bal(wallet.bal); buttons(); }
-function modal(html, on) { $('card').innerHTML = html; $('card').scrollTop = 0; $('modal').hidden = false; for (const [k, f] of Object.entries(on)) $('card').querySelectorAll(`[data-a="${k}"]`).forEach((b) => { b.onclick = () => { unlock(); sfx.click(); f(b); }; }); }
-const shut = () => { $('modal').hidden = true; }, row = (...b) => `<div class="row">${b.map(([a, t, c, v]) => `<button data-a="${a}" class="${c || ''}" data-v="${v || ''}">${t}</button>`).join('')}</div>`;
+function modal(html, on) { $('card').innerHTML = (on.x ? `<button class="cls" data-a="x" aria-label="${L.close}">✕</button>` : '') + html; $('card').scrollTop = 0; $('modal').hidden = false; for (const [k, f] of Object.entries(on)) $('card').querySelectorAll(`[data-a="${k}"]`).forEach((b) => { b.onclick = () => { unlock(); sfx.click(); f(b); }; }); }
+let after = null, tab = false;   // after: who waits for the window to be closed; tab: the last opened list of wins
+const shut = () => { $('modal').hidden = true; if (after) { const f = after; after = null; f(); } }, row = (...b) => `<div class="row">${b.map(([a, t, c, v]) => `<button data-a="${a}" class="${c || ''}" data-v="${v || ''}">${t}</button>`).join('')}</div>`;
 function empty() { modal(`<h2>${L.empty}</h2><p>${L.emptyText}</p>${row(['go', L.refill, 'go'])}`, { go: () => { wallet.bal += START; save(); bal(wallet.bal); shut(); } }); }
 function lower() { wallet.bet = [...BETS].reverse().find((b) => b <= wallet.bal); save(); buttons(); }
 // auto play: how many spins, how fast and when to stop by itself
@@ -425,7 +426,10 @@ function autoplay() {
 }
 function autoStop(why) { auto = 0; pops.push({ x: 540, y: 470, s: L.autoOff, t: time, d: 1.9, size: 74 }, { x: 540, y: 560, s: why, t: time, d: 1.9, size: 50 }); buttons(); }
 const stamp = (t) => new Date(t).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-function history(best) {   // the list of wins: a tap plays the round again
+function repEnd(w, paid) {   // the end of a replay: the player chooses what comes next, the game does not come back by itself
+  return new Promise((ok) => { let next = ''; const go = (k) => () => { next = k; shut(); }; after = () => ok(next); modal(`<h2>${L.repEnd}</h2><div class="sum"><b>×${num(w.p / 10)}</b><span>${L.win}: ${num(paid)}<br><small>${document.body.dataset.rep}</small></span></div><p>${L.repFree}</p>${row(['again', L.again], ...(w.t ? [['list', L.toList]] : []))}${row(['back', w.t ? L.toGame : L.playSelf, 'go'])}`, { again: go('again'), list: go('list'), back: go('') }); });
+}
+function history(best) { tab = best;   // the list of wins: a tap plays the round again
   const l = wins(best); modal(`<h2>${L.log}</h2><p>${l.length ? L.logText : L.logNone}</p>${row(['last', L.last, best ? '' : 'go'], ['best', L.best, best ? 'go' : ''])}<div class="log">${l.map((w, i) => `<div><button data-a="see" data-v="${i}"><b>×${num(w.p / 10)}</b><span>${num(w.p * w.b / 10)}${w.f ? ' · ' + L.withBonus : ''}<br><small>${stamp(w.t)} · ${L.bet} ${num(w.b)}</small></span><i>${I.play}</i></button><button data-a="link" data-v="${i}" aria-label="${L.share}">${I.link}</button></div>`).join('')}</div>${row(['x', L.close, 'go'])}`,
   { x: shut, last: () => history(false), best: () => history(true), see: (b) => { shut(); if (!busy) run(l[+b.dataset.v].m, l[+b.dataset.v]); }, link: async (b) => { const u = link(l[+b.dataset.v]); try { await navigator.clipboard.writeText(u); b.innerHTML = I.ok; } catch { window.prompt(L.share, u); } } });
 }
@@ -454,6 +458,7 @@ click('bSpin', () => { if (held) held = false; else run('base'); }); { const b =
 click('bBuy', () => { if (busy) return; sfx.click(); modal(`<h2>${L.buyAsk(num(wallet.bet * BUY_COST))}</h2><p>${L.buyText(FREE[4])}</p>${row(['x', L.cancel], ['go', L.yes, 'go'])}`, { x: shut, go: () => { shut(); run('buy'); } }); });
 click('bAuto', () => { sfx.click(); if (auto) { auto = 0; buttons(); return; } autoplay(); });
 cv.onpointerdown = () => { unlock(); if (busy) { fast = true; if (skipWait) skipWait(); } }; $('modal').onclick = (e) => { if (e.target.id === 'modal') shut(); };
+$('modal').addEventListener('click', (e) => { if (e.target === $('modal')) $('card').querySelector('.cls')?.click(); });   // a tap past the window closes it
 addEventListener('keydown', (e) => { if (e.code === 'Escape') shut(); if (e.code === 'Space' && $('modal').hidden) { e.preventDefault(); if (!e.repeat) { unlock(); run('base'); press(); } } }); addEventListener('keyup', (e) => { if (e.code === 'Space') { letGo(); held = false; } if (e.code === 'Space' && $('modal').hidden) e.preventDefault(); });
 async function look(id) { id = id || LOOKS[(LOOKS.indexOf(theme.id) + 1) % LOOKS.length]; await dress(id); store.set('slot-look', id); layout(); words(); }
 layout(); words(); if (LOOKS.length > 1) setTimeout(() => LOOKS.forEach(load), 1500); if (wallet.bal < BETS[0]) empty(); requestAnimationFrame(tick); setTimeout(() => say('hello', 2600, 1), 500);
