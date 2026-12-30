@@ -19,7 +19,7 @@ void main(){
     float air=texture2D(N,u*vec2(.62,.5)+vec2(t*.02,-t*.035)).r*.65+texture2D(N,u*vec2(1.5,1.2)+vec2(-t*.03,-t*.05)).g*.35, own=.5+.5*sin(t*(.5+id*1.4)+id*40.);
     float blaze=smoothstep(.48,.80,va.w), k=g*g*(mix(.24,.50,blaze)+mix(1.7,1.15,blaze)*smoothstep(.45,.76,air)+.22*own*id)*va.w; k+=g*g*max(0.,va.w-.9)*.5;   // at rest most cracks are dark: only a few places smoulder
     vec3 c=vec3(.86,.13,.025)*k+vec3(.62,.30,.06)*k*k*.75*blaze+lump*vec3(.122,.117,.116)*(.75+va.w*.45)+lump*vec3(.30,.07,.02)*max(0.,va.w-.5)*(.4+air);
-    gl_FragColor=vec4(c,1.); return; }
+    gl_FragColor=vec4(c*mix(.52,.85,blaze),1.); return; }
   if(vb.x>1.5){ float d=length(u-.5)*2.; float k=max(0.,1.-d); gl_FragColor=vec4(vec3(1.,.30,.07)*k*k*va.w,1.); return; }
   if(vb.x>.5){ float d=length(u-.5)*2.; float k=max(0.,1.-d); vec3 c=mix(vec3(1.,.80,.42),vec3(1.,.26,.05),age); gl_FragColor=vec4(c*(k*k*.8+smoothstep(.45,.2,d))*va.w,1.); return; }
   float h=u.y; vec2 n=texture2D(N,vec2(u.x*.45+seed,u.y*.42-t*.42+seed*3.1)).rg-.5, m=texture2D(N,vec2(u.x*1.3+seed*2.3,u.y*1.05-t*.95)).rg-.5;
@@ -30,7 +30,7 @@ void main(){
   float side=smoothstep(0.,.12,u.x)*smoothstep(0.,.12,1.-u.x)*smoothstep(0.,.05,1.-u.y)*smoothstep(0.,.06,u.y)*(vb.y>.5?smoothstep(0.,.4,u.y+n.y*.5):1.);
   col*=mix(vec3(1.12,.92,.70),vec3(1.,.34,.10),smoothstep(.15,1.,age*.8+h*.35));
   col+=vec3(.55,.12,.01)*l*(1.-smoothstep(0.,.28,abs(l*.62+e*.50-thr-.12)))*age;
-  gl_FragColor=vec4(col*k*side*va.w,1.);
+  gl_FragColor=vec4(col*k*side*va.w*.82,1.);
 }`;
 const FL = 10, MAX = 420;
 export function makeFlame(img, coals) {
@@ -67,7 +67,7 @@ export function makeFlame(img, coals) {
     puff(x, y, k = 1) { for (let i = 0; i < 5 * k; i++) born({ k: 1, front: false, x: x + (R() - 0.5) * 110, y, u: (R() - 0.5) * 90, v: 150 + R() * 260, w: 7 + R() * 8, life: 0.7 + R() * 0.8, a: 1 }); },
     draw(dt, heat) {
       time += dt; const hot = Math.min(1.3, heat), fl = Math.max(0, Math.min(1, (hot - 0.42) / 0.3)), many = (i, rate, f) => { due[i] += rate * dt * thin; while (due[i] >= 1) { due[i]--; f(); } };
-      const flame = (front, x, big, y0 = 0, dimmer = 1) => { const wv = wave(x), h = (front ? 58 + 90 * hot : 170 + 330 * hot) * wv * (0.75 + R() * 0.5) * big, w = Math.max(front ? 120 : 150, h * (0.62 + R() * 0.3)); born({ k: 0, front, x, y: y0 + (front ? -16 : -14), u: (R() - 0.5) * 26, v: 6 + 20 * R(), w, h, grow: 0.5 + R() * 0.2, life: (front ? 0.62 : 0.8) + R() * 0.45, a: (front ? 0.7 + 0.2 * Math.min(1, hot) : 0.62 + 0.3 * Math.min(1, hot)) * dimmer, sway: (R() - 0.5) * 46 }); };
+      const flame = (front, x, big, y0 = 0, dimmer = 1) => { const wv = wave(x), h = (front ? 58 + 90 * hot : 170 + 330 * hot) * wv * (0.75 + R() * 0.5) * big, w = Math.max(front ? 120 : 150, h * (0.62 + R() * 0.3)); born({ k: 0, front, x, y: y0 + (front ? -16 : -14), u: (R() - 0.5) * 26, v: 6 + 20 * R(), w, h, grow: 0.5 + R() * 0.2, life: (front ? 0.62 : 0.8) + R() * 0.45, a: (front ? 0.7 + 0.2 * Math.min(1, hot) : 0.62 + 0.3 * Math.min(1, hot)) * dimmer * 0.62, sway: (R() - 0.5) * 46 }); };
       many(0, 30 * fl, () => flame(false, even(0), 1)); many(1, 38 * fl, () => flame(true, even(1), 1));
       many(4, 46 * fl, () => { const row = 1 + Math.floor(R() * 4); flame(false, even(2), 1.05, row * 160 + R() * 75, 0.5 + 0.2 * Math.min(1, hot)); });   // behind every row: seen in the gaps between the symbols
       hearths = hearths.filter((q) => q.till > time); const each = Math.min(15, 150 / Math.max(1, hearths.length)) * dt; for (const q of hearths) if (R() < each) { const h = 215 + R() * 90, w = 150 + R() * 50; born({ k: 0, front: false, x: q.x + (R() - 0.5) * 74, y: q.y - 8, u: (R() - 0.5) * 20, v: 14 + 26 * R(), w, h, grow: 0.45, life: 0.42 + R() * 0.3, a: 0.95, sway: (R() - 0.5) * 50 }); if (R() < 0.6) born({ k: 1, front: false, x: q.x + (R() - 0.5) * 130, y: q.y + 30 + R() * 90, u: (R() - 0.5) * 120, v: 160 + R() * 240, w: 5 + R() * 6, life: 0.6 + R() * 0.7, a: 1 }); }
