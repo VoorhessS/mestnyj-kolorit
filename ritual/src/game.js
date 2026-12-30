@@ -1,9 +1,9 @@
-import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=25';
-import { UI } from './i18n.js?v=25';
-import { sfx, snd, VOL, unlock, apply, mood } from './audio.js?v=25';
-import { BETS, wallet, save, play as getRound, START } from './source.js?v=25';
-import { STATS } from './stats.js?v=25';
-import { makeFlame, WIDE, BACK, FRONT } from './flame.js?v=25';
+import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, FULL_TIMES, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=26';
+import { UI } from './i18n.js?v=26';
+import { sfx, snd, VOL, unlock, apply, mood } from './audio.js?v=26';
+import { BETS, wallet, save, play as getRound, START } from './source.js?v=26';
+import { STATS } from './stats.js?v=26';
+import { makeFlame, WIDE, BACK, FRONT } from './flame.js?v=26';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), cv = $('cv'), main = cv.getContext('2d'); let g = main;
 // the page names its looks (<html data-looks="a,b">); the version of this file is passed on to everything it loads
@@ -85,7 +85,7 @@ function drawBub(x, y) {
   if (!bub || time > bub.till) return; const k = Math.min(1, (time - bub.t) / 0.18, (bub.till - time) / 0.14); g.save(); g.translate(x, y); g.scale(back(k), back(k)); g.font = '800 38px Rubik'; const w = g.measureText(bub.text).width + 60, o = S.land ? 0 : -w / 2 + 60;
   g.beginPath(); g.roundRect(-w / 2, -46, w, 84, 30); g.moveTo(o - 14, 34); g.lineTo(o - (S.land ? 6 : 44), 78); g.lineTo(o + 22, 34); g.closePath(); g.lineWidth = 12; g.lineJoin = 'round'; g.strokeStyle = INK; g.stroke(); g.fillStyle = '#fff'; g.fill(); text(bub.text, 0, -2, 38, INK, { st: 0, w: 800 }); g.restore();
 }
-const SHELF_Y = 128, shelfPos = (i, n) => [(i - (n - 1) / 2) * Math.min(74, 500 / Math.max(1, n - 1)), SHELF_Y - 34];   // jar i of n, in panel units
+const SHELF_Y = 128, JAR_Z = 114, shelfPos = (i, n) => [(i - (n - 1) / 2) * Math.min(112, 440 / Math.max(1, n - 1)), SHELF_Y - 42];   // jar i of n, in panel units
 // the shelf is wood and breaks like wood: it splits along the grain, bends a little more with every crack and in the end snaps in two
 const seeded = (a) => () => { a = (a * 16807) % 2147483647; return a / 2147483647; }, SNAP = [[-14, -200], [-14, 0], [9, 7], [-6, 15], [14, 22], [-11, 31], [6, 38], [-16, 47], [4, 56], [4, 220]];
 const SX = 420, SHW = 840, SHH = 330;   // the piece of the panel the shelf is baked in: x from -SX, y from SHELF_Y - 150
@@ -115,7 +115,7 @@ function panel(x, y, k) {
   if (!fall && theme.wicks) { g.save(); g.globalCompositeOperation = 'lighter'; theme.wicks.forEach(([wx, wy], i) => { const z = 74 + 12 * Math.sin(time * 9 + i * 2.1) + 8 * Math.sin(time * 21 + i * 5); g.globalAlpha = 0.6 + 0.2 * Math.sin(time * 12 + i * 3); g.drawImage(ball('flame', [0, 'rgba(255,190,90,.6)'], [0.35, 'rgba(255,120,40,.22)'], [1, 'rgba(255,80,20,0)']), wx - z / 2, SHELF_Y + wy - z / 2, z, z); }); g.restore(); }   // candles on the altar
   if (!fall) text(`${q.length}/${SHELF_MAX}`, 272, SHELF_Y + 34, 34, q.length >= SHELF_MAX - 1 ? '#ff7a5a' : C.acc, { st: 8 });   // how full the shelf is
   if (!q.some(Boolean) && !fall) text(TX.shelfName, 0, SHELF_Y - 28, 40, C.acc, { st: 6 });
-  q.forEach((v, i) => { if (!v) return; const [px0, py0] = shelfPos(i, q.length); g.save(); g.translate(px0 + (fall ? (i - 3) * 90 * fall : 0), py0 + sag * Math.max(0, wide - Math.abs(px0)) + (fall ? 1500 * fall * fall - 260 * fall : 0)); if (fall) { g.rotate(fall * (i % 2 ? 5 : -5)); g.globalAlpha = clamp(1.6 - fall * 1.4); } sprite({ sym: JAR, jar: v, sc: 1, hit: free.blow > i ? 1 : 0, land: 0, a: 1 }, 0, 0, 96); g.restore(); }); g.restore(); g.restore();
+  q.forEach((v, i) => { if (!v) return; const [px0, py0] = shelfPos(i, q.length); g.save(); g.translate(px0 + (fall ? (i - 3) * 90 * fall : 0), py0 + sag * Math.max(0, wide - Math.abs(px0)) + (fall ? 1500 * fall * fall - 260 * fall : 0)); if (fall) { g.rotate(fall * (i % 2 ? 5 : -5)); g.globalAlpha = clamp(1.6 - fall * 1.4); } sprite({ sym: JAR, jar: v, sc: 1, hit: free.blow > i ? 1 : 0, land: 0, a: 1 }, 0, 0, JAR_Z * (1 + 0.5 * Math.max(0, 1 - (time - (free.pulse?.[i] || -9)) / 0.4))); g.restore(); }); g.restore(); g.restore();
 }
 const steps = () => GOLD_STEPS[Math.min(free.level, GOLD_LEVELS - 1)], pipX = (i) => 386 + (i - (steps() - 1) / 2) * Math.min(38, 136 / steps()), turnX = (i) => 560 + i * 118;
 const scaleAt = (x) => [P.scale[0] + (x - 540) * P.scale[2], P.scale[1]];
@@ -313,8 +313,12 @@ async function jars(ev, bet, before) {   // every jar sends its number straight 
 }
 async function stash(ev) {   // no win: the jars go to the shelf, the shelf cracks
   const [px0, py0, pk] = panelAt(), old = free.shelf.slice(), n = ev.shelf.length; let i = 0;
-  for (let c = 0; c < COLS; c++) for (const k of grid[c]) if (k.sym === JAR) { const [a, b] = toStage(...cellXY(c, k.ty)), [u, w] = shelfPos(old.length + i, n); jarsFly.push({ x: a, y: b, tx: px0 + u * pk, ty: py0 + w * pk, v: k.jar, t: time + i * 0.12 * sp(), d: 0.5 * sp(), up: 120, rot: 0, size: 150 * P.sc, size2: 96 * pk }); k.a = SPENT; i++; }
-  if (i) { await wait(480 + i * 120); free.shelf = ev.shelf.slice(); sfx.clink(i); } free.cracks = ev.cracks; free.jolt = time; sfx.crack(ev.cracks); shake = 3 + ev.cracks * 2; { const cx = (theme.crackX || [-130, 140, -220, 230, 60])[(ev.cracks - 1) % 5], bx = (px0 + cx * pk - P.fx) / P.sc, by = (py0 + (SHELF_Y + 30) * pk - P.fy) / P.sc; for (let j = 0; j < 9 + ev.cracks * 2; j++) parts.push({ x: bx + (Math.random() - 0.5) * 24, y: by + (Math.random() - 0.5) * 24, u: (Math.random() - 0.5) * 420, v: -80 - Math.random() * 300, a: Math.random() * 6, w: (Math.random() - 0.5) * 18, r: 3 + Math.random() * 7, l: 0.5 + Math.random() * 0.5, c: pick(theme.wood || ['#a9713c', '#f0c48c']), gr: 1300, soft: 1, sq: 1, slim: 1 }); } if (ev.cracks >= CRACKS_MAX - 2 && !ev.crash && ev.jars.length) say('crack', 1500, 1); await wait(280);
+  for (let c = 0; c < COLS; c++) for (const k of grid[c]) if (k.sym === JAR) { const [a, b] = toStage(...cellXY(c, k.ty)), [u, w] = shelfPos(old.length + i, n); jarsFly.push({ x: a, y: b, tx: px0 + u * pk, ty: py0 + w * pk, v: k.jar, t: time + i * 0.12 * sp(), d: 0.5 * sp(), up: 120, rot: 0, size: 150 * P.sc, size2: JAR_Z * pk }); k.a = SPENT; i++; }
+  if (i) { await wait(480 + i * 120); free.shelf = ev.full ? ev.shelf.map((v) => v / FULL_TIMES) : ev.shelf.slice(); sfx.clink(i); } free.cracks = ev.cracks; free.jolt = time; sfx.crack(ev.cracks); shake = 3 + ev.cracks * 2; { const cx = (theme.crackX || [-130, 140, -220, 230, 60])[(ev.cracks - 1) % 5], bx = (px0 + cx * pk - P.fx) / P.sc, by = (py0 + (SHELF_Y + 30) * pk - P.fy) / P.sc; for (let j = 0; j < 9 + ev.cracks * 2; j++) parts.push({ x: bx + (Math.random() - 0.5) * 24, y: by + (Math.random() - 0.5) * 24, u: (Math.random() - 0.5) * 420, v: -80 - Math.random() * 300, a: Math.random() * 6, w: (Math.random() - 0.5) * 18, r: 3 + Math.random() * 7, l: 0.5 + Math.random() * 0.5, c: pick(theme.wood || ['#a9713c', '#f0c48c']), gr: 1300, soft: 1, sq: 1, slim: 1 }); } if (ev.cracks >= CRACKS_MAX - 2 && !ev.crash && ev.jars.length) say('crack', 1500, 1); await wait(280);
+  if (ev.full) {   // the last free place is taken: everything on the shelf doubles
+    await wait(200); free.pulse = []; say('full', 1700, 1); const [cx, cy] = [(px0 - P.fx) / P.sc, (py0 + (SHELF_Y - 42) * pk - P.fy) / P.sc], d = 1.7 * sp(); pops.push({ x: 540, y: 420, s: L.full(TX.shelfName), t: time, d, size: 78 }, { x: 540, y: 560, s: `×${FULL_TIMES}`, t: time, d, size: 170 });
+    for (let m = 0; m < n; m++) { free.shelf[m] = ev.shelf[m]; free.pulse[m] = time; sfx.clink(4 + m * 3); shake = 9; burst(cx + shelfPos(m, n)[0] * pk / P.sc, cy, C.boom[m % C.boom.length], 14, 620); await wait(190); } sfx.mult(); await wait(900);
+  }
   if (ev.crash) await crash();
 }
 async function crash() {   // the shelf falls, everything on it is lost

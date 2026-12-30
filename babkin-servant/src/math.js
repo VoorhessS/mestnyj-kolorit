@@ -7,12 +7,12 @@ export const PAYS = [   // 8-9, 10-11, 12+ symbols
   [10, 15, 100], [8, 12, 80], [5, 10, 50], [4, 9, 40], [2, 6, 20]];
 export const SCATTER_PAY = { 4: 30, 5: 50, 6: 1000 };
 export const FREE = { 4: 10, 5: 12, 6: 15 }, RETRIGGER = 5, RETRIGGER_FROM = 3, BUY_COST = 100;
-export const SHELF_MAX = 7, CRACKS_MAX = 5;   // the shelf breaks at the 8th jar or at the 5th spin in a row in which it did not go off
+export const SHELF_MAX = 3, CRACKS_MAX = 5, FULL_TIMES = 2;   // the shelf breaks at the 4th jar or at the 5th spin in a row in which it did not go off
 export const GOLD_STEPS = [3, 5, 7], GOLD_LEVELS = 3;   // golden top symbols needed to turn the next picture (3, then 2, then 1) into the top one from the next spin on; each time adds a spin
 export const CFG = {
   weights: [60, 74, 84, 94, 112, 130, 150, 168, 186], weightsFree: [40, 100, 74, 44, 124, 140, 152, 160, 166],
   scatter: { base: 0.0262, free: 0.0175 },
-  jar: { base: 0.011, free: 0.0177 },
+  jar: { base: 0.011, free: 0.0174 },
   gold: { base: 0, free: 0.01332 },
   slipper: { base: 0.005, free: 0.05 },   // chance that granny throws a slipper on a spin that lands without a win
   jarValues: [[2, 300], [3, 240], [4, 150], [5, 120], [6, 70], [8, 50], [10, 34], [12, 16], [15, 10], [20, 6], [25, 4], [50, 1.6], [100, 0.7], [250, 0.12], [500, 0.04]],
@@ -65,8 +65,8 @@ export function makeEngine(cfg = CFG) {
     if (free) {
       if (win && jars.length) { const shelf = free.shelf, add = sumOf(jars) + sumOf(shelf); free.mult += add; free.shelf = []; free.cracks = 0; win *= free.mult; if (ev) ev.push({ type: 'mult', jars, shelf, add, mult: free.mult, total: win }); }
       else if (jars.length || free.shelf.length) {   // the shelf did not go off: new jars join it and it cracks
-        free.shelf = free.shelf.concat(jars); free.cracks++; const crash = free.shelf.length > SHELF_MAX || free.cracks >= CRACKS_MAX;
-        if (ev) ev.push({ type: 'stash', jars, shelf: free.shelf.slice(), cracks: free.cracks, crash }); if (crash) { free.shelf = []; free.cracks = 0; }
+        free.shelf = free.shelf.concat(jars); free.cracks++; const crash = free.shelf.length > SHELF_MAX || free.cracks >= CRACKS_MAX, full = !crash && jars.length > 0 && free.shelf.length === SHELF_MAX; if (full) free.shelf = free.shelf.map((x) => x * FULL_TIMES);   // a full shelf doubles everything on it
+        if (ev) ev.push({ type: 'stash', jars, shelf: free.shelf.slice(), cracks: free.cracks, crash, full }); if (crash) { free.shelf = []; free.cracks = 0; }
       }
     } else if (win && jars.length) { const add = sumOf(jars); win *= add; if (ev) ev.push({ type: 'mult', jars, shelf: [], add, mult: add, total: win }); }
     return { win, scatters: g.flat().filter((s) => s === SCATTER).length };
