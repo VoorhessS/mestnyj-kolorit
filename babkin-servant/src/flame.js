@@ -17,8 +17,8 @@ void main(){
   if(vb.x>2.5){   // coals: the air walks over them, every coal breathes at its own pace
     vec2 q=vec2(u.x,(1.-u.y)*.996+.002)/vec2(1.,3.); float lump=texture2D(C,q).r, g=texture2D(C,q+vec2(0.,.33333)).r, id=texture2D(C,q+vec2(0.,.66667)).r;
     float air=texture2D(N,u*vec2(.62,.5)+vec2(t*.02,-t*.035)).r*.65+texture2D(N,u*vec2(1.5,1.2)+vec2(-t*.03,-t*.05)).g*.35, own=.5+.5*sin(t*(.5+id*1.4)+id*40.);
-    float k=g*(.50+1.15*smoothstep(.34,.72,air)+.30*own*id)*va.w; k+=g*g*max(0.,va.w-.9)*.5;
-    vec3 c=vec3(1.,.17,.025)*k+vec3(.62,.30,.06)*k*k*.75+lump*vec3(.160,.147,.141)*(.75+va.w*.45)+lump*vec3(.30,.07,.02)*max(0.,va.w-.5)*(.4+air);
+    float blaze=smoothstep(.48,.80,va.w), k=g*g*(mix(.24,.50,blaze)+mix(1.7,1.15,blaze)*smoothstep(.45,.76,air)+.22*own*id)*va.w; k+=g*g*max(0.,va.w-.9)*.5;   // at rest most cracks are dark: only a few places smoulder
+    vec3 c=vec3(.86,.13,.025)*k+vec3(.62,.30,.06)*k*k*.75*blaze+lump*vec3(.122,.117,.116)*(.75+va.w*.45)+lump*vec3(.30,.07,.02)*max(0.,va.w-.5)*(.4+air);
     gl_FragColor=vec4(c,1.); return; }
   if(vb.x>1.5){ float d=length(u-.5)*2.; float k=max(0.,1.-d); gl_FragColor=vec4(vec3(1.,.30,.07)*k*k*va.w,1.); return; }
   if(vb.x>.5){ float d=length(u-.5)*2.; float k=max(0.,1.-d); vec3 c=mix(vec3(1.,.80,.42),vec3(1.,.26,.05),age); gl_FragColor=vec4(c*(k*k*.8+smoothstep(.45,.2,d))*va.w,1.); return; }

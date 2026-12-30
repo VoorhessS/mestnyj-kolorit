@@ -1,9 +1,9 @@
-import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, FULL_TIMES, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=29';
-import { UI } from './i18n.js?v=29';
-import { sfx, snd, VOL, unlock, apply, mood } from './audio.js?v=29';
-import { BETS, wallet, save, play as getRound, START, again, wins, remember, link, linked } from './source.js?v=29';
-import { STATS } from './stats.js?v=29';
-import { makeFlame, WIDE, BACK, FRONT } from './flame.js?v=29';
+import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, FULL_TIMES, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=30';
+import { UI } from './i18n.js?v=30';
+import { sfx, snd, VOL, unlock, apply, mood } from './audio.js?v=30';
+import { BETS, wallet, save, play as getRound, START, again, wins, remember, link, linked } from './source.js?v=30';
+import { STATS } from './stats.js?v=30';
+import { makeFlame, WIDE, BACK, FRONT } from './flame.js?v=30';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), cv = $('cv'), main = cv.getContext('2d'); let g = main;
 // the page names its looks (<html data-looks="a,b">); the version of this file is passed on to everything it loads
@@ -67,7 +67,8 @@ function text(str, x, y, size, col, o = {}) { g.font = `${o.w || 900} ${size}px 
 function rrect(x, y, w, h, r, fill, lw, st) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); g.lineWidth = lw; g.strokeStyle = st; g.stroke(); }
 const fit = (s, z, w = 940) => { g.font = `900 ${z}px Rubik`; return Math.min(z, z * w / Math.max(1, g.measureText(s).width)); };
 function sprite(cell, x, y, size) {
-  const jar = cell.sym === JAR, sc = cell.sym === SCATTER, im = IM[jar ? theme.jars[theme.jarTier(cell.jar)] : 's' + cell.sym], sq = cell.land > 0 ? Math.sin((1 - cell.land) * Math.PI) * 0.13 * cell.land : 0;
+  const jar = cell.sym === JAR, sc = cell.sym === SCATTER, im = IM[jar ? theme.jars[theme.jarTier(cell.jar)] : 's' + cell.sym], sq = !theme.dark && cell.land > 0 ? Math.sin((1 - cell.land) * Math.PI) * 0.13 * cell.land : 0;
+  if (theme.dark && cell.land > 0) { const t = 1 - cell.land; y -= t < 0.5 ? 130 * t * (0.5 - t) : t < 0.8 ? 40 * (t - 0.5) * (0.8 - t) : 0; }   // stone and metal: a short hard bounce, the shape never changes
   const k = size * cell.sc * (sc ? 1.02 + 0.04 * Math.sin(time * 5) : 1); g.save(); g.translate(x, y); g.globalAlpha *= cell.a; if (cell.hit && !cell.bt) g.rotate(Math.sin(time * 16) * 0.06); g.scale(1 + sq, 1 - sq);
   if (cell.hit && !theme.mrak) { g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(layer('glow', 220, 220, 0.5, () => { const gr = g.createRadialGradient(110, 110, 8, 110, 110, 108); gr.addColorStop(0, `rgba(${C.hot},.75)`); gr.addColorStop(1, `rgba(${C.hot},0)`); g.fillStyle = gr; g.fillRect(0, 0, 220, 220); }), -k * 0.7, -k * 0.7, k * 1.4, k * 1.4); g.restore(); }
   if (cell.bt && im && time >= cell.bt) { burning(cell, im, k); g.restore(); return; }
@@ -76,7 +77,7 @@ function sprite(cell, x, y, size) {
   const dim = !M && theme.dim && cell.sym < 9 && !cell.hit; if (dim && playing) g.globalAlpha *= 0.55;
   if (M && cell.hit) cell.gl = 0; g.drawImage(layer(`s${cell.sym}:${cell.jar}${dim || (M && cell.sym < 9 && !cell.hit) ? 'd' : ''}`, 160, 160, P.sc * px(), () => {
     if (M && cell.sym < 9 && !cell.hit) under('s' + cell.sym, 0, 0, 160, 160); else g.drawImage(im, 0, 0, 160, 160); if (jar) { const s = '×' + cell.jar; text(s, 80, theme.dark ? 98 : 103, s.length > 3 ? 38 : s.length > 2 ? 46 : 54, C.jar || (cell.jar >= 50 ? '#b01e1e' : INK), { st: theme.dark ? 11 : 0 }); } if (sc && TX.scatter) text(TX.scatter, 80, 132, 25, '#fff', { st: 3 }); if (dim) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(0,0,0,${1 - theme.dim})`; g.fillRect(0, 0, 160, 160); } }), -k / 2, -k / 2, k, k);
-  if (M && cell.sym < 9 && !cell.hit) { const a = Math.min(1, (cell.gl || 0) + (theme.flames && flame ? 0.14 + 0.24 * night : 0) + (cell.ty > 2 && heat > 0.3 ? (heat - 0.3) * (cell.ty > 3 ? 0.55 : 0.22) * flick(x) : 0)); if (a > 0.02) { g.globalAlpha *= a; g.drawImage(layer(`s${cell.sym}:0`, 160, 160, P.sc * px(), () => g.drawImage(im, 0, 0, 160, 160)), -k / 2, -k / 2, k, k); } }
+  if (M && cell.sym < 9 && !cell.hit) { const a = Math.min(1, (cell.gl || 0) + (theme.flames && flame ? 0.62 + 0.2 * night : 0) + (cell.ty > 2 && heat > 0.3 ? (heat - 0.3) * (cell.ty > 3 ? 0.55 : 0.22) * flick(x) : 0)); if (a > 0.02) { g.globalAlpha *= a; g.drawImage(layer(`s${cell.sym}:0`, 160, 160, P.sc * px(), () => g.drawImage(im, 0, 0, 160, 160)), -k / 2, -k / 2, k, k); } }
   if (theme.dark && !M && cell.hit && im) { g.globalCompositeOperation = 'lighter'; const n = cell.sym > 3 && cell.sym < 9 ? 2 : 1; g.globalAlpha *= clamp(cell.hit * 1.2) * (0.75 + 0.25 * Math.sin(time * 14)); const l = layer(`s${cell.sym}:${cell.jar}`, 160, 160, P.sc * px(), () => g.drawImage(im, 0, 0, 160, 160)); for (let i = 0; i < n; i++) g.drawImage(l, -k / 2, -k / 2, k, k); }
   g.restore();
 }
@@ -230,7 +231,7 @@ function tick(now) {
   for (let c = 0; c < COLS; c++) for (const k of grid[c]) { if (k.strip) { const t = k.strip, q = (time - t.at) / t.T; if (fast) t.at -= dt * 1.6; if (q < 1) { k.y = k.ty - t.D * (q > 0 ? (1 - q) ** 2.3 : 1); continue; } k.y = k.ty; k.strip = null; k.land = 1; if (!k.fil) landed(c, k); continue; } if (k.delay > 0) { k.delay -= dt; continue; } if (k.y !== k.ty) { k.v += G * dt; k.y += k.v * dt; if (k.y >= k.ty) { k.y = k.ty; k.v = 0; k.land = 1; if (!k.out) landed(c, k); } } if (k.land > 0) k.land = Math.max(0, k.land - dt * 4.5); }
   for (const p of parts) { p.l -= dt; p.v += (p.gr ?? 1500) * dt; p.x += p.u * dt; p.y += p.v * dt; p.a += p.w * dt; } parts = parts.filter((p) => p.l > 0); pops = pops.filter((p) => time - p.t < p.d); flyers = flyers.filter((f) => time - f.t < f.d); jarsFly = jarsFly.filter((f) => time - f.t < f.d);
   for (const c of coins) { c.v += 1300 * dt; c.x += c.u * dt; c.y += c.v * dt; c.a += c.w * dt; } coins = coins.filter((c) => c.y < S.h + 200 + S.y / S.k);
-  if (theme.mrak) for (const c of grid) for (const k of c) if (k.gl) k.gl = Math.max(0, k.gl - dt * 1.1); { const rest = busy && free ? 0.34 : free ? 0.3 : 0.14, want = banner && banner.win && banner.lv ? Math.min(1.25, 0.5 + banner.lv * 0.2) : rest; heat += (want - heat) * Math.min(1, dt * (want > heat ? 5 : 0.75)); }
+  if (theme.mrak) for (const c of grid) for (const k of c) if (k.gl) k.gl = Math.max(0, k.gl - dt * 1.1); { const rest = busy && free ? 0.32 : free ? 0.28 : 0.1, want = banner && banner.win && banner.lv ? Math.min(1.25, 0.5 + banner.lv * 0.2) : rest; heat += (want - heat) * Math.min(1, dt * (want > heat ? 5 : 0.75)); }
   spinRow(); shake = Math.max(0, shake - dt * 60); if (free) { const a = '' + free.left, b = '×' + Math.max(1, free.mult); if ($('fsv').textContent !== a) $('fsv').textContent = a; if ($('mv').textContent !== b) $('mv').textContent = b; } if (document.body.classList.contains('fs') !== !!free) document.body.classList.toggle('fs', !!free); heroHop = Math.max(0, heroHop - dt * 3.5); night += (nightTo - night) * Math.min(1, dt * 3);
   focus += (focusTo - focus) * Math.min(1, dt * (focusTo ? 4 : 6)); if (tease) focusX += (60 + (tease - 0.5) * CELL - focusX) * Math.min(1, dt * 5); flash = Math.max(0, flash - dt * 2);
   if (theme.flames && flame && flame.ok) { lag += (Math.min(0.2, raw) - lag) * 0.02; if (lag > 0.03 && time - easeAt > 2 && easy > 0.45) { easy -= 0.2; easeAt = time; flame.quality(easy); } flame.size(P.sc * px() * Math.min(1, 0.35 + easy * 0.65) * 0.8); flame.column(focusX - 52, CELL, tease ? clamp((time - teaseAt) * 1.5) : 0); flame.draw(dt, heat + focus * 0.12); } draw(); requestAnimationFrame(tick);
@@ -369,11 +370,11 @@ async function winShow(x, val, label, short) {
   if (skip && me.lv < st.length) step1(me, st.length - 1, st); me.x = x; me.val = val; skipWait = null; fast = false; await wait(short ? 1300 : st.length > 3 ? 3200 : 2200); banner = null;
 }
 const tapped = () => new Promise((ok) => { setTimeout(() => { skipWait = () => { skipWait = null; ok(); }; }, 700); });
-let rep = null, quit = 0;   // a replay: nothing is paid or taken, the grid comes back afterwards
+let given = null, rep = null, quit = 0;   // a replay: nothing is paid or taken, the grid comes back afterwards
 async function run(mode, w) {
   if (busy) { fast = true; if (skipWait) skipWait(); return; }
   const bet = w ? w.b : wallet.bet, cost = w ? 0 : bet * (mode === 'buy' ? BUY_COST : 1); if (wallet.bal < cost) { auto = 0; letGo(); buttons(); if (mode === 'buy' || wallet.bal < BETS[0]) empty(); else lower(); return; }
-  busy = true; fast = false; const was = w && grid.map((c) => c.map((k) => ({ ...k }))), round = w ? again(w) : await getRound(mode), paid = round.payout * bet / 10; if (w) { rep = w; quit = 0; auto = 0; letGo(); document.body.classList.add('rep'); document.body.dataset.rep = `${w.t ? L.repOf(stamp(w.t)) : L.repAlien} · ${L.bet} ${num(bet)}`; } else { wallet.bal = Math.round((wallet.bal - cost + paid) * 100) / 100; save(); } bal(wallet.bal - (w ? 0 : paid)); countId++; spinAt = 0; setWin(0); $('winlab').textContent = L.good; buttons(); if (w) $('betv').textContent = num(bet); sfx.spin(); heroHop = 1;
+  busy = true; fast = false; const was = w && grid.map((c) => c.map((k) => ({ ...k }))), round = w ? again(w) : given || await getRound(mode), paid = round.payout * bet / 10; given = null; if (w) { rep = w; quit = 0; auto = 0; letGo(); document.body.classList.add('rep'); document.body.dataset.rep = `${w.t ? L.repOf(stamp(w.t)) : L.repAlien} · ${L.bet} ${num(bet)}`; } else { wallet.bal = Math.round((wallet.bal - cost + paid) * 100) / 100; save(); } bal(wallet.bal - (w ? 0 : paid)); countId++; spinAt = 0; setWin(0); $('winlab').textContent = L.good; buttons(); if (w) $('betv').textContent = num(bet); sfx.spin(); heroHop = 1;
   let n = 0, start = 0, live = false;
   const praise = async () => { if (!live) return; live = false; const x = (shown - start) / bet; if (x >= STEPS[0][0]) { fast = false; await winShow(x, shown - start, L.spinBig, true); fast = false; } };   // every spin of the bonus is judged on its own
   for (const [at, ev] of round.events.entries()) {
@@ -420,9 +421,25 @@ function lower() { wallet.bet = [...BETS].reverse().find((b) => b <= wallet.bal)
 const AUTO = { n: [10, 25, 50, 100, 250, 500, 1000, 1e9], win: [0, 10, 50, 100, 500], loss: [0, 20, 50, 100, 200] }; let ap = { n: 50, win: 0, loss: 50, bonus: 1 }, apFrom = 0;
 try { const v = JSON.parse(store.get('slot-auto')); for (const k in AUTO) if (AUTO[k].includes(v[k])) ap[k] = v[k]; ap.bonus = v.bonus ? 1 : 0; } catch { /* the first time */ }
 function autoplay() {
-  const top = $('modal').hidden ? 0 : $('card').scrollTop, set = (k, l, name) => `<h3>${name}</h3><div class="chips">${l.map((v) => `<button data-a="${k}" data-v="${v}" class="${(k === 'speed' ? turbo : ap[k]) === v ? 'on' : ''}">${k === 'n' ? (v > 1e6 ? '∞' : num(v)) : k === 'speed' ? L.speeds[v] : k === 'bonus' ? (v ? L.yesStop : L.noStop) : !v ? L.never : k === 'win' ? '×' + v : num(v * wallet.bet)}</button>`).join('')}</div>`, on = { x: shut, speed: (b) => { turbo = +b.dataset.v; buttons(); autoplay(); }, go: () => { shut(); auto = ap.n; apFrom = wallet.bal; buttons(); if (!busy) run('base'); } };
+  const top = $('modal').hidden ? 0 : $('card').scrollTop, set = (k, l, name) => `<h3>${name}</h3><div class="chips">${l.map((v) => `<button data-a="${k}" data-v="${v}" class="${(k === 'speed' ? (ap.text ? 3 : turbo) : ap[k]) === v ? 'on' : ''}">${k === 'n' ? (v > 1e6 ? '∞' : num(v)) : k === 'speed' ? L.speeds[v] : k === 'bonus' ? (v ? L.yesStop : L.noStop) : !v ? L.never : k === 'win' ? '×' + v : num(v * wallet.bet)}</button>`).join('')}</div>`, on = { x: shut, speed: (b) => { const v = +b.dataset.v; ap.text = v === 3; if (v < 3) turbo = v; buttons(); autoplay(); }, go: () => { shut(); if (ap.text) { if (!busy) textPlay(ap.n); return; } auto = ap.n; apFrom = wallet.bal; buttons(); if (!busy) run('base'); } };
   for (const k of ['n', 'win', 'loss', 'bonus']) on[k] = (b) => { ap[k] = +b.dataset.v; store.set('slot-auto', JSON.stringify(ap)); autoplay(); };
-  modal(`<h2>${L.autoAsk}</h2>${set('n', AUTO.n, L.autoN)}${set('speed', [0, 1, 2], L.autoSpeed)}${set('bonus', [1, 0], L.autoBonus)}${set('win', AUTO.win, L.autoWin)}${set('loss', AUTO.loss, L.autoLoss)}<div class="stick">${row(['x', L.cancel], ['go', L.start, 'go'])}</div>`, on); $('card').scrollTop = top;
+  modal(`<h2>${L.autoAsk}</h2>${set('n', AUTO.n, L.autoN)}${set('speed', [0, 1, 2, 3], L.autoSpeed)}${ap.text ? `<p class="hint">${L.textHint}</p>` : ''}${set('bonus', [1, 0], L.autoBonus)}${set('win', AUTO.win, L.autoWin)}${set('loss', AUTO.loss, L.autoLoss)}<div class="stick">${row(['x', L.cancel], ['go', L.start, 'go'])}</div>`, on); $('card').scrollTop = top;
+}
+// text mode: no reels at all, every spin is one line. The rounds are the same as in the game and any win can be watched afterwards
+async function textPlay(total) {
+  const bet = wallet.bet, rows = []; let on = true, n = 0, paid = 0, top = 0, hits = 0, why = '', live = null; busy = true; $('vol').hidden = true;
+  const list = () => rows.map((q) => (q.w ? `<button data-a="see" data-v="${q.n}"><i>${q.n}</i><b>×${num(q.w.p / 10)}</b><span>${num(q.w.p * bet / 10)}${q.w.f ? ' · ' + L.withBonus : ''}</span></button>` : `<div><i>${q.n}</i><b>-</b></div>`)).join('');
+  const head = () => { const d = Math.round((paid - n * bet) * 100) / 100; return `<h2>${on ? L.textRun(num(n), total > 1e6 ? '∞' : num(total)) : L.textEnd(num(n))}</h2><div class="tot"><span>${L.textBet}<b>${num(n * bet)}</b></span><span>${L.textWon}<b>${num(paid)}</b></span><span>${L.textSum}<b>${d > 0 ? '+' : ''}${num(d)}</b></span><span>${L.textTop}<b>×${num(top / 10)}</b></span></div>${why ? `<p>${why}</p>` : ''}`; };
+  modal(`<div class="head"></div><div class="lines"></div><div class="stick">${row(['stop', L.stop, 'go'])}</div>`, { x: () => { on = false; shut(); }, stop: () => { on = false; } });
+  const box = $('card').querySelector('.head'), out = $('card').querySelector('.lines'), draw = () => { box.innerHTML = head(); out.innerHTML = list(); }; draw();
+  while (on && n < total) {
+    if (wallet.bal < bet) { why = L.textPoor; break; } const r = await getRound('base'); if (r.triggered && ap.bonus) { live = r; break; }   // the bonus is not spent on a line of text: it is played for real
+    n++; const win = r.payout * bet / 10; wallet.bal = Math.round((wallet.bal - bet + win) * 100) / 100; save(); paid += win; top = Math.max(top, r.payout); const w = r.payout ? { s: r.seed, m: 'base', b: bet, p: r.payout, f: r.triggered ? 1 : 0, t: Date.now() } : null; if (w) { hits++; remember(w); }
+    rows.unshift({ n, w }); if (rows.length > 200) rows.pop(); draw(); if (r.payout >= 100) sfx.win(3); else if (r.payout) sfx.count();
+    if (ap.win && r.payout / 10 >= ap.win) { why = L.whyWin(num(r.payout / 10)); break; } if (ap.loss && n * bet - paid >= ap.loss * bet) { why = L.whyLoss(num(n * bet - paid)); break; } await new Promise((ok) => setTimeout(ok, r.payout >= 100 ? 420 : 110));
+  }
+  on = false; bal(wallet.bal); busy = false; buttons(); if ($('modal').hidden || !out.isConnected) return; if (live) { shut(); given = live; run('base'); return; }
+  modal(`<div class="head">${head()}<p><small>${L.textTap}</small></p></div><div class="lines">${list()}</div><div class="stick">${row(['more', L.textMore], ['x', L.close, 'go'])}</div>`, { x: shut, more: autoplay, see: (b) => { const q = rows.find((x) => x.n === +b.dataset.v); shut(); if (!busy) run('base', q.w); } });
 }
 function autoStop(why) { auto = 0; pops.push({ x: 540, y: 470, s: L.autoOff, t: time, d: 1.9, size: 74 }, { x: 540, y: 560, s: why, t: time, d: 1.9, size: 50 }); buttons(); }
 const stamp = (t) => new Date(t).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
