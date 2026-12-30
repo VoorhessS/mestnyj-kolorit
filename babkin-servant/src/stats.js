@@ -1,2 +1,2 @@
-// measured on version 26: base 97.13% (+-0.24, tools/strat.mjs, 90M spins), bought bonus 96.81% (+-0.45, 3M bonuses)
-export const STATS = { rtp: 97.1, rtpBuy: 96.8, hit: 3.7, bonus: 229 };
+// measured on version 27, wins cut at the maximum: base 96.77% (+-0.25, tools/strat.mjs, 60M spins), bought bonus 96.10% (+-0.39, 3M bonuses)
+export const STATS = { rtp: 96.8, rtpBuy: 96.1, hit: 3.7, bonus: 229 };

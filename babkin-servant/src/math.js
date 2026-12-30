@@ -13,7 +13,7 @@ export const CFG = {
   weights: [60, 74, 84, 94, 112, 130, 150, 168, 186], weightsFree: [40, 100, 74, 44, 124, 140, 152, 160, 166],
   scatter: { base: 0.0262, free: 0.0175 },
   jar: { base: 0.011, free: 0.0174 },
-  gold: { base: 0, free: 0.01332 },
+  gold: { base: 0, free: 0.01348 },
   slipper: { base: 0.005, free: 0.05 },   // chance that granny throws a slipper on a spin that lands without a win
   jarValues: [[2, 300], [3, 240], [4, 150], [5, 120], [6, 70], [8, 50], [10, 34], [12, 16], [15, 10], [20, 6], [25, 4], [50, 1.6], [100, 0.7], [250, 0.12], [500, 0.04]],
   jarValuesFree: [[2, 420], [3, 290], [4, 130], [5, 90], [6, 45], [8, 30], [10, 20], [12, 9], [15, 6], [20, 4], [25, 2.5], [50, 1], [100, 0.5], [250, 0.1], [500, 0.04]],
@@ -94,3 +94,5 @@ export function makeEngine(cfg = CFG) {
 }
 // small fast generator for simulations and replays by number
 export function mulberry(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+// the generator of real rounds: 128 bits of seed, so that a round can be repeated exactly from its code
+export function sfc(a, b, c, d) { const r = () => { a |= 0; b |= 0; c |= 0; d |= 0; const t = (((a + b) | 0) + d) | 0; d = (d + 1) | 0; a = b ^ (b >>> 9); b = (c + (c << 3)) | 0; c = (c << 21) | (c >>> 11); c = (c + t) | 0; return (t >>> 0) / 4294967296; }; for (let i = 0; i < 16; i++) r(); return r; }
