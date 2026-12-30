@@ -14,8 +14,8 @@ export const CFG = {
   weightsLevel: [   // after 1, 2, 3 and 4 removals: flatter, or the tumbles would never stop
     [70, 88, 112, 134, 146, 156, 166, 172], [96, 114, 142, 160, 170, 178, 184], [130, 150, 170, 185, 192, 198], [170, 195, 210, 220, 225]],
   scatter: { base: 0.0236, free: 0.0175 },
-  jar: { base: 0.016, free: 0.0387 },
-  gold: { base: 0, free: 0.014 },
+  jar: { base: 0.016, free: 0.0345 },
+  gold: { base: 0, free: 0.01315 },
   slipper: { base: 0.005, free: 0.05 },   // chance that granny throws a slipper on a spin that lands without a win
   jarValues: [[2, 300], [3, 240], [4, 150], [5, 120], [6, 70], [8, 50], [10, 34], [12, 16], [15, 10], [20, 6], [25, 4], [50, 1.6], [100, 0.7], [250, 0.12], [500, 0.04]],
   jarValuesFree: [[2, 420], [3, 290], [4, 130], [5, 90], [6, 45], [8, 30], [10, 20], [12, 9], [15, 6], [20, 4], [25, 2.5], [50, 1], [100, 0.5], [250, 0.1], [500, 0.04]],
@@ -48,8 +48,9 @@ export function makeEngine(cfg = CFG) {
     for (;;) {
       const cnt = new Array(12).fill(0); for (const a of g) for (const s of a) cnt[s]++; const common = cnt.slice(); cnt[0] += cnt[GOLD];
       const wins = []; for (let s = 0; s < 9; s++) if (cnt[s] >= 8) wins.push({ sym: s, count: cnt[s], pay: PAYS[s][cnt[s] >= 12 ? 2 : cnt[s] >= 10 ? 1 : 0] });
-      let hit, sum = 0;
-      if (wins.length) { hit = new Set(wins.map((w) => w.sym)); if (hit.has(0)) hit.add(GOLD); sum = wins.reduce((a, w) => a + w.pay, 0); win += sum; }
+      let hit, sum = 0; const out = free ? 9 - free.level : 9, dead = common.slice(out, 9).reduce((a, b) => a + b, 0);
+      if (dead) { hit = new Set([5, 6, 7, 8].filter((s) => s >= out)); if (ev) ev.push({ type: 'purge', from: out, count: dead }); }   // a symbol that has just been removed also burns away from the grid, before anything is paid
+      else if (wins.length) { hit = new Set(wins.map((w) => w.sym)); if (hit.has(0)) hit.add(GOLD); sum = wins.reduce((a, w) => a + w.pay, 0); win += sum; }
       else {   // the slipper: only on a spin without a win, once, sweeps the grid and leaves the two most common symbols, jars and grannies
         if (win || thrown || rnd() >= cfg.slipper[mode]) break;
         thrown = true; const o = [0, 1, 2, 3, 4, 5, 6, 7, 8].sort((a, b) => common[b] - common[a] || a - b); hit = new Set(o.slice(2)); if (ev) ev.push({ type: 'slipper', keep: o.slice(0, 2), count: o.slice(2).reduce((a, s) => a + common[s], 0) });

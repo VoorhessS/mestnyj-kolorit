@@ -1,14 +1,15 @@
-import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=19';
-import { UI } from './i18n.js?v=19';
-import { sfx, snd, VOL, unlock, apply, mood } from './audio.js?v=19';
-import { BETS, wallet, save, play as getRound, START } from './source.js?v=19';
-import { STATS } from './stats.js?v=19';
+import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=20';
+import { UI } from './i18n.js?v=20';
+import { sfx, snd, VOL, unlock, apply, mood } from './audio.js?v=20';
+import { BETS, wallet, save, play as getRound, START } from './source.js?v=20';
+import { STATS } from './stats.js?v=20';
+import { makeFlame, WIDE, BACK, FRONT } from './flame.js?v=20';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), cv = $('cv'), main = cv.getContext('2d'); let g = main;
 // the page names its looks (<html data-looks="a,b">); the version of this file is passed on to everything it loads
 const VER = new URL(import.meta.url).search, LOOKS = (document.documentElement.dataset.looks || 'babka').split(','), CELL = 160;
 const packs = {}, load = (id) => (packs[id] ||= import(`../themes/${id}/theme.js${VER}`).then(async ({ default: t }) => { const im = {}; await Promise.all(t.images.map((n) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = `themes/${id}/${n}.webp${VER}`; im[n] = i; }))); return { t, im }; }));
-let theme, C, INK, IM, BASE;
+let theme, C, INK, IM, BASE, flame = null, coldFire = null;   // flame = particles on the GPU; coldFire = the old frame strip, loaded only where there is no WebGL
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 let lang = q.get('lang') || store.get('slot-lang') || (/^(ru|be|uk|kk)/.test(navigator.language) ? 'ru' : 'en'); if (!UI[lang]) lang = 'en';
 let L, TX;
@@ -17,7 +18,7 @@ const lerp = (a, b, k) => a + (b - a) * k, pick = (a) => a[Math.floor(Math.rando
 const num = (x) => (Math.round(x * 100) / 100).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', { maximumFractionDigits: 2 });
 
 // ---------- pictures ----------
-async function dress(id) { const { t, im } = await load(id); theme = t; IM = im; C = t.c; INK = C.ink; BASE = `themes/${id}/`; mood.dark = !!t.dark; mood.song = t.song ? { base: [BASE + t.song.base[0] + VER, t.song.base[1]], bonus: [BASE + t.song.bonus[0] + VER, t.song.bonus[1]] } : null; mood.fx = t.fx ? { url: BASE + 'fx.mp3' + VER, map: t.fx } : null; document.body.className = (t.dark ? 'dark ' : '') + (t.mrak ? 'mrak ' : '') + id; document.querySelector('meta[name=theme-color]').content = C.sky; L = { ...UI[lang], ...(t.ui || {})[lang] }; TX = t.text[lang]; }
+async function dress(id) { const { t, im } = await load(id); theme = t; IM = im; C = t.c; if (t.flames) { flame ||= im.flames.width ? makeFlame(im.flames) : null; if (!flame && !coldFire) { coldFire = new Image(); coldFire.src = `themes/${id}/fire.webp${VER}`; } } INK = C.ink; BASE = `themes/${id}/`; mood.dark = !!t.dark; mood.song = t.song ? { base: [BASE + t.song.base[0] + VER, t.song.base[1]], bonus: [BASE + t.song.bonus[0] + VER, t.song.bonus[1]] } : null; mood.fx = t.fx ? { url: BASE + 'fx.mp3' + VER, map: t.fx } : null; document.body.className = (t.dark ? 'dark ' : '') + (t.mrak ? 'mrak ' : '') + id; document.querySelector('meta[name=theme-color]').content = C.sky; L = { ...UI[lang], ...(t.ui || {})[lang] }; TX = t.text[lang]; }
 const want = q.get('look') || store.get('slot-look'); await dress(LOOKS.includes(want) ? want : LOOKS[0]);
 await Promise.all([document.fonts.load('80px Ruslan', 'БАБКА'), document.fonts.load('80px Ruslan', 'ABC'), document.fonts.load('900 60px Rubik', 'Банка'), document.fonts.load('900 60px Rubik', 'ABC ×2')]);
 
@@ -45,6 +46,8 @@ const cellXY = (c, r) => [60 + c * CELL + CELL / 2, 110 + r * CELL + CELL / 2]; 
 // ---------- state ----------
 const SPENT = 0.42;   // a jar that has already been used stays on the grid, only dimmer (a hidden one looked like an empty cell)
 let grid = [], parts = [], pops = [], flyers = [], jarsFly = [], coins = [], banner = null, bub = null, time = 0, shake = 0, night = 0, nightTo = 0, heroPose = 0, heroUntil = 0, heroHop = 0;
+let lord = null;   // the hero takes aim: { t, sp, end: 0 | time, real }
+let focus = 0, focusTo = 0, focusX = 540, flash = 0;   // the spotlight on the column that decides the bonus
 let heat = 0;   // how high the pit burns: rises with every burnt symbol
 let light = clamp(+(store.get('slot-light') ?? 50), 0, 100);   // brightness set by the player
 let busy = false, fast = false, turbo = false, hold = false, holdId = 0, held = false, auto = 0, dry = 0, free = null, multShow = null, shown = 0, capText = '', skipWait = null, tease = 0, teaseAt = 0, playing = false, lastDrop = 0, scCount = 0;
@@ -100,7 +103,8 @@ function scale() {   // golden scale over the altar: 3 golden symbols remove the
   g.save(); g.translate(P.scale[0], P.scale[1]); g.scale(P.scale[2], P.scale[2]); g.translate(-540, -58); const y = 58, full = free.level >= GOLD_LEVELS; rrect(540 - 330, y - 46, 660, 92, theme.dark ? 16 : 30, INK, theme.dark ? 5 : 7, C.line); g.drawImage(IM.s11, 540 - 322, y - 41, 82, 82);
   const n = steps(), num0 = full ? '★' : `${free.gold}/${n}`; if (n > 5) text(num0, 390, y + 2, 50 * (free.pip > time ? 1 + (free.pip - time) : 1), C.acc, { st: 0 }); else for (let i = 0; i < n; i++) { const on = full || i < free.gold, p = on && free.pip > time && i === free.gold - 1 ? 1 + (free.pip - time) : 1; g.beginPath(); g.arc(pipX(i), y, (n > 3 ? 11 : 15) * p, 0, 7); g.fillStyle = on ? C.acc : C.pip; g.fill(); g.lineWidth = 5; g.strokeStyle = on ? '#fff3b0' : C.pipS; g.stroke(); }
   g.beginPath(); g.moveTo(462, y - 13); g.lineTo(480, y); g.lineTo(462, y + 13); g.lineWidth = 8; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = C.acc; g.stroke();
-  for (let i = 0; i < GOLD_LEVELS; i++) { const x = 542 + i * 86, out = i < free.level, k = i === free.level ? 78 + 5 * Math.sin(time * 5) : 68; g.save(); g.globalAlpha = out ? 0.38 : 1; g.drawImage(IM['s' + (8 - i)], x - k / 2, y - k / 2, k, k); g.restore(); if (out) { g.beginPath(); g.moveTo(x - 24, y - 24); g.lineTo(x + 24, y + 24); g.moveTo(x + 24, y - 24); g.lineTo(x - 24, y + 24); g.lineWidth = 14; g.strokeStyle = INK; g.stroke(); g.lineWidth = 7; g.strokeStyle = '#ff5a4a'; g.stroke(); } }
+  for (let i = 0; i < GOLD_LEVELS; i++) { const x = 542 + i * 86, out = i < free.level, k = i === free.level ? 78 + 5 * Math.sin(time * 5) : 68; g.drawImage(out ? layer('out' + i, 90, 90, P.sc * px(), () => { g.drawImage(IM['s' + (8 - i)], 0, 0, 90, 90); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(16,8,8,.42)'; g.fillRect(0, 0, 90, 90); }) : IM['s' + (8 - i)], x - k / 2, y - k / 2, k, k); if (out) { g.beginPath(); g.moveTo(x + 29, y - 29); g.lineTo(x - 29, y + 29); g.lineWidth = 12; g.strokeStyle = INK; g.stroke(); g.lineWidth = 5.5; g.strokeStyle = '#ff5a4a'; g.stroke(); } }
+  if (free.level) text(L.out, 542 + (free.level - 1) * 43, y + 62, 25, '#ff8a76', { st: 7, w: 800 });
   g.restore();
 }
 const toStage = (x, y) => [P.fx + x * P.sc, P.fy + y * P.sc], panelAt = () => (S.land ? [P.hero[0], 890, P.hero[2] * 0.86] : P.panel || [P.logo[0] - 6, P.logo[1] - 24, 0.98 * Math.min(1, P.logo[2] + 0.06)]);
@@ -109,11 +113,17 @@ const drawCoins = () => { for (const c of coins) { g.save(); g.translate(c.x, c.
 function drawBanner() {
   const k = back((time - banner.t) * 3.4), z = k * (S.land ? 0.8 : 1), ls = banner.title.split('\n'), n = ls.length, v = banner.val == null ? null : num(banner.val), lv = banner.lv || 0, hit = banner.hit ? clamp(1 - (time - banner.hit) * 3) : 0, veil = (c) => { g.fillStyle = c; g.fillRect(-S.x / S.k - 60, -S.y / S.k - 60, innerWidth / S.k + 120, innerHeight / S.k + 120); };
   g.save(); veil(`rgba(${C.shade},${(theme.dark ? 0.82 : 0.66) * clamp((time - banner.t) * 4)})`); if (hit) veil(theme.mrak ? `rgba(150,34,6,${hit * hit * 0.3})` : `rgba(255,240,220,${hit * 0.3})`);
-  if (theme.mrak && lv) { g.save(); g.translate(P.fx, P.fy); g.scale(P.sc, P.sc); fire(20, 972, 1040, 150 + 330 * heat, 0.75, 3); g.restore(); } drawCoins();   // the fire and the falling symbols stay behind the sum
+  if (theme.mrak && lv) { g.save(); g.translate(P.fx, P.fy); g.scale(P.sc, P.sc); pit(false); pit(true); g.restore(); } drawCoins();   // the fire and the falling symbols stay behind the sum
   g.translate(S.w / 2, S.h * 0.44); g.scale(z, z);
   g.save(); g.rotate(time * (0.25 + lv * 0.12)); if (theme.dark) sigil(430 + 14 * Math.sin(time * 3) + hit * 60); else { g.globalAlpha = 0.3; for (let i = 0; i < 14; i++) { g.rotate(Math.PI / 7); g.beginPath(); g.moveTo(0, 0); g.lineTo(-90, -900); g.lineTo(90, -900); g.closePath(); g.fillStyle = i % 2 ? C.acc : C.acc2; g.fill(); } } g.restore();
   g.save(); if (banner.win) { const q = 1 + 0.45 * hit * hit + 0.015 * Math.sin(time * 8) * lv; g.translate(0, -170); g.scale(q, q); g.translate(0, 170); } ls.forEach((l, i) => text(l, 0, (i - (n - 1) / 2) * 130 - (v ? 170 : 40), fit(l, banner.win && lv ? 158 : 124), theme.mrak ? hot((i - (n - 1) / 2) * 130 - (v ? 170 : 40), 150, lv) : banner.win ? STEPC[lv] : i % 2 ? '#fff' : C.acc, { st: 26 })); if (banner.top && lv) text(banner.top, 0, -300, fit(banner.top, 50), C.pale, { w: 700, st: 10 }); g.restore();
   if (v) { text(v, 0, 40, fit(v, 190), theme.mrak ? hot(40, 190, Math.max(1, lv)) : '#fff', { st: 32 }); if (banner.win) text(xs(banner.x), 0, 190, 84, C.acc, { st: 18 }); } if (banner.sub) { g.globalAlpha = banner.tap ? 0.78 + 0.22 * Math.sin(time * 5) : 1; if (banner.win) text(banner.sub, 0, 310, fit(banner.sub, 82), C.pale, { f: 'Ruslan', w: 400, st: 14 }); else text(banner.sub, 0, n * 65 + (v ? 130 : 110), fit(banner.sub, banner.tap ? 58 : 46), C.pale, { w: 700, st: 10 }); } g.restore();
+}
+function spotlight() {   // everything but the deciding column sinks into the dark, the scatters that are already there are tied together by a line
+  const x0 = 60 + (tease ? tease - 1 : 0) * CELL, on = tease ? clamp((time - teaseAt) * 4) : 0; g.fillStyle = `rgba(${C.shade},${focus * 0.66})`; if (tease) { g.fillRect(56, 106, x0 - 56, 808); g.fillRect(x0 + CELL, 106, 1024 - x0 - CELL, 808); } else g.fillRect(56, 106, 968, 808);
+  g.globalCompositeOperation = 'lighter'; if (tease) for (const d of [0, 1]) { g.globalAlpha = on * focus * (0.75 + 0.25 * Math.sin(time * 17 + d * 2)); g.drawImage(layer('beam', 90, 100, 0.6, () => { const gr = g.createLinearGradient(0, 0, 90, 0); [[0, 0], [0.42, 0.28], [0.5, 1], [0.58, 0.28], [1, 0]].forEach(([k, a]) => gr.addColorStop(k, `rgba(${C.hot},${a})`)); g.fillStyle = gr; g.fillRect(0, 0, 90, 100); }), x0 + d * CELL - 45, 106, 90, 808); }
+  const at = []; grid.forEach((c, i) => c.forEach((k) => { if (k.sym === SCATTER && !k.fil && k.y === k.ty) at.push([60 + i * CELL + CELL / 2, 110 + k.y * CELL + CELL / 2]); })); if (at.length > 1) { g.lineJoin = g.lineCap = 'round'; for (const [w, a] of [[26, 0.10], [10, 0.26], [3, 0.95]]) { g.globalAlpha = focus * a * (0.8 + 0.2 * Math.sin(time * 8)); g.lineWidth = w; g.strokeStyle = `rgb(${C.hot})`; g.beginPath(); at.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); } }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
 }
 // ---------- the dark looks: candle light, embers, blood ----------
 const EMB = Array.from({ length: 34 }, (_, i) => [Math.random(), Math.random(), 0.03 + Math.random() * 0.06, 1 + Math.random() * 2.4, i * 1.7]);
@@ -132,7 +142,11 @@ function pools(n, w, h, z, im, list) { const c = pool1(n, w, h, z, im, list), kx
 function pool1(n, w, h, z, im, list) { return layer(n, w, h, z, () => { for (const [x, y, r, a] of list) { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(0.5, `rgba(0,0,0,${a * 0.42})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); } g.globalCompositeOperation = 'source-in'; im(); }); }   // a picture seen only in pools of light
 const FL = [[-0.352, 0.862, 0.2], [0.352, 0.862, 0.2], [-0.222, 0.782, 0.13], [0.222, 0.782, 0.13]], EYES = [[[0.09, 0.115], [0.91, 0.135], [0.07, 0.285], [0.94, 0.28], [0.5, 0.945], [0.14, 0.955], [0.86, 0.95]], [[0.747, 0.22], [0.75, 0.6], [0.965, 0.33], [0.97, 0.63], [0.018, 0.42], [0.262, 0.93], [0.735, 0.95]]];
 const FW = 720, FH = 208, BURN = 0.62;
-function fire(x, y, w, h, a, off) { const n = Math.floor(time * 13 + off) % 16, k = Math.min(1, h / (w * FH / FW)); g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.drawImage(IM.fire, (n % 4) * FW, (n >> 2) * FH + 1, FW, FH * k - 2, x, y - h, w, h); g.restore(); }   // a low fire is not squashed: its foot sinks behind the beam
+function pit(front) {   // the burning pit: the far strip behind the symbols, the near one in front of the bottom row
+  if (flame && flame.ok) { const f = flame.cv, k = f.height / (BACK + FRONT); g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(f, 0, front ? BACK * k + 2 : 0, f.width, (front ? FRONT : BACK) * k - 2, 52, 914 - (front ? FRONT : BACK), WIDE, front ? FRONT : BACK); g.restore(); }
+  else if (!front && coldFire?.width) { const h = heat * (0.94 + 0.06 * Math.sin(time * 5)); fire(52, 914, 976, 90 + 330 * h, Math.min(0.95, 0.34 + h * 0.6), 0); }
+}
+function fire(x, y, w, h, a, off) { const n = Math.floor(time * 13 + off) % 16, k = Math.min(1, h / (w * FH / FW)); g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.drawImage(coldFire, (n % 4) * FW, (n >> 2) * FH + 1, FW, FH * k - 2, x, y - h, w, h); g.restore(); }   // a low fire is not squashed: its foot sinks behind the beam
 function burning(cell, im, k) {   // eaten from below by a glowing edge; the frames are baked once per symbol
   const p = (time - cell.bt) / (BURN * sp()); if (p >= 1) return; const n = Math.min(7, Math.floor(p * 8)), sx = (n % 4) * 160, sy = (n >> 2) * 160;
   g.drawImage(layer(`b${cell.sym}:${n}`, 160, 160, P.sc * px(), () => { g.drawImage(im, 0, 0, 160, 160); g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(6,2,1,${0.12 + n * 0.1})`; g.fillRect(0, 0, 160, 160); g.drawImage(IM.burnedge, sx, sy, 160, 160, 0, 0, 160, 160); g.globalCompositeOperation = 'destination-in'; g.drawImage(IM.burn, sx, sy, 160, 160, 0, 0, 160, 160); }), -k / 2, -k / 2, k, k);
@@ -166,19 +180,20 @@ function sigil(R) {   // turns slowly behind the big titles
 function draw() {
   g.setTransform(S.dpr, 0, 0, S.dpr, 0, 0); const W = innerWidth, H = innerHeight, m = Math.max(W, H), dk = theme.mrak ? '-d' : '', wall = (n) => layer(n, W, H, S.dpr, () => { if (dk) return under(n, (W - m) / 2, W > H ? -m * 0.02 : (H - m) / 2, m, m); g.drawImage(IM[n], (W - m) / 2, theme.dark && W > H ? -m * 0.02 : (H - m) / 2, m, m); if (theme.dark && !dk) shadeWall(W, H); }); if (night < 0.99) g.drawImage(wall('bg'), 0, 0, W, H); if (night > 0.01) { g.globalAlpha = night < 0.99 ? night : 1; g.drawImage(wall('bgBonus'), 0, 0, W, H); g.globalAlpha = 1; }
   if (dk) { const oy = W > H ? -m * 0.02 : (H - m) / 2, n = night > 0.5 ? 'bgBonus' : 'bg'; g.globalAlpha = (0.62 + 0.3 * flick(0)) * Math.abs(night * 2 - 1); pools('lit' + n, W, H, S.dpr * 0.6, () => g.drawImage(IM[n], (W - m) / 2, oy, m, m), [...FL.map(([u, v, r]) => [W / 2 + u * m, oy + v * m, r * m, 0.95]), [W / 2, oy + m * 0.3, m * 0.2, 0.4]]); g.globalAlpha = 1; }
-  const M = theme.mrak, lit = (k) => k.hit || (M && k.sym >= 9); if (theme.dark && !M) alive(W, H, m);
+  const M = theme.mrak, lit = (k) => k.hit || (M && k.sym >= 9) || (focus > 0.01 && k.sym === SCATTER); if (theme.dark && !M) alive(W, H, m);
   g.translate(S.x + Math.sin(time * 91) * shake * S.k, S.y + Math.cos(time * 77) * shake * S.k); g.scale(S.k, S.k);
   if (free && !S.land) { if (!M) panel(...panelAt()); } else if (!free) { const z = P.logo[2], f = lang === 'ru' ? 124 : 108; g.drawImage(layer('logo', 800, 300, z * px(), () => { if (theme.dark) return logo(theme.mrak ? 'd' : TX.title[0]); text(TX.title[0], 400, 92, f, '#e84a3e', { f: 'Ruslan', w: 400, st: 26 }); text(TX.title[1], 400, 208, f, '#ffffff', { f: 'Ruslan', w: 400, st: 26 }); }), P.logo[0] - 400 * z, P.logo[1] - 150 * z, 800 * z, 300 * z); if (dk) { g.save(); g.globalAlpha = Math.min(1, 0.16 + 0.2 * flick(2) + lux()); g.drawImage(layer('logolit', 800, 300, z * px(), () => logo('')), P.logo[0] - 400 * z, P.logo[1] - 150 * z, 800 * z, 300 * z); g.restore(); } }
   // the hero stands behind the cabinet
   if (!theme.heroOnlyLand || S.land) { const hk = P.hero[2], br = Math.sin(time * 2.2) * 0.008; g.save(); g.translate(P.hero[0], P.hero[1] - Math.sin(heroHop * Math.PI) * 26); g.scale(hk * (1 - br), hk * (1 + br)); const hi = theme.hero[time < heroUntil ? heroPose : 0]; g.drawImage(layer(hi, 620, 700, hk * px(), () => g.drawImage(IM[hi + dk], 0, 0, 620, 700)), theme.dark ? -300 : -310, theme.dark ? -590 : -640, theme.dark ? 600 : 620, theme.dark ? 600 : 700); if (dk) { g.globalAlpha = Math.min(1, 0.06 + 0.16 * flick(3) + lux()); g.drawImage(layer(hi + 'lit', 620, 700, hk * px(), () => g.drawImage(IM[hi], 0, 0, 620, 700)), -300, -590, 600, 600); } g.restore(); } if (S.land && free && !M) panel(...panelAt());
   // the cabinet and the symbols
-  g.save(); g.translate(P.fx, P.fy); g.scale(P.sc, P.sc); g.drawImage(layer('back', 960, 800, P.sc * px(), () => g.drawImage(IM['back' + dk], 0, 0, 960, 800)), 60, 110, 960, 800); if (night > 0.01) { g.globalAlpha = night * (theme.dark ? 0.15 : 0.35); g.fillStyle = C.night; g.fillRect(60, 110, 960, 800); g.globalAlpha = 1; }
-  if (tease) { g.fillStyle = `rgba(${C.tease},${clamp((time - teaseAt) * 5) * (0.35 + 0.25 * Math.sin(time * 14))})`; g.fillRect(60 + (tease - 1) * CELL, 110, CELL, 800); }
-  if (M) { const h = heat * (0.94 + 0.06 * Math.sin(time * 5)); fire(52, 914, 976, 90 + 330 * h, Math.min(0.95, 0.34 + h * 0.6), 0); }
+  g.save(); g.translate(P.fx, P.fy); g.scale(P.sc, P.sc); if (focus > 0.005) { const z = 1 + focus * 0.045, y = 520; g.translate(focusX, y); g.scale(z, z); g.translate(-focusX, -y); } g.drawImage(layer('back', 960, 800, P.sc * px(), () => g.drawImage(IM['back' + dk], 0, 0, 960, 800)), 60, 110, 960, 800); if (night > 0.01) { g.globalAlpha = night * (theme.dark ? 0.15 : 0.35); g.fillStyle = C.night; g.fillRect(60, 110, 960, 800); g.globalAlpha = 1; }
+  if (tease) { const a = clamp((time - teaseAt) * 5) * (0.7 + 0.3 * Math.sin(time * 9)), gr = g.createLinearGradient(0, 110, 0, 910); gr.addColorStop(0, `rgba(${C.tease},${a * 0.16})`); gr.addColorStop(0.55, `rgba(${C.tease},${a * 0.34})`); gr.addColorStop(1, `rgba(${C.tease},${a * 0.85})`); g.fillStyle = gr; g.fillRect(60 + (tease - 1) * CELL, 110, CELL, 800); }
+  if (M) pit(false);
   playing = grid.some((c) => c.some((k) => k.hit)); const each = (f) => grid.forEach((c, ci) => c.forEach((k) => f(k, 60 + ci * CELL + CELL / 2, 110 + k.y * CELL + CELL / 2)));
-  g.save(); g.beginPath(); g.rect(56, 106, 968, 808); g.clip(); each((k, x, y) => { if (!lit(k) && k.y > -1.2 && k.y < ROWS + 0.4) sprite(k, x, y, 150); }); g.restore();
+  g.save(); g.beginPath(); g.rect(56, 106, 968, 808); g.clip(); each((k, x, y) => { if (!lit(k) && k.y > -1.2 && k.y < ROWS + 0.4) sprite(k, x, y, 150); }); if (M) pit(true); g.restore();
   g.drawImage(layer('frame', 1080, 970, P.sc * px(), () => (dk ? under('frame', 0, 0, 1080, 970) : g.drawImage(IM.frame, 0, 0, 1080, 970))), 0, 0, 1080, 970); if (dk) { g.save(); g.globalAlpha = 0.3 + 0.4 * flick(1); pools('litframe', 1080, 970, P.sc * px() * 0.7, () => g.drawImage(IM.frame, 0, 0, 1080, 970), [[0, 970, 420, 0.9], [1080, 970, 420, 0.9]]); g.restore(); }
-  if (M) { g.save(); g.globalAlpha = Math.min(1, 0.25 + heat * 0.75) * (0.7 + 0.3 * flick(5)); pools('litfloor', 1080, 970, P.sc * px() * 0.7, () => g.drawImage(IM.frame, 0, 0, 1080, 970), [[300, 950, 270, 0.85], [540, 950, 270, 0.85], [780, 950, 270, 0.85]]); g.restore(); dusk(W, H, m); g.save(); g.beginPath(); g.rect(56, 106, 968, 808); g.clip(); each((k, x, y) => { if (!k.hit && lit(k) && k.y > -1.2 && k.y < ROWS + 0.4) sprite(k, x, y, 150); }); g.restore(); }
+  if (M) { g.save(); g.globalAlpha = Math.min(1, 0.25 + heat * 0.75) * (0.7 + 0.3 * flick(5)); pools('litfloor', 1080, 970, P.sc * px() * 0.7, () => g.drawImage(IM.frame, 0, 0, 1080, 970), [[300, 950, 270, 0.85], [540, 950, 270, 0.85], [780, 950, 270, 0.85]]); g.restore(); dusk(W, H, m); }
+  if (M || focus > 0.01) { g.save(); g.beginPath(); g.rect(56, 106, 968, 808); g.clip(); if (focus > 0.01) spotlight(); each((k, x, y) => { if (!k.hit && lit(k) && k.y > -1.2 && k.y < ROWS + 0.4) sprite(k, x, y, 150 * (k.sym === SCATTER && !k.fil ? 1 + 0.07 * focus * (0.5 + 0.5 * Math.sin(time * 8)) : 1)); }); if (flash > 0.01) { g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(${C.hot},${flash * flash * 0.75})`; g.fillRect(56, 106, 968, 808); } g.restore(); }
   each((k, x, y) => { if (k.hit) sprite(k, x, y, 150 * (1 + 0.1 * Math.min(1, k.hit))); });
   const got = shown - spinAt, cap = busy && multShow ? `${L.spinWin}: ${num(multShow.base)} × ${multShow.v}` : got > 0.001 ? `${L.spinWin}: ${num(Math.round(got * 10) / 10)}` : `${L.upTo} ×${num(MAX_WIN / 10)}`; if (cap !== capText) { capText = cap; cache.delete('cap'); } g.drawImage(layer('cap', 700, 60, P.sc * px(), () => text(cap, 350, 30, fit(cap, got > 0.001 ? 44 : theme.mrak ? 32 : 36, 690), got > 0.001 ? (theme.mrak ? hot(30, 44, 1) : '#fff') : theme.mrak ? '#6e4c30' : C.acc, { st: 7 })), 190, theme.capY || 32, 700, 60);
   if (theme.dark && night > 0.02) (theme.runs ? runs : drips)();
@@ -187,17 +202,20 @@ function draw() {
   for (const f of flyers) { const k = ease((time - f.t) / f.d); text(f.s, lerp(f.x, f.tx, k), lerp(f.y, f.ty, k) - Math.sin(k * Math.PI) * 130, lerp(74, 60, k), C.acc); }
   if (multShow) { const z = back((time - multShow.t) * 5) * (1 + 0.05 * Math.sin(time * 10)); g.save(); g.translate(540, 470); g.scale(z, z); text(`×${multShow.v}`, 0, 0, 210, theme.mrak ? hot(0, 210, 2) : C.acc, { st: 34 }); g.restore(); }
   g.restore(); if (M && free) panel(...panelAt()); if (free) scale(); if (!free || S.land) drawBub(P.bub[0] + (S.land ? 0 : 60), P.bub[1]);
-  for (const f of jarsFly) { const k = ease((time - f.t) / f.d); if (time < f.t || k >= 1) continue; g.save(); g.translate(lerp(f.x, f.tx, k), lerp(f.y, f.ty, k) - Math.sin(k * Math.PI) * f.up); g.rotate(f.rot * k); if (f.im) g.drawImage(f.im, -f.size / 2, -f.size / 2, f.size, f.size); else sprite({ sym: JAR, jar: f.v, sc: 1, hit: 0, land: 0, a: 1 }, 0, 0, lerp(f.size, f.size2, k)); g.restore(); }
+  const fly = (f) => { const k = ease((time - f.t) / f.d); if (time < f.t || k >= 1) return; g.save(); g.translate(lerp(f.x, f.tx, k), lerp(f.y, f.ty, k) - Math.sin(k * Math.PI) * f.up); g.rotate(f.rot * k); if (f.im) g.drawImage(f.im, -f.size / 2, -f.size / 2, f.size, f.size); else sprite({ sym: JAR, jar: f.v, sc: 1, hit: 0, land: 0, a: 1 }, 0, 0, lerp(f.size, f.size2, k)); g.restore(); }; for (const f of jarsFly) if (!f.over) fly(f);
+  if (lord && !banner) drawLord(); for (const f of jarsFly) if (f.over) fly(f);
   if (banner) drawBanner(); else drawCoins();
 }
-let last = performance.now();
+let last = performance.now(), lag = 0.016, easy = 1, easeAt = 0;   // a slow phone gets a thinner fire, not a slower game
 function tick(now) {
-  const dt = Math.min(0.05, (now - last) / 1000), G = 46 / (sp() * sp()); last = now; time += dt;
-  for (let c = 0; c < COLS; c++) for (const k of grid[c]) { if (k.delay > 0) { k.delay -= dt; continue; } if (k.y !== k.ty) { k.v += (k.slow ? G * 0.13 : G) * dt; k.y += k.v * dt; if (k.y >= k.ty) { k.y = k.ty; k.v = 0; k.land = 1; if (!k.out) landed(c, k); } } if (k.land > 0) k.land = Math.max(0, k.land - dt * 4.5); }
+  const raw = (now - last) / 1000, dt = Math.min(0.05, raw), G = 46 / (sp() * sp()); last = now; time += dt;
+  for (let c = 0; c < COLS; c++) for (const k of grid[c]) { if (k.strip) { const t = k.strip, q = (time - t.at) / t.T; if (fast) t.at -= dt * 1.6; if (q < 1) { k.y = k.ty - t.D * (q > 0 ? (1 - q) ** 2.3 : 1); continue; } k.y = k.ty; k.strip = null; k.land = 1; if (!k.fil) landed(c, k); continue; } if (k.delay > 0) { k.delay -= dt; continue; } if (k.y !== k.ty) { k.v += G * dt; k.y += k.v * dt; if (k.y >= k.ty) { k.y = k.ty; k.v = 0; k.land = 1; if (!k.out) landed(c, k); } } if (k.land > 0) k.land = Math.max(0, k.land - dt * 4.5); }
   for (const p of parts) { p.l -= dt; p.v += (p.gr ?? 1500) * dt; p.x += p.u * dt; p.y += p.v * dt; p.a += p.w * dt; } parts = parts.filter((p) => p.l > 0); pops = pops.filter((p) => time - p.t < p.d); flyers = flyers.filter((f) => time - f.t < f.d); jarsFly = jarsFly.filter((f) => time - f.t < f.d);
   for (const c of coins) { c.v += 1300 * dt; c.x += c.u * dt; c.y += c.v * dt; c.a += c.w * dt; } coins = coins.filter((c) => c.y < S.h + 200 + S.y / S.k);
   if (theme.mrak) for (const c of grid) for (const k of c) if (k.gl) k.gl = Math.max(0, k.gl - dt * 1.1); { const rest = busy && free ? 0.34 : free ? 0.3 : 0.14, want = banner && banner.win && banner.lv ? Math.min(1.25, 0.5 + banner.lv * 0.2) : rest; heat += (want - heat) * Math.min(1, dt * (want > heat ? 5 : 0.75)); }
-  shake = Math.max(0, shake - dt * 60); if (free) { const a = '' + free.left, b = '×' + Math.max(1, free.mult); if ($('fsv').textContent !== a) $('fsv').textContent = a; if ($('mv').textContent !== b) $('mv').textContent = b; } if (document.body.classList.contains('fs') !== !!free) document.body.classList.toggle('fs', !!free); heroHop = Math.max(0, heroHop - dt * 3.5); night += (nightTo - night) * Math.min(1, dt * 3); draw(); requestAnimationFrame(tick);
+  shake = Math.max(0, shake - dt * 60); if (free) { const a = '' + free.left, b = '×' + Math.max(1, free.mult); if ($('fsv').textContent !== a) $('fsv').textContent = a; if ($('mv').textContent !== b) $('mv').textContent = b; } if (document.body.classList.contains('fs') !== !!free) document.body.classList.toggle('fs', !!free); heroHop = Math.max(0, heroHop - dt * 3.5); night += (nightTo - night) * Math.min(1, dt * 3);
+  focus += (focusTo - focus) * Math.min(1, dt * (focusTo ? 4 : 6)); if (tease) focusX += (60 + (tease - 0.5) * CELL - focusX) * Math.min(1, dt * 5); flash = Math.max(0, flash - dt * 2);
+  if (theme.flames && flame && flame.ok) { lag += (Math.min(0.2, raw) - lag) * 0.02; if (lag > 0.03 && time - easeAt > 2 && easy > 0.45) { easy -= 0.2; easeAt = time; flame.quality(easy); } flame.size(P.sc * px() * Math.min(1, 0.35 + easy * 0.65) * 0.8); flame.column(focusX - 52, CELL, tease ? clamp((time - teaseAt) * 1.5) : 0); flame.draw(dt, heat + focus * 0.12); } draw(); requestAnimationFrame(tick);
 }
 function landed(c, k) {
   k.gl = 0.62;   // lights up for a moment when it lands
@@ -214,27 +232,48 @@ const settled = async () => { const t = performance.now(); while (grid.some((c) 
 // ---------- playing a round back ----------
 const winX = document.createElement('span'); winX.id = 'winx'; $('winbox').append(winX); let xBet = 0, spinAt = 0;   // the win counted in bets
 const xs = (x) => '×' + num(x >= 100 ? Math.floor(x) : Math.floor(x * 10) / 10);
-const setWin = (v) => { shown = v; $('win').textContent = num(v); winX.textContent = v > 0 && xBet ? xs(v / xBet) : ''; $('winbox').classList.toggle('hot', v > 0); };
+const setWin = (v) => { shown = v; $('win').textContent = num(v); winX.textContent = v > 0 && v >= xBet * 0.1 && xBet ? xs(v / xBet) : ''; $('winbox').classList.toggle('hot', v > 0); };
 let countId = 0, tag = '';
 async function countTo(v, ms) { const me = ++countId, a = shown, t = performance.now(), d = ms * sp(); for (let n = 0; me === countId; n++) { const k = Math.min(1, (performance.now() - t) / d); setWin(k === 1 ? v : Math.round((a + (v - a) * k) * 10) / 10); if (n % 4 === 0) sfx.count(); if (k === 1) return; await frame(); } }
 async function reveal(ev) {
   scCount = 0; for (let c = 0; c < COLS; c++) for (const k of grid[c]) { k.ty = ROWS + 6; k.delay = c * 0.035 * sp(); k.out = 1; k.v = 4; } await wait(330);
-  const ng = [], marks = [], from = free ? RETRIGGER_FROM - 1 : 3; let sc = 0, next = 0;   // one granny short of the bonus (or of extra spins): the next columns glow and fall slowly
+  const ng = [], marks = [], from = free ? RETRIGGER_FROM - 1 : 3; let sc = 0, next = 0;   // one scatter short of the bonus (or of extra spins): each next column becomes a long reel that runs out slowly
   for (let c = 0; c < COLS; c++) {
-    let at = c * 0.07; const slow = sc >= from; if (slow) { at = next || (c - 1) * 0.07 + 0.72; next = at + 1.32; marks.push([c, at]); }
-    ng.push(ev.grid[c].map((s, r) => { const k = newCell(s, ev.jars[c][r], r, r - ROWS - 0.6, (at + (ROWS - 1 - r) * 0.028) * sp()); k.slow = slow; return k; })); sc += ev.grid[c].filter((s) => s === SCATTER).length;
+    const own = ev.grid[c].filter((s) => s === SCATTER).length, at = c * 0.07, sp0 = sp();
+    if (sc >= from) {
+      const won = sc > from, n = marks.length, T = won ? 1.25 : 1.7 + n * 0.3, D = ROWS + (won ? 12 : 16 + n * 3), start = next || (c - 1) * 0.07 + 0.62; next = start + T + (own && !won ? 0.55 : 0.2); marks.push({ c, own, won });
+      const strip = { at: time + start * sp0, T: T * sp0, D }, cell = (s, j, r) => { const k = newCell(s, j, r, r - D, 0); k.strip = { ...strip }; return k; }, odd = Math.floor((D - ROWS) * 0.6);
+      ng.push(ev.grid[c].map((s, r) => cell(s, ev.jars[c][r], r)).concat(Array.from({ length: D - ROWS }, (_, i) => { const k = cell(i === odd ? SCATTER : Math.floor(Math.random() * (9 - (free ? free.level : 0))), 0, ROWS + i); k.fil = 1; return k; })));
+    } else ng.push(ev.grid[c].map((s, r) => newCell(s, ev.jars[c][r], r, r - ROWS - 0.6, (at + (ROWS - 1 - r) * 0.028) * sp0)));
+    sc += own;
   }
-  grid = ng; if (marks.length) { say('tease', 2200, 1); let p = 0; for (const [c, t] of marks) { await wait((t - p) * 1000); tease = c + 1; teaseAt = time; sfx.tease(c); p = t; } } await settled(); tease = 0; await wait(110);
+  grid = ng;
+  if (marks.length) {
+    say('tease', 2200, 1); let ok = false;
+    for (const { c, own, won } of marks) {
+      const k = grid[c][0]; while (k.strip && time < k.strip.at) await frame(); tease = c + 1; teaseAt = time; if (!focusTo) focusX = 60 + (c + 0.5) * CELL; focusTo = 1; sfx.tease(c); let was = 99;
+      while (k.strip) { const left = Math.floor(k.ty - k.y); if (left < was) { was = left; if (left < 7) { sfx.drop(6 - left); shake = Math.max(shake, 1.5); } else sfx.count(); } await frame(); }
+      if (own) { ok = true; flash = 1; shake = won ? 18 : 26; sfx.slap(); const [x, y] = cellXY(c, ev.grid[c].indexOf(SCATTER)); for (let i = 0; i < 3; i++) burst(x, y, C.boom[i % C.boom.length], 20, 900); if (flame) heat = Math.min(1.25, heat + 0.6); await wait(won ? 160 : 480); }
+    }
+    tease = 0; focusTo = 0; if (!ok && sc <= from) { heat *= 0.3; if (TX.say.miss) say('miss', 1700, 1); await wait(260); } grid = grid.map((c) => c.filter((k) => !k.fil));
+  }
+  await settled(); await wait(110);
 }
 async function winStep(ev, bet, n) {
-  const syms = new Set(ev.wins.map((w) => w.sym)), t0 = time; if (syms.has(0)) syms.add(GOLD); for (const c of grid) for (const k of c) if (syms.has(k.sym)) k.hit = 0.01; sfx.win(n); if (n >= 2) say('chain'); else if (ev.sum >= 15) say('win');
+  const syms = new Set(ev.wins.map((w) => w.sym)), t0 = time; if (syms.has(0)) syms.add(GOLD); for (const c of grid) for (const k of c) if (syms.has(k.sym)) k.hit = 0.01; if (theme.flames && flame) grid.forEach((c, ci) => c.forEach((k) => { if (k.hit) { const [x, y] = cellXY(ci, k.ty); flame.burn(x - 52, 914 - y - 78, (0.56 + BURN * 0.7) * sp()); } })); sfx.win(n); if (n >= 2) say('chain'); else if (ev.sum >= 15) say('win');
   const up = setInterval(() => { for (const c of grid) for (const k of c) if (k.hit) k.hit = clamp((time - t0) * 5, 0.01, 1); }, 30);
   for (const w of ev.wins) { let x = 0, y = 0, m = 0; grid.forEach((c, ci) => c.forEach((k) => { if (k.sym === w.sym || (k.sym === GOLD && w.sym === 0)) { const [a, b] = cellXY(ci, k.ty); x += a; y += b; m++; } })); pops.push({ x: clamp(x / m, 220, 860), y: y / m, s: '+' + num(w.pay * bet / 10), t: time + 0.05, d: 1.15 * sp(), size: 78 }); }
-  countTo(shown + ev.sum * bet / 10, 420); await wait(theme.mrak ? 560 : 720); clearInterval(up); let i = 0;
+  countTo(shown + ev.sum * bet / 10, 420); await wait(theme.mrak ? 560 : 720); clearInterval(up); await scorch(n);
+}
+async function scorch(n) {   // everything marked as hit leaves the grid
+  let i = 0;
   if (theme.mrak) {
     let m = 0; sfx.burn(n); grid.forEach((c, ci) => c.forEach((k) => { if (k.hit) { k.fo = Math.random() * 16; k.bt = time + (4 - k.ty) * 0.045 * sp() + Math.random() * 0.05; m++; const [x, y] = cellXY(ci, k.ty); setTimeout(() => ash(x, y), (180 + (4 - k.ty) * 45) * sp()); setTimeout(() => ash(x, y - 40), (420 + (4 - k.ty) * 45) * sp()); } }));
     heat = Math.min(1.25, heat + 0.12 + m * 0.035); shake = Math.min(8, 2 + n * 2); await wait(BURN * 1000 + 210); grid = grid.map((c) => c.filter((k) => !k.hit)); await wait(40); return;
   } grid.forEach((c, ci) => c.forEach((k) => { if (k.hit) { const [x, y] = cellXY(ci, k.ty); burst(x, y, theme.burst[k.sym % GOLD], 7, 460); if (i++ % 3 === 0) sfx.pop(i); } })); shake = Math.min(10, 3 + n * 2); grid = grid.map((c) => c.filter((k) => !k.hit)); await wait(130);
+}
+async function purge(ev) {   // the crossed-out symbols that are still lying on the grid burn away too, without a payout
+  const t0 = time; for (const c of grid) for (const k of c) if (k.sym < 9 && k.sym >= ev.from) k.hit = 0.01; if (theme.flames && flame) grid.forEach((c, ci) => c.forEach((k) => { if (k.hit) { const [x, y] = cellXY(ci, k.ty); flame.burn(x - 52, 914 - y - 78, (0.2 + BURN * 0.7) * sp()); } })); while (time - t0 < 0.2 * sp()) { for (const c of grid) for (const k of c) if (k.hit) k.hit = clamp((time - t0) * 5, 0.01, 1); await frame(); } await scorch(0);
 }
 async function tumble(ev) {
   for (let c = 0; c < COLS; c++) { const add = ev.fill[c]; grid[c].forEach((k, i) => { k.ty = add.length + i; k.delay = c * 0.02 * sp(); }); grid[c] = add.map((s, r) => newCell(s, ev.jars[c][r], r, r - add.length - 0.5, (c * 0.02 + 0.05 + (add.length - 1 - r) * 0.03) * sp())).concat(grid[c]); }
@@ -264,8 +303,24 @@ async function gold(ev) {   // golden symbols fly to the scale, a full scale rem
     if (lv < GOLD_LEVELS && free.gold >= GOLD_STEPS[lv]) { free.gold = 0; lv++; free.level = lv; sfx.gone(); shake = 12; say('gone', 1900, 1); const s = 9 - lv; pops.push({ x: 540, y: 430, im: IM['s' + s], t: time, d: 1.6 * sp(), size: 250 }, { x: 540, y: 620, s: L.gone, t: time, d: 1.6 * sp(), size: 72 }); burst(540, 430, theme.burst[s], 24, 800); await wait(1350); if (lv >= GOLD_LEVELS) break; } }
   free.gold = ev.have; free.level = ev.level;
 }
-async function slipper(ev) {   // granny sweeps the grid with a slipper
-  say('slipper', 1700, 1); await wait(420); sfx.throw(); const [tx, ty] = toStage(560, 500), keep = new Set(ev.keep); jarsFly.push({ x: P.hero[0], y: P.hero[1] - 420 * P.hero[2], tx, ty, im: IM[theme.thrown], t: time, d: 0.46 * sp(), up: 180, rot: 12.6, size: 330 * P.sc }); await wait(450); sfx.slap(); shake = 20;
+const armAt = (c) => { const t = (time - c.t) / c.sp, e = c.end ? (time - c.end) / c.sp : -1, up = 1.35 - 1.47 * back(t / 0.5) - 0.2 * ease((t - 0.55) / 0.5) + (t > 0.5 && e < 0 ? Math.sin(time * 46) * 0.014 : 0); return e < 0 ? up : c.real ? -0.32 + 1.0 * clamp(e / 0.13) : lerp(-0.32, 1.35, ease(e / 0.5)); };
+const lordK = (c) => { const t = (time - c.t) / c.sp, e = c.end ? (time - c.end) / c.sp - (c.real ? 0.22 : 0.26) : -1; return ease(Math.min(t / 0.32, 1 - e / 0.3)); };
+const inField = () => theme.arm && !S.land;   // upright screens have no room beside the grid: he rises out of the fire in front of it
+const handAt = () => (inField() ? toStage(880, 330) : [P.hero[0] + (theme.arm ? 470 : -190) * P.hero[2], P.hero[1] - (theme.arm ? 480 : 400) * P.hero[2]]);
+function drawLord() {
+  const k = clamp(lordK(lord)); if (k <= 0) return; const a = armAt(lord), gone = lord.real && lord.end && (time - lord.end) / lord.sp > 0.05, f = inField(); g.save();
+  if (!theme.arm) { if (!gone) { const [x, y] = handAt(), z = 250 * P.hero[2]; g.globalAlpha = k; g.translate(x, y + (1 - k) * 160); g.rotate(-0.35 + a * 0.7); g.drawImage(IM[theme.thrown], -z / 2, -z / 2, z, z); } g.restore(); return; }
+  if (f) { g.translate(P.fx, P.fy); g.scale(P.sc, P.sc); g.beginPath(); g.rect(56, 106, 968, 808); g.clip(); g.fillStyle = `rgba(${C.shade},${0.72 * k})`; g.fillRect(56, 106, 968, 808); g.translate(370, 960 + (1 - k) * 420); g.scale(1.22, 1.22); } else { g.translate(P.hero[0], P.hero[1]); g.scale(P.hero[2], P.hero[2]); }
+  g.globalAlpha = f ? Math.min(1, k * 1.6) : k; const z = 540; g.save(); g.translate(150, -170); g.rotate(a); g.scale(-1, 1); if (IM.arm?.width) g.drawImage(IM[gone ? 'armo' : 'arm'], -z * 0.93, -z * 0.62, z, z); else if (!gone) { g.translate(-300, -150 + 10 * Math.sin(time * 5)); g.rotate(2.7); g.drawImage(IM[theme.thrown], -150, -150, 300, 300); } g.restore();
+  g.drawImage(IM[theme.hero[0]], -300, -590, 600, 600); g.globalCompositeOperation = 'lighter'; for (const d of [-1, 1]) { const q = 90 + 26 * Math.sin(time * 21 + d); g.globalAlpha = k * clamp((time - lord.t) / lord.sp - 0.45) * 1.6; g.drawImage(ball('flame', [0, 'rgba(255,190,90,.6)'], [0.35, 'rgba(255,120,40,.22)'], [1, 'rgba(255,80,20,0)']), d * 79 - q / 2, -376 - q / 2, q, q); }   // something burns in the sockets
+  g.restore(); if (f) { g.save(); g.translate(P.fx, P.fy); g.scale(P.sc, P.sc); g.beginPath(); g.rect(56, 106, 968, 808); g.clip(); pit(true); g.restore(); }
+}
+async function aim(real) {   // he raises the arm, holds it - and either throws or lets it down: nobody knows until the last moment
+  lord = { t: time, sp: sp(), end: 0, real }; if (TX.say.aim) say('aim', 1500, 1); hero(3, 1500); sfx.tease(2); await wait(1250 + Math.random() * 350); lord.end = time;
+  if (!real) { if (TX.say.spare) say('spare', 1500, 1); sfx.drop(0); await wait(620); lord = null; }
+}
+async function slipper(ev) {   // the hero sweeps the grid with a slipper (a knife)
+  await aim(true); await wait(70); say('slipper', 1700, 1); sfx.throw(); const [tx, ty] = toStage(540, 500), [hx, hy] = handAt(), keep = new Set(ev.keep); jarsFly.push({ x: hx, y: hy, tx, ty, im: IM[theme.thrown], t: time, d: 0.4 * sp(), up: 60, rot: 12.6, size: 330 * P.sc, over: 1 }); await wait(390); sfx.slap(); shake = 24; flash = 0.6; lord = null;
   grid.forEach((c, ci) => c.forEach((k) => { if (k.sym < 9 && !keep.has(k.sym)) { const [x, y] = cellXY(ci, k.ty); burst(x, y, theme.burst[k.sym], 5, 700); k.hit = 1; } })); await wait(90); grid = grid.map((c) => c.filter((k) => !k.hit)); await wait(260);
 }
 async function show(title, sub, val, ms) {
@@ -289,10 +344,11 @@ async function run(mode) {
   busy = true; fast = false; xBet = bet; const round = await getRound(mode), paid = round.payout * bet / 10; wallet.bal = Math.round((wallet.bal - cost + paid) * 100) / 100; save(); bal(wallet.bal - paid); countId++; spinAt = 0; setWin(0); $('winlab').textContent = L.good; buttons(); sfx.spin(); heroHop = 1;
   let n = 0, start = 0, live = false;
   const praise = async () => { if (!live) return; live = false; const x = (shown - start) / bet; if (x >= STEPS[0][0]) { fast = false; await winShow(x, shown - start, L.spinBig, true); fast = false; } };   // every spin of the bonus is judged on its own
-  for (const ev of round.events) {
+  for (const [at, ev] of round.events.entries()) {
     tag = ev.type; if (['free', 'retrigger', 'bonusEnd', 'burn'].includes(ev.type)) await praise();
-    if (ev.type === 'reveal') { n = 0; spinAt = start = shown; live = !!free; await reveal(ev); }
+    if (ev.type === 'reveal') { n = 0; spinAt = start = shown; live = !!free; await reveal(ev); const nx = round.events[at + 1]; if (nx && ['final', 'free', 'stash', 'bonusEnd', 'burn'].includes(nx.type) && !hold && Math.random() < (q.get('feint') ? 1 : free ? 0.07 : 0.012)) await aim(false); }   // a feint: only on an empty spin, it changes nothing
     if (ev.type === 'win') { $('winlab').textContent = free ? L.total : L.win; await winStep(ev, bet, n++); }
+    if (ev.type === 'purge') await purge(ev);
     if (ev.type === 'tumble') await tumble(ev);
     if (ev.type === 'mult') { countId++; await jars(ev, bet, start); }
     if (ev.type === 'bonus' || ev.type === 'bonusEnd') letGo();   // a bonus is never rolled through: press again
@@ -351,4 +407,4 @@ cv.onpointerdown = () => { unlock(); if (busy) { fast = true; if (skipWait) skip
 addEventListener('keydown', (e) => { if (e.code === 'Escape') shut(); if (e.code === 'Space' && $('modal').hidden) { e.preventDefault(); if (!e.repeat) { unlock(); run('base'); press(); } } }); addEventListener('keyup', (e) => { if (e.code === 'Space') { letGo(); held = false; } if (e.code === 'Space' && $('modal').hidden) e.preventDefault(); });
 async function look(id) { id = id || LOOKS[(LOOKS.indexOf(theme.id) + 1) % LOOKS.length]; await dress(id); store.set('slot-look', id); layout(); words(); }
 layout(); words(); if (LOOKS.length > 1) setTimeout(() => LOOKS.forEach(load), 1500); if (wallet.bal < BETS[0]) empty(); requestAnimationFrame(tick); setTimeout(() => say('hello', 2600, 1), 500);
-window.__slot = { run, wallet, get busy() { return busy; }, get shown() { return shown; }, get free() { return free; }, get tag() { return tag; }, get tease() { return tease; }, get banner() { return banner; }, get look() { return theme.id; }, setLook: look, winShow };
+window.__slot = { run, wallet, get busy() { return busy; }, get shown() { return shown; }, get free() { return free; }, get tag() { return tag; }, get tease() { return tease; }, get banner() { return banner; }, get look() { return theme.id; }, setLook: look, winShow, aim };
