@@ -1,9 +1,9 @@
-import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=22';
-import { UI } from './i18n.js?v=22';
-import { sfx, snd, VOL, unlock, apply, mood } from './audio.js?v=22';
-import { BETS, wallet, save, play as getRound, START } from './source.js?v=22';
-import { STATS } from './stats.js?v=22';
-import { makeFlame, WIDE, BACK, FRONT } from './flame.js?v=22';
+import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=23';
+import { UI } from './i18n.js?v=23';
+import { sfx, snd, VOL, unlock, apply, mood } from './audio.js?v=23';
+import { BETS, wallet, save, play as getRound, START } from './source.js?v=23';
+import { STATS } from './stats.js?v=23';
+import { makeFlame, WIDE, BACK, FRONT } from './flame.js?v=23';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), cv = $('cv'), main = cv.getContext('2d'); let g = main;
 // the page names its looks (<html data-looks="a,b">); the version of this file is passed on to everything it loads
@@ -34,7 +34,7 @@ function layout() {
     place('bSpin', 425, 0); place('bBuy', 30, 49); place('fsbox', 44, 34, 300); place('bMinus', 316, 71); place('bPlus', 676, 71); place('multbox', 676, 34, 236); place('bAuto', 816, 71); place('bTurbo', 948, 71); place('bal', 44, 0); place('bet', 0, 0); for (const b of ['bal', 'bet']) $(b).style.top = Math.min(250 + e * 0.12, S.h - by - 112 - e * 0.13 - 60) + 'px'; $('bet').style.left = 'auto'; $('bet').style.right = '44px'; $('ctl').style.width = '1080px'; document.body.classList.remove('land');
   } else {
     S.h = 1080; S.w = clamp(1080 * W / H, 1440, 2340); const side = (S.w - 1004) / 2, m = side, z = Math.min(1, m / 560);
-    P = { scale: [m * 0.5, 225, Math.min(1, (m - 24) / 672)], fx: m, fy: 40, sc: 0.93, hero: [m * 0.5, 1030, z], logo: [m * 0.5, 225, z * 0.8], bub: [m * 0.5, 970 - 640 * z] };
+    P = { scale: [m * 0.5, 225, Math.min(1, (m - 24) / 672)], fx: m, fy: 40, sc: 0.93, hero: [m * 0.5, 1030, z], logo: [m * 0.5, 225, Math.min(z * 0.8, (m - 14) / 800)], bub: [m * 0.5, 970 - 640 * z] };
     const c = S.w - m / 2 + 4, sb = (S.w - m - 974) + 'px'; place('winbox', m + 200, 958, 604); document.body.classList.add('land'); place('ctl', 0, 0); $('top').style.left = '24px'; $('top').style.right = 'auto'; $('top').style.top = '20px'; $('top').style.setProperty('--c', c - 24 + 'px');
     $('ctl').style.width = S.w + 'px'; place('bSpin', c - 115, 410); place('bBuy', c - 135, 224); place('fsbox', c - 135, 214, 270); place('bMinus', c - 100, 690); place('bPlus', c + 12, 690); place('multbox', c - 135, 680, 270); place('bAuto', c - 100, 826); place('bTurbo', c + 12, 826); place('bal', m + 30, 960); place('bet', 0, 960); $('bet').style.left = 'auto'; $('bet').style.right = sb;
   }
@@ -81,7 +81,7 @@ function sprite(cell, x, y, size) {
   g.restore();
 }
 function drawBub(x, y) {
-  if (theme.dark) { if (!bub || time > bub.till) return; const k = clamp(Math.min(1, (time - bub.t) / 0.35, (bub.till - time) / 0.35)); g.save(); g.globalAlpha = k; text(bub.text, x, y + 6 * Math.sin(time * 2), 46, C.bub, { f: 'Ruslan', w: 400, st: 12 }); g.restore(); return; }   // a whisper instead of a speech bubble
+  if (theme.dark) { if (!bub || time > bub.till) return; const k = clamp(Math.min(1, (time - bub.t) / 0.35, (bub.till - time) / 0.35)); g.save(); g.globalAlpha = k; g.font = '400 46px Ruslan'; const room = (S.land ? P.fx : 1080) - 44, size = 46 * Math.min(1, room / g.measureText(bub.text).width); text(bub.text, x, y + 6 * Math.sin(time * 2), size, C.bub, { f: 'Ruslan', w: 400, st: 12 }); g.restore(); return; }   // a whisper instead of a speech bubble
   if (!bub || time > bub.till) return; const k = Math.min(1, (time - bub.t) / 0.18, (bub.till - time) / 0.14); g.save(); g.translate(x, y); g.scale(back(k), back(k)); g.font = '800 38px Rubik'; const w = g.measureText(bub.text).width + 60, o = S.land ? 0 : -w / 2 + 60;
   g.beginPath(); g.roundRect(-w / 2, -46, w, 84, 30); g.moveTo(o - 14, 34); g.lineTo(o - (S.land ? 6 : 44), 78); g.lineTo(o + 22, 34); g.closePath(); g.lineWidth = 12; g.lineJoin = 'round'; g.strokeStyle = INK; g.stroke(); g.fillStyle = '#fff'; g.fill(); text(bub.text, 0, -2, 38, INK, { st: 0, w: 800 }); g.restore();
 }
@@ -219,7 +219,7 @@ function draw() {
   for (const p of parts) { g.save(); g.globalAlpha = Math.min(1, p.l * 2.4); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.strokeStyle = INK; g.lineWidth = p.soft ? 0.01 : 3; g.beginPath(); if (p.slim) { g.moveTo(-p.r * 1.6, 0); g.lineTo(p.r * 0.4, -p.r * 0.32); g.lineTo(p.r * 1.7, p.r * 0.1); g.lineTo(p.r * 0.2, p.r * 0.3); g.closePath(); } else if (p.sq) g.roundRect(-p.r, -p.r * 0.6, p.r * 2, p.r * 1.2, 4); else g.arc(0, 0, p.r, 0, 7); g.fill(); g.stroke(); g.restore(); }
   for (const p of pops) { const k = (time - p.t) / p.d; if (k < 0 || k > 1) continue; g.save(); g.globalAlpha = k > 0.75 ? (1 - k) * 4 : 1; g.translate(p.x, p.y - k * 60); const z = back(k * 5); g.scale(z, z); if (p.im) { g.drawImage(p.im, -p.size / 2, -p.size / 2, p.size, p.size); const r = p.size * 0.42 * clamp((k - 0.15) * 6); g.beginPath(); g.moveTo(-r, -r); g.lineTo(r, r); g.moveTo(r, -r); g.lineTo(-r, r); g.lineCap = 'round'; g.lineWidth = 40; g.strokeStyle = INK; g.stroke(); g.lineWidth = 22; g.strokeStyle = '#ff5a4a'; g.stroke(); } else text(p.s, 0, 0, p.size, '#fff'); g.restore(); }
   g.restore(); if (M && free) panel(...panelAt()); if (free) scale(); if (!free || S.land) drawBub(P.bub[0] + (S.land ? 0 : 60), P.bub[1]);
-  const fly = (f) => { const k = ease((time - f.t) / f.d); if (time < f.t || k >= 1) return; g.save(); g.translate(lerp(f.x, f.tx, k), lerp(f.y, f.ty, k) - Math.sin(k * Math.PI) * f.up); g.rotate(f.rot * k); if (f.im) g.drawImage(f.im, -f.size / 2, -f.size / 2, f.size, f.size); else sprite({ sym: JAR, jar: f.v, sc: 1, hit: 0, land: 0, a: 1 }, 0, 0, lerp(f.size, f.size2, k)); g.restore(); }; for (const f of jarsFly) if (!f.over) fly(f);
+  const fly = (f) => { const k = ease((time - f.t) / f.d); if (time < f.t || k >= 1) return; g.save(); g.translate(lerp(f.x, f.tx, k), lerp(f.y, f.ty, k) - Math.sin(k * Math.PI) * f.up); g.rotate((f.r0 || 0) + f.rot * k); if (f.im) { const z = lerp(f.size0 || f.size, f.size, k); g.drawImage(f.im, -z / 2, -z / 2, z, z); } else sprite({ sym: JAR, jar: f.v, sc: 1, hit: 0, land: 0, a: 1 }, 0, 0, lerp(f.size, f.size2, k)); g.restore(); }; for (const f of jarsFly) if (!f.over) fly(f);
   if (lord && !banner) drawLord(); for (const f of jarsFly) if (f.over) fly(f);
   for (const f of flyers) { const q = (time - f.t) / f.d; if (q < 0) continue; const k = q * q * (3 - 2 * q), z = lerp(f.z0, f.z1, k) * (f.z0 > 110 ? 1 : 1 + 0.35 * Math.sin(Math.min(1, q * 2.2) * Math.PI)), x = lerp(f.x, f.tx, k), y = lerp(f.y, f.ty, k) - Math.sin(k * Math.PI) * f.up; text(f.s, x, y, z, theme.mrak ? hot(y, z, 2) : C.acc, { st: z * 0.17 }); }
   if (banner) drawBanner(); else drawCoins();
@@ -332,9 +332,12 @@ async function gold(ev) {   // golden symbols fly to the scale, a full scale rem
 const armAt = (c) => { const t = (time - c.t) / c.sp, e = c.end ? (time - c.end) / c.sp : -1, up = 1.35 - 1.47 * back(t / 0.5) - 0.2 * ease((t - 0.55) / 0.5) + (t > 0.5 && e < 0 ? Math.sin(time * 46) * 0.014 : 0); return e < 0 ? up : c.real ? -0.32 + 1.0 * clamp(e / 0.13) : lerp(-0.32, 1.35, ease(e / 0.5)); };
 const lordK = (c) => { const t = (time - c.t) / c.sp, e = c.end ? (time - c.end) / c.sp - (c.real ? 0.22 : 0.26) : -1; return ease(Math.min(t / 0.32, 1 - e / 0.3)); };
 const inField = () => theme.arm && !S.land;   // upright screens have no room beside the grid: he rises out of the fire in front of it
-const handAt = () => (inField() ? toStage(880, 330) : [P.hero[0] + (theme.arm ? 470 : -190) * P.hero[2], P.hero[1] - (theme.arm ? 480 : 400) * P.hero[2]]);
+const handAt = () => {   // where the thrown thing leaves the hand: x, y, its angle and its size, so that the flight goes on from what was drawn
+  if (!theme.arm) return [P.hero[0] - 190 * P.hero[2], P.hero[1] - 400 * P.hero[2], 0, 250 * P.hero[2]];
+  const a = armAt(lord), x = 0.71 * 540, y = -0.3 * 540, u = 150 + x * Math.cos(a) - y * Math.sin(a), v = -170 + x * Math.sin(a) + y * Math.cos(a), f = inField(), [px, py] = f ? toStage(370 + u * 1.22, 960 + v * 1.22) : [P.hero[0] + u * P.hero[2], P.hero[1] + v * P.hero[2]]; return [px, py, 3.62 + a, 342 * (f ? 1.22 * P.sc : P.hero[2])];
+};
 function drawLord() {
-  const k = clamp(lordK(lord)); if (k <= 0) return; const a = armAt(lord), gone = lord.real && lord.end && (time - lord.end) / lord.sp > 0.05, f = inField(); g.save();
+  const k = clamp(lordK(lord)); if (k <= 0) return; const a = armAt(lord), gone = lord.gone, f = inField(); g.save();
   if (!theme.arm) { if (!gone) { const [x, y] = handAt(), z = 250 * P.hero[2]; g.globalAlpha = k; g.translate(x, y + (1 - k) * 160); g.rotate(-0.35 + a * 0.7); g.drawImage(IM[theme.thrown], -z / 2, -z / 2, z, z); } g.restore(); return; }
   if (f) { g.translate(P.fx, P.fy); g.scale(P.sc, P.sc); g.beginPath(); g.rect(56, 106, 968, 808); g.clip(); g.fillStyle = `rgba(${C.shade},${0.72 * k})`; g.fillRect(56, 106, 968, 808); g.translate(370, 960 + (1 - k) * 420); g.scale(1.22, 1.22); } else { g.translate(P.hero[0], P.hero[1]); g.scale(P.hero[2], P.hero[2]); }
   g.globalAlpha = f ? Math.min(1, k * 1.6) : k; const z = 540; g.save(); g.translate(150, -170); g.rotate(a); g.scale(-1, 1); if (IM.arm?.width) g.drawImage(IM[gone ? 'armo' : 'arm'], -z * 0.93, -z * 0.62, z, z); else if (!gone) { g.translate(-300, -150 + 10 * Math.sin(time * 5)); g.rotate(2.7); g.drawImage(IM[theme.thrown], -150, -150, 300, 300); } g.restore();
@@ -346,7 +349,7 @@ async function aim(real) {   // he raises the arm, holds it - and either throws 
   if (!real) { if (TX.say.spare) say('spare', 1500, 1); sfx.drop(0); await wait(620); lord = null; }
 }
 async function slipper(ev) {   // the hero sweeps the grid with a slipper (a knife)
-  await aim(true); await wait(70); say('slipper', 1700, 1); sfx.throw(); const [tx, ty] = toStage(540, 500), [hx, hy] = handAt(), keep = new Set(ev.keep); jarsFly.push({ x: hx, y: hy, tx, ty, im: IM[theme.thrown], t: time, d: 0.4 * sp(), up: 60, rot: 12.6, size: 330 * P.sc, over: 1 }); await wait(390); sfx.slap(); shake = 24; flash = 0.6; lord = null;
+  await aim(true); await wait(45); say('slipper', 1700, 1); sfx.throw(); const [tx, ty] = toStage(540, 500), [hx, hy, r0, size0] = handAt(); lord.gone = true; const keep = new Set(ev.keep); jarsFly.push({ x: hx, y: hy, tx, ty, im: IM[theme.thrown], t: time, d: 0.42 * sp(), up: 60, r0, rot: 12.57 - r0, size0, size: 330 * P.sc, over: 1 }); await wait(410); sfx.slap(); shake = 24; flash = 0.6; lord = null;
   grid.forEach((c, ci) => c.forEach((k) => { if (k.sym < 9 && !keep.has(k.sym)) { const [x, y] = cellXY(ci, k.ty); burst(x, y, theme.burst[k.sym], 5, 700); k.hit = 1; } })); await wait(90); grid = grid.map((c) => c.filter((k) => !k.hit)); await wait(260);
 }
 async function show(title, sub, val, ms) {
@@ -433,4 +436,4 @@ cv.onpointerdown = () => { unlock(); if (busy) { fast = true; if (skipWait) skip
 addEventListener('keydown', (e) => { if (e.code === 'Escape') shut(); if (e.code === 'Space' && $('modal').hidden) { e.preventDefault(); if (!e.repeat) { unlock(); run('base'); press(); } } }); addEventListener('keyup', (e) => { if (e.code === 'Space') { letGo(); held = false; } if (e.code === 'Space' && $('modal').hidden) e.preventDefault(); });
 async function look(id) { id = id || LOOKS[(LOOKS.indexOf(theme.id) + 1) % LOOKS.length]; await dress(id); store.set('slot-look', id); layout(); words(); }
 layout(); words(); if (LOOKS.length > 1) setTimeout(() => LOOKS.forEach(load), 1500); if (wallet.bal < BETS[0]) empty(); requestAnimationFrame(tick); setTimeout(() => say('hello', 2600, 1), 500);
-window.__slot = { run, wallet, get busy() { return busy; }, get shown() { return shown; }, get free() { return free; }, get tag() { return tag; }, get tease() { return tease; }, get banner() { return banner; }, get look() { return theme.id; }, setLook: look, winShow, aim, get now() { return time; } };
+window.__slot = { run, wallet, get busy() { return busy; }, get shown() { return shown; }, get free() { return free; }, get tag() { return tag; }, get tease() { return tease; }, get banner() { return banner; }, get look() { return theme.id; }, setLook: look, winShow, aim, get now() { return time; }, get lord() { return lord; } };
