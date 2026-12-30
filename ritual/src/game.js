@@ -1,9 +1,9 @@
-import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=20';
-import { UI } from './i18n.js?v=20';
-import { sfx, snd, VOL, unlock, apply, mood } from './audio.js?v=20';
-import { BETS, wallet, save, play as getRound, START } from './source.js?v=20';
-import { STATS } from './stats.js?v=20';
-import { makeFlame, WIDE, BACK, FRONT } from './flame.js?v=20';
+import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=21';
+import { UI } from './i18n.js?v=21';
+import { sfx, snd, VOL, unlock, apply, mood } from './audio.js?v=21';
+import { BETS, wallet, save, play as getRound, START } from './source.js?v=21';
+import { STATS } from './stats.js?v=21';
+import { makeFlame, WIDE, BACK, FRONT } from './flame.js?v=21';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), cv = $('cv'), main = cv.getContext('2d'); let g = main;
 // the page names its looks (<html data-looks="a,b">); the version of this file is passed on to everything it loads
@@ -18,7 +18,7 @@ const lerp = (a, b, k) => a + (b - a) * k, pick = (a) => a[Math.floor(Math.rando
 const num = (x) => (Math.round(x * 100) / 100).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', { maximumFractionDigits: 2 });
 
 // ---------- pictures ----------
-async function dress(id) { const { t, im } = await load(id); theme = t; IM = im; C = t.c; if (t.flames) { flame ||= im.flames.width ? makeFlame(im.flames) : null; if (!flame && !coldFire) { coldFire = new Image(); coldFire.src = `themes/${id}/fire.webp${VER}`; } } INK = C.ink; BASE = `themes/${id}/`; mood.dark = !!t.dark; mood.song = t.song ? { base: [BASE + t.song.base[0] + VER, t.song.base[1]], bonus: [BASE + t.song.bonus[0] + VER, t.song.bonus[1]] } : null; mood.fx = t.fx ? { url: BASE + 'fx.mp3' + VER, map: t.fx } : null; document.body.className = (t.dark ? 'dark ' : '') + (t.mrak ? 'mrak ' : '') + id; document.querySelector('meta[name=theme-color]').content = C.sky; L = { ...UI[lang], ...(t.ui || {})[lang] }; TX = t.text[lang]; }
+async function dress(id) { const { t, im } = await load(id); theme = t; IM = im; C = t.c; if (t.flames) { flame ||= im.flames.width && im.coals.width ? makeFlame(im.flames, im.coals) : null; if (!flame && !coldFire) { coldFire = new Image(); coldFire.src = `themes/${id}/fire.webp${VER}`; } } INK = C.ink; BASE = `themes/${id}/`; mood.dark = !!t.dark; mood.song = t.song ? { base: [BASE + t.song.base[0] + VER, t.song.base[1]], bonus: [BASE + t.song.bonus[0] + VER, t.song.bonus[1]] } : null; mood.fx = t.fx ? { url: BASE + 'fx.mp3' + VER, map: t.fx } : null; document.body.className = (t.dark ? 'dark ' : '') + (t.mrak ? 'mrak ' : '') + id; document.querySelector('meta[name=theme-color]').content = C.sky; L = { ...UI[lang], ...(t.ui || {})[lang] }; TX = t.text[lang]; }
 const want = q.get('look') || store.get('slot-look'); await dress(LOOKS.includes(want) ? want : LOOKS[0]);
 await Promise.all([document.fonts.load('80px Ruslan', 'БАБКА'), document.fonts.load('80px Ruslan', 'ABC'), document.fonts.load('900 60px Rubik', 'Банка'), document.fonts.load('900 60px Rubik', 'ABC ×2')]);
 
@@ -76,7 +76,7 @@ function sprite(cell, x, y, size) {
   const dim = !M && theme.dim && cell.sym < 9 && !cell.hit; if (dim && playing) g.globalAlpha *= 0.55;
   if (M && cell.hit) cell.gl = 0; g.drawImage(layer(`s${cell.sym}:${cell.jar}${dim || (M && cell.sym < 9 && !cell.hit) ? 'd' : ''}`, 160, 160, P.sc * px(), () => {
     if (M && cell.sym < 9 && !cell.hit) under('s' + cell.sym, 0, 0, 160, 160); else g.drawImage(im, 0, 0, 160, 160); if (jar) { const s = '×' + cell.jar; text(s, 80, theme.dark ? 98 : 103, s.length > 3 ? 38 : s.length > 2 ? 46 : 54, C.jar || (cell.jar >= 50 ? '#b01e1e' : INK), { st: theme.dark ? 11 : 0 }); } if (sc && TX.scatter) text(TX.scatter, 80, 132, 25, '#fff', { st: 3 }); if (dim) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(0,0,0,${1 - theme.dim})`; g.fillRect(0, 0, 160, 160); } }), -k / 2, -k / 2, k, k);
-  if (M && cell.sym < 9 && !cell.hit) { const a = Math.min(1, (cell.gl || 0) + (cell.ty > 2 && heat > 0.3 ? (heat - 0.3) * (cell.ty > 3 ? 0.55 : 0.22) * flick(x) : 0)); if (a > 0.02) { g.globalAlpha *= a; g.drawImage(layer(`s${cell.sym}:0`, 160, 160, P.sc * px(), () => g.drawImage(im, 0, 0, 160, 160)), -k / 2, -k / 2, k, k); } }
+  if (M && cell.sym < 9 && !cell.hit) { const a = Math.min(1, (cell.gl || 0) + (theme.flames && flame ? 0.14 + 0.24 * night : 0) + (cell.ty > 2 && heat > 0.3 ? (heat - 0.3) * (cell.ty > 3 ? 0.55 : 0.22) * flick(x) : 0)); if (a > 0.02) { g.globalAlpha *= a; g.drawImage(layer(`s${cell.sym}:0`, 160, 160, P.sc * px(), () => g.drawImage(im, 0, 0, 160, 160)), -k / 2, -k / 2, k, k); } }
   if (theme.dark && !M && cell.hit && im) { g.globalCompositeOperation = 'lighter'; const n = cell.sym > 3 && cell.sym < 9 ? 2 : 1; g.globalAlpha *= clamp(cell.hit * 1.2) * (0.75 + 0.25 * Math.sin(time * 14)); const l = layer(`s${cell.sym}:${cell.jar}`, 160, 160, P.sc * px(), () => g.drawImage(im, 0, 0, 160, 160)); for (let i = 0; i < n; i++) g.drawImage(l, -k / 2, -k / 2, k, k); }
   g.restore();
 }
@@ -119,10 +119,9 @@ function drawBanner() {
   g.save(); if (banner.win) { const q = 1 + 0.45 * hit * hit + 0.015 * Math.sin(time * 8) * lv; g.translate(0, -170); g.scale(q, q); g.translate(0, 170); } ls.forEach((l, i) => text(l, 0, (i - (n - 1) / 2) * 130 - (v ? 170 : 40), fit(l, banner.win && lv ? 158 : 124), theme.mrak ? hot((i - (n - 1) / 2) * 130 - (v ? 170 : 40), 150, lv) : banner.win ? STEPC[lv] : i % 2 ? '#fff' : C.acc, { st: 26 })); if (banner.top && lv) text(banner.top, 0, -300, fit(banner.top, 50), C.pale, { w: 700, st: 10 }); g.restore();
   if (v) { text(v, 0, 40, fit(v, 190), theme.mrak ? hot(40, 190, Math.max(1, lv)) : '#fff', { st: 32 }); if (banner.win) text(xs(banner.x), 0, 190, 84, C.acc, { st: 18 }); } if (banner.sub) { g.globalAlpha = banner.tap ? 0.78 + 0.22 * Math.sin(time * 5) : 1; if (banner.win) text(banner.sub, 0, 310, fit(banner.sub, 82), C.pale, { f: 'Ruslan', w: 400, st: 14 }); else text(banner.sub, 0, n * 65 + (v ? 130 : 110), fit(banner.sub, banner.tap ? 58 : 46), C.pale, { w: 700, st: 10 }); } g.restore();
 }
-function spotlight() {   // everything but the deciding column sinks into the dark, the scatters that are already there are tied together by a line
+function spotlight() {   // everything but the deciding column sinks into the dark, only the scatters that are already there stay lit
   const x0 = 60 + (tease ? tease - 1 : 0) * CELL, on = tease ? clamp((time - teaseAt) * 4) : 0; g.fillStyle = `rgba(${C.shade},${focus * 0.66})`; if (tease) { g.fillRect(56, 106, x0 - 56, 808); g.fillRect(x0 + CELL, 106, 1024 - x0 - CELL, 808); } else g.fillRect(56, 106, 968, 808);
   g.globalCompositeOperation = 'lighter'; if (tease) for (const d of [0, 1]) { g.globalAlpha = on * focus * (0.75 + 0.25 * Math.sin(time * 17 + d * 2)); g.drawImage(layer('beam', 90, 100, 0.6, () => { const gr = g.createLinearGradient(0, 0, 90, 0); [[0, 0], [0.42, 0.28], [0.5, 1], [0.58, 0.28], [1, 0]].forEach(([k, a]) => gr.addColorStop(k, `rgba(${C.hot},${a})`)); g.fillStyle = gr; g.fillRect(0, 0, 90, 100); }), x0 + d * CELL - 45, 106, 90, 808); }
-  const at = []; grid.forEach((c, i) => c.forEach((k) => { if (k.sym === SCATTER && !k.fil && k.y === k.ty) at.push([60 + i * CELL + CELL / 2, 110 + k.y * CELL + CELL / 2]); })); if (at.length > 1) { g.lineJoin = g.lineCap = 'round'; for (const [w, a] of [[26, 0.10], [10, 0.26], [3, 0.95]]) { g.globalAlpha = focus * a * (0.8 + 0.2 * Math.sin(time * 8)); g.lineWidth = w; g.strokeStyle = `rgb(${C.hot})`; g.beginPath(); at.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); } }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
 }
 // ---------- the dark looks: candle light, embers, blood ----------
