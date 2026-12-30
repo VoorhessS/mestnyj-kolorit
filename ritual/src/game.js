@@ -1,9 +1,9 @@
-import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=23';
-import { UI } from './i18n.js?v=23';
-import { sfx, snd, VOL, unlock, apply, mood } from './audio.js?v=23';
-import { BETS, wallet, save, play as getRound, START } from './source.js?v=23';
-import { STATS } from './stats.js?v=23';
-import { makeFlame, WIDE, BACK, FRONT } from './flame.js?v=23';
+import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=24';
+import { UI } from './i18n.js?v=24';
+import { sfx, snd, VOL, unlock, apply, mood } from './audio.js?v=24';
+import { BETS, wallet, save, play as getRound, START } from './source.js?v=24';
+import { STATS } from './stats.js?v=24';
+import { makeFlame, WIDE, BACK, FRONT } from './flame.js?v=24';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), cv = $('cv'), main = cv.getContext('2d'); let g = main;
 // the page names its looks (<html data-looks="a,b">); the version of this file is passed on to everything it loads
