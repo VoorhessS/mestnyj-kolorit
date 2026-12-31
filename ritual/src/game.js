@@ -1,9 +1,9 @@
-import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, FULL_TIMES, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=32';
-import { UI } from './i18n.js?v=32';
-import { sfx, snd, VOL, unlock, apply, mood } from './audio.js?v=32';
-import { BETS, wallet, save, play as getRound, START, again, wins, remember, link, linked } from './source.js?v=32';
-import { STATS } from './stats.js?v=32';
-import { makeFlame, WIDE, BACK, FRONT } from './flame.js?v=32';
+import { COLS, ROWS, PAYS, SCATTER, JAR, SCATTER_PAY, FREE, RETRIGGER, RETRIGGER_FROM, BUY_COST, MAX_WIN, SHELF_MAX, CRACKS_MAX, FULL_TIMES, GOLD, GOLD_STEPS, GOLD_LEVELS } from './math.js?v=33';
+import { UI } from './i18n.js?v=33';
+import { sfx, snd, VOL, unlock, apply, mood } from './audio.js?v=33';
+import { BETS, wallet, save, play as getRound, START, again, wins, remember, link, linked } from './source.js?v=33';
+import { STATS } from './stats.js?v=33';
+import { makeFlame, WIDE, BACK, FRONT } from './flame.js?v=33';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), cv = $('cv'), main = cv.getContext('2d'); let g = main;
 // the page names its looks (<html data-looks="a,b">); the version of this file is passed on to everything it loads
@@ -50,9 +50,11 @@ let lord = null;   // the hero takes aim: { t, sp, end: 0 | time, real }
 let focus = 0, focusTo = 0, focusX = 540, flash = 0;   // the spotlight on the column that decides the bonus
 let heat = 0;   // how high the pit burns: rises with every burnt symbol
 let light = clamp(+(store.get('slot-light') ?? 50), 0, 100);   // brightness set by the player
-let busy = false, fast = false, turbo = 0, hold = false, holdId = 0, held = false, auto = 0, dry = 0, free = null, multShow = null, shown = 0, capText = '', skipWait = null, tease = 0, teaseAt = 0, playing = false, lastDrop = 0, scCount = 0;
-const sp = () => Math.min(fast ? 0.42 : 1, [hold ? 0.6 : 1, 0.6, 0.27][turbo]);   // turbo: 0 off, 1 turbo, 2 super turbo
-const wait = (ms) => new Promise((ok) => { let id = 0; const done = () => { clearTimeout(id); skipWait = null; ok(); }; id = setTimeout(done, ms * sp()); skipWait = ms > 700 ? done : null; });
+let busy = false, fast = false, rush = false, turbo = 0, hold = false, holdId = 0, held = false, auto = 0, dry = 0, free = null, multShow = null, shown = 0, capText = '', skipWait = null, tease = 0, teaseAt = 0, playing = false, lastDrop = 0, scCount = 0;
+const sp = () => Math.min(rush ? 0.05 : fast ? 0.42 : 1, [hold ? 0.6 : 1, 0.6, 0.27][turbo]);   // turbo: 0 off, 1 turbo, 2 super turbo
+const waits = new Set(), wait = (ms) => new Promise((ok) => { let id = 0; const done = () => { clearTimeout(id); waits.delete(done); if (skipWait === done) skipWait = null; ok(); }; id = setTimeout(done, ms * sp()); waits.add(done); if (ms > 700) skipWait = done; });
+// a tap while the reels fall makes them fall faster; a second tap, or a tap when a win is already being shown, brings the spin to its end at once
+function hurry(all) { if (!busy) return; if (all || fast || ['win', 'mult', 'tumble', 'final'].includes(tag)) rush = !banner; fast = true; if (skipWait) skipWait(); if (rush) for (const f of [...waits]) f(); }
 const hero = (p, ms = 1500) => { heroPose = p; heroUntil = time + ms / 1000; heroHop = 1; };
 function say(key, ms = 1700, force) { if (!force && Math.random() < 0.45) return; bub = { text: pick(TX.say[key]), t: time, till: time + ms / 1000 }; hero(key === 'dry' ? 3 : key === 'big' || key === 'bonus' ? 2 : 1, ms); }
 const newCell = (sym, jar, r, fromY, delay) => ({ sym, jar, y: fromY, ty: r, v: 0, delay, sc: 1, hit: 0, land: 0, a: 1 });
@@ -228,7 +230,7 @@ function draw() {
 let last = performance.now(), lag = 0.016, easy = 1, easeAt = 0;   // a slow phone gets a thinner fire, not a slower game
 function tick(now) {
   const raw = (now - last) / 1000, dt = Math.min(0.05, raw), G = 46 / (sp() * sp()); last = now; time += dt;
-  for (let c = 0; c < COLS; c++) for (const k of grid[c]) { if (k.strip) { const t = k.strip, q = (time - t.at) / t.T; if (fast) t.at -= dt * 1.6; if (q < 1) { k.y = k.ty - t.D * (q > 0 ? (1 - q) ** 2.3 : 1); continue; } k.y = k.ty; k.strip = null; k.land = 1; if (!k.fil) landed(c, k); continue; } if (k.delay > 0) { k.delay -= dt; continue; } if (k.y !== k.ty) { k.v += G * dt; k.y += k.v * dt; if (k.y >= k.ty) { k.y = k.ty; k.v = 0; k.land = 1; if (!k.out) landed(c, k); } } if (k.land > 0) k.land = Math.max(0, k.land - dt * 4.5); }
+  for (let c = 0; c < COLS; c++) for (const k of grid[c]) { if (k.strip) { const t = k.strip, q = (time - t.at) / t.T; if (fast) t.at -= dt * (rush ? 12 : 1.6); if (q < 1) { k.y = k.ty - t.D * (q > 0 ? (1 - q) ** 2.3 : 1); continue; } k.y = k.ty; k.strip = null; k.land = 1; if (!k.fil) landed(c, k); continue; } if (k.delay > 0 && !rush) { k.delay -= dt; continue; } if (k.y !== k.ty) { k.v += G * dt; k.y += k.v * dt; if (k.y >= k.ty) { k.y = k.ty; k.v = 0; k.land = 1; if (!k.out) landed(c, k); } } if (k.land > 0) k.land = Math.max(0, k.land - dt * 4.5); }
   for (const p of parts) { p.l -= dt; p.v += (p.gr ?? 1500) * dt; p.x += p.u * dt; p.y += p.v * dt; p.a += p.w * dt; } parts = parts.filter((p) => p.l > 0); pops = pops.filter((p) => time - p.t < p.d); flyers = flyers.filter((f) => time - f.t < f.d); jarsFly = jarsFly.filter((f) => time - f.t < f.d);
   for (const c of coins) { c.v += 1300 * dt; c.x += c.u * dt; c.y += c.v * dt; c.a += c.w * dt; } coins = coins.filter((c) => c.y < S.h + 200 + S.y / S.k);
   if (theme.mrak) for (const c of grid) for (const k of c) if (k.gl) k.gl = Math.max(0, k.gl - dt * 1.1); { const rest = busy && free ? 0.32 : free ? 0.28 : 0.1, want = banner && banner.win && banner.lv ? Math.min(1.25, 0.5 + banner.lv * 0.2) : rest; heat += (want - heat) * Math.min(1, dt * (want > heat ? 5 : 0.75)); }
@@ -255,7 +257,7 @@ const put = (id, s) => { const e = $(id); if (e.textContent === s) return; e.tex
 const spinRow = () => { const got = Math.round((shown - spinAt) * 10) / 10; put('spinv', multShow ? `${num(multShow.base)} × ${multShow.v}` : num(free && got > 0 ? got : 0)); put('winmul', multShow && !free ? `× ${multShow.v}` : ''); };
 const setWin = (v) => { shown = v; put('win', num(v)); $('winbox').classList.toggle('hot', v > 0); };
 let countId = 0, tag = '';
-async function countTo(v, ms) { const me = ++countId, a = shown, t = performance.now(), d = ms * sp(); for (let n = 0; me === countId; n++) { const k = Math.min(1, (performance.now() - t) / d); setWin(k === 1 ? v : Math.round((a + (v - a) * k) * 10) / 10); if (n % 4 === 0) sfx.count(); if (k === 1) return; await frame(); } }
+async function countTo(v, ms) { const me = ++countId, a = shown; let t = performance.now(), k = 0; for (let n = 0; me === countId; n++) { const now = performance.now(); k = Math.min(1, k + (now - t) / (ms * sp())); t = now; setWin(k === 1 ? v : Math.round((a + (v - a) * k) * 10) / 10); if (n % 4 === 0) sfx.count(); if (k === 1) return; await frame(); } }
 const filler = () => { const s = Math.floor(Math.random() * 9); return free && s < 4 && s > 3 - free.level ? 0 : s; };   // symbols that only rush past on a long reel
 async function reveal(ev) {
   scCount = 0; for (let c = 0; c < COLS; c++) for (const k of grid[c]) { k.ty = ROWS + 6; k.delay = c * 0.035 * sp(); k.out = 1; k.v = 4; } await wait(330);
@@ -357,26 +359,26 @@ async function slipper(ev) {   // the hero sweeps the grid with a slipper (a kni
 }
 async function show(title, sub, val, ms) {
   const me = { title, sub, val: val == null ? null : 0, t: time }; banner = me;
-  if (val != null) { const t = performance.now(), d = Math.min(2600, 900 + val * 2) * sp(); for (let n = 0; performance.now() - t < d; n++) { me.val = Math.round(val * ease((performance.now() - t) / d)); if (n % 3 === 0) sfx.count(); await frame(); } me.val = val; }
+  if (val != null) { const t = performance.now(), d = Math.min(2600, 900 + val * 2) * sp(); let cut = false; for (let n = 0; performance.now() - t < d && !cut; n++) { skipWait = () => { cut = true; }; me.val = Math.round(val * ease((performance.now() - t) / d)); if (n % 3 === 0) sfx.count(); await frame(); } skipWait = null; me.val = val; }
   await wait(ms); banner = null;
 }
 // the sum runs up; every time it passes a step (in bets) a new, bigger title slams in; a tap jumps to the end
 const STEPS = [[20, 'BIG WIN'], [50, 'MEGA WIN'], [100, 'SUPER WIN'], [250, 'EPIC WIN'], [1000, 'INSANE WIN'], [MAX_WIN / 10, 'MAX WIN']], STEPC = ['#ffffff', '#ffe27a', '#ffb02e', '#ff7a2e', '#ff4a5a', '#ff3ad0', '#fff27a'];
 function step1(me, i, st) { me.lv = i + 1; me.sub = (TX.tiers || [])[i] || ''; me.title = st[i][1]; me.hit = time; shake = 12 + i * 5; sfx.step(i); rain(26 + i * 16, i > 1); }
 async function winShow(x, val, label, short) {
-  const st = STEPS.filter((s) => x >= s[0]), me = { title: label.toUpperCase(), top: label.toUpperCase(), sub: '', val: 0, x: 0, t: time, win: 1, lv: 0, hit: 0 }; let skip = false, a = 0; fast = false; banner = me; say('big', 3000, 1);
+  const st = STEPS.filter((s) => x >= s[0]), me = { title: label.toUpperCase(), top: label.toUpperCase(), sub: '', val: 0, x: 0, t: time, win: 1, lv: 0, hit: 0 }; let skip = false, a = 0; fast = rush = false; banner = me; say('big', 3000, 1);
   const marks = st.map((s) => s[0]); if (!marks.length || marks[marks.length - 1] < x) marks.push(x);
   for (let i = 0; i < marks.length && !skip; i++) { const b = marks[i], t = performance.now(), d = (i ? 1500 + i * 120 : 1100) * (turbo === 2 ? 0.4 : turbo || hold ? 0.6 : 1) * (short ? 0.7 : 1); for (let n = 0; ; n++) { const k = (performance.now() - t) / d; if (k >= 1 || skip) break; skipWait = () => { skip = true; }; me.x = a + (b - a) * k; me.val = Math.round(val * me.x / x); if (n % 3 === 0) sfx.count(); await frame(); } if (skip) break; a = b; me.x = b; me.val = val * b / x; if (i < st.length) step1(me, i, st); }
-  if (skip && me.lv < st.length) step1(me, st.length - 1, st); me.x = x; me.val = val; skipWait = null; fast = false; await wait(short ? 1300 : st.length > 3 ? 3200 : 2200); banner = null;
+  if (skip && me.lv < st.length) step1(me, st.length - 1, st); me.x = x; me.val = val; skipWait = null; fast = rush = false; await wait(short ? 1300 : st.length > 3 ? 3200 : 2200); banner = null;
 }
 const tapped = () => new Promise((ok) => { setTimeout(() => { skipWait = () => { skipWait = null; ok(); }; }, 700); });
 let given = null, rep = null, quit = 0;   // a replay: nothing is paid or taken, the grid comes back afterwards
 async function run(mode, w) {
-  if (busy) { fast = true; if (skipWait) skipWait(); return; }
-  const bet = w ? w.b : wallet.bet, cost = w ? 0 : bet * (mode === 'buy' ? BUY_COST : 1); if (wallet.bal < cost) { auto = 0; letGo(); buttons(); if (mode === 'buy' || wallet.bal < BETS[0]) empty(); else lower(); return; }
-  busy = true; fast = false; const was = w && grid.map((c) => c.map((k) => ({ ...k }))), round = w ? again(w) : given || await getRound(mode), paid = round.payout * bet / 10; given = null; if (w) { rep = w; quit = 0; auto = 0; letGo(); document.body.classList.add('rep'); document.body.dataset.rep = `${w.t ? L.repOf(stamp(w.t)) : L.repAlien} · ${L.bet} ${num(bet)}`; } else { wallet.bal = Math.round((wallet.bal - cost + paid) * 100) / 100; save(); } bal(wallet.bal - (w ? 0 : paid)); countId++; spinAt = 0; setWin(0); $('winlab').textContent = L.good; buttons(); if (w) $('betv').textContent = num(bet); sfx.spin(); heroHop = 1;
+  if (busy) { hurry(); return; }
+  const bet = w ? w.b : wallet.bet, cost = w ? 0 : bet * (mode === 'buy' ? BUY_COST : 1); if (wallet.bal < cost) { auto = 0; letGo(); buttons(); poor(cost, mode === 'buy'); return; }
+  busy = true; fast = rush = false; const was = w && grid.map((c) => c.map((k) => ({ ...k }))), round = w ? again(w) : given || await getRound(mode), paid = round.payout * bet / 10; given = null; if (w) { rep = w; quit = 0; auto = 0; letGo(); document.body.classList.add('rep'); document.body.dataset.rep = `${w.t ? L.repOf(stamp(w.t)) : L.repAlien} · ${L.bet} ${num(bet)}`; } else { wallet.bal = Math.round((wallet.bal - cost + paid) * 100) / 100; save(); } bal(wallet.bal - (w ? 0 : paid)); countId++; spinAt = 0; setWin(0); $('winlab').textContent = L.good; buttons(); if (w) $('betv').textContent = num(bet); sfx.spin(); heroHop = 1;
   let n = 0, start = 0, live = false;
-  const praise = async () => { if (!live) return; live = false; const x = (shown - start) / bet; if (x >= STEPS[0][0]) { fast = false; await winShow(x, shown - start, L.spinBig, true); fast = false; } };   // every spin of the bonus is judged on its own
+  const praise = async () => { if (!live) return; live = false; const x = (shown - start) / bet; if (x >= STEPS[0][0]) { fast = rush = false; await winShow(x, shown - start, L.spinBig, true); fast = rush = false; } };   // every spin of the bonus is judged on its own
   for (const [at, ev] of round.events.entries()) {
     if (quit) break; tag = ev.type; if (['free', 'retrigger', 'bonusEnd', 'burn'].includes(ev.type)) await praise();
     if (ev.type === 'reveal') { n = 0; spinAt = start = shown; live = !!free; await reveal(ev); const nx = round.events[at + 1]; if (nx && ['final', 'free', 'stash', 'bonusEnd', 'burn'].includes(nx.type) && !hold && !w && turbo < 2 && Math.random() < (q.get('feint') ? 1 : free ? 0.07 : 0.012)) await aim(false); }   // a feint: only on an empty spin, it changes nothing
@@ -385,21 +387,21 @@ async function run(mode, w) {
     if (ev.type === 'tumble') await tumble(ev);
     if (ev.type === 'mult') { countId++; await jars(ev, bet, start); }
     if (ev.type === 'bonus' || ev.type === 'bonusEnd') letGo();   // a bonus is never rolled through: press again
-    if (ev.type === 'bonus') { grid.forEach((c) => c.forEach((k) => { if (k.sym === SCATTER) k.hit = 1; })); sfx.bonus(); say('bonus', 2600, 1); $('winlab').textContent = L.total; countTo(ev.total * bet / 10, 500); await wait(1300); grid.forEach((c) => c.forEach((k) => { k.hit = 0; })); nightTo = 1; mood.bonus = true; free = { left: ev.spins, mult: 0, shelf: [], cracks: 0, blow: 0, fall: 0, gold: 0, level: 0, pip: 0 }; fast = false; rain(24, true);
-      if (auto > 0 && ap.bonus) { auto = 0; buttons(); } if (mode === 'buy' || w || auto > 0) await show(L.fsTitle(ev.spins), L.fsSub, null, 2600); else { banner = { title: L.fsTitle(ev.spins), sub: L.tap, val: null, t: time, tap: 1 }; await tapped(); sfx.click(); fast = false; banner = null; } }   // a bonus that came by itself waits for a tap, in auto play too
+    if (ev.type === 'bonus') { grid.forEach((c) => c.forEach((k) => { if (k.sym === SCATTER) k.hit = 1; })); sfx.bonus(); say('bonus', 2600, 1); $('winlab').textContent = L.total; countTo(ev.total * bet / 10, 500); await wait(1300); grid.forEach((c) => c.forEach((k) => { k.hit = 0; })); nightTo = 1; mood.bonus = true; free = { left: ev.spins, mult: 0, shelf: [], cracks: 0, blow: 0, fall: 0, gold: 0, level: 0, pip: 0 }; fast = rush = false; rain(24, true);
+      if (auto > 0 && ap.bonus) { auto = 0; buttons(); } if (mode === 'buy' || w || auto > 0) await show(L.fsTitle(ev.spins), L.fsSub, null, 2600); else { banner = { title: L.fsTitle(ev.spins), sub: L.tap, val: null, t: time, tap: 1 }; await tapped(); sfx.click(); fast = rush = false; banner = null; } }   // a bonus that came by itself waits for a tap, in auto play too
     if (ev.type === 'stash') { if (n && !ev.crash) say('nojar', 1700, 1); await stash(ev); }
     if (ev.type === 'gold') await gold(ev);
     if (ev.type === 'slipper') await slipper(ev);
     if (ev.type === 'burn') { await wait(350); await crash(); }
-    if (ev.type === 'free') { free.left = ev.left; fast = false; await wait(260); }
+    if (ev.type === 'free') { free.left = ev.left; fast = rush = false; await wait(260); }
     if (ev.type === 'retrigger') { sfx.bonus(); free.left = ev.left; rain(14, true); await show(L.more(ev.add), '', null, 1100); }
-    if (ev.type === 'bonusEnd') { await wait(500); fast = false; sfx.end(); rain(ev.win > 500 ? 110 : 45, false); hero(2, 4000); if (ev.win >= 200) await winShow(ev.win / 10, ev.win * bet / 10, L.ended); else await show(L.end, L.ended, ev.win * bet / 10, 1800); free = null; nightTo = 0; mood.bonus = false; }
+    if (ev.type === 'bonusEnd') { await wait(500); fast = rush = false; sfx.end(); rain(ev.win > 500 ? 110 : 45, false); hero(2, 4000); if (ev.win >= 200) await winShow(ev.win / 10, ev.win * bet / 10, L.ended); else await show(L.end, L.ended, ev.win * bet / 10, 1800); free = null; nightTo = 0; mood.bonus = false; }
     if (ev.type === 'final') { countId++; setWin(paid); if (!w && round.payout) remember({ s: round.seed, m: mode, b: bet, p: round.payout, f: round.triggered ? 1 : 0 }); if (!round.triggered && ev.total >= 200) await winShow(ev.total / 10, paid, L.win); if (!ev.total) $('winlab').textContent = L.lose; if (ev.total) dry = 0; else if (++dry % 5 === 0) say('dry', 1700, 1); }
   }
   if (w) {   // back to where the player was
-    let next = ''; const left = quit; if (!quit) { await wait(600); if (!quit) next = await repEnd(w, paid); } clearInterval(quit); countId++; rep = null; quit = 0; free = null; nightTo = 0; mood.bonus = false; banner = multShow = lord = null; pops = []; flyers = []; jarsFly = []; coins = []; parts = []; grid = was; spinAt = 0; setWin(0); $('winlab').textContent = L.good; document.body.classList.remove('rep'); letGo(); held = false; bal(wallet.bal); busy = false; fast = false; buttons(); if (next === 'again') run(mode, w); else if (next === 'list') history(tab); else if (left || quit) pops.push({ x: 540, y: 500, s: L.inGame, t: time, d: 1.5, size: 74 }); return;
+    let next = ''; const left = quit; if (!quit) { await wait(600); if (!quit) next = await repEnd(w, paid); } clearInterval(quit); countId++; rep = null; quit = 0; free = null; nightTo = 0; mood.bonus = false; banner = multShow = lord = null; pops = []; flyers = []; jarsFly = []; coins = []; parts = []; grid = was; spinAt = 0; setWin(0); $('winlab').textContent = L.good; document.body.classList.remove('rep'); letGo(); held = false; bal(wallet.bal); busy = false; fast = rush = false; buttons(); if (next === 'again') run(mode, w); else if (next === 'list') history(tab); else if (left || quit) pops.push({ x: 540, y: 500, s: L.inGame, t: time, d: 1.5, size: 74 }); return;
   }
-  bal(wallet.bal); busy = false; fast = false; if (auto > 0 && auto < 1e6) auto--; if (auto > 0 && ap.win && round.payout / 10 >= ap.win) autoStop(L.whyWin(num(round.payout / 10))); else if (auto > 0 && ap.loss && apFrom - wallet.bal >= ap.loss * bet) autoStop(L.whyLoss(num(apFrom - wallet.bal))); buttons(); if (auto > 0) { await wait(round.payout ? 500 : 180); if (auto > 0 && !busy) run('base'); }
+  bal(wallet.bal); busy = false; fast = rush = false; if (auto > 0 && auto < 1e6) auto--; if (auto > 0 && ap.win && round.payout / 10 >= ap.win) autoStop(L.whyWin(num(round.payout / 10))); else if (auto > 0 && ap.loss && apFrom - wallet.bal >= ap.loss * bet) autoStop(L.whyLoss(num(apFrom - wallet.bal))); buttons(); if (auto > 0) { await wait(round.payout ? 500 : 180); if (auto > 0 && !busy) run('base'); }
   else if (hold) { await wait(round.payout ? 420 : 120); if (hold && !busy) run('base'); }
 }
 // the spin button (or the space bar) held down: spins follow one another in turbo until it is let go
@@ -415,15 +417,17 @@ function words() { L = { ...UI[lang], ...(theme.ui || {})[lang] }; TX = theme.te
 function modal(html, on) { $('card').innerHTML = (on.x ? `<button class="cls" data-a="x" aria-label="${L.close}">✕</button>` : '') + html; $('card').scrollTop = 0; $('modal').hidden = false; for (const [k, f] of Object.entries(on)) $('card').querySelectorAll(`[data-a="${k}"]`).forEach((b) => { b.onclick = () => { unlock(); sfx.click(); f(b); }; }); }
 let after = null, tab = false;   // after: who waits for the window to be closed; tab: the last opened list of wins
 const shut = () => { $('modal').hidden = true; if (after) { const f = after; after = null; f(); } }, row = (...b) => `<div class="row">${b.map(([a, t, c, v]) => `<button data-a="${a}" class="${c || ''}" data-v="${v || ''}">${t}</button>`).join('')}</div>`;
-function empty() { modal(`<h2>${L.empty}</h2><p>${L.emptyText}</p>${row(['go', L.refill, 'go'])}`, { go: () => { wallet.bal += START; save(); bal(wallet.bal); shut(); } }); }
-function lower() { wallet.bet = [...BETS].reverse().find((b) => b <= wallet.bal); save(); buttons(); }
+function poor(cost, buy) {   // not enough coins: the game stops and asks, the bet is never changed by itself
+  const less = [...BETS].reverse().find((b) => b * (buy ? BUY_COST : 1) <= wallet.bal); modal(`<h2>${L.poor}</h2><p>${(buy ? L.poorBuy : L.poorBet)(num(cost), num(wallet.bal))}</p><p>${L.poorText}</p>${row(['go', L.refill(num(START)), 'go'])}${row(...(less ? [['less', L.poorLess(num(less))]] : []), ['x', L.close])}`,
+  { x: shut, less: () => { wallet.bet = less; save(); buttons(); shut(); }, go: () => { wallet.bal += START; save(); bal(wallet.bal); shut(); } });
+}
 // auto play: how many spins, how fast and when to stop by itself
-const AUTO = { n: [10, 25, 50, 100, 250, 500, 1000, 1e9], win: [0, 10, 50, 100, 500], loss: [0, 20, 50, 100, 200] }; let ap = { n: 50, win: 0, loss: 50, bonus: 1 }, apFrom = 0;
-try { const v = JSON.parse(store.get('slot-auto')); for (const k in AUTO) if (AUTO[k].includes(v[k])) ap[k] = v[k]; ap.bonus = v.bonus ? 1 : 0; } catch { /* the first time */ }
+const AUTO = { n: [10, 25, 50, 100, 250, 500, 1000, 1e9], win: [0, 10, 50, 100, 500], loss: [0, 20, 50, 100, 200] }; let ap = { n: 50, win: 0, loss: 0, bonus: 0 }, apFrom = 0;
+try { const v = JSON.parse(store.get('slot-auto-2')); for (const k in AUTO) if (AUTO[k].includes(v[k])) ap[k] = v[k]; ap.bonus = v.bonus ? 1 : 0; } catch { /* the first time */ }
 function autoplay() {
   const top = $('modal').hidden ? 0 : $('card').scrollTop, set = (k, l, name) => `<h3>${name}</h3><div class="chips">${l.map((v) => `<button data-a="${k}" data-v="${v}" class="${(k === 'speed' ? (ap.text ? 3 : turbo) : ap[k]) === v ? 'on' : ''}">${k === 'n' ? (v > 1e6 ? '∞' : num(v)) : k === 'speed' ? L.speeds[v] : k === 'bonus' ? (v ? L.yesStop : L.noStop) : !v ? L.never : k === 'win' ? '×' + v : num(v * wallet.bet)}</button>`).join('')}</div>`, on = { x: shut, speed: (b) => { const v = +b.dataset.v; ap.text = v === 3; if (v < 3) turbo = v; buttons(); autoplay(); }, go: () => { shut(); if (ap.text) { if (!busy) textPlay(ap.n); return; } auto = ap.n; apFrom = wallet.bal; buttons(); if (!busy) run('base'); } };
-  for (const k of ['n', 'win', 'loss', 'bonus']) on[k] = (b) => { ap[k] = +b.dataset.v; store.set('slot-auto', JSON.stringify(ap)); autoplay(); };
-  modal(`<h2>${L.autoAsk}</h2>${set('n', AUTO.n, L.autoN)}${set('speed', [0, 1, 2, 3], L.autoSpeed)}${ap.text ? `<p class="hint">${L.textHint}</p>` : ''}${set('bonus', [1, 0], L.autoBonus)}${set('win', AUTO.win, L.autoWin)}${set('loss', AUTO.loss, L.autoLoss)}<div class="stick">${row(['x', L.cancel], ['go', L.start, 'go'])}</div>`, on); $('card').scrollTop = top;
+  for (const k of ['n', 'win', 'loss', 'bonus']) on[k] = (b) => { ap[k] = +b.dataset.v; store.set('slot-auto-2', JSON.stringify(ap)); autoplay(); };
+  modal(`<h2>${L.autoAsk}</h2>${set('n', AUTO.n, L.autoN)}${set('speed', [0, 1, 2, 3], L.autoSpeed)}${ap.text ? `<p class="hint">${L.textHint}</p>` : ''}${set('bonus', [0, 1], L.autoBonus)}${set('win', AUTO.win, L.autoWin)}${set('loss', AUTO.loss, L.autoLoss)}<div class="stick">${row(['x', L.cancel], ['go', L.start, 'go'])}</div>`, on); $('card').scrollTop = top;
 }
 // text mode: no reels at all, every spin is one line. The rounds are the same as in the game and any win can be watched afterwards
 async function textPlay(total) {
@@ -439,7 +443,7 @@ async function textPlay(total) {
     if (ap.win && r.payout / 10 >= ap.win) { why = L.whyWin(num(r.payout / 10)); break; } if (ap.loss && n * bet - paid >= ap.loss * bet) { why = L.whyLoss(num(n * bet - paid)); break; } await new Promise((ok) => setTimeout(ok, r.payout >= 100 ? 420 : 110));
   }
   on = false; bal(wallet.bal); busy = false; buttons(); if ($('modal').hidden || !out.isConnected) return; if (live) { shut(); given = live; run('base'); return; }
-  modal(`<div class="head">${head()}<p><small>${L.textTap}</small></p></div><div class="lines">${list()}</div><div class="stick">${row(['more', L.textMore], ['x', L.close, 'go'])}</div>`, { x: shut, more: autoplay, see: (b) => { const q = rows.find((x) => x.n === +b.dataset.v); shut(); if (!busy) run('base', q.w); } });
+  modal(`<div class="head">${head()}<p><small>${L.textTap}</small></p></div><div class="lines">${list()}</div><div class="stick">${row(why === L.textPoor ? ['fill', L.textFill] : ['more', L.textMore], ['x', L.close, 'go'])}</div>`, { x: shut, more: autoplay, fill: () => poor(bet), see: (b) => { const q = rows.find((x) => x.n === +b.dataset.v); shut(); if (!busy) run('base', q.w); } });
 }
 function autoStop(why) { auto = 0; pops.push({ x: 540, y: 470, s: L.autoOff, t: time, d: 1.9, size: 74 }, { x: 540, y: 560, s: why, t: time, d: 1.9, size: 50 }); buttons(); }
 const stamp = (t) => new Date(t).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -450,7 +454,7 @@ function history(best) { tab = best;   // the list of wins: a tap plays the roun
   const l = wins(best); modal(`<h2>${L.log}</h2><p>${l.length ? L.logText : L.logNone}</p>${row(['last', L.last, best ? '' : 'go'], ['best', L.best, best ? 'go' : ''])}<div class="log">${l.map((w, i) => `<div><button data-a="see" data-v="${i}"><b>×${num(w.p / 10)}</b><span>${num(w.p * w.b / 10)}${w.f ? ' · ' + L.withBonus : ''}<br><small>${stamp(w.t)} · ${L.bet} ${num(w.b)}</small></span><i>${I.play}</i></button><button data-a="link" data-v="${i}" aria-label="${L.share}">${I.link}</button></div>`).join('')}</div>${row(['x', L.close, 'go'])}`,
   { x: shut, last: () => history(false), best: () => history(true), see: (b) => { shut(); if (!busy) run(l[+b.dataset.v].m, l[+b.dataset.v]); }, link: async (b) => { const u = link(l[+b.dataset.v]); try { await navigator.clipboard.writeText(u); b.innerHTML = I.ok; } catch { window.prompt(L.share, u); } } });
 }
-function stopReplay() { if (!rep || quit) return; const push = () => { fast = true; if (skipWait) skipWait(); }; quit = setInterval(push, 50); push(); }
+function stopReplay() { if (!rep || quit) return; const push = () => hurry(true); quit = setInterval(push, 50); push(); }
 function rules() {
   const b = wallet.bet, pay = (p) => `<b>${num(p * b / 10)}</b>`, tr = (a, v) => `<tr><td>${a}</td><td>${v}</td></tr>`;
   modal(`<h2>${TX.name}</h2><p>${L.r1}</p><h3>${L.paysT}: ${num(b)}</h3><div class="pay">${PAYS.map((p, i) => `<div><img src="${BASE}s${i}.webp${VER}" alt="">${TX.names[i]}<br>12+ ${pay(p[2])}<br>10-11 ${pay(p[1])}<br>8-9 ${pay(p[0])}</div>`).join('')}</div>
@@ -474,10 +478,10 @@ const click = (id, f) => { $(id).onclick = () => { unlock(); f(); }; }, step = (
 click('bSpin', () => { if (held) held = false; else run('base'); }); { const b = $('bSpin'); b.onpointerdown = (e) => { if (e.button) return; unlock(); try { b.setPointerCapture(e.pointerId); } catch { /* a synthetic event */ } press(); }; b.onpointerup = letGo; b.onpointercancel = () => { letGo(); held = false; }; b.oncontextmenu = (e) => e.preventDefault(); addEventListener('blur', letGo); document.addEventListener('visibilitychange', letGo); } click('bMenu', () => { sfx.click(); rules(); }); click('bSound', volume); click('bLog', () => { if (busy) return; sfx.click(); history(false); }); click('bRep', stopReplay); click('bTurbo', () => { turbo = (turbo + 1) % 3; sfx.click(); buttons(); }); click('bLook', () => { sfx.click(); look(); }); click('bMinus', () => step(-1)); click('bPlus', () => step(1));
 click('bBuy', () => { if (busy) return; sfx.click(); modal(`<h2>${L.buyAsk(num(wallet.bet * BUY_COST))}</h2><p>${L.buyText(FREE[4])}</p>${row(['x', L.cancel], ['go', L.yes, 'go'])}`, { x: shut, go: () => { shut(); run('buy'); } }); });
 click('bAuto', () => { sfx.click(); if (auto) { auto = 0; buttons(); return; } autoplay(); });
-cv.onpointerdown = () => { unlock(); if (busy) { fast = true; if (skipWait) skipWait(); } }; $('modal').onclick = (e) => { if (e.target.id === 'modal') shut(); };
+cv.onpointerdown = () => { unlock(); hurry(); }; $('modal').onclick = (e) => { if (e.target.id === 'modal') shut(); };
 $('modal').addEventListener('click', (e) => { if (e.target === $('modal')) $('card').querySelector('.cls')?.click(); });   // a tap past the window closes it
 addEventListener('keydown', (e) => { if (e.code === 'Escape') shut(); if (e.code === 'Space' && $('modal').hidden) { e.preventDefault(); if (!e.repeat) { unlock(); run('base'); press(); } } }); addEventListener('keyup', (e) => { if (e.code === 'Space') { letGo(); held = false; } if (e.code === 'Space' && $('modal').hidden) e.preventDefault(); });
 async function look(id) { id = id || LOOKS[(LOOKS.indexOf(theme.id) + 1) % LOOKS.length]; await dress(id); store.set('slot-look', id); layout(); words(); }
-layout(); words(); if (LOOKS.length > 1) setTimeout(() => LOOKS.forEach(load), 1500); if (wallet.bal < BETS[0]) empty(); requestAnimationFrame(tick); setTimeout(() => say('hello', 2600, 1), 500);
+layout(); words(); if (LOOKS.length > 1) setTimeout(() => LOOKS.forEach(load), 1500); if (wallet.bal < BETS[0]) poor(wallet.bet); requestAnimationFrame(tick); setTimeout(() => say('hello', 2600, 1), 500);
 window.__slot = { run, wallet, get busy() { return busy; }, get shown() { return shown; }, get free() { return free; }, get tag() { return tag; }, get tease() { return tease; }, get banner() { return banner; }, get look() { return theme.id; }, setLook: look, winShow, aim, get now() { return time; }, get lord() { return lord; }, get grid() { return grid; } };
 { const w = linked(); if (w) modal(`<h2>${L.replay}</h2><p>${w.old ? L.replayOld : L.replayAsk(num(w.p / 10))}</p>${row(['x', w.old ? L.close : L.cancel], ...(w.old ? [] : [['see', L.watch, 'go']]))}`, { x: shut, see: () => { shut(); if (!busy) run(w.m, w); } }); }   // a link to somebody's win
