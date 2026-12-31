@@ -1,6 +1,6 @@
 // Where rounds come from. The demo computes them on the spot with the same maths that the simulations use.
 // For a real platform only this file changes: play() asks its server and returns the same list of events.
-import { makeEngine, mulberry, sfc } from './math.js?v=33';
+import { makeEngine, mulberry, sfc } from './math.js?v=34';
 const eng = makeEngine();
 export const BETS = [1, 2, 5, 10, 20, 50, 100, 200, 500], START = 10000;
 const K = 'slot-demo-1'; let st; try { st = JSON.parse(localStorage.getItem(K)) || {}; } catch { st = {}; }
